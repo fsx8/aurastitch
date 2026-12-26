@@ -1,0 +1,84 @@
+import type { LensProfileStatusV1, LensProfileV1 } from "../../../app/types";
+import type { TrFn } from "./types";
+
+type LensProfilesLibrarySectionProps = {
+  tr: TrFn;
+  profilesCount: number;
+  filter: string;
+  onFilterChange: (value: string) => void;
+  filteredProfiles: LensProfileV1[];
+  selectedProfileId: string | null;
+  onSelectProfile: (id: string) => void;
+  statusProfileById: Map<string, LensProfileStatusV1>;
+  sourceLabel: (source?: string | null) => string;
+  onCreateFromLensGroup: () => void;
+  onImportOpenCv: () => void;
+  onImportAuraExchange: () => void;
+  onRemoveSelected: () => void;
+  canRemoveSelected: boolean;
+};
+
+export function LensProfilesLibrarySection(props: LensProfilesLibrarySectionProps) {
+  return (
+    <section className="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="font-semibold text-base-content">Project Profiles</div>
+        <div className="badge badge-ghost badge-sm">{props.profilesCount}</div>
+      </div>
+      <div className="mb-3 text-xs text-base-content/60">Imports, rename, apply, and delete actions affect this project only.</div>
+      <input
+        value={props.filter}
+        onChange={(event) => props.onFilterChange(event.target.value)}
+        placeholder="Filter by name/id"
+        className="input input-bordered w-full"
+      />
+      <div className="mt-3 flex max-h-[22.5rem] flex-col gap-2 overflow-auto">
+        {props.filteredProfiles.map((profile) => {
+          const profileId = String(profile.id);
+          return (
+            <button
+              key={profileId}
+              onClick={() => props.onSelectProfile(profileId)}
+              className={
+                props.selectedProfileId === profileId
+                  ? "rounded-box border border-primary/30 bg-primary/10 p-3 text-left"
+                  : "rounded-box border border-base-300 bg-base-100 p-3 text-left"
+              }
+            >
+              <div className="text-sm font-semibold text-base-content">{String(profile.name ?? profile.id)}</div>
+              <div className="font-mono text-xs text-base-content/60">{profileId}</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <span className="badge badge-info badge-outline badge-sm">
+                  {props.sourceLabel(props.statusProfileById.get(profileId)?.source ?? null)}
+                </span>
+                <span className="badge badge-ghost badge-sm">
+                  {props.statusProfileById.get(profileId)?.kind ?? String(profile.kind ?? "")}
+                </span>
+                <span className="badge badge-warning badge-outline badge-sm">{props.tr("Project scope")}</span>
+              </div>
+            </button>
+          );
+        })}
+        {props.filteredProfiles.length === 0 && <div className="text-sm text-base-content/50">(no matches)</div>}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={props.onCreateFromLensGroup} className="btn btn-sm">
+          New from lens group
+        </button>
+        <button className="btn btn-sm" onClick={props.onImportOpenCv}>
+          Import OpenCV
+        </button>
+        <button className="btn btn-sm" onClick={props.onImportAuraExchange}>
+          Import Aura Exchange
+        </button>
+        <button
+          className="btn btn-sm btn-error"
+          disabled={!props.canRemoveSelected}
+          onClick={props.onRemoveSelected}
+        >
+          Remove
+        </button>
+      </div>
+    </section>
+  );
+}

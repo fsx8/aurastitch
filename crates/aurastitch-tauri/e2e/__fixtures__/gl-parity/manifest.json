@@ -1,0 +1,1561 @@
+{
+  "cases": [
+    {
+      "case": "spherical-pinhole",
+      "engine": "engine/spherical-pinhole.png",
+      "engineWarpedRef": "engine/spherical-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 5.268,
+        "warpedRef": 2.389
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-spherical-pinhole.aurastitch.json",
+      "projection": "spherical",
+      "width": 512
+    },
+    {
+      "case": "spherical-mildk1",
+      "engine": "engine/spherical-mildk1.png",
+      "engineWarpedRef": "engine/spherical-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 5.149,
+        "warpedRef": 2.298
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-spherical-mildk1.aurastitch.json",
+      "projection": "spherical",
+      "width": 512
+    },
+    {
+      "case": "spherical-strongk1",
+      "engine": "engine/spherical-strongk1.png",
+      "engineWarpedRef": "engine/spherical-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 5.79,
+        "warpedRef": 2.757
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-spherical-strongk1.aurastitch.json",
+      "projection": "spherical",
+      "width": 512
+    },
+    {
+      "case": "cylindrical-pinhole",
+      "engine": "engine/cylindrical-pinhole.png",
+      "engineWarpedRef": "engine/cylindrical-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 5.409,
+        "warpedRef": 2.453
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-cylindrical-pinhole.aurastitch.json",
+      "projection": "cylindrical",
+      "width": 512
+    },
+    {
+      "case": "cylindrical-mildk1",
+      "engine": "engine/cylindrical-mildk1.png",
+      "engineWarpedRef": "engine/cylindrical-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 5.204,
+        "warpedRef": 2.324
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-cylindrical-mildk1.aurastitch.json",
+      "projection": "cylindrical",
+      "width": 512
+    },
+    {
+      "case": "cylindrical-strongk1",
+      "engine": "engine/cylindrical-strongk1.png",
+      "engineWarpedRef": "engine/cylindrical-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 5.887,
+        "warpedRef": 2.833
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-cylindrical-strongk1.aurastitch.json",
+      "projection": "cylindrical",
+      "width": 512
+    },
+    {
+      "case": "mercator-pinhole",
+      "engine": "engine/mercator-pinhole.png",
+      "engineWarpedRef": "engine/mercator-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 5.283,
+        "warpedRef": 2.405
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-mercator-pinhole.aurastitch.json",
+      "projection": "mercator",
+      "width": 512
+    },
+    {
+      "case": "mercator-mildk1",
+      "engine": "engine/mercator-mildk1.png",
+      "engineWarpedRef": "engine/mercator-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 5.178,
+        "warpedRef": 2.311
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-mercator-mildk1.aurastitch.json",
+      "projection": "mercator",
+      "width": 512
+    },
+    {
+      "case": "mercator-strongk1",
+      "engine": "engine/mercator-strongk1.png",
+      "engineWarpedRef": "engine/mercator-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 5.843,
+        "warpedRef": 2.789
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-mercator-strongk1.aurastitch.json",
+      "projection": "mercator",
+      "width": 512
+    },
+    {
+      "case": "transverse_equirectangular-pinhole",
+      "engine": "engine/transverse_equirectangular-pinhole.png",
+      "engineWarpedRef": "engine/transverse_equirectangular-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 21.912,
+        "warpedRef": 4.647
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_equirectangular-pinhole.aurastitch.json",
+      "projection": "transverse_equirectangular",
+      "width": 512
+    },
+    {
+      "case": "transverse_equirectangular-mildk1",
+      "engine": "engine/transverse_equirectangular-mildk1.png",
+      "engineWarpedRef": "engine/transverse_equirectangular-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 21.239,
+        "warpedRef": 4.438
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_equirectangular-mildk1.aurastitch.json",
+      "projection": "transverse_equirectangular",
+      "width": 512
+    },
+    {
+      "case": "transverse_equirectangular-strongk1",
+      "engine": "engine/transverse_equirectangular-strongk1.png",
+      "engineWarpedRef": "engine/transverse_equirectangular-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 23.736,
+        "warpedRef": 5.264
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_equirectangular-strongk1.aurastitch.json",
+      "projection": "transverse_equirectangular",
+      "width": 512
+    },
+    {
+      "case": "transverse_cylindrical-pinhole",
+      "engine": "engine/transverse_cylindrical-pinhole.png",
+      "engineWarpedRef": "engine/transverse_cylindrical-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 10.965,
+        "warpedRef": 5.455
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_cylindrical-pinhole.aurastitch.json",
+      "projection": "transverse_cylindrical",
+      "width": 512
+    },
+    {
+      "case": "transverse_cylindrical-mildk1",
+      "engine": "engine/transverse_cylindrical-mildk1.png",
+      "engineWarpedRef": "engine/transverse_cylindrical-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 10.378,
+        "warpedRef": 5.171
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_cylindrical-mildk1.aurastitch.json",
+      "projection": "transverse_cylindrical",
+      "width": 512
+    },
+    {
+      "case": "transverse_cylindrical-strongk1",
+      "engine": "engine/transverse_cylindrical-strongk1.png",
+      "engineWarpedRef": "engine/transverse_cylindrical-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 12.886,
+        "warpedRef": 6.407
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_cylindrical-strongk1.aurastitch.json",
+      "projection": "transverse_cylindrical",
+      "width": 512
+    },
+    {
+      "case": "transverse_mercator-pinhole",
+      "engine": "engine/transverse_mercator-pinhole.png",
+      "engineWarpedRef": "engine/transverse_mercator-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 16.141,
+        "warpedRef": 6.86
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_mercator-pinhole.aurastitch.json",
+      "projection": "transverse_mercator",
+      "width": 512
+    },
+    {
+      "case": "transverse_mercator-mildk1",
+      "engine": "engine/transverse_mercator-mildk1.png",
+      "engineWarpedRef": "engine/transverse_mercator-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 15.138,
+        "warpedRef": 6.575
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_mercator-mildk1.aurastitch.json",
+      "projection": "transverse_mercator",
+      "width": 512
+    },
+    {
+      "case": "transverse_mercator-strongk1",
+      "engine": "engine/transverse_mercator-strongk1.png",
+      "engineWarpedRef": "engine/transverse_mercator-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 18.8,
+        "warpedRef": 7.727
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_mercator-strongk1.aurastitch.json",
+      "projection": "transverse_mercator",
+      "width": 512
+    },
+    {
+      "case": "rectilinear-pinhole",
+      "engine": "engine/rectilinear-pinhole.png",
+      "engineWarpedRef": "engine/rectilinear-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 101.009,
+        "warpedRef": 33.468
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-rectilinear-pinhole.aurastitch.json",
+      "projection": "rectilinear",
+      "width": 512
+    },
+    {
+      "case": "rectilinear-mildk1",
+      "engine": "engine/rectilinear-mildk1.png",
+      "engineWarpedRef": "engine/rectilinear-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 99.346,
+        "warpedRef": 32.228
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-rectilinear-mildk1.aurastitch.json",
+      "projection": "rectilinear",
+      "width": 512
+    },
+    {
+      "case": "rectilinear-strongk1",
+      "engine": "engine/rectilinear-strongk1.png",
+      "engineWarpedRef": "engine/rectilinear-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 104.339,
+        "warpedRef": 37.13
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-rectilinear-strongk1.aurastitch.json",
+      "projection": "rectilinear",
+      "width": 512
+    },
+    {
+      "case": "circular_fisheye-pinhole",
+      "engine": "engine/circular_fisheye-pinhole.png",
+      "engineWarpedRef": "engine/circular_fisheye-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 5.563,
+        "warpedRef": 2.587
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-circular_fisheye-pinhole.aurastitch.json",
+      "projection": "circular_fisheye",
+      "width": 512
+    },
+    {
+      "case": "circular_fisheye-mildk1",
+      "engine": "engine/circular_fisheye-mildk1.png",
+      "engineWarpedRef": "engine/circular_fisheye-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 5.353,
+        "warpedRef": 2.429
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-circular_fisheye-mildk1.aurastitch.json",
+      "projection": "circular_fisheye",
+      "width": 512
+    },
+    {
+      "case": "circular_fisheye-strongk1",
+      "engine": "engine/circular_fisheye-strongk1.png",
+      "engineWarpedRef": "engine/circular_fisheye-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 6.09,
+        "warpedRef": 2.96
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-circular_fisheye-strongk1.aurastitch.json",
+      "projection": "circular_fisheye",
+      "width": 512
+    },
+    {
+      "case": "fullframe_fisheye-pinhole",
+      "engine": "engine/fullframe_fisheye-pinhole.png",
+      "engineWarpedRef": "engine/fullframe_fisheye-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 27.802,
+        "warpedRef": 12.883
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-fullframe_fisheye-pinhole.aurastitch.json",
+      "projection": "fullframe_fisheye",
+      "width": 512
+    },
+    {
+      "case": "fullframe_fisheye-mildk1",
+      "engine": "engine/fullframe_fisheye-mildk1.png",
+      "engineWarpedRef": "engine/fullframe_fisheye-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 26.918,
+        "warpedRef": 12.211
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-fullframe_fisheye-mildk1.aurastitch.json",
+      "projection": "fullframe_fisheye",
+      "width": 512
+    },
+    {
+      "case": "fullframe_fisheye-strongk1",
+      "engine": "engine/fullframe_fisheye-strongk1.png",
+      "engineWarpedRef": "engine/fullframe_fisheye-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 30.372,
+        "warpedRef": 14.861
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-fullframe_fisheye-strongk1.aurastitch.json",
+      "projection": "fullframe_fisheye",
+      "width": 512
+    },
+    {
+      "case": "vedutismo-pinhole",
+      "engine": "engine/vedutismo-pinhole.png",
+      "engineWarpedRef": "engine/vedutismo-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 62.16,
+        "warpedRef": 27.425
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-vedutismo-pinhole.aurastitch.json",
+      "projection": "vedutismo",
+      "width": 512
+    },
+    {
+      "case": "vedutismo-mildk1",
+      "engine": "engine/vedutismo-mildk1.png",
+      "engineWarpedRef": "engine/vedutismo-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 61.207,
+        "warpedRef": 26.77
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-vedutismo-mildk1.aurastitch.json",
+      "projection": "vedutismo",
+      "width": 512
+    },
+    {
+      "case": "vedutismo-strongk1",
+      "engine": "engine/vedutismo-strongk1.png",
+      "engineWarpedRef": "engine/vedutismo-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 64.254,
+        "warpedRef": 29.12
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-vedutismo-strongk1.aurastitch.json",
+      "projection": "vedutismo",
+      "width": 512
+    },
+    {
+      "case": "transverse_vedutismo-pinhole",
+      "engine": "engine/transverse_vedutismo-pinhole.png",
+      "engineWarpedRef": "engine/transverse_vedutismo-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 51.889,
+        "warpedRef": 12.301
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_vedutismo-pinhole.aurastitch.json",
+      "projection": "transverse_vedutismo",
+      "width": 512
+    },
+    {
+      "case": "transverse_vedutismo-mildk1",
+      "engine": "engine/transverse_vedutismo-mildk1.png",
+      "engineWarpedRef": "engine/transverse_vedutismo-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 48.87,
+        "warpedRef": 11.638
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_vedutismo-mildk1.aurastitch.json",
+      "projection": "transverse_vedutismo",
+      "width": 512
+    },
+    {
+      "case": "transverse_vedutismo-strongk1",
+      "engine": "engine/transverse_vedutismo-strongk1.png",
+      "engineWarpedRef": "engine/transverse_vedutismo-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 60.58,
+        "warpedRef": 14.821
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-transverse_vedutismo-strongk1.aurastitch.json",
+      "projection": "transverse_vedutismo",
+      "width": 512
+    },
+    {
+      "case": "stereographic-pinhole",
+      "engine": "engine/stereographic-pinhole.png",
+      "engineWarpedRef": "engine/stereographic-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 15.573,
+        "warpedRef": 7.461
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic-pinhole.aurastitch.json",
+      "projection": "stereographic",
+      "width": 512
+    },
+    {
+      "case": "stereographic-mildk1",
+      "engine": "engine/stereographic-mildk1.png",
+      "engineWarpedRef": "engine/stereographic-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 14.975,
+        "warpedRef": 7.051
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic-mildk1.aurastitch.json",
+      "projection": "stereographic",
+      "width": 512
+    },
+    {
+      "case": "stereographic-strongk1",
+      "engine": "engine/stereographic-strongk1.png",
+      "engineWarpedRef": "engine/stereographic-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 17.316,
+        "warpedRef": 8.754
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic-strongk1.aurastitch.json",
+      "projection": "stereographic",
+      "width": 512
+    },
+    {
+      "case": "stereographic_down-pinhole",
+      "engine": "engine/stereographic_down-pinhole.png",
+      "engineWarpedRef": "engine/stereographic_down-pinhole-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 20.433,
+        "warpedRef": 7.087
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic_down-pinhole.aurastitch.json",
+      "projection": "stereographic_down",
+      "width": 512
+    },
+    {
+      "case": "stereographic_down-mildk1",
+      "engine": "engine/stereographic_down-mildk1.png",
+      "engineWarpedRef": "engine/stereographic_down-mildk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "mildk1",
+      "meanRgb": {
+        "blended": 19.411,
+        "warpedRef": 6.724
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic_down-mildk1.aurastitch.json",
+      "projection": "stereographic_down",
+      "width": 512
+    },
+    {
+      "case": "stereographic_down-strongk1",
+      "engine": "engine/stereographic_down-strongk1.png",
+      "engineWarpedRef": "engine/stereographic_down-strongk1-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "strongk1",
+      "meanRgb": {
+        "blended": 23.492,
+        "warpedRef": 8.223
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-stereographic_down-strongk1.aurastitch.json",
+      "projection": "stereographic_down",
+      "width": 512
+    },
+    {
+      "case": "spherical-pinhole-offset",
+      "engine": "engine/spherical-pinhole-offset.png",
+      "engineWarpedRef": "engine/spherical-pinhole-offset-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 5.264,
+        "warpedRef": 2.392
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-spherical-pinhole-offset.aurastitch.json",
+      "projection": "spherical",
+      "width": 512
+    },
+    {
+      "case": "vedutismo-pinhole-offset",
+      "engine": "engine/vedutismo-pinhole-offset.png",
+      "engineWarpedRef": "engine/vedutismo-pinhole-offset-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 62.147,
+        "warpedRef": 27.379
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-vedutismo-pinhole-offset.aurastitch.json",
+      "projection": "vedutismo",
+      "width": 512
+    },
+    {
+      "case": "spherical-fisheye",
+      "engine": "engine/spherical-fisheye.png",
+      "engineWarpedRef": "engine/spherical-fisheye-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "fisheye",
+      "meanRgb": {
+        "blended": 70.963,
+        "warpedRef": 51.634
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-spherical-fisheye.aurastitch.json",
+      "projection": "spherical",
+      "width": 512
+    },
+    {
+      "case": "circular_fisheye-fisheye",
+      "engine": "engine/circular_fisheye-fisheye.png",
+      "engineWarpedRef": "engine/circular_fisheye-fisheye-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "fisheye",
+      "meanRgb": {
+        "blended": 60.806,
+        "warpedRef": 42.969
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-circular_fisheye-fisheye.aurastitch.json",
+      "projection": "circular_fisheye",
+      "width": 512
+    },
+    {
+      "case": "rectilinear-fisheye",
+      "engine": "engine/rectilinear-fisheye.png",
+      "engineWarpedRef": "engine/rectilinear-fisheye-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "2": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ]
+      },
+      "height": 256,
+      "lens": "fisheye",
+      "meanRgb": {
+        "blended": 116.93,
+        "warpedRef": 101.241
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-rectilinear-fisheye.aurastitch.json",
+      "projection": "rectilinear",
+      "width": 512
+    }
+  ],
+  "focal_px": 500.0,
+  "generator": "pe-frame-fixtures",
+  "image_size": [
+    512,
+    256
+  ],
+  "note": "Generated by crates/aurastitch-tests/src/bin/pe_frame_fixtures.rs — do not edit by hand. Regenerate: cargo run -p aurastitch-tests --bin pe-frame-fixtures",
+  "output_size": [
+    512,
+    256
+  ],
+  "version": 1,
+  "yaw_deg": [
+    -30.0,
+    0.0,
+    30.0
+  ]
+}

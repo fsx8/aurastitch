@@ -1,0 +1,1215 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
+
+/* ---------------------------------------------------------------------------
+   DaisyUI theme for the surfaces that are not built from the workbench
+   widgets. It uses the workbench colors (src/workbench/theme.css), so both
+   read as one app: neutral grey layers, one violet accent, soft corners.
+   Status hues (info/success/warning/error) carry workflow readiness only.
+
+   Token roles (both themes):
+   - base-100      window background
+   - base-200      panel surface: cards, inspector sections, tables
+   - base-300      elevated/inset: hover pills, wells, active rows
+   - primary       the single accent
+   --------------------------------------------------------------------------- */
+@plugin "daisyui/theme" {
+  name: "dark";
+  color-scheme: dark;
+  --color-base-100: #232323;
+  --color-base-200: #2b2b2b;
+  --color-base-300: #393939;
+  --color-base-content: #ececec;
+  --color-primary: #b592f2;
+  --color-primary-content: #1a1424;
+  --color-secondary: #a8a8a8;
+  --color-secondary-content: #191919;
+  --color-accent: #b592f2;
+  --color-accent-content: #1a1424;
+  --color-neutral: #191919;
+  --color-neutral-content: #ececec;
+  --color-info: oklch(68% 0.085 232);
+  --color-info-content: oklch(88% 0.03 232);
+  --color-success: oklch(72% 0.12 165);
+  --color-success-content: oklch(86% 0.04 165);
+  --color-warning: oklch(78% 0.115 85);
+  --color-warning-content: oklch(88% 0.05 85);
+  --color-error: oklch(64% 0.16 25);
+  --color-error-content: oklch(89% 0.03 25);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+  color-scheme: light;
+  --color-base-100: #fafafa;
+  --color-base-200: #ffffff;
+  --color-base-300: #e1e1e1;
+  --color-base-content: #1f1f1f;
+  --color-primary: #7438bf;
+  --color-primary-content: #ffffff;
+  --color-secondary: #5b5b5b;
+  --color-secondary-content: #ffffff;
+  --color-accent: #7438bf;
+  --color-accent-content: #ffffff;
+  --color-neutral: #393939;
+  --color-neutral-content: #fafafa;
+  --color-info: oklch(50% 0.1 240);
+  --color-info-content: oklch(96% 0.01 240);
+  --color-success: oklch(48% 0.1 160);
+  --color-success-content: oklch(96% 0.01 160);
+  --color-warning: oklch(55% 0.115 82);
+  --color-warning-content: oklch(25% 0.03 82);
+  --color-error: oklch(52% 0.18 26);
+  --color-error-content: oklch(96% 0.01 26);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Mono", "Fira Code", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Accent for native widgets: checkboxes, radios, progress. */
+input[type="checkbox"],
+input[type="radio"],
+progress {
+  accent-color: var(--color-primary);
+}
+
+/* Thin, quiet scrollbars; the thumb only appears where content overflows. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-base-content) 20%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+  background-clip: content-box;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-primary) 30%, transparent);
+}
+
+/* Editor-style range sliders: hairline track, prominent round thumb.
+   Firefox gets a filled progress segment; Chromium/WebKit render a uniform
+   track (no standard way to fill behind the thumb without per-element JS). */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -0.3125rem;
+  height: 0.875rem;
+  width: 0.875rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-base-content);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 0.25rem;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+
+input[type="range"]::-moz-range-thumb {
+  height: 0.875rem;
+  width: 0.875rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-base-content);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Consistent, visible focus indicator */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Reduce motion for users who request it */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+#root {
+  min-height: 100%;
+}
+
+/* Numeric readouts (filenames, values, tables) align in tabular figures. */
+.as-numeric,
+.as-header-chip,
+.as-chip-row,
+.as-step-badge,
+.as-operations-summary,
+.as-control-field,
+.as-table-wrap,
+.as-data-grid,
+.as-prose-pre {
+  font-variant-numeric: tabular-nums;
+}
+
+.as-app-shell {
+  @apply flex h-screen flex-col bg-base-100 text-base-content;
+}
+
+.as-topbar {
+  /* z-30 keeps the topbar (and its dropdown menus) above the workspace body:
+     backdrop-blur creates a stacking context, so an inner z-index alone
+     cannot lift the dropdown over page content. */
+  @apply relative z-30 border-b border-base-300/40 bg-base-100 px-4 py-2;
+}
+
+.as-topbar-shell {
+  @apply flex items-center gap-3;
+}
+
+.as-topbar-identity {
+  @apply min-w-0 flex-1;
+}
+
+.as-topbar-meta {
+  @apply mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/55;
+}
+
+.as-topbar-brand {
+  @apply text-[15px] font-semibold tracking-[-0.01em] text-base-content;
+}
+
+.as-topbar-project {
+  @apply truncate text-sm text-base-content/55;
+}
+
+.as-topbar-actions {
+  @apply ml-auto flex items-start justify-end gap-2;
+}
+
+.as-topbar-commandline {
+  @apply ml-auto flex flex-wrap items-center gap-2;
+}
+
+.as-header-chip {
+  @apply inline-flex items-center rounded-full bg-base-300/80 px-2 py-0.5 text-[11px] font-medium text-base-content/70;
+}
+
+.as-sidebar {
+  @apply flex h-full flex-col overflow-auto border-r border-base-300/40 bg-base-100 p-3;
+}
+
+.as-sidebar-width-220 { width: 220px; }
+.as-sidebar-width-224 { width: 224px; }
+.as-sidebar-width-228 { width: 228px; }
+.as-sidebar-width-232 { width: 232px; }
+.as-sidebar-width-236 { width: 236px; }
+.as-sidebar-width-240 { width: 240px; }
+.as-sidebar-width-244 { width: 244px; }
+.as-sidebar-width-248 { width: 248px; }
+.as-sidebar-width-252 { width: 252px; }
+.as-sidebar-width-256 { width: 256px; }
+.as-sidebar-width-260 { width: 260px; }
+.as-sidebar-width-264 { width: 264px; }
+.as-sidebar-width-268 { width: 268px; }
+.as-sidebar-width-272 { width: 272px; }
+.as-sidebar-width-276 { width: 276px; }
+.as-sidebar-width-280 { width: 280px; }
+.as-sidebar-width-284 { width: 284px; }
+.as-sidebar-width-288 { width: 288px; }
+.as-sidebar-width-292 { width: 292px; }
+.as-sidebar-width-296 { width: 296px; }
+.as-sidebar-width-300 { width: 300px; }
+.as-sidebar-width-304 { width: 304px; }
+.as-sidebar-width-308 { width: 308px; }
+.as-sidebar-width-312 { width: 312px; }
+.as-sidebar-width-316 { width: 316px; }
+.as-sidebar-width-320 { width: 320px; }
+.as-sidebar-width-324 { width: 324px; }
+.as-sidebar-width-328 { width: 328px; }
+.as-sidebar-width-332 { width: 332px; }
+.as-sidebar-width-336 { width: 336px; }
+.as-sidebar-width-340 { width: 340px; }
+.as-sidebar-width-344 { width: 344px; }
+.as-sidebar-width-348 { width: 348px; }
+.as-sidebar-width-352 { width: 352px; }
+.as-sidebar-width-356 { width: 356px; }
+.as-sidebar-width-360 { width: 360px; }
+.as-sidebar-width-364 { width: 364px; }
+.as-sidebar-width-368 { width: 368px; }
+.as-sidebar-width-372 { width: 372px; }
+.as-sidebar-width-376 { width: 376px; }
+.as-sidebar-width-380 { width: 380px; }
+.as-sidebar-width-384 { width: 384px; }
+.as-sidebar-width-388 { width: 388px; }
+.as-sidebar-width-392 { width: 392px; }
+.as-sidebar-width-396 { width: 396px; }
+.as-sidebar-width-400 { width: 400px; }
+.as-sidebar-width-404 { width: 404px; }
+.as-sidebar-width-408 { width: 408px; }
+.as-sidebar-width-412 { width: 412px; }
+.as-sidebar-width-416 { width: 416px; }
+.as-sidebar-width-420 { width: 420px; }
+.as-sidebar-width-424 { width: 424px; }
+.as-sidebar-width-428 { width: 428px; }
+.as-sidebar-width-432 { width: 432px; }
+.as-sidebar-width-436 { width: 436px; }
+.as-sidebar-width-440 { width: 440px; }
+.as-sidebar-width-444 { width: 444px; }
+.as-sidebar-width-448 { width: 448px; }
+.as-sidebar-width-452 { width: 452px; }
+.as-sidebar-width-456 { width: 456px; }
+.as-sidebar-width-460 { width: 460px; }
+.as-sidebar-width-464 { width: 464px; }
+.as-sidebar-width-468 { width: 468px; }
+.as-sidebar-width-472 { width: 472px; }
+.as-sidebar-width-476 { width: 476px; }
+.as-sidebar-width-480 { width: 480px; }
+.as-sidebar-width-484 { width: 484px; }
+.as-sidebar-width-488 { width: 488px; }
+.as-sidebar-width-492 { width: 492px; }
+.as-sidebar-width-496 { width: 496px; }
+.as-sidebar-width-500 { width: 500px; }
+.as-sidebar-width-504 { width: 504px; }
+.as-sidebar-width-508 { width: 508px; }
+.as-sidebar-width-512 { width: 512px; }
+.as-sidebar-width-516 { width: 516px; }
+.as-sidebar-width-520 { width: 520px; }
+
+.as-sidebar-section {
+  @apply mt-4 flex flex-col gap-2 first:mt-0;
+}
+
+.as-workflow-list {
+  @apply flex flex-col gap-1;
+}
+
+/* Rail group labels are the only tracked uppercase in the app: they name
+   groups in a list, the way RAW editors label library sections. */
+.as-sidebar-title {
+  @apply mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+}
+
+/* The main region is the page-like scroll area: a flex column so the active
+   workspace can opt into filling the remaining height (editor) while other
+   workspaces keep scrolling naturally inside main. */
+.as-main {
+  @apply flex flex-1 flex-col overflow-auto p-4;
+}
+
+.as-workspace-shell {
+  @apply px-0 py-0;
+}
+
+.as-workspace-header {
+  @apply mb-4 border-b border-base-300/40 pb-3;
+}
+
+.as-workspace-header-utility {
+  @apply border-b border-base-300/40 px-0 py-0 pb-3;
+}
+
+.as-step-grid {
+  @apply grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)];
+}
+
+.as-step-main {
+  @apply min-w-0;
+}
+
+.as-step-aside {
+  @apply min-w-0 flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-7rem)] xl:self-start xl:overflow-auto;
+}
+
+/* Refine variant: instead of the sticky-within-page hack, the workspace fills
+   the main region height at xl and each column becomes a genuine internally
+   scrolling panel (unlayered rules also neutralize the xl:sticky utilities).
+   Below xl the workspace keeps the natural stacked flow and main stays the
+   page-like scroll unit; only the editor canvas height cap applies there. */
+.as-stack-fill {
+  @apply min-h-0 flex-1;
+}
+
+.as-step-grid-fill {
+  @apply min-h-0 flex-1;
+}
+
+.as-step-aside.as-step-aside-fill {
+  position: static;
+}
+
+/* Editor workspace: the shell fills its container. Below xl the canvas is
+   height-capped and the shell grows with its content (main scrolls); at xl
+   the canvas stays pinned in view while the annotation / inspection panels
+   and the detail column scroll in their own boxes. */
+.as-editor-shell {
+  @apply flex min-h-0 flex-1 flex-col;
+}
+
+.as-editor-body {
+  @apply min-h-0 flex-1;
+}
+
+.as-editor-panel-scroll {
+  min-height: 0;
+}
+
+.as-editor-canvas {
+  @apply mx-auto w-fit max-w-full;
+  /* Placeholder box while the preview bitmap is still decoding. */
+  min-height: 3rem;
+}
+
+.as-editor-canvas img {
+  max-height: max(240px, calc(100vh - 32rem));
+}
+
+@media (min-width: 1280px) {
+  .as-step-grid-fill {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .as-step-main-fill {
+    @apply flex min-h-0 flex-col;
+  }
+
+  .as-step-main-fill > .as-step-panel {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+
+  .as-step-aside.as-step-aside-fill {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .as-editor-left {
+    @apply flex min-h-0 flex-col;
+  }
+
+  .as-editor-body {
+    overflow-y: auto;
+  }
+
+  .as-editor-panel-scroll {
+    @apply min-h-0 flex-1 overflow-y-auto;
+  }
+
+  .as-editor-right {
+    @apply max-h-full min-h-0 overflow-y-auto;
+  }
+}
+
+.as-step-panel {
+  @apply min-w-0 p-0;
+}
+
+.as-step-panel-main {
+  @apply bg-transparent;
+}
+
+.as-step-panel-aside {
+  @apply rounded-xl bg-base-200 p-4;
+}
+
+.as-inspector-note {
+  @apply min-w-0 rounded-xl bg-base-200/70 p-4;
+}
+
+.as-panel {
+  @apply rounded-xl bg-base-200;
+}
+
+.as-panel-soft {
+  @apply rounded-xl bg-base-200/70;
+}
+
+.as-panel-body {
+  @apply p-4;
+}
+
+/* Panel headings: quiet, sentence case; hierarchy comes from size/weight. */
+.as-kicker {
+  @apply text-[11px] font-semibold text-base-content/50;
+}
+
+.as-section-title {
+  @apply text-[17px] font-semibold tracking-[-0.01em] text-base-content;
+}
+
+.as-section-copy {
+  @apply text-sm leading-6 text-base-content/70;
+}
+
+.as-stack {
+  @apply flex flex-col gap-4;
+}
+
+.as-stack-tight {
+  @apply flex flex-col gap-2;
+}
+
+.as-field {
+  @apply flex flex-col gap-2;
+}
+
+.as-field-label {
+  @apply text-sm font-medium text-base-content/75;
+}
+
+.as-toolbar {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.as-toolbar-spread {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.as-action-group {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.as-toolbar-cluster {
+  @apply flex flex-wrap items-center gap-2.5;
+}
+
+.as-toolbar-cluster-label {
+  @apply text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+}
+
+.as-toolbar-summary {
+  @apply ml-auto text-xs text-base-content/55;
+}
+
+.as-chip-row {
+  @apply inline-flex items-center gap-2 rounded-full bg-base-300/60 px-2 py-1 text-xs;
+}
+
+.as-progress-strip {
+  @apply border-b border-base-300/40 pb-2;
+}
+
+.as-progress-strip-head {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.as-progress-step {
+  @apply inline-flex min-w-[7rem] flex-col items-start gap-0.5 border-0 border-b-2 border-transparent rounded-none bg-transparent px-0 pb-1 pt-0 text-xs text-base-content/55;
+}
+
+.as-progress-step-active {
+  @apply border-primary/40 text-base-content;
+}
+
+.as-progress-step-idle {
+  @apply border-base-300/55 text-base-content/50;
+}
+
+.as-progress-step-ready {
+  @apply border-base-300/55 text-base-content/60;
+}
+
+.as-progress-step-warning {
+  @apply border-warning/35 text-warning-content;
+}
+
+.as-progress-step-blocked {
+  @apply border-error/30 text-error;
+}
+
+.as-progress-step-complete {
+  @apply border-success/30 text-success-content;
+}
+
+.as-empty {
+  @apply rounded-xl border border-dashed border-base-300/70 bg-base-100/50 px-4 py-6 text-center text-sm text-base-content/50;
+}
+
+.as-empty-state {
+  @apply mb-4 rounded-xl border border-dashed border-base-300/60 bg-base-100/40 px-4 py-4;
+}
+
+.as-prose-pre {
+  @apply overflow-x-auto rounded-xl bg-base-300/40 p-4 text-sm;
+}
+
+.as-data-grid {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-3;
+}
+
+.as-table-wrap {
+  @apply overflow-x-auto rounded-xl border border-base-300/50 bg-base-200;
+}
+
+.as-virtual-table-wrap {
+  overflow-y: auto;
+  /* The frame inventory scrolls inside its own height-constrained box instead
+     of stretching the workspace page; the cap grows with the window so large
+     monitors do not leave a dead band under the table. The virtualizer
+     measures the box and may over-render rows, never under-render. */
+  max-height: max(240px, calc(100vh - 32rem));
+}
+
+.as-source-images-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-base-200);
+}
+
+.as-status-note {
+  @apply rounded-lg px-4 py-3 text-sm;
+}
+
+.as-mode-indicator {
+  @apply border-b border-base-300/40 pb-2 text-sm text-base-content/66;
+}
+
+.as-mode-indicator-alert {
+  @apply rounded-lg bg-warning/10 px-3 py-2;
+}
+
+.as-inline-warning {
+  @apply rounded-lg px-3 py-2 text-sm;
+}
+
+.as-inline-warning-warning {
+  @apply bg-warning/12 text-warning-content;
+}
+
+.as-inline-warning-blocked {
+  @apply bg-error/12 text-error;
+}
+
+.as-status-info {
+  @apply bg-info/12 text-info-content;
+}
+
+.as-status-warning {
+  @apply bg-warning/12 text-warning-content;
+}
+
+.as-status-error {
+  @apply bg-error/12 text-error;
+}
+
+.as-status-success {
+  @apply bg-success/12 text-success-content;
+}
+
+.as-tab-button {
+  @apply inline-flex min-h-10 items-center justify-start rounded-lg border border-transparent px-3 py-2 text-left text-sm font-medium transition normal-case hover:bg-base-300/50;
+}
+
+.as-tab-button-active {
+  @apply border-transparent bg-base-300 text-base-content hover:bg-base-300;
+}
+
+.as-workflow-step {
+  @apply inline-flex min-h-12 items-start rounded-lg border border-transparent bg-transparent px-3 py-2.5 text-left text-sm font-medium transition normal-case hover:bg-base-300/50;
+}
+
+.as-workflow-step-active {
+  @apply border-transparent bg-base-300;
+}
+
+.as-step-badge {
+  @apply inline-flex items-center rounded-full bg-base-300/80 px-2 py-0.5 text-[11px] font-medium text-base-content/65;
+}
+
+.as-step-badge-warning {
+  @apply bg-warning/15 text-warning-content;
+}
+
+.as-step-badge-blocked {
+  @apply bg-error/12 text-error;
+}
+
+.as-step-badge-complete {
+  @apply bg-success/12 text-success-content;
+}
+
+.as-inspector-section {
+  @apply rounded-xl bg-base-200 p-3;
+}
+
+.as-inspector-section-active {
+  @apply bg-base-300/60;
+}
+
+.as-inspector-section-header {
+  @apply flex w-full items-center justify-between gap-3 text-left;
+}
+
+.as-step-badge-active {
+  @apply bg-base-300 text-base-content;
+}
+
+.as-tool-tab {
+  @apply inline-flex min-h-9 items-center justify-center rounded-lg border border-transparent bg-base-300/40 px-3 py-1.5 text-sm font-medium text-base-content/65 transition normal-case hover:bg-base-300/70 hover:text-base-content;
+}
+
+.as-tool-tab-active {
+  @apply border-transparent bg-base-300 text-base-content;
+}
+
+.as-view-toggle {
+  @apply inline-flex items-center gap-1 rounded-full bg-base-300/50 p-1;
+}
+
+.as-control-field {
+  @apply flex items-center gap-2 text-xs text-base-content/70;
+}
+
+.as-control-field input,
+.as-control-field select {
+  @apply h-8 rounded-lg border border-base-300/60 bg-base-100 px-2.5 text-sm text-base-content shadow-none outline-none;
+}
+
+.as-control-field select {
+  @apply pr-7;
+}
+
+.as-control-field-inline input {
+  @apply h-4 w-4 rounded border-base-300/60 bg-base-100 align-middle shadow-none outline-none;
+}
+
+.as-editor-controls {
+  @apply mb-3 flex flex-col gap-2.5 border-b border-base-300/40 pb-3;
+}
+
+.as-editor-controls-main {
+  @apply flex flex-wrap items-center justify-between gap-2.5;
+}
+
+.as-editor-controls-secondary {
+  @apply relative flex flex-wrap items-center gap-2;
+}
+
+/* Row-anchored editor panels (Projection / Color): the panel spans the
+   toolbar row instead of the trigger button so it cannot overflow the
+   window edge (the trigger sits past the horizontal midpoint). */
+details.as-editor-dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.as-editor-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.as-editor-dropdown > .as-editor-dropdown-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 0.5rem;
+  z-index: 10;
+}
+
+.as-editor-dropdown-grid {
+  @apply grid gap-3 md:grid-cols-2;
+}
+
+.as-export-summary {
+  @apply rounded-xl bg-base-200 px-4 py-4;
+}
+
+.as-operations-tray {
+  @apply border-t border-base-300/40 bg-base-100;
+}
+
+.as-operations-bar {
+  @apply flex flex-wrap items-center justify-between gap-3 px-4 py-2;
+}
+
+.as-operations-summary {
+  @apply flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-content/60;
+}
+
+.as-operations-stat {
+  @apply text-xs font-medium text-base-content/50;
+}
+
+.as-operations-stat-active {
+  @apply text-base-content;
+}
+
+.as-operations-stat-blocked {
+  @apply text-error;
+}
+
+.as-operations-stat-complete {
+  @apply text-success-content;
+}
+
+.as-utility-page {
+  @apply px-0 py-0;
+}
+
+.as-utility-page > * {
+  @apply max-w-6xl;
+}
+
+.as-utility-page-header {
+  @apply mb-4 border-b border-base-300/40 pb-3;
+}
+
+.as-utility-surface {
+  @apply flex flex-col gap-4;
+}
+
+.as-dropzone {
+  @apply rounded-xl border-2 border-dashed border-base-300/70 bg-base-100/40 p-4 transition-colors;
+}
+
+.as-dropzone-active {
+  @apply border-primary bg-primary/5;
+}
+
+.as-workspace-hero {
+  @apply mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-base-300/40 pb-3;
+}
+
+.as-workspace-copy {
+  @apply max-w-2xl text-sm leading-6 text-base-content/66;
+}
+
+.as-workspace-body-header {
+  @apply mb-3 flex flex-wrap items-start justify-between gap-3;
+}
+
+.as-workspace-section-label {
+  @apply text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+}
+
+.as-support-panel {
+  @apply rounded-xl bg-base-200 p-4;
+}
+
+.as-support-disclosure > summary {
+  @apply flex cursor-pointer list-none items-center justify-between gap-3;
+}
+
+.as-support-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-support-disclosure-body {
+  @apply mt-3;
+}
+
+.as-compare-mode-inline {
+  @apply mb-2 flex flex-wrap items-center gap-2 border-l-2 border-primary/40 bg-transparent px-3 py-1.5 text-sm text-base-content/68;
+}
+
+.as-copy-buffer {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+}
+
+@media (max-width: 900px) {
+  .as-shell-body {
+    @apply flex-col;
+  }
+
+  .as-shell-main {
+    order: 1;
+  }
+
+  .as-sidebar {
+    @apply h-auto w-full flex-row overflow-x-auto overflow-y-hidden border-r-0 border-t border-base-300/40 px-0 py-2;
+    order: 2;
+    margin-top: 1rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .as-sidebar-section {
+    @apply mt-0 min-w-full;
+  }
+
+  .as-workflow-list {
+    @apply flex-row gap-2;
+  }
+
+  .as-sidebar-separator {
+    display: none;
+  }
+
+  .as-sidebar-title {
+    @apply mb-2 text-[11px];
+  }
+
+  .as-workflow-step {
+    @apply min-h-0 min-w-[8.5rem] px-3 py-2.5;
+    scroll-snap-align: start;
+  }
+
+  .as-step-grid {
+    @apply grid-cols-1;
+  }
+
+  .as-step-aside {
+    @apply max-h-none overflow-visible xl:static;
+  }
+
+  .as-shell-body-utility {
+    @apply block;
+  }
+}
+
+@media (max-width: 640px) {
+  .as-topbar {
+    @apply px-3 py-3;
+  }
+
+  .as-topbar-actions {
+    @apply ml-0;
+  }
+
+  .as-topbar-shell {
+    @apply flex-wrap gap-x-2 gap-y-1;
+  }
+
+  .as-topbar-commandline {
+    @apply ml-0 w-full items-stretch;
+  }
+
+  .as-view-toggle {
+    @apply justify-start;
+  }
+
+  .as-main {
+    @apply p-3;
+  }
+
+  .as-operations-bar {
+    @apply px-3 py-1;
+  }
+
+  .as-workspace-body-header .btn:disabled {
+    display: none;
+  }
+
+  .as-toolbar-cluster {
+    @apply w-full items-start;
+  }
+
+  .as-progress-strip-head {
+    @apply flex-col;
+  }
+
+  .as-progress-step {
+    @apply min-w-[6rem];
+  }
+
+  .as-toolbar-summary {
+    @apply ml-0 w-full;
+  }
+
+  .as-sidebar-title {
+    @apply sr-only;
+  }
+
+  .as-sidebar {
+    @apply px-0 py-1.5;
+  }
+
+  .as-workflow-step {
+    @apply min-w-[7.25rem] rounded-full px-3 py-2;
+  }
+
+  .as-workflow-step .text-\[11px\] {
+    display: none;
+  }
+
+  .as-utility-page,
+  .as-workspace-header-utility {
+    @apply px-0 py-0;
+  }
+}
+
+/* Status text uses the *-content tokens of each theme; both custom themes
+   above define *-content values that stay readable on their translucent
+   status tints, so no per-theme fixups are needed here. */
+
+/* Theme switches must repaint instantly (see applyTheme in theme.ts). */
+html.as-theme-switching,
+html.as-theme-switching *,
+html.as-theme-switching *::before,
+html.as-theme-switching *::after {
+  transition: none !important;
+}
+
+/* Text/number inputs in the settings panel must look editable next to the
+   styled selects and checkboxes instead of rendering as bare text. */
+.as-preferences-panel input[type="text"],
+.as-preferences-panel input[type="number"] {
+  @apply h-8 rounded-lg border border-base-300/60 bg-base-100 px-2.5 text-sm text-base-content shadow-none outline-none;
+}
+
+/* -------------------------------------------------------------------------
+   Standalone viewer (CLI web viewer) — same quiet surface language.
+   ------------------------------------------------------------------------- */
+.standalone-viewer-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  background: var(--color-base-100);
+}
+
+.standalone-viewer-sidebar {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-right: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  background: var(--color-base-200);
+}
+
+.standalone-viewer-sidebar h1,
+.standalone-viewer-sidebar h2,
+.standalone-viewer-sidebar p,
+.standalone-viewer-sidebar ul {
+  margin: 0;
+}
+
+.standalone-viewer-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+  margin-bottom: 8px;
+}
+
+.standalone-viewer-copy {
+  margin-top: 10px;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  line-height: 1.45;
+}
+
+.standalone-viewer-chip {
+  display: inline-flex;
+  margin-top: 14px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  color: var(--color-base-content);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.standalone-viewer-panel {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-base-200);
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.standalone-viewer-panel h2 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.standalone-viewer-panel ul {
+  padding-left: 18px;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  display: grid;
+  gap: 8px;
+}
+
+.standalone-viewer-panel-error {
+  color: var(--color-error);
+  border-color: color-mix(in oklab, var(--color-error) 22%, transparent);
+  background: color-mix(in oklab, var(--color-error) 8%, transparent);
+}
+
+.standalone-viewer-stage {
+  position: relative;
+  min-height: 100vh;
+  padding: 18px;
+}
+
+.standalone-viewer-canvas-mount {
+  position: relative;
+  min-height: calc(100vh - 36px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-base-300);
+}
+
+.standalone-viewer-stage.is-drag-active .standalone-viewer-canvas-mount {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.standalone-viewer-overlay {
+  position: absolute;
+  inset: 18px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.standalone-viewer-overlay-card {
+  max-width: 360px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--color-base-200);
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.25);
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  color: var(--color-base-content);
+}
+
+.standalone-viewer-overlay-card span {
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+@media (max-width: 960px) {
+  .as-shell-body {
+    @apply flex-wrap;
+  }
+
+  .as-sidebar {
+    width: 100% !important;
+    @apply border-r-0 border-b p-3;
+  }
+
+  .as-sidebar-separator {
+    display: none;
+  }
+
+  .as-workflow-list {
+    @apply flex-row overflow-x-auto pb-1;
+  }
+
+  .as-workflow-step {
+    min-width: 11rem;
+    @apply min-h-0 shrink-0;
+  }
+
+  .as-main {
+    @apply p-3;
+  }
+
+  .as-step-panel,
+  .as-workspace-shell,
+  .as-progress-strip {
+    @apply px-3 py-3;
+  }
+
+  .standalone-viewer-page {
+    grid-template-columns: 1fr;
+  }
+
+  .standalone-viewer-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  }
+
+  .standalone-viewer-stage,
+  .standalone-viewer-canvas-mount {
+    min-height: 72vh;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 820px) {
+  .as-topbar {
+    @apply items-start;
+  }
+
+  .as-view-toggle {
+    @apply order-last w-full justify-center;
+  }
+}

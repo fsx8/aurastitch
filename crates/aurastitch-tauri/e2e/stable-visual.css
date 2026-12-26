@@ -1,0 +1,19 @@
+/* Injected by playwright.config.ts for every e2e page: keeps the shell
+   visual baselines stable across runs. Fixed system font stack (no
+   web-font load timing), no animations/transitions, hidden carets. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+
+:root,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}

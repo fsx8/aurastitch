@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "created_at": null,
+  "app_version": null,
+  "stitch_mode": "panorama",
+  "planar": {
+    "transform_model": "homography",
+    "reference_image_id": null
+  },
+  "images": [
+    {
+      "id": 0,
+      "image": {
+        "path": "images/gl-parity-0.png",
+        "content_hash": "ef59dff5b1fe0aba938fb90984e50b32d0ed2b02c51469f90f931cdfee9f6e4c",
+        "hash_algorithm": "sha256-full-v2",
+        "hash_mtime": null,
+        "hash_size": null
+      },
+      "exif": null,
+      "source_metadata": null,
+      "camera_metadata_override": null,
+      "lens_group_id": null,
+      "exposure_group_id": null,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0,
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "exposure_gain_rgb": null,
+      "bracket_id": null,
+      "exposure_value": null,
+      "embedded_lens_profile": null
+    },
+    {
+      "id": 1,
+      "image": {
+        "path": "images/gl-parity-1.png",
+        "content_hash": "bf0fb17deca5a6f0b803579aec562d2a4c7d2a1358f87bc5d38bd5090a85f885",
+        "hash_algorithm": "sha256-full-v2",
+        "hash_mtime": null,
+        "hash_size": null
+      },
+      "exif": null,
+      "source_metadata": null,
+      "camera_metadata_override": null,
+      "lens_group_id": null,
+      "exposure_group_id": null,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0,
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "exposure_gain_rgb": null,
+      "bracket_id": null,
+      "exposure_value": null,
+      "embedded_lens_profile": null
+    },
+    {
+      "id": 2,
+      "image": {
+        "path": "images/gl-parity-2.png",
+        "content_hash": "873aaf8fa8887aa569a42303e9f4cb212bec97f2aee1f3c80450b5749ec1f593",
+        "hash_algorithm": "sha256-full-v2",
+        "hash_mtime": null,
+        "hash_size": null
+      },
+      "exif": null,
+      "source_metadata": null,
+      "camera_metadata_override": null,
+      "lens_group_id": null,
+      "exposure_group_id": null,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0,
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "exposure_gain_rgb": null,
+      "bracket_id": null,
+      "exposure_value": null,
+      "embedded_lens_profile": null
+    }
+  ],
+  "lens_groups": [],
+  "lens_group_camera_overrides": {},
+  "lens_profiles": [],
+  "lens_profile_bindings": {},
+  "lens_db_decisions": {},
+  "response_curves": [],
+  "lens_group_response_curves": {},
+  "image_response_curves": {},
+  "optimize": null,
+  "control_points": null,
+  "masks": {},
+  "control_point_assistant": {
+    "exclude_from_mask_red": false,
+    "mask_red_threshold": 128,
+    "exclusion_rects": {},
+    "missing_pairs_cap": 200,
+    "sensitivity_preset": "default",
+    "generator_plugin": null
+  },
+  "patches": [],
+  "rig": null,
+  "photometric": {
+    "exposure_comp": "off",
+    "exposure_mode": "scalar",
+    "seam": "off",
+    "seam_mode": "simple",
+    "mask_behavior": "transparent",
+    "seam_priority_weight": 1.0,
+    "seam_smoothness_weight": 0.1,
+    "seam_levels": 1,
+    "seam_mincut_band": 0,
+    "seam_precision": 0,
+    "seam_init": "greedy",
+    "blend": "feather",
+    "multiband_levels": null,
+    "feather_radius": 0,
+    "exposure_fusion": false,
+    "exposure_fusion_auto": true,
+    "wb_kelvin": 6500,
+    "wb_tint": 0.0,
+    "zero_overlap": false,
+    "exposure_reference_id": null,
+    "vignetting_strength": 1.0,
+    "saturation_threshold": 0.999,
+    "response": "srgb",
+    "hdr_workflow": "none",
+    "tonemap": {
+      "exposure": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "gamma": 2.2,
+      "operator": "classic",
+      "white_point": 4.0
+    },
+    "raw_preprocess": {
+      "noise_reduction": false,
+      "ca_removal": false,
+      "noise_reduction_strength": "Legacy",
+      "ca_mode": "LegacyFixed",
+      "ca_manual_scales": {
+        "r": 0.0,
+        "b": 0.0
+      },
+      "highlight_recovery": false
+    },
+    "localwarp": "off",
+    "overlap_min": 0.01,
+    "flow_pairs_max": 200,
+    "flow_res": 0.125,
+    "flow_algo": "block",
+    "flow_max_mag_px": 12,
+    "flow_sample_step": 4,
+    "flow_patch_radius": 2,
+    "flow_conf_min": 0.2,
+    "flow_texture_grad_min": 0.02,
+    "mesh_nx": null,
+    "mesh_ny": null,
+    "mesh_fit_iterations": 60,
+    "mesh_fit_step": 0.08,
+    "mesh_lambda_smooth": 0.35,
+    "mesh_lambda_mag": 0.02,
+    "mesh_max_disp_px": 64.0,
+    "mesh_conf_min": 0.25,
+    "deghost": "off",
+    "deghost_preset": "custom",
+    "ghost_res": 0.125,
+    "deghost_mode": "soft",
+    "deghost_bias_weight": 1.0,
+    "deghost_smooth_radius": 2,
+    "deghost_min_views": 2,
+    "deghost_threshold": 0.15,
+    "deghost_dev_max": 0.35,
+    "deghost_texture_grad_min": 0.02,
+    "hole_fill": "off",
+    "hole_fill_iterations": 200,
+    "hole_fill_max_area": 50000
+  },
+  "output": {
+    "format": "png",
+    "ldr_profile": null,
+    "hdr_profile": null,
+    "colorspace": "srgb",
+    "input_assume": "srgb",
+    "stereo_layout": "separate"
+  },
+  "color_management": {
+    "enabled": false,
+    "ocio_config": null,
+    "display": "sRGB",
+    "view": "Unmanaged"
+  },
+  "metadata": {
+    "gps": null,
+    "heading_deg": null,
+    "pitch_deg": null,
+    "roll_deg": null,
+    "use_source_gps": null,
+    "use_source_orientation": null,
+    "resolution_ppi": null
+  },
+  "metadata_placement": {
+    "enabled": true,
+    "already_positioned_mode": "auto",
+    "detected_already_positioned": false,
+    "detection_reason": null,
+    "auto_level": true,
+    "images": {}
+  },
+  "editor": {
+    "global_yaw_deg": 0.0,
+    "global_pitch_deg": 0.0,
+    "global_roll_deg": 0.0,
+    "projection": "StereographicDown",
+    "projection_settings": {
+      "equirectangular_compression": 0.0,
+      "cylindrical_compression": 0.0,
+      "mercator_compression": 0.0,
+      "vedutismo_compression": 0.0
+    },
+    "crop_rect": null,
+    "view_offset_u": 0.0,
+    "view_offset_v": 0.0,
+    "output_width": 512,
+    "output_height": 256,
+    "rectilinear_hfov_deg": 90.0
+  },
+  "parallax": {
+    "mode": "off",
+    "planes": [],
+    "depth_hints": {
+      "enabled": false,
+      "res_scale": 0.0,
+      "conf_min": 0.0,
+      "max_images": 0
+    },
+    "seam": {
+      "parallax_smoothness_weight": 0.0
+    }
+  },
+  "editor_ui": {
+    "overlays": {
+      "grid_enabled": false,
+      "grid_density": 3,
+      "horizon_enabled": true,
+      "seam_overlay_enabled": false,
+      "seam_overlay_mode": "lines",
+      "mask_overlay_enabled": false,
+      "exposure_overlay_enabled": false,
+      "exposure_overlay_mode": "ev",
+      "ghost_overlay_enabled": false,
+      "cost_overlay_enabled": false,
+      "parallax_overlay_enabled": false,
+      "parallax_overlay_mode": "axis"
+    },
+    "detail_viewer": {
+      "mode": "zoom",
+      "zoom": 4.0,
+      "source_image_id": null
+    },
+    "post_process": {
+      "preview_mode": "display_referred"
+    },
+    "annotations": {
+      "version": 1,
+      "layers": [],
+      "deleted_annotation_ids": [],
+      "deleted_layer_ids": []
+    },
+    "editor_backup_panorama": null,
+    "editor_backup_planar": null
+  },
+  "straighten_constraints": null,
+  "stitch_params": null,
+  "camera_solution": {
+    "version": 2,
+    "poses": {
+      "0": {
+        "rotation": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5000000000000001,
+            -0.8660254037844386
+          ],
+          [
+            0.0,
+            0.8660254037844386,
+            0.5000000000000001
+          ]
+        ],
+        "focal_length_px": 500.0,
+        "lens": null,
+        "ca": null,
+        "translation": null
+      },
+      "1": {
+        "rotation": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            6.123233995736766e-17,
+            -1.0
+          ],
+          [
+            0.0,
+            1.0,
+            6.123233995736766e-17
+          ]
+        ],
+        "focal_length_px": 500.0,
+        "lens": null,
+        "ca": null,
+        "translation": null
+      },
+      "2": {
+        "rotation": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -0.49999999999999983,
+            -0.8660254037844387
+          ],
+          [
+            0.0,
+            0.8660254037844387,
+            -0.49999999999999983
+          ]
+        ],
+        "focal_length_px": 500.0,
+        "lens": null,
+        "ca": null,
+        "translation": null
+      }
+    },
+    "inputs_hash": "724c6090ff763b7448f29de052a4c632cf0cdf7e2fb7705395f4de1429b2870f",
+    "mean_reprojection_error_px": 0.0,
+    "solver": "pe-frame-fixtures:hand-built"
+  }
+}

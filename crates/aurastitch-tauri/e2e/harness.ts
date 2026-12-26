@@ -1,0 +1,46 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * Shared harness for the golden-flow specs.
+ *
+ * All specs drive the real browser shell against the `browser-mock` profile
+ * (installed by src/main.tsx in Vite dev mode). The mock simulates the full
+ * IPC surface with a synthetic 180-image project, so no Tauri backend is
+ * needed. Assertions are role/text-based only; the shell's visual baseline
+ * lives in e2e/__screenshots__/workbench/ (shell-screenshots.spec.ts).
+ */
+
+export const MOCK_URL = "http://127.0.0.1:1420";
+
+/** URL for the browser-mock profile at a given `tab=` id (shim-normalized). */
+export function mockUrl(tab: string): string {
+  return `${MOCK_URL}/?mode=browser-mock&tab=${tab}`;
+}
+
+/**
+ * Open the app and wait until the shell finished booting over the mocked IPC
+ * (the active panel's `<h1>` only renders after the project state arrives).
+ *
+ * The explicit timeout keeps the helper load-robust: under CPU contention
+ * webkit can exceed the default 5s expect window before the first panel
+ * paints.
+ */
+export const BOOT_TIMEOUT_MS = 15_000;
+
+export async function boot(page: Page, tab: string = "source_images"): Promise<void> {
+  await page.goto(mockUrl(tab));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
+}
+
+export const isMac = process.platform === "darwin";
+
+/**
+ * `Mod` in the app keymap (src/shortcuts/keys.ts) is Cmd on macOS-like
+ * platforms and Ctrl everywhere else — matching `eventToKeyCombo`.
+ */
+export const modKey = isMac ? "Meta" : "Control";
+
+/** Format a `Mod+X` keymap combo the way `formatKeyCombo` renders it. */
+export function formatMod(combo: string): string {
+  return combo.replace("Mod+", isMac ? "Cmd+" : "Ctrl+");
+}
