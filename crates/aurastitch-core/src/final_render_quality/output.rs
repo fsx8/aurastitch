@@ -17,7 +17,7 @@ pub(super) fn encode_rgb_to_u8(
     policy.encode_linear_rgb_to_u8(rgb)
 }
 
-pub(super) fn encode_rgb_to_u16(
+fn encode_rgb_to_u16(
     rgb_linear: [f32; 3],
     policy: crate::color::ColorPolicy,
     view: crate::color::ViewTransform,
@@ -116,7 +116,7 @@ impl QualityOutput<'_> {
     /// stays CPU here: these outputs have no byte encode to absorb the GPU
     /// kernel's transcendental residual, so their goldens stay exact.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn write_wide_tile(
+    fn write_wide_tile(
         &mut self,
         params: &QualityRenderParams,
         output_view: crate::color::ViewTransform,

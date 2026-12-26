@@ -44,7 +44,7 @@ thread_local! {
     pub(super) static DETAIL_FORCE_SINGLE_PASS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-pub(super) fn detail_composite_budget() -> u64 {
+fn detail_composite_budget() -> u64 {
     #[cfg(test)]
     if DETAIL_FORCE_SINGLE_PASS.with(std::cell::Cell::get) {
         return 0;
@@ -53,12 +53,12 @@ pub(super) fn detail_composite_budget() -> u64 {
 }
 
 /// Bytes per stored composite pixel: RGBA f32, coverage, sky-edge field.
-pub(super) const DETAIL_COMPOSITE_PIXEL_BYTES: u64 = 16 + 1 + 4;
+const DETAIL_COMPOSITE_PIXEL_BYTES: u64 = 16 + 1 + 4;
 
 /// Tiles pass A must render: every tile within the filter's reach of a
 /// tile pass B writes. Tile rectangles are the fixed `tile`-grid cells, so
 /// this needs no schedule (the schedule depends on the halo).
-pub(super) fn detail_pass_a_tiles(
+fn detail_pass_a_tiles(
     out_w: u32,
     out_h: u32,
     tile: u32,

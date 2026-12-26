@@ -299,7 +299,7 @@ pub(super) fn render_tile_rgba8(
     // Gradient-seam staging (prototype): skip the tonemap/encode/write
     // stages — the linear tile is collected, the correction field is
     // solved once over the whole canvas, and the skipped stages run in
-    // the post-pass below (CPU-only: GPU pixel stages never see this
+    // the post-pass (`correct_gradient_seams`; CPU-only: GPU pixel stages never see this
     // path; GPU blend is already Multiband-only, and warp GPU stays
     // active above).
     if gradient_post {

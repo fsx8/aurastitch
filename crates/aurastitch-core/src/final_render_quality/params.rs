@@ -39,7 +39,7 @@ pub enum BlendMode {
     /// which is the plain hard cut.
     ///
     /// Supported only by the in-memory RGBA8 render path
-    /// ([`render_quality_to_output`] family, full tile set); the RGB16 /
+    /// ([`super::render_quality_to_output`] family, full tile set); the RGB16 /
     /// RGB f32 inners and the planar mosaic reject it with a clear error.
     GradientSeam,
 }
@@ -189,8 +189,8 @@ pub struct QualityRenderParams {
 /// 5.98 s, VV-037 4.39 -> 4.24 s, Slovenia 12.45 -> 12.22 s, VV-017 12.80 ->
 /// 12.69 s) but not on VV-015's 1920 px bright-handoff work tiles (34.2 ->
 /// 38.8 s: page reclaims 4.7M -> 7.4M). The cap is therefore eight, and
-/// [`WORK_PIXELS_IN_FLIGHT`] bounds the pool by work-tile area
-/// ([`render_workers_for`]). Bytes never depend on the worker count.
+/// [`super::WORK_PIXELS_IN_FLIGHT`] bounds the pool by work-tile area
+/// ([`super::render_workers_for`]). Bytes never depend on the worker count.
 /// NOT read from an environment variable by design.
 pub const DEFAULT_RENDER_THREADS_CAP: usize = 8;
 

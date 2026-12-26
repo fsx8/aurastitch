@@ -11,7 +11,7 @@
 //! modified coarsest band).
 //!
 //! Scope: ONLY the u8 render loop's per-tile blend (the `blend_tile_prepared`
-//! call site in `final_render_quality.rs`). The rgb16/f32 render inners keep
+//! call site in `final_render_quality/gpu_tile.rs`). The rgb16/f32 render inners keep
 //! the byte-exact CPU blend; exposure-weighted fusion stays refused (CPU-only);
 //! fusion-off renders are untouched (multiband path). GPU acceleration only —
 //! **the CPU remains the reference path** (AGENTS.md framing): every change

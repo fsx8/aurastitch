@@ -247,7 +247,7 @@ impl SeamOwnerMemo {
     /// with a real owner — exactly what the precompute fills); it decodes to
     /// "no transition" so a defensive caller cannot read garbage.
     #[inline]
-    pub(super) fn owner_other_dist_shared(&self, w: u32, h: u32, x: u32, y: u32) -> Option<u32> {
+    fn owner_other_dist_shared(&self, w: u32, h: u32, x: u32, y: u32) -> Option<u32> {
         if x >= w || y >= h {
             return None;
         }

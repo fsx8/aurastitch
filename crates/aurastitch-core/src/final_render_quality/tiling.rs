@@ -208,7 +208,7 @@ impl TileSelection<'_> {
 /// the canvas max dimension. Only used when no per-image geometry is usable
 /// at a call site (see [`auto_multiband_levels`]); behavior is kept stable so
 /// degenerate inputs render exactly as before.
-pub(super) fn auto_multiband_levels_canvas(out_w: u32, out_h: u32) -> u32 {
+fn auto_multiband_levels_canvas(out_w: u32, out_h: u32) -> u32 {
     let m = out_w.max(out_h).max(1);
     if m <= 512 {
         4
@@ -446,7 +446,7 @@ pub(super) fn raw_detail_support(params: &QualityRenderParams, radius: u32) -> u
 
 /// Single-pass context: the filter's support is added to the work-tile halo,
 /// so each tile re-renders the composite under its whole reach. The
-/// two-pass render ([`DetailComposite`]) keeps the blend halos instead.
+/// two-pass render ([`super::detail_pass::DetailComposite`]) keeps the blend halos instead.
 pub(super) fn raw_detail_tile_context(
     params: &QualityRenderParams,
     editor: &crate::panorama::EditorState,

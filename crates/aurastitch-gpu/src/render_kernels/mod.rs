@@ -2,7 +2,7 @@
 //! (ADR-0026/0027).
 //!
 //! Each submodule mirrors exactly one CPU pixel kernel of the quality-render
-//! path (`crates/aurastitch-core/src/final_render_quality.rs`), carries its
+//! path (`crates/aurastitch-core/src/final_render_quality/`), carries its
 //! parity bound, and its integration point in a module-level doc comment.
 //!
 //! CPU-kernel inventory of the quality-render tiled path (post-warp stage),
@@ -89,12 +89,12 @@
 //!
 //! Set verification (2026-10-13, kernel-library wave): the quality render has
 //! three tiled output-encoding paths sharing one stage order — fill → (patches)
-//! → tonemap → encode → (dither, u8 only): u8 at `final_render_quality.rs`
-//! 1805/1871/1893, rgb16 at 2817/2874, f32 radiance at 3229/3288. The
+//! → tonemap → encode → (dither, u8 only), in
+//! `final_render_quality/tile.rs` and `output.rs`. The
 //! exposure/WB gain multiply was re-checked rather than assumed: on CPU it is
-//! fused with per-source sampling (`rgb *= g` at 1772 and ~3180, inside the
-//! warp/sample loop) and the warp kernel already multiplies `gain_rgba`
-//! (`warp_sample.wgsl:229`), with white balance folded into per-image gains
+//! fused with per-source sampling (the warp loop of
+//! `final_render_quality/warp.rs`) and the warp kernel already multiplies
+//! `gain_rgba` (`warp_sample.wgsl:229`), with white balance folded into per-image gains
 //! pre-render (`photometric/white_balance.rs:215`) — so there is no standalone
 //! gain pass to port, and no kernel was added to the set. The u8 path is also
 //! the only dithered output (16-bit/f32 are never dithered, `dither.rs` module

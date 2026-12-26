@@ -32,7 +32,7 @@ pub enum TiledOutputError {
 /// behind a mutex across tile workers (every in-repo implementor holds only
 /// file/map/vec state; tile writes are disjoint rectangles, so the write
 /// ORDER never matters — see the parallel tile loop in
-/// `final_render_quality.rs`).
+/// `final_render_quality/tile_loop.rs`).
 pub trait TiledOutput: Send {
     fn init(&mut self, width: u32, height: u32) -> Result<(), TiledOutputError>;
     fn dimensions(&self) -> Option<(u32, u32)>;

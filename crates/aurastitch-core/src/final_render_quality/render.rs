@@ -14,18 +14,20 @@ use crate::Error;
 use super::context::{
     estimate_seam_align, is_plain_view, PreparedSources, RenderInputs, TileLoopCtx, TileProgress,
 };
-use super::detail_pass::*;
-use super::diagnostics::*;
-use super::gpu_setup::*;
-use super::gpu_stages::*;
+use super::detail_pass::DetailComposite;
+use super::diagnostics::QualityRenderDiagnostics;
+use super::gpu_setup::{decide_gpu_warp, GpuStart};
+#[cfg(feature = "gpu")]
+use super::gpu_stages::reset_gpu_tile_counters_for_cpu_rerun;
+use super::gpu_stages::GpuStages;
 use super::gradient_pass::{correct_gradient_seams, GradientSeamStaging, GradientTileShared};
 use super::output::QualityOutput;
-use super::params::*;
+use super::params::{QualityRenderParams, SeamEnable};
 use super::plan::{BlendPlan, TilePlan};
 use super::sample_weight::SeamOwnerMemo;
 use super::tile::{capture_highlight_boost_enabled, capture_highlight_offsets};
 use super::tile_loop::{TileLoop, TileSinks};
-use super::tiling::*;
+use super::tiling::{wide_halo_tile_size, RenderTileId, TileGrid, TileSelection};
 
 /// Shared gate condition of the hole-area analysis: identical
 /// in every render inner and in

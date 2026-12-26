@@ -951,7 +951,7 @@ impl CpuFeatherRenderer {
 ///
 /// DELIBERATE: this is a generic two-layer lerp utility, NOT the RGB
 /// exclude/prefer mask semantics used by seam/blend (see
-/// `final_render_quality::mask_adjusted_weight` and the mosaic renderer).
+/// `final_render_quality::sample_weight::mask_adjusted_weight` and the mosaic renderer).
 pub fn blend_two_images_with_mask(
     image_a: &DynamicImage,
     image_b: &DynamicImage,

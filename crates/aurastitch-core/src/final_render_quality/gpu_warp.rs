@@ -521,7 +521,7 @@ fn check_parity(
 /// position the kernel actually samples. Tolerances (2e-3/5e-4) are retained
 /// as a safety net; with conventions matched the measured residual is
 /// f32-arithmetic noise, far below them.
-pub(super) fn gpu_kernel_bilinear_pos(sx: f64, sy: f64, img_w: u32, img_h: u32) -> (f64, f64) {
+fn gpu_kernel_bilinear_pos(sx: f64, sy: f64, img_w: u32, img_h: u32) -> (f64, f64) {
     let wf = img_w.max(2) as f64;
     let hf = img_h.max(2) as f64;
     let qx = sx.clamp(0.0, wf - 1.0);

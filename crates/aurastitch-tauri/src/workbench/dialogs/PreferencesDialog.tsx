@@ -669,7 +669,7 @@ function CpGeneratorTab() {
 
 /**
  * Known GPU fallback reasons mapped to user-facing phrasing. The needles are
- * the engine's stable configuration-choice strings (final_render_quality.rs);
+ * the engine's stable configuration-choice strings (final_render_quality/gpu_setup.rs);
  * error/detail strings ("… failed: …") and anything unknown fall through
  * verbatim — those are diagnostics, not settings advice.
  */

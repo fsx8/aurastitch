@@ -14,11 +14,10 @@
 //! * Determinism: no atomics; one writer per output element; fixed neighbor
 //!   order — bitwise stable run-to-run on a given adapter.
 //! * Integration point (wiring ticket for the fast-follow): replace the call
-//!   at `crates/aurastitch-core/src/final_render_quality.rs:1805`
+//!   in `crates/aurastitch-core/src/final_render_quality/tile.rs`
 //!   (`crate::fill::diffuse_fill_rgba(blended.w, blended.h, &mut blended.rgba,
-//!   &is_hole, params.hole_fill.iterations)`) in the u8 output path — the
-//!   identical block exists in the rgb16 path at `:2817` and the f32 radiance
-//!   path at `:3229` — when the GPU is enabled and the hole count passed
+//!   &is_hole, params.hole_fill.iterations)`) for the u8 output
+//!   when the GPU is enabled and the hole count passed
 //!   `params.hole_fill.max_area`. The wiring must (a) build
 //!   the tile once with [`FillDiffusion::run`], (b) copy the returned RGBA f32
 //!   buffer back into `blended.rgba`, (c) keep the `coverage` promotion loop

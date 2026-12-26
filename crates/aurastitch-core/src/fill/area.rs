@@ -231,7 +231,7 @@ impl HoleAreaStaging {
     /// `work_coverage` is the work tile's coverage buffer (work-rect sized,
     /// width `work_w`), indexed `(wy - chunk.work_y0) * work_w +
     /// (wx - chunk.work_x0)` — the render's coverage convention
-    /// (`final_render_quality.rs`).
+    /// (`final_render_quality/tile.rs`).
     /// The center crop is `chunk`'s tile rect, addressed through BOTH
     /// work-rect offsets. Center crops of the chunk schedule tile the
     /// canvas exactly, so recording in any order yields the same staging.

@@ -3,7 +3,7 @@
 // crop window, plus the alpha byte from the coverage mask.
 //
 // Mirrors the u8 crop-out loop at
-// `aurastitch-core/src/final_render_quality.rs` (the `tonemapped_rgba` /
+// `aurastitch-core/src/final_render_quality/output.rs` (the `tonemapped_rgba` /
 // `dither_tile_f32` path): each output pixel reads the blended work-tile
 // RGBA at the cropped position, applies the same optional tonemap chain as
 // `tonemap.wgsl` (copied verbatim below, `mode` renamed `tm_mode`), encodes

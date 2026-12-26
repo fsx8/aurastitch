@@ -5,8 +5,14 @@ use crate::photometric::clip::SampleGain;
 use crate::types::{CameraPose, Projection};
 
 use super::context::{PreparedSources, RenderInputs};
-use super::diagnostics::*;
-use super::gpu_stages::*;
+use super::diagnostics::{
+    GpuBlendDiagnostics, GpuPixelStageDiagnostics, GpuWarpDiagnostics, QualityRenderDiagnostics,
+};
+use super::gpu_stages::GpuStages;
+#[cfg(feature = "gpu")]
+use super::gpu_stages::{
+    GpuWarpPrecomp, GpuWarpStage, PhaseEGpuBlend, PhaseEGpuPixelStages, PhaseEGpuWarp,
+};
 #[cfg(feature = "gpu")]
 use super::params::SeamEnable;
 use super::params::{BlendMode, MaskBehavior};
@@ -30,7 +36,7 @@ pub(super) fn has_nonopaque_pixels(image: &image::DynamicImage) -> bool {
 
 // Callers are in `#[cfg(feature = "gpu")]` blocks; unused in the default build.
 #[allow(dead_code)]
-pub(super) fn calculate_v_rmax(cam: &CameraPose, img_w: u32, img_h: u32) -> f32 {
+fn calculate_v_rmax(cam: &CameraPose, img_w: u32, img_h: u32) -> f32 {
     let (wf, hf) = (img_w as f64, img_h as f64);
     let (cx, cy) = cam
         .lens
@@ -42,7 +48,7 @@ pub(super) fn calculate_v_rmax(cam: &CameraPose, img_w: u32, img_h: u32) -> f32 
 }
 
 #[cfg(feature = "gpu")]
-pub(super) fn camera_lens_to_gpu(
+fn camera_lens_to_gpu(
     cam: &CameraPose,
     img_w: u32,
     img_h: u32,

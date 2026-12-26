@@ -572,7 +572,7 @@ export function yawPitchDegForWorldDir(worldDir: Vec3): [number, number] {
 /**
  * Global-rotation application exactly like the engine: the rotation matrix
  * applies as its transpose to output directions
- * (`final_render_quality.rs:751-756`), then the result is normalized.
+ * (`rot_inv` in `final_render_quality/render.rs`), then the result is normalized.
  */
 export function applyGlobalRotation(globalRot: Mat3, wdirView: Vec3): Vec3 {
   return normalize3(mulMatVec(transpose3(globalRot), wdirView));

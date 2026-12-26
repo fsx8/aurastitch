@@ -16,7 +16,11 @@ use super::params::{
     BlendMode, QualityRenderParams, SeamEnable,
 };
 use super::sample_weight::masks_have_green_preference;
-use super::tiling::*;
+use super::tiling::{
+    auto_multiband_levels, coarse_feather_radius, extend_low_texture_halo, halo_for_levels,
+    low_texture_feather_end, low_texture_feather_radius, raw_detail_radius, raw_detail_support,
+    raw_detail_tile_context, render_workers_for,
+};
 
 /// How a render blends, with the settings that overrule each other resolved.
 #[derive(Clone, Copy)]
@@ -30,7 +34,7 @@ pub(super) struct BlendPlan {
     pub(super) fusion_multires: bool,
     pub(super) auto_feather: u16,
     pub(super) auto_end: u32,
-    pub(super) coarse_feather: u16,
+    coarse_feather: u16,
     /// Context the blend pyramid needs around a tile.
     pub(super) pyramid_halo: u32,
     /// The same for the rows above `auto_end`, which feather wider.
@@ -62,7 +66,7 @@ impl BlendPlan {
         let effective_seam = effective_seam_enabled(params.zero_overlap, params.blend, params.seam);
         // Gradient-seam mode (prototype): the composite is the same hard cut as
         // zero-overlap; the correction field is solved and applied after the
-        // tile loop (staging below). Requires the full in-memory tile set.
+        // tile loop (`GradientSeamStaging`). Requires the full in-memory tile set.
         if wide && effective_blend == BlendMode::GradientSeam {
             return Err(Error::InvalidControlPoints {
                 message: "gradient seam blending requires the in-memory RGBA8 render path \
