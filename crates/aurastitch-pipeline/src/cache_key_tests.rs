@@ -226,6 +226,19 @@ const ALL: &[&str] = &[
     "seam",
     "preview",
 ];
+const PLAN_NODES: &[(&str, aurastitch_preview::PipelineNode)] = {
+    use aurastitch_preview::PipelineNode as Node;
+    &[
+        ("obs", Node::Observations),
+        ("exposure", Node::Exposure),
+        ("vignetting", Node::Vignetting),
+        ("ca", Node::ChromaticAberration),
+        ("localwarp", Node::LocalWarp),
+        ("deghost", Node::Deghost),
+        ("seam", Node::Seam),
+        ("preview", Node::RenderPreview),
+    ]
+};
 /// Everything that looks at gained pixels.
 const FROM_EXPOSURE: &[&str] = &[
     "exposure",
@@ -371,6 +384,12 @@ impl Fixture {
             let mut edited = base.clone();
             edit(&mut edited);
             let changed = self.changed(base, &edited);
+            let plan = Pipeline::explain_preview_invalidation_for_change(base, &edited, Vec::new());
+            for (stage, node) in PLAN_NODES {
+                if changed.contains(stage) && !plan.invalidates(*node) {
+                    wrong.push(format!("{name}: the preview plan leaves out {stage}"));
+                }
+            }
             if changed != *expected {
                 wrong.push(format!(
                     "{name}: changed {changed:?}, expected {expected:?}"

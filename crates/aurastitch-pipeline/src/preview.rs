@@ -216,35 +216,30 @@ impl Pipeline {
                     == serde_json::to_vec(&b.projection_settings).ok()
         }
 
-        let kind = if before.control_points != after.control_points {
-            aurastitch_preview::EditKind::ControlPoints
-        } else if normalize_patches(&before.patches) != normalize_patches(&after.patches) {
-            aurastitch_preview::EditKind::Patches
-        } else if serde_json::to_vec(&before.masks).ok() != serde_json::to_vec(&after.masks).ok() {
-            aurastitch_preview::EditKind::Masks
-        } else if serde_json::to_vec(&before.photometric).ok()
-            != serde_json::to_vec(&after.photometric).ok()
-            || serde_json::to_vec(&before.output).ok() != serde_json::to_vec(&after.output).ok()
-        {
-            aurastitch_preview::EditKind::Photometric
-        } else if images_photometric_changed(&before.images, &after.images) {
-            // Per-image WB/exposure/vignette edits change photometry without
-            // touching project.photometric.
-            aurastitch_preview::EditKind::Photometric
-        } else if alignment_inputs_changed(before, after) {
-            // Viewpoint correction, brackets, rig/stereo, metadata placement
-            // and sequence locks all feed alignment/BA; the cached keys treat
-            // them the same way, so the plan must too.
-            aurastitch_preview::EditKind::ControlPoints
-        } else if editor_crop_only_changed(&before.editor, &after.editor) {
-            aurastitch_preview::EditKind::Crop
-        } else if serde_json::to_vec(&before.editor).ok() != serde_json::to_vec(&after.editor).ok()
-        {
-            aurastitch_preview::EditKind::ViewTransform
-        } else {
-            // Default to view transform for any other project metadata changes.
-            aurastitch_preview::EditKind::ViewTransform
-        };
+        // Widest plan first: a change that touches several inputs has to
+        // report every stage any one of them reaches.
+        let kind =
+            if alignment_inputs_changed(before, after) || decoded_images_changed(before, after) {
+                aurastitch_preview::EditKind::ControlPoints
+            } else if json_changed(&before.photometric, &after.photometric)
+            || json_changed(&before.output, &after.output)
+            || images_photometric_changed(&before.images, &after.images)
+            // Exposure is solved over the overlaps on the output canvas.
+            || before.editor.projection != after.editor.projection
+            {
+                aurastitch_preview::EditKind::Photometric
+            } else if json_changed(&before.masks, &after.masks) {
+                aurastitch_preview::EditKind::Masks
+            } else if editor_crop_only_changed(&before.editor, &after.editor) {
+                aurastitch_preview::EditKind::Crop
+            } else if !json_changed(&before.editor, &after.editor)
+                && normalize_patches(&before.patches) != normalize_patches(&after.patches)
+            {
+                aurastitch_preview::EditKind::Patches
+            } else {
+                // Also the default for any other project metadata change.
+                aurastitch_preview::EditKind::ViewTransform
+            };
 
         aurastitch_preview::InvalidationPlan::from_edit(aurastitch_preview::EditEvent {
             kind,

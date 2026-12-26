@@ -349,8 +349,12 @@ pub(crate) fn key_with_prefix(prefix: &str, version: &str, payload: &[u8]) -> Ca
     CacheKey::from_bytes(&buf)
 }
 
+pub(crate) fn json_changed<T: serde::Serialize>(before: &T, after: &T) -> bool {
+    serde_json::to_vec(before).ok() != serde_json::to_vec(after).ok()
+}
+
 /// True when any per-image photometric field (WB offsets, exposure gains,
-/// exposure value) changed between two image lists.
+/// exposure value, photometric groups) changed between two image lists.
 pub(crate) fn images_photometric_changed(
     before: &[aurastitch_project::ProjectImageV1],
     after: &[aurastitch_project::ProjectImageV1],
@@ -359,26 +363,62 @@ pub(crate) fn images_photometric_changed(
         && before.iter().zip(after.iter()).any(|(b, a)| {
             b.wb_kelvin_offset != a.wb_kelvin_offset
                 || b.wb_tint_offset != a.wb_tint_offset
+                || b.wb_group_id != a.wb_group_id
                 || b.exposure_gain_rgb != a.exposure_gain_rgb
                 || b.exposure_value != a.exposure_value
+                || b.exposure_group_id != a.exposure_group_id
         })
 }
 
-/// True when any alignment-affecting project input changed (per-image
-/// viewpoint/bracket flags, rig, stereo, metadata placement, sequence).
+/// True when the decoded pixels change: every stage is keyed on them.
+pub(crate) fn decoded_images_changed(
+    before: &aurastitch_project::AuraProjectV1,
+    after: &aurastitch_project::AuraProjectV1,
+) -> bool {
+    let (b, a) = (&before.photometric, &after.photometric);
+    before.images.len() != after.images.len()
+        || before.images.iter().zip(&after.images).any(|(b, a)| {
+            b.image.content_hash != a.image.content_hash
+                || b.bracket_id != a.bracket_id
+                || json_changed(&b.embedded_lens_profile, &a.embedded_lens_profile)
+        })
+        || json_changed(&b.raw_preprocess, &a.raw_preprocess)
+        || b.hdr_workflow != a.hdr_workflow
+        || b.response != a.response
+        || before.output.input_assume != after.output.input_assume
+        || before.response_curves != after.response_curves
+        || json_changed(&before.image_response_curves, &after.image_response_curves)
+        || json_changed(
+            &before.lens_group_response_curves,
+            &after.lens_group_response_curves,
+        )
+}
+
+/// True when any alignment-affecting project input changed: control points,
+/// lens assignment and metadata, viewpoint flags, solve options, stored or
+/// locked poses, rig, stereo, metadata placement, straightening lines.
 pub(crate) fn alignment_inputs_changed(
     before: &aurastitch_project::AuraProjectV1,
     after: &aurastitch_project::AuraProjectV1,
 ) -> bool {
-    before.images.len() != after.images.len()
-        || before.images.iter().zip(after.images.iter()).any(|(b, a)| {
-            b.viewpoint_correction != a.viewpoint_correction || b.bracket_id != a.bracket_id
+    before.control_points != after.control_points
+        || before.images.len() != after.images.len()
+        || before.images.iter().zip(&after.images).any(|(b, a)| {
+            b.viewpoint_correction != a.viewpoint_correction
+                || b.lens_group_id != a.lens_group_id
+                || b.exif != a.exif
         })
-        || serde_json::to_vec(&before.rig).ok() != serde_json::to_vec(&after.rig).ok()
-        || serde_json::to_vec(&before.stereo).ok() != serde_json::to_vec(&after.stereo).ok()
-        || serde_json::to_vec(&before.metadata_placement).ok()
-            != serde_json::to_vec(&after.metadata_placement).ok()
-        || serde_json::to_vec(&before.sequence).ok() != serde_json::to_vec(&after.sequence).ok()
+        || json_changed(&before.optimize, &after.optimize)
+        || json_changed(&before.lens_groups, &after.lens_groups)
+        || json_changed(&before.camera_solution, &after.camera_solution)
+        || json_changed(
+            &before.straighten_constraints,
+            &after.straighten_constraints,
+        )
+        || json_changed(&before.rig, &after.rig)
+        || json_changed(&before.stereo, &after.stereo)
+        || json_changed(&before.metadata_placement, &after.metadata_placement)
+        || json_changed(&before.sequence, &after.sequence)
 }
 
 pub(crate) fn key_for_observations(
