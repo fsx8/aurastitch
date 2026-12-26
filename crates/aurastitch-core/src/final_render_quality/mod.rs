@@ -14,6 +14,7 @@ mod gradient_pass;
 mod output;
 mod panorama;
 mod params;
+mod plan;
 mod render;
 mod sample_weight;
 mod tile;

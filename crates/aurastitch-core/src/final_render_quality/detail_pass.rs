@@ -19,6 +19,15 @@ pub(super) struct DetailComposite {
     pub(super) tiles: Vec<std::sync::Mutex<Option<ComposedTile>>>,
 }
 
+impl DetailComposite {
+    /// An empty store with a slot for every tile of `needed`.
+    pub(super) fn new(needed: &[bool]) -> Self {
+        Self {
+            tiles: needed.iter().map(|_| std::sync::Mutex::new(None)).collect(),
+        }
+    }
+}
+
 /// One tile's committed composite (tile-sized, row-major).
 pub(super) struct ComposedTile {
     pub(super) rgba: Vec<f32>,
@@ -73,6 +82,36 @@ pub(super) fn detail_pass_a_tiles(
         }
     }
     needed
+}
+
+/// The tiles pass A must render, or `None` when their composite does not fit the
+/// budget.
+pub(super) fn detail_pass_a_selection(
+    out_w: u32,
+    out_h: u32,
+    tile: u32,
+    support: u32,
+    tile_filter: Option<&dyn Fn(u32, u32, u32, u32) -> bool>,
+) -> Option<Vec<bool>> {
+    let needed = detail_pass_a_tiles(out_w, out_h, tile, support, |tx, ty| {
+        let (x0, y0) = (tx * tile, ty * tile);
+        let (tw, th) = (tile.min(out_w - x0), tile.min(out_h - y0));
+        tile_filter.is_none_or(|f| f(x0, y0, tw, th))
+    });
+    let tiles_x = out_w.div_ceil(tile).max(1);
+    let pixels: u64 = needed
+        .iter()
+        .enumerate()
+        .filter(|(_, &n)| n)
+        .map(|(i, _)| {
+            let (tx, ty) = (i as u32 % tiles_x, i as u32 / tiles_x);
+            let tw = tile.min(out_w - tx * tile);
+            let th = tile.min(out_h - ty * tile);
+            u64::from(tw) * u64::from(th)
+        })
+        .sum();
+    (pixels.saturating_mul(DETAIL_COMPOSITE_PIXEL_BYTES) <= detail_composite_budget())
+        .then_some(needed)
 }
 
 /// Copy a tile's committed crop of the composite into the two-pass store.

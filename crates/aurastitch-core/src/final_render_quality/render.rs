@@ -4,16 +4,12 @@ use std::collections::BTreeMap;
 
 use image::DynamicImage;
 
-use crate::blend::{
-    feather::FeatherBlender,
-    multiband::{CoarseFeatherBlender, MultiBandBlender},
-};
 #[cfg(feature = "gpu")]
 use crate::photometric::clip::SampleGain;
 use crate::photometric::exposure::ExposureResult;
 use crate::photometric::vignetting::VignettingResult;
 use crate::render::{MaskImage, RenderChunkSchedule};
-use crate::seam::{SeamMap, DEFAULT_TRANSITION_RADIUS_PX};
+use crate::seam::SeamMap;
 use crate::types::{CameraPose, Projection};
 use crate::Error;
 
@@ -29,6 +25,7 @@ use super::output::{
     encode_rgb_to_f32, encode_rgb_to_u8, finish_tile_rgba8, QualityOutput, TileWindow,
 };
 use super::params::*;
+use super::plan::{BlendPlan, TilePlan};
 use super::sample_weight::{masks_have_green_preference, SeamOwnerMemo};
 use super::tile::{capture_highlight_boost_enabled, capture_highlight_offsets, render_tile_rgba8};
 use super::tiling::*;
@@ -349,45 +346,24 @@ pub(super) fn render_quality_to_output_inner(
         }
     }
 
-    let levels = params
-        .multiband_levels
-        .unwrap_or_else(|| auto_multiband_levels(cameras, dims, out_w, out_h));
-
-    // Zero-overlap mode: force feather blender (no smearing) and a seam (see
-    // effective_seam_enabled). Shared helper so all three render loops and the
-    // panorama entry point cannot drift.
-    let (effective_blend, feather_radius) =
-        effective_zero_overlap_blend(params.zero_overlap, params.blend, params.feather_radius);
-    let effective_seam = effective_seam_enabled(params.zero_overlap, params.blend, params.seam);
+    let blend_plan = BlendPlan::new(&inputs, dims, wide)?;
     // Blend Priority share factors (None = neutral: no multiply
     // happens anywhere, keeping the legacy weight path byte-identical).
     let blend_priority_factors =
         QualityRenderParams::blend_priority_factors(params.blend_priorities.as_deref());
-    // Gradient-seam mode (prototype): the composite is the same hard cut as
-    // zero-overlap; the correction field is solved and applied after the
-    // tile loop (staging below). Requires the full in-memory tile set.
-    if wide && effective_blend == BlendMode::GradientSeam {
-        return Err(Error::InvalidControlPoints {
-            message: "gradient seam blending requires the in-memory RGBA8 render path \
-                      (8-bit outputs only for the prototype)"
-                .to_string(),
-        });
-    }
-    let (effective_blend, feather_radius, gradient_post) =
-        effective_gradient_seam_composite(effective_blend, feather_radius);
+    let BlendPlan {
+        levels,
+        effective_blend,
+        effective_seam,
+        feather_radius,
+        gradient_post,
+        fusion_multires,
+        auto_feather,
+        auto_end,
+        ..
+    } = blend_plan;
     let mut gradient_staging = gradient_post.then(|| GradientSeamStaging::new(out_w, out_h));
 
-    let auto_feather = low_texture_feather_radius(params, out_w, out_h);
-    let halo = match effective_blend {
-        BlendMode::Multiband
-        | BlendMode::MultibandShadowLimit
-        | BlendMode::MultibandCoarseFeather
-        | BlendMode::MultibandLowTexture { .. } => halo_for_levels(levels),
-        BlendMode::Feather => 0,
-        // GradientSeam folds to a radius-0 hard cut above.
-        BlendMode::GradientSeam => 0,
-    };
-    let auto_end = low_texture_feather_end(params.blend, out_h, halo, auto_feather);
     let highlight_offsets = if capture_highlight_boost_enabled(effective_blend, params)
         && hole_area_recorder.is_none()
     {
@@ -395,17 +371,19 @@ pub(super) fn render_quality_to_output_inner(
     } else {
         Vec::new()
     };
-    let pyramid_halo = halo;
-    let coarse_feather = coarse_feather_radius(effective_blend, out_w, out_h);
-    let expanded_halo = extend_low_texture_halo(halo, auto_feather.max(coarse_feather));
     // A wide low-texture/handoff halo makes the default tiles mostly halo
     // (VV-015: 448 px around 1024 px tiles, 3.5x overdraw). Such renders take
     // wider tiles, with fewer workers in flight (`render_workers_for`) and
     // the warp and blend parallel inside each tile (2026-12-09: VV-015
     // 32.3 -> 26.6 s cold). Bytes never depend on the tile size.
     let wide_tile_params;
-    let params = match wide_halo_tile_size(params.tile_size, auto_end, expanded_halo, out_w, out_h)
-    {
+    let params = match wide_halo_tile_size(
+        params.tile_size,
+        auto_end,
+        blend_plan.expanded_halo,
+        out_w,
+        out_h,
+    ) {
         Some(tile_size) => {
             wide_tile_params = QualityRenderParams {
                 tile_size,
@@ -415,139 +393,33 @@ pub(super) fn render_quality_to_output_inner(
         }
         None => params,
     };
-    let halo = halo.max(u32::from(feather_radius));
-    // Diffuse hole fill needs cross-tile context of its own: the Jacobi
-    // diffusion runs per work tile, so with the Feather default halo of 0 a
-    // hole straddling a tile boundary is filled independently on each side
-    // from disjoint valid-pixel sets — a visible rectangular seam through
-    // the filled region. A context halo gives neighboring tiles shared
-    // boundary conditions. The halo is derived from the iteration count
-    // (`fill::context_halo_for_iterations`) so the truncated-boundary
-    // influence on committed pixels stays below the documented erfc budget
-    // at ANY user-selected iteration count, making the committed fill result
-    // independent of the chunk schedule. Fusion-off, fill-off renders keep
-    // the blend-mode halo byte-identically.
-    let hole_fill_context = params.hole_fill.mode == crate::fill::HoleFillMode::Diffuse;
-    let halo = if hole_fill_context {
-        halo.max(crate::fill::context_halo_for_iterations(
-            params.hole_fill.iterations,
-        ))
-    } else {
-        halo
-    };
-    // Default-recipe fusion renders run the pinned multi-res operator (a
-    // ~±30 px-support pyramid) and need their own minimum work-tile context;
-    // fusion-off renders keep the blend-mode halo byte-identically.
-    let fusion_multires = params.exposure_fusion
-        && params.exposure_fusion_algorithm == crate::blend::score::FusionAlgorithm::Default;
-    let halo = if fusion_multires {
-        halo.max(crate::blend::fusion_multires::FUSION_MULTIGRES_HALO)
-    } else {
-        halo
-    };
-    // RAW-detail filter: two passes when the stored composite fits the
-    // budget (see `DetailComposite`), else the single-pass wide halo.
-    let detail_tile = params.tile_size.max(1);
-    let detail_support = raw_detail_support(params, raw_detail_radius(params, editor));
-    let detail_pass_a = (detail_support > 0 && hole_area_recorder.is_none())
-        .then(|| {
-            detail_pass_a_tiles(out_w, out_h, detail_tile, detail_support, |tx, ty| {
-                let (x0, y0) = (tx * detail_tile, ty * detail_tile);
-                let (tw, th) = (detail_tile.min(out_w - x0), detail_tile.min(out_h - y0));
-                tile_filter.is_none_or(|f| f(x0, y0, tw, th))
-            })
-        })
-        .filter(|needed| {
-            let tiles_x = out_w.div_ceil(detail_tile).max(1);
-            let pixels: u64 = needed
-                .iter()
-                .enumerate()
-                .filter(|(_, &n)| n)
-                .map(|(i, _)| {
-                    let (tx, ty) = (i as u32 % tiles_x, i as u32 / tiles_x);
-                    let tw = detail_tile.min(out_w - tx * detail_tile);
-                    let th = detail_tile.min(out_h - ty * detail_tile);
-                    u64::from(tw) * u64::from(th)
-                })
-                .sum();
-            pixels.saturating_mul(DETAIL_COMPOSITE_PIXEL_BYTES) <= detail_composite_budget()
-        });
-    let (raw_detail_radius, halo, expanded_halo) = if detail_pass_a.is_some() {
-        (raw_detail_radius(params, editor), halo, expanded_halo)
-    } else {
-        raw_detail_tile_context(params, editor, pyramid_halo, halo, expanded_halo)
-    };
-    let detail_store = detail_pass_a.as_ref().map(|needed| DetailComposite {
-        tiles: needed.iter().map(|_| std::sync::Mutex::new(None)).collect(),
-    });
-
-    let dispatch_halo = if auto_end > 0 {
-        halo.max(expanded_halo)
-    } else {
-        halo
-    };
-    let render_workers = render_workers_for(
-        params.render_threads,
-        params.tile_size,
-        dispatch_halo,
-        out_w,
-        out_h,
+    let tile_plan = TilePlan::new(
+        params,
+        editor,
+        &blend_plan,
+        tile_filter,
+        hole_area_recorder.is_some(),
     );
+    let detail_store = tile_plan.detail_pass_a.as_deref().map(DetailComposite::new);
+    let TilePlan {
+        tile,
+        halo,
+        expanded_halo,
+        raw_detail_radius,
+        detail_support,
+        workers: render_workers,
+        max_work: (max_work_w, max_work_h),
+        ..
+    } = tile_plan;
+    let detail_pass_a = tile_plan.detail_pass_a.as_deref();
 
     if let Some(diag) = diagnostics.as_deref_mut() {
         if let Some(g) = diag.gpu_warp.as_mut() {
-            // Worst-case dispatch tile size (tile + halo on each side, clamped to output).
-            let tile = params.tile_size.max(1);
-            let max_work_w = tile
-                .saturating_add(dispatch_halo.saturating_mul(2))
-                .min(out_w)
-                .max(1);
-            let max_work_h = tile
-                .saturating_add(dispatch_halo.saturating_mul(2))
-                .min(out_h)
-                .max(1);
             g.requested_pixels = max_work_w.saturating_mul(max_work_h);
         }
     }
 
-    let blender: Box<dyn crate::blend::Blender> = if fusion_multires {
-        // The pinned multi-res fusion operator replaces the blend-mode
-        // composite for this recipe (seams/feather enter through the
-        // normalized contract weights; see blend::fusion_multires).
-        if wide {
-            // The operator works in sRGB-encoded code space and its
-            // encode/decode brackets clamp to [0,1]: wide-precision exports
-            // saturate at 1.0 linear. Fusion is LDR by design, so
-            // the render proceeds, but the truncation must be loud.
-            tracing::warn!(
-                "exposure fusion on a wide-precision output: the code-space fusion clamps radiance to [0,1]; HDR content above 1.0 is truncated"
-            );
-        }
-        Box::new(crate::blend::fusion_multires::FusionMultiResBlender {
-            feather: feather_radius,
-        })
-    } else {
-        match effective_blend {
-            BlendMode::Feather => Box::new(FeatherBlender {
-                radius: feather_radius,
-            }),
-            BlendMode::MultibandCoarseFeather => Box::new(CoarseFeatherBlender {
-                levels,
-                radius: coarse_feather,
-            }),
-            BlendMode::Multiband
-            | BlendMode::MultibandShadowLimit
-            | BlendMode::MultibandLowTexture { .. } => Box::new(MultiBandBlender {
-                levels,
-                feather: feather_radius,
-            }),
-            // GradientSeam folds to a radius-0 hard cut above; the composite
-            // blender is therefore always feather here.
-            BlendMode::GradientSeam => Box::new(FeatherBlender {
-                radius: feather_radius,
-            }),
-        }
-    };
+    let blender = blend_plan.blender(wide);
 
     // ---- GPU multiband blend stage (u8 path only) ----
     //
@@ -558,7 +430,6 @@ pub(super) fn render_quality_to_output_inner(
     // f32 accumulation would break. Boundary note: this covers the per-tile
     // in-core blend of THIS render loop; the tiled-output spill to disk and
     // the planar-mosaic blender path remain CPU/storage-side.
-    let tile = params.tile_size.max(1);
     // GPU blend eligibility (u8 path): default-recipe fusion renders run the
     // pinned-port multi-res fusion kernels (`aurastitch_gpu::fusion_multires`,
     // see `fusion_gpu_parity`); fusion-off multiband renders keep the seam
@@ -618,14 +489,6 @@ pub(super) fn render_quality_to_output_inner(
     let mut gpu_blend: Option<PhaseEGpuBlend> = None;
     #[cfg(feature = "gpu")]
     if gpu_blend_supported {
-        let max_work_w = tile
-            .saturating_add(dispatch_halo.saturating_mul(2))
-            .min(out_w)
-            .max(1);
-        let max_work_h = tile
-            .saturating_add(dispatch_halo.saturating_mul(2))
-            .min(out_h)
-            .max(1);
         // Score planes are precomputed per tile on the CPU (the fusion
         // score for the selected algorithm — the default recipe or `ExposureWeighted`)
         // and fed to the GPU blender as extra weights; the winning-source
@@ -968,7 +831,7 @@ pub(super) fn render_quality_to_output_inner(
                 f(chunk.tile_x0, chunk.tile_y0, chunk.tile_w, chunk.tile_h)
             })
     };
-    let renders_tile = |tid: &RenderTileId| match &detail_pass_a {
+    let renders_tile = |tid: &RenderTileId| match detail_pass_a {
         Some(needed) => {
             tid.tx < tiles_x
                 && tid.ty < tiles_y
@@ -1127,14 +990,6 @@ pub(super) fn render_quality_to_output_inner(
                 }
             }
 
-            let max_work_w = tile
-                .saturating_add(dispatch_halo.saturating_mul(2))
-                .min(out_w)
-                .max(1);
-            let max_work_h = tile
-                .saturating_add(dispatch_halo.saturating_mul(2))
-                .min(out_h)
-                .max(1);
             let requested_pixels = max_work_w.saturating_mul(max_work_h);
 
             let decision =
@@ -1281,36 +1136,7 @@ pub(super) fn render_quality_to_output_inner(
     }
     let seam_memo = seam_memo;
 
-    // Samples that the seam blend multiplies by zero are not taken. Every other
-    // reader of the plates (fusion scores, the gradient corrector's donors, the
-    // capture-pass shadow floor, green mask preference, feather softening)
-    // needs them wherever the image covers the canvas.
-    let seam_reach = seam
-        .filter(|seam| {
-            effective_seam == SeamEnable::On
-                && seam.dimensions() == (out_w, out_h)
-                && !gradient_post
-                && !params.exposure_fusion
-                && feather_radius == 0
-                && !masks_have_green_preference(masks)
-                && matches!(
-                    effective_blend,
-                    BlendMode::Multiband
-                        | BlendMode::MultibandCoarseFeather
-                        | BlendMode::MultibandLowTexture { .. }
-                )
-        })
-        .map(|seam| {
-            // The low-texture test compares samples two pixels apart.
-            let softening = 2 + u32::from(auto_feather) + u32::from(coarse_feather);
-            crate::render::seam_reach::SeamReach::new(
-                seam,
-                n,
-                DEFAULT_TRANSITION_RADIUS_PX
-                    + softening
-                    + crate::render::seam_reach::multiband_reach(levels),
-            )
-        });
+    let seam_reach = blend_plan.seam_reach(&inputs, n);
 
     let source_pixels: u64 = dims.iter().map(|&(w, h)| u64::from(w) * u64::from(h)).sum();
     let tile_ctx = TileLoopCtx {
