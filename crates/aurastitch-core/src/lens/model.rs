@@ -1,3 +1,4 @@
+use nalgebra::Vector3;
 use serde::{Deserialize, Serialize};
 
 /// Input lens projection model.
@@ -879,7 +880,7 @@ pub fn project_bearing_to_pixel_fisheye(
 /// through the equidistant-fisheye mapping when
 /// `p.kind == LensModelKind::FisheyeEquidistant`, otherwise the legacy
 /// pinhole+radtan path. The ADR-0011 y-up boundary functions
-/// (`ba::bearing_from_pixel_yup`, `render::warp::bearing_from_pixel`) call
+/// (`bearing_from_pixel_yup`, `render::warp::bearing_from_pixel`) call
 /// this so every solver/render site is model-aware without threading the
 /// kind through each call site.
 pub fn bearing_from_pixel(p: &LensParams, x_px: f64, y_px: f64) -> Option<nalgebra::Vector3<f64>> {
@@ -896,6 +897,37 @@ pub fn project_bearing_to_pixel(p: &LensParams, b: nalgebra::Vector3<f64>) -> Op
         LensModelKind::PinholeRadtan => project_bearing_to_pixel_radtan(p, b),
         LensModelKind::FisheyeEquidistant => project_bearing_to_pixel_fisheye(p, b),
     }
+}
+
+/// Source-image pixel → camera bearing in the solver world frame.
+///
+/// The solver world is **y-up** (matching the panorama render world: canvas
+/// row 0 is +90° latitude). Source images are y-down, and the lens model
+/// (`lens::bearing_from_pixel`, dispatching on `LensParams.kind` between the
+/// pinhole+radtan and equidistant-fisheye mappings) is standard CV in that
+/// y-down pixel frame — distortion coefficients are only defined there — so
+/// the camera-y axis is negated exactly at this boundary. Before the
+/// negation existed the solver world inherited the root camera's y-down
+/// convention and every rendered panorama came out vertically flipped while
+/// all internal reprojection metrics stayed self-consistent (the flip only
+/// becomes visible where solver rotations meet the render canvas).
+pub(crate) fn bearing_from_pixel_yup(
+    p: &crate::lens::LensParams,
+    x_px: f64,
+    y_px: f64,
+) -> Option<Vector3<f64>> {
+    let v = crate::lens::bearing_from_pixel(p, x_px, y_px)?;
+    Some(Vector3::new(v.x, -v.y, v.z))
+}
+
+/// Camera bearing (solver world, y-up) → source-image pixel. Counterpart of
+/// [`bearing_from_pixel_yup`]; the y negation happens before the lens model
+/// so distortion keeps its native y-down frame.
+pub(crate) fn bearing_to_pixel_yup(
+    p: &crate::lens::LensParams,
+    b: Vector3<f64>,
+) -> Option<(f64, f64)> {
+    crate::lens::project_bearing_to_pixel(p, Vector3::new(b.x, -b.y, b.z))
 }
 
 #[cfg(test)]

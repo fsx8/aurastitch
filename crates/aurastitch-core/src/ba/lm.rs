@@ -46,6 +46,7 @@ use crate::ba::{
     build_pair_obs_from_tracks_v1, observations_v2_to_v1, rs_apply_for_projection_v2,
     rs_correct_bearing_from_pixel_v2, INVALID_REPROJECTION_ERROR_PX,
 };
+use crate::lens::{bearing_from_pixel_yup, bearing_to_pixel_yup};
 use crate::observations::schema as obs_schema;
 
 const HUBER_DELTA_PX: f64 = 3.0;
@@ -272,8 +273,7 @@ impl JointLmProblem {
             // mirror-conjugated model (pitch/roll gradients inverted except
             // under pure yaw), stalling the polish against the real_cost
             // gate on any scene with non-trivial pitch/roll.
-            let Some(bi_row) = crate::ba::bearing_from_pixel_yup(&p_i, p.point_i[0], p.point_i[1])
-            else {
+            let Some(bi_row) = bearing_from_pixel_yup(&p_i, p.point_i[0], p.point_i[1]) else {
                 // Same sentinel the real objective assigns (cost_px2 of the
                 // 1e6 px invalid error). Fixed zero rows keep pair identities stable.
                 cost += invalid_cost(p.weight, self.huber);
@@ -289,7 +289,7 @@ impl JointLmProblem {
             // (radtan z <= 1e-9) / image-circle (fisheye θ > fov/2) culls, so
             // no extra pre-guard here: a >180° fisheye legitimately projects
             // bearings past z = 0.
-            let projected = crate::ba::bearing_to_pixel_yup(&params_for(j), b_j_row);
+            let projected = bearing_to_pixel_yup(&params_for(j), b_j_row);
             match projected {
                 Some((u, v)) if u.is_finite() && v.is_finite() => {
                     let dx = u - p.point_j[0];
@@ -415,8 +415,7 @@ impl JointLmProblem {
             let p_i = params_for(i);
             let (_w_i, h_i) = self.image_sizes.get(i).copied().unwrap_or((1, 1));
             // ADR-0011 y-up boundary — see the residuals() comment.
-            let Some(bi_row) = crate::ba::bearing_from_pixel_yup(&p_i, p.point_i[0], p.point_i[1])
-            else {
+            let Some(bi_row) = bearing_from_pixel_yup(&p_i, p.point_i[0], p.point_i[1]) else {
                 sum += INVALID_REPROJECTION_ERROR_PX;
                 continue;
             };
@@ -427,7 +426,7 @@ impl JointLmProblem {
             let b_j_row = rs_apply_for_projection_v2(rs_for(j), p.point_j[1], h_j, b_j_pred);
             // See the cost() projection comment: the dispatching projection
             // owns the behind-camera / image-circle culls.
-            let err = match crate::ba::bearing_to_pixel_yup(&params_for(j), b_j_row) {
+            let err = match bearing_to_pixel_yup(&params_for(j), b_j_row) {
                 Some((u, v)) if u.is_finite() && v.is_finite() => {
                     ((u - p.point_j[0]).powi(2) + (v - p.point_j[1]).powi(2)).sqrt()
                 }
@@ -1000,11 +999,11 @@ mod tests {
         let params = &groups[0].params;
         let mut sum = 0.0f64;
         for p in &problem.pairs {
-            let err = match crate::ba::bearing_from_pixel_yup(params, p.point_i[0], p.point_i[1]) {
+            let err = match bearing_from_pixel_yup(params, p.point_i[0], p.point_i[1]) {
                 Some(b_i) => {
                     let w = state.rotations[p.image_i] * b_i;
                     let b_pred = state.rotations[p.image_j].transpose() * w;
-                    match crate::ba::bearing_to_pixel_yup(params, b_pred) {
+                    match bearing_to_pixel_yup(params, b_pred) {
                         Some((u, v)) if u.is_finite() && v.is_finite() => {
                             ((u - p.point_j[0]).powi(2) + (v - p.point_j[1]).powi(2)).sqrt()
                         }

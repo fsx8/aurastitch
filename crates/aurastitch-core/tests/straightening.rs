@@ -32,7 +32,7 @@ fn test_straightening_vertical_line() {
     let b2 = r.transpose() * w2;
 
     // Pixels use the y-up camera convention (camera y negated at the pixel
-    // boundary — see ba::bearing_from_pixel_yup), matching the engine.
+    // boundary — see lens::bearing_from_pixel_yup), matching the engine.
     let u1 = p.cx + focal * (b1.x / b1.z);
     let v1 = p.cy - focal * (b1.y / b1.z);
 

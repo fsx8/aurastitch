@@ -867,7 +867,7 @@ pub fn framing_coverage_quality(
                 // guard rejections (None) are outside the invertible frame —
                 // skip them, mirroring the render path.
                 let bc = match &cam.lens {
-                    Some(lens) => match crate::ba::bearing_from_pixel_yup(lens, px, py) {
+                    Some(lens) => match crate::lens::bearing_from_pixel_yup(lens, px, py) {
                         Some(b) => b,
                         None => continue,
                     },
@@ -1139,7 +1139,7 @@ fn compute_output_frame(
             // lenses and shrinks the framing window. Domain-guard rejections
             // (None) are outside the invertible frame — skip them.
             let bc = match &cam.lens {
-                Some(lens) => match crate::ba::bearing_from_pixel_yup(lens, px, py) {
+                Some(lens) => match crate::lens::bearing_from_pixel_yup(lens, px, py) {
                     Some(b) => b,
                     None => continue,
                 },

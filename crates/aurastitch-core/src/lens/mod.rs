@@ -19,5 +19,6 @@ pub use model::{
     radtan_radial_jacobian_factors, radtan_undistorted_point_in_domain, undistort_radtan,
     FisheyeCircleParams, LensClamps, RADTAN_DOMAIN_FRAME_MARGIN, RADTAN_DOMAIN_JACOBIAN_EPS,
 };
+pub(crate) use model::{bearing_from_pixel_yup, bearing_to_pixel_yup};
 pub use model::{LensGroup, LensLocks, LensModelKind, LensParams, LensPrior, LensPriors};
 pub use model::{RollingShutterParamsV1, RollingShutterScanDirectionV1};

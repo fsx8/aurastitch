@@ -23,7 +23,7 @@ fn test_viewpoint_correction_recovery() {
 
             // Image 0 at origin
             let b0 = world_pos.normalize();
-            // y-up camera convention (see ba::bearing_from_pixel_yup).
+            // y-up camera convention (see lens::bearing_from_pixel_yup).
             let u0 = cx + focal * (b0.x / b0.z);
             let v0 = cy - focal * (b0.y / b0.z);
             observations.push(ObservationV1 {

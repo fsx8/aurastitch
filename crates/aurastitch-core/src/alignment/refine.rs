@@ -273,7 +273,7 @@ fn bearing(intr: Intrinsics, size: (u32, u32), p: [f64; 2]) -> Option<Vector3<f6
         let cy = (size.1 as f64 - 1.0) * 0.5;
         return Some(Vector3::new((p[0] - cx) / intr.f, (cy - p[1]) / intr.f, 1.0).normalize());
     }
-    crate::ba::bearing_from_pixel_yup(&lens(intr.f, intr.k1, intr.k2, size), p[0], p[1])
+    crate::lens::bearing_from_pixel_yup(&lens(intr.f, intr.k1, intr.k2, size), p[0], p[1])
         .map(|b| b.normalize())
 }
 
@@ -291,7 +291,7 @@ fn project(
         let cy = (size.1 as f64 - 1.0) * 0.5;
         (cx + intr.f * x.x / x.z, cy - intr.f * x.y / x.z)
     } else {
-        crate::ba::bearing_to_pixel_yup(&lens(intr.f, intr.k1, intr.k2, size), x)?
+        crate::lens::bearing_to_pixel_yup(&lens(intr.f, intr.k1, intr.k2, size), x)?
     };
     // y-down normalized coordinates the lens sees.
     let (xn, yn) = (x.x / x.z, -x.y / x.z);

@@ -429,8 +429,8 @@ pub fn solve_oneshot_rig(
             .iter()
             .filter_map(|cp| {
                 Some((
-                    crate::ba::bearing_from_pixel_yup(&lens_f, cp.x_i as f64, cp.y_i as f64)?,
-                    crate::ba::bearing_from_pixel_yup(&lens_b, cp.x_j as f64, cp.y_j as f64)?,
+                    crate::lens::bearing_from_pixel_yup(&lens_f, cp.x_i as f64, cp.y_i as f64)?,
+                    crate::lens::bearing_from_pixel_yup(&lens_b, cp.x_j as f64, cp.y_j as f64)?,
                 ))
             })
             .collect::<Vec<_>>();
@@ -656,12 +656,12 @@ fn mean_cp_residual_px(
     let mut count = 0usize;
     for cp in control_points {
         let Some(b_front) =
-            crate::ba::bearing_from_pixel_yup(lens_front, cp.x_i as f64, cp.y_i as f64)
+            crate::lens::bearing_from_pixel_yup(lens_front, cp.x_i as f64, cp.y_i as f64)
         else {
             continue;
         };
         let world = r_front * b_front;
-        let Some((px, py)) = crate::ba::bearing_to_pixel_yup(lens_back, r_back_t * world) else {
+        let Some((px, py)) = crate::lens::bearing_to_pixel_yup(lens_back, r_back_t * world) else {
             continue;
         };
         let dx = px - cp.x_j as f64;

@@ -874,7 +874,7 @@ fn project_cam_vector_unbounded(
         return None;
     }
     // Camera frame here is y-up (matching the solver world, see
-    // `ba::bearing_from_pixel_yup`); the lens model and the pinhole formula
+    // `lens::bearing_from_pixel_yup`); the lens model and the pinhole formula
     // work in image pixels (y down), so the camera y is negated at this
     // boundary. Skipping the negation mirrors the rendered panorama.
     let (sx, sy) = if let Some(p) = cam.lens.as_ref() {

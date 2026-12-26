@@ -2,7 +2,7 @@
 //!
 //! Synthetic tilted-world fixtures: a shared world rotation is solved from
 //! horizontal/vertical line constraints only after the main solve, mirroring
-//! the engine's y-up conventions (`ba::bearing_from_pixel_yup`), and the
+//! the engine's y-up conventions (`lens::bearing_from_pixel_yup`), and the
 //! degenerate-input skip reasons are pinned.
 
 use aurastitch_core::ba::{
@@ -14,7 +14,7 @@ use aurastitch_core::types::{CameraPose, StraightenConstraint};
 use nalgebra::{Matrix3, Vector3};
 
 /// Pixel for a camera-frame bearing under the engine's y-up convention
-/// (`ba::bearing_from_pixel_yup`): v negates camera y at the pixel boundary.
+/// (`lens::bearing_from_pixel_yup`): v negates camera y at the pixel boundary.
 fn pixel_for_bearing(p: &LensParams, b: Vector3<f64>) -> [f64; 2] {
     let b = b.normalize();
     [p.cx + p.fx * (b.x / b.z), p.cy - p.fx * (b.y / b.z)]

@@ -5,6 +5,7 @@ mod tests;
 use nalgebra::{Matrix3, Vector3};
 use std::collections::BTreeMap;
 
+use crate::lens::{bearing_from_pixel_yup, bearing_to_pixel_yup};
 use crate::types::{
     BundleResultV1, BundleResultV2, CameraPose, Observation, ObservationsV1, StraightenConstraint,
 };
@@ -19,37 +20,6 @@ pub(crate) const INVALID_REPROJECTION_ERROR_PX: f64 = 1.0e6;
 /// Threshold at or above which an error is treated as the invalid sentinel
 /// when counting degenerate observations for warning stats.
 const INVALID_REPROJECTION_THRESHOLD_PX: f64 = 1.0e5;
-
-/// Source-image pixel → camera bearing in the solver world frame.
-///
-/// The solver world is **y-up** (matching the panorama render world: canvas
-/// row 0 is +90° latitude). Source images are y-down, and the lens model
-/// (`lens::bearing_from_pixel`, dispatching on `LensParams.kind` between the
-/// pinhole+radtan and equidistant-fisheye mappings) is standard CV in that
-/// y-down pixel frame — distortion coefficients are only defined there — so
-/// the camera-y axis is negated exactly at this boundary. Before the
-/// negation existed the solver world inherited the root camera's y-down
-/// convention and every rendered panorama came out vertically flipped while
-/// all internal reprojection metrics stayed self-consistent (the flip only
-/// becomes visible where solver rotations meet the render canvas).
-pub(crate) fn bearing_from_pixel_yup(
-    p: &crate::lens::LensParams,
-    x_px: f64,
-    y_px: f64,
-) -> Option<Vector3<f64>> {
-    let v = crate::lens::bearing_from_pixel(p, x_px, y_px)?;
-    Some(Vector3::new(v.x, -v.y, v.z))
-}
-
-/// Camera bearing (solver world, y-up) → source-image pixel. Counterpart of
-/// [`bearing_from_pixel_yup`]; the y negation happens before the lens model
-/// so distortion keeps its native y-down frame.
-pub(crate) fn bearing_to_pixel_yup(
-    p: &crate::lens::LensParams,
-    b: Vector3<f64>,
-) -> Option<(f64, f64)> {
-    crate::lens::project_bearing_to_pixel(p, Vector3::new(b.x, -b.y, b.z))
-}
 
 /// Pinhole counterpart of [`bearing_from_pixel_yup`] for lens-free cameras.
 fn bearing_from_pixel_pinhole_yup(w: u32, h: u32, f: f64, px: f64, py: f64) -> Vector3<f64> {
