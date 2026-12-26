@@ -77,10 +77,13 @@ quiet machine, with cold caches.
 
 - Windows and Linux: atomic file replacement, lock contention and process
   death are only tested on macOS.
+- Windows has low priority: nobody develops on it. The last test run there
+  (2026-12-26) had 176 failures; the fixes since then have not run on Windows.
 - Signing, notarization and the updater have not been used in production.
 - Batch: queue snapshots that lose their queue are kept forever; they need a
   way to be released.
-- CI: `cargo nextest` skips doctests, so add `cargo test --doc`.
+- CI: the sharded workflow has only run in part. Run `scope=all` once the
+  repository is public, then turn the weekly timers back on.
 
 ## Code
 
