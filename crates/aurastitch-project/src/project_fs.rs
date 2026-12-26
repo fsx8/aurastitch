@@ -376,38 +376,12 @@ fn fsync_dir(_dir: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Commit `src` onto `dst` atomically where the platform allows: POSIX
-/// rename replaces in one step; Windows uses MoveFileExW with
-/// REPLACE_EXISTING. A failed replacement must preserve the destination;
+/// Commit `src` onto `dst` in one step, also when another program is reading
+/// `dst`: the standard library asks Windows for POSIX rename semantics where a
+/// plain move is refused. A failed replacement must preserve the destination;
 /// deleting it before retrying would turn an I/O error into data loss.
 pub fn atomic_replace_file(src: &Path, dst: &Path) -> anyhow::Result<()> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::ffi::OsStrExt as _;
-        use windows_sys::Win32::Foundation::BOOL;
-        use windows_sys::Win32::Storage::FileSystem::{
-            MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
-        };
-        fn to_wide(p: &Path) -> Vec<u16> {
-            let mut v: Vec<u16> = p.as_os_str().encode_wide().collect();
-            v.push(0);
-            v
-        }
-        let src_w = to_wide(src);
-        let dst_w = to_wide(dst);
-        let flags = MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH;
-        let ok: BOOL = unsafe { MoveFileExW(src_w.as_ptr(), dst_w.as_ptr(), flags) };
-        if ok == 0 {
-            return Err(std::io::Error::last_os_error()).context("atomic file replacement failed");
-        }
-        Ok(())
-    }
-
-    #[cfg(not(windows))]
-    {
-        std::fs::rename(src, dst)?;
-        Ok(())
-    }
+    std::fs::rename(src, dst).context("atomic file replacement failed")
 }
 
 #[cfg(test)]

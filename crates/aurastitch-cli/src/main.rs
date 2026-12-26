@@ -174,7 +174,24 @@ impl LensModelFlagArgs {
     }
 }
 
+/// Stack of the thread that runs the command. Windows gives the main thread
+/// 1 MB, too little for the argument parser in unoptimized builds; macOS and
+/// Linux give it 8 MB.
+const MAIN_STACK_BYTES: usize = 8 * 1024 * 1024;
+
 fn main() -> std::process::ExitCode {
+    let command = std::thread::Builder::new()
+        .name("main".to_string())
+        .stack_size(MAIN_STACK_BYTES)
+        .spawn(run)
+        .expect("start the command thread");
+    // The panic hook has already reported a panic; keep its usual exit code.
+    command
+        .join()
+        .unwrap_or_else(|_| std::process::ExitCode::from(101))
+}
+
+fn run() -> std::process::ExitCode {
     let cli = Cli::parse();
     init_tracing(&cli.log_format);
     match real_main(cli) {

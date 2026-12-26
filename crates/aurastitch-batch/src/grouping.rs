@@ -2657,6 +2657,8 @@ mod tests {
         );
     }
 
+    // Windows takes the time zone from the system settings, not from `TZ`.
+    #[cfg(not(windows))]
     #[test]
     fn dst_ambiguous_and_gap_times_record_warnings() {
         // Serialize TZ mutation: chrono's Local resolves through the process

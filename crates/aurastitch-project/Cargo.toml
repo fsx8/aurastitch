@@ -22,8 +22,5 @@ directories-next = "2"
 aurastitch-core = { path = "../aurastitch-core" }
 aurastitch-metrics = { path = "../aurastitch-metrics" }
 
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
-
 [dev-dependencies]
 proptest.workspace = true

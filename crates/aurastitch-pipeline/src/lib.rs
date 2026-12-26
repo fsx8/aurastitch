@@ -1199,7 +1199,9 @@ fn concurrent_first_registrations_elect_one_owner_on_one_inode() {
     std::fs::create_dir_all(&run_dir).unwrap();
     std::fs::write(&aged, b"x".repeat(32)).unwrap();
     let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
-    std::fs::File::open(&aged)
+    std::fs::File::options()
+        .write(true)
+        .open(&aged)
         .unwrap()
         .set_modified(old)
         .unwrap();

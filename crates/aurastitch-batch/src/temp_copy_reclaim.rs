@@ -1130,7 +1130,7 @@ mod tests {
 
     fn age_file(path: &Path, age: Duration) {
         let old = SystemTime::now() - age;
-        let f = std::fs::File::open(path).unwrap();
+        let f = std::fs::File::options().write(true).open(path).unwrap();
         f.set_modified(old).unwrap();
     }
 
@@ -1802,7 +1802,9 @@ mod tests {
         // AGE check would pass it; identity must not.
         replace_fresh(&copy, b"backdated replacement");
         let backdated = SystemTime::now() - MIN_AGE - Duration::from_secs(30);
-        std::fs::File::open(&copy)
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
             .unwrap()
             .set_modified(backdated)
             .unwrap();
@@ -1834,7 +1836,9 @@ mod tests {
 
         // The original is touched fresh (same inode, new mtime).
         let fresh = SystemTime::now();
-        std::fs::File::open(&copy)
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
             .unwrap()
             .set_modified(fresh)
             .unwrap();

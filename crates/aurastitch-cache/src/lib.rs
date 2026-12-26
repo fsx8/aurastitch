@@ -1905,7 +1905,12 @@ mod tests {
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
         for p in [&live_file, &dead_file] {
             std::fs::write(p, b"x".repeat(32)).unwrap();
-            std::fs::File::open(p).unwrap().set_modified(old).unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
         }
         // Run A owns the live dir; the dead dir's owner is gone.
         let live_lock = live_dir.join(".run.lock");
@@ -1985,7 +1990,9 @@ mod tests {
         let aged = run_dir.join("plate.tmp");
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
         std::fs::write(&aged, b"x".repeat(32)).unwrap();
-        std::fs::File::open(&aged)
+        std::fs::File::options()
+            .write(true)
+            .open(&aged)
             .unwrap()
             .set_modified(old)
             .unwrap();
@@ -2092,7 +2099,12 @@ mod tests {
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
         for p in [&active_file, &control_file] {
             std::fs::write(p, b"x".repeat(32)).unwrap();
-            std::fs::File::open(p).unwrap().set_modified(old).unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
         }
         assert!(
             !legacy_dir.join(".run.lock").exists(),
@@ -2232,7 +2244,9 @@ mod tests {
         let aged = run_dir.join("plate.tmp");
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
         std::fs::write(&aged, b"x".repeat(32)).unwrap();
-        std::fs::File::open(&aged)
+        std::fs::File::options()
+            .write(true)
+            .open(&aged)
             .unwrap()
             .set_modified(old)
             .unwrap();
@@ -2272,7 +2286,12 @@ mod tests {
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
         let age = |p: &Path| {
             std::fs::write(p, b"x").unwrap();
-            std::fs::File::open(p).unwrap().set_modified(old).unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
         };
         let aged_a = with_entry_lock.join("x.tmp");
         age(&aged_a);
@@ -2310,7 +2329,9 @@ mod tests {
         let weird = run_dir.join("plate.tmp");
         std::fs::write(&weird, b"x".repeat(32)).unwrap();
         let future = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
-        std::fs::File::open(&weird)
+        std::fs::File::options()
+            .write(true)
+            .open(&weird)
             .unwrap()
             .set_modified(future)
             .unwrap();
@@ -2347,7 +2368,9 @@ mod tests {
         let aged = run_dir.join("leftover.tmp");
         std::fs::write(&aged, b"x".repeat(64)).unwrap();
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(8 * 24 * 3600);
-        std::fs::File::open(&aged)
+        std::fs::File::options()
+            .write(true)
+            .open(&aged)
             .unwrap()
             .set_modified(old)
             .unwrap();

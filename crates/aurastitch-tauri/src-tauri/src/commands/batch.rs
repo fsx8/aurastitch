@@ -1882,7 +1882,9 @@ mod tests {
         // the only protection — exactly the case the old fall-through got
         // wrong).
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 3600);
-        std::fs::File::open(&copy)
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
             .unwrap()
             .set_modified(old)
             .unwrap();
@@ -1942,7 +1944,9 @@ mod tests {
         let copy = dir.path().join("proj-send-bbbb.project.json");
         std::fs::write(&copy, b"{\"version\":1}").unwrap();
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 3600);
-        std::fs::File::open(&copy)
+        std::fs::File::options()
+            .write(true)
+            .open(&copy)
             .unwrap()
             .set_modified(old)
             .unwrap();
@@ -2204,7 +2208,9 @@ mod tests {
         std::fs::write(&registered_copy, b"{\"version\":1}").unwrap();
         // Age the copy beyond any age floor so ONLY the reference keeps it.
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 3600);
-        std::fs::File::open(&registered_copy)
+        std::fs::File::options()
+            .write(true)
+            .open(&registered_copy)
             .unwrap()
             .set_modified(old)
             .unwrap();

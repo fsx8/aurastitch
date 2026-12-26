@@ -672,7 +672,6 @@ dependencies = [
  "tempfile",
  "time",
  "tracing",
- "windows-sys 0.59.0",
 ]
 
 [[package]]

@@ -24,6 +24,12 @@ fn dylib_path(root: &Path) -> PathBuf {
     }
 }
 
+/// A path as it can stand in a C string: Windows accepts forward slashes, and
+/// backslashes would start escape sequences.
+fn c_path(path: &std::path::Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
 #[test]
 fn c_harness_builds_and_runs() {
     let root = workspace_root();
@@ -92,9 +98,9 @@ fn c_harness_builds_and_runs() {
               return 0;
             }}
             "#,
-            proj = project_path.to_string_lossy(),
-            out = out_dir.to_string_lossy(),
-            cache = cache_dir.to_string_lossy(),
+            proj = c_path(&project_path),
+            out = c_path(&out_dir),
+            cache = c_path(&cache_dir),
         ),
     )
     .unwrap();
@@ -120,6 +126,14 @@ fn c_harness_builds_and_runs() {
     let st = cc.status().expect("compile harness");
     assert!(st.success());
 
-    let st = Command::new(&exe).status().expect("run harness");
+    let mut harness = Command::new(&exe);
+    if cfg!(target_os = "windows") {
+        // Windows finds DLLs through PATH; there is no rpath.
+        let mut path = std::ffi::OsString::from(lib_dir);
+        path.push(";");
+        path.push(std::env::var_os("PATH").unwrap_or_default());
+        harness.env("PATH", path);
+    }
+    let st = harness.status().expect("run harness");
     assert!(st.success());
 }
