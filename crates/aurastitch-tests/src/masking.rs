@@ -180,6 +180,7 @@ fn test_mask_behavior_transparent_vs_seam_only() {
         vram_cap_bytes: None,
         seam: SeamEnable::On,
         seam_mode: SeamMode::Simple,
+        seam_align: false,
         seam_params: aurastitch_core::seam::SeamParams::default(),
         priorities: None,
         blend_priorities: None,

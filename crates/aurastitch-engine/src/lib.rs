@@ -1360,6 +1360,7 @@ pub fn run_project_with_progress_and_cancel(
             vram_cap_bytes: cfg.vram_cap_bytes,
             seam: seam_enable,
             seam_mode,
+            seam_align: artifacts.project.photometric.seam_align,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: artifacts.project.photometric.seam_priority_weight,
                 smoothness_weight: artifacts.project.photometric.seam_smoothness_weight,

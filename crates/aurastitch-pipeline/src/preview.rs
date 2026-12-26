@@ -1487,6 +1487,7 @@ impl Pipeline {
             vram_cap_bytes: self.gpu_vram_budget_bytes,
             seam: seam_enable,
             seam_mode,
+            seam_align: project.photometric.seam_align,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: project.photometric.seam_priority_weight,
                 smoothness_weight: project.photometric.seam_smoothness_weight,
@@ -2305,6 +2306,7 @@ impl Pipeline {
             vram_cap_bytes: self.gpu_vram_budget_bytes,
             seam: seam_enable,
             seam_mode,
+            seam_align: artifacts.project.photometric.seam_align,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: artifacts.project.photometric.seam_priority_weight,
                 smoothness_weight: artifacts.project.photometric.seam_smoothness_weight,

@@ -572,6 +572,22 @@ impl GridCell {
     pub fn skips(&self) -> bool {
         self.mode == CellMode::Skip
     }
+
+    /// The same cell with its corners moved to `corners` (source
+    /// coordinates), for a map that is bent on top of the projection.
+    pub(crate) fn moved(self, corners: [Option<(f64, f64)>; 4]) -> Self {
+        match (self.mode, corners) {
+            (CellMode::Interp, [Some(a), Some(b), Some(c), Some(d)]) => Self {
+                mode: CellMode::Interp,
+                corners: [a, b, c, d],
+            },
+            (CellMode::Skip, _) => self,
+            _ => Self {
+                mode: CellMode::Exact,
+                ..self
+            },
+        }
+    }
 }
 
 /// Interpolated coordinates within [`WARP_GRID_TOLERANCE_PX`] of the image

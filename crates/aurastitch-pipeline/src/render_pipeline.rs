@@ -1479,6 +1479,7 @@ pub(crate) fn run_final_render_stages(
         vram_cap_bytes: env.gpu_vram_budget_bytes,
         seam: seam_enable,
         seam_mode,
+        seam_align: project_adjusted.photometric.seam_align,
         seam_params: aurastitch_core::seam::SeamParams {
             priority_weight: project_adjusted.photometric.seam_priority_weight,
             smoothness_weight: project_adjusted.photometric.seam_smoothness_weight,

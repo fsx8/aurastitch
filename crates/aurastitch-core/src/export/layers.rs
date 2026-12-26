@@ -396,6 +396,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: crate::final_render_quality::SeamEnable::Off,
             seam_mode: crate::final_render_quality::SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,

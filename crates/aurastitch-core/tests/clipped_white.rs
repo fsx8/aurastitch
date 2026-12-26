@@ -100,6 +100,7 @@ fn params(blend: BlendMode, seam: SeamEnable) -> QualityRenderParams {
         vram_cap_bytes: None,
         seam,
         seam_mode: SeamMode::Simple,
+        seam_align: false,
         seam_params: Default::default(),
         priorities: None,
         blend_priorities: None,

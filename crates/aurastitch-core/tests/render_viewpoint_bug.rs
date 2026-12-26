@@ -54,6 +54,7 @@ fn test_renderer_respects_translation() {
         vram_cap_bytes: None,
         seam: SeamEnable::Off,
         seam_mode: SeamMode::Simple,
+        seam_align: false,
         seam_params: Default::default(),
         priorities: None,
         blend_priorities: None,

@@ -1,6 +1,7 @@
 mod budget;
 mod chunk_schedule;
 pub mod diagnostic_overlays;
+pub(crate) mod seam_align;
 pub(crate) mod seam_reach;
 mod tiled_output;
 mod vram_budget;

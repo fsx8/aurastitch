@@ -475,6 +475,10 @@ pub struct QualityRenderParams {
 
     pub seam: SeamEnable,
     pub seam_mode: SeamMode,
+    /// Bend the two frames of a seam toward each other where near and far
+    /// objects leave a step (`render::seam_align`). `false` renders exactly
+    /// as before the option existed.
+    pub seam_align: bool,
     pub seam_params: crate::seam::SeamParams,
     pub priorities: Option<Vec<i32>>,
 
@@ -2667,6 +2671,8 @@ struct TileLoopCtx<'a> {
     seam_memo: &'a SeamOwnerMemo,
     /// Where each image can influence the blend; `None` = everywhere.
     seam_reach: Option<&'a crate::render::seam_reach::SeamReach>,
+    /// Bends that bring the frames of a seam together; `None` = none.
+    seam_align: Option<&'a crate::render::seam_align::SeamAlign>,
     blend_priority_factors: Option<&'a [f32]>,
     effective_seam: SeamEnable,
     effective_blend: BlendMode,
@@ -2885,6 +2891,51 @@ fn render_quality_to_output_inner(
         && settings_inactive
         && editor.projection != Projection::Rectilinear;
     let has_localwarp = params.localwarp.as_ref().is_some_and(|lw| !lw.is_empty());
+    let seam_align = seam
+        .filter(|seam| {
+            params.seam_align
+                && seam.dimensions() == (out_w, out_h)
+                && effective_seam_enabled(params.zero_overlap, params.blend, params.seam)
+                    == SeamEnable::On
+                && !params.exposure_fusion
+                && !has_localwarp
+                && parallax_px.is_none()
+                && hole_area_recorder.is_none()
+        })
+        .and_then(|seam| {
+            crate::render::seam_align::SeamAlign::estimate(
+                seam,
+                n,
+                &crate::render::seam_align::WarpFrames {
+                    editor,
+                    legacy_view: legacy_view.then_some((out_w, out_h)),
+                    rot_inv: &rot_inv,
+                    rots: &rots,
+                    cameras,
+                    dims: &dims,
+                    plane_axis: default_axis.as_str(),
+                    sources: &sources,
+                    input_decode: params.color_policy.input_decode,
+                    gains: (0..n)
+                        .map(|i| SampleGain::new(&gains, i, sources[i].clips_at_white()))
+                        .collect(),
+                    vignetting: (0..n)
+                        .map(|i| {
+                            let params = vignetting?.vignetting_for_image(i)?;
+                            Some((
+                                params,
+                                crate::photometric::vignetting::RadiusNorm::new(
+                                    &cameras[i],
+                                    dims[i].0,
+                                    dims[i].1,
+                                ),
+                            ))
+                        })
+                        .collect(),
+                    masks,
+                },
+            )
+        });
     let nonopaque_sources = params.gpu && images.iter().any(has_nonopaque_pixels);
     let gpu_supported = params.gpu
         // The float output has no GPU surface (its radiance goldens stay
@@ -2893,6 +2944,7 @@ fn render_quality_to_output_inner(
         && editor.projection == Projection::Spherical
         && legacy_view
         && !has_localwarp
+        && seam_align.is_none()
         && cameras.iter().all(|c| c.translation.is_none())
         // The GPU warp uploads 8-bit textures; keep CPU (wide sources) as the
         // reference for 16-bit/float inputs instead of silently quantizing.
@@ -2933,6 +2985,8 @@ fn render_quality_to_output_inner(
                 "gpu warp unsupported: editor view/crop active".to_string()
             } else if has_localwarp {
                 "gpu warp unsupported: localwarp enabled".to_string()
+            } else if seam_align.is_some() {
+                "gpu warp unsupported: frames are bent along the seams".to_string()
             } else if cameras.iter().any(|c| c.translation.is_some()) {
                 "gpu warp unsupported: camera translation present".to_string()
             } else if images
@@ -4391,6 +4445,7 @@ fn render_quality_to_output_inner(
             seam,
             seam_memo,
             seam_reach,
+            seam_align,
             blend_priority_factors,
             effective_seam,
             gradient_post,
@@ -4410,6 +4465,14 @@ fn render_quality_to_output_inner(
                 world_direction_for_output(editor.projection, out_w, out_h, x, y)
             } else {
                 world_direction_for_output_with_editor(editor, &rot_inv, x, y)
+            }
+        };
+        let bent_dir = |bend: &crate::render::seam_align::Bend, x: u32, y: u32| {
+            let (x, y) = bend.source_of(x, y);
+            if legacy_view {
+                world_direction_for_output_f64(editor.projection, out_w, out_h, x, y)
+            } else {
+                world_direction_for_output_with_editor_f64(editor, &rot_inv, x, y)
             }
         };
         let needed = |i: usize| {
@@ -4668,7 +4731,7 @@ fn render_quality_to_output_inner(
                         wdir_memo.clear();
                         wdir_memo.resize(run_w * ys.len(), None);
                         for &i in &tile_images {
-                            let cell = grid.cell(i, *ci, *cj);
+                            let mut cell = grid.cell(i, *ci, *cj);
                             let (x, y) = (work_x0 + xs.start, work_y0 + ys.start);
                             if cell.skips()
                                 || seam_reach.is_some_and(|reach| !reach.needs(i, x, y))
@@ -4676,6 +4739,19 @@ fn render_quality_to_output_inner(
                                 continue;
                             }
                             let (img_w, img_h) = dims[i];
+                            let bend = seam_align.and_then(|align| align.cell(i, x, y));
+                            if let Some(bend) = &bend {
+                                cell = cell.moved(bend.corners(out_w, out_h).map(|(x, y)| {
+                                    crate::render::project_world_dir_to_pixel_unbounded(
+                                        &rots[i],
+                                        &cameras[i],
+                                        img_w,
+                                        img_h,
+                                        bent_dir(bend, x, y),
+                                        default_axis.as_str(),
+                                    )
+                                }));
+                            }
                             for wy in ys.clone() {
                                 let ty = rows[wy as usize].1;
                                 let oy = work_y0 + wy;
@@ -4697,9 +4773,12 @@ fn render_quality_to_output_inner(
                                                     &cameras[i],
                                                     img_w,
                                                     img_h,
-                                                    *memo.get_or_insert_with(|| {
-                                                        output_dir(ox, oy)
-                                                    }),
+                                                    match &bend {
+                                                        Some(bend) => bent_dir(bend, ox, oy),
+                                                        None => *memo.get_or_insert_with(|| {
+                                                            output_dir(ox, oy)
+                                                        }),
+                                                    },
                                                     default_axis.as_str(),
                                                 )
                                             },
@@ -6353,6 +6432,7 @@ fn render_quality_to_output_inner(
         seam,
         seam_memo: &seam_memo,
         seam_reach: seam_reach.as_ref(),
+        seam_align: seam_align.as_ref(),
         blend_priority_factors: blend_priority_factors.as_deref(),
         effective_seam,
         effective_blend,
@@ -7906,6 +7986,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -8031,6 +8112,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::On,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -8146,6 +8228,7 @@ mod tests {
             vram_cap_bytes: None,
             seam,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -8730,6 +8813,7 @@ mod tests {
                 // unchanged — see `feather_softening_never_bleeds_black`.)
                 seam: SeamEnable::On,
                 seam_mode: SeamMode::Simple,
+                seam_align: false,
                 seam_params: crate::seam::SeamParams::default(),
                 priorities: None,
                 blend_priorities: None,
@@ -8861,6 +8945,7 @@ mod tests {
                 vram_cap_bytes: None,
                 seam: SeamEnable::Off,
                 seam_mode: SeamMode::Simple,
+                seam_align: false,
                 seam_params: crate::seam::SeamParams::default(),
                 priorities: None,
                 blend_priorities: None,
@@ -9020,6 +9105,7 @@ mod tests {
                 vram_cap_bytes: None,
                 seam: SeamEnable::Off,
                 seam_mode: SeamMode::Simple,
+                seam_align: false,
                 seam_params: crate::seam::SeamParams::default(),
                 priorities: None,
                 blend_priorities: None,
@@ -9171,6 +9257,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -9480,6 +9567,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -9605,6 +9693,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -9686,6 +9775,7 @@ mod tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -9841,6 +9931,7 @@ mod dither_render_tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,
@@ -9992,6 +10083,7 @@ mod dither_render_tests {
             vram_cap_bytes: None,
             seam: SeamEnable::Off,
             seam_mode: SeamMode::Simple,
+            seam_align: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,

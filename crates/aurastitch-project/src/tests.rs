@@ -3040,6 +3040,12 @@ fn new_capture_uses_source_white_balance_and_old_json_keeps_its_default() {
         ("on", "graphcut", "auto")
     );
     assert_eq!((fresh.seam_precision, fresh.seam_mincut_band), (-1, 8));
+    // An older project says nothing about it and keeps its picture, and
+    // its settings (which are cache keys) read as before.
+    assert!(!legacy.seam_align);
+    assert!(!serde_json::to_string(&legacy)
+        .unwrap()
+        .contains("seam_align"));
     assert_eq!(
         (legacy.seam.as_str(), legacy.deghost.as_str()),
         ("off", "off")

@@ -77,6 +77,7 @@ fn params(
         vram_cap_bytes: None,
         seam,
         seam_mode: SeamMode::Simple,
+        seam_align: false,
         seam_params: SeamParams::default(),
         priorities: Some(vec![0, 0]),
         blend_priorities,

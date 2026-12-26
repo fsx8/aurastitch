@@ -2511,6 +2511,7 @@ fn run_dataset_final_quality(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
             "graphcut" => aurastitch_core::final_render_quality::SeamMode::GraphCut,
             other => anyhow::bail!("unknown dataset seam mode {other}"),
         },
+        seam_align: false,
         seam_params: aurastitch_core::seam::SeamParams {
             mincut_band: cfg.seam_mincut_band,
             precision_log2: cfg.seam_precision,

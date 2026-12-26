@@ -35,6 +35,11 @@ pub struct PhotometricSettingsV1 {
     /// upscale the label map. Must be `<= 0` (validated).
     #[serde(default)]
     pub seam_precision: i32,
+    /// Bend the two frames of a seam toward each other where near and far
+    /// objects leave a step (`aurastitch_core::render::seam_align`).
+    /// Default `false` = absent = older projects render as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub seam_align: bool,
     /// Initial labeling for the optimum seam solver: `"greedy"` (default,
     /// per-pixel argmin) or `"watershed"` (opt-in segmented-watershed init over
     /// the same per-pixel data cost, see `aurastitch_core::seam::watershed`).
@@ -422,6 +427,7 @@ impl Default for PhotometricSettingsV1 {
             seam_levels: default_seam_levels(),
             seam_mincut_band: 0,
             seam_precision: 0,
+            seam_align: false,
             seam_init: aurastitch_core::seam::SeamInit::Greedy,
             blend: default_blend(),
             multiband_levels: None,
