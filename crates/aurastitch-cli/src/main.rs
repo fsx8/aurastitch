@@ -331,7 +331,7 @@ fn real_main(cli: Cli) -> anyhow::Result<()> {
             Command::LayersBridgePhotoshop { layers_dir, out } => {
                 let manifest =
                     roundtrip::layers_bridge_photoshop::read_layers_manifest(&layers_dir)?;
-                let jsx = roundtrip::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&manifest);
+                let jsx = roundtrip::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&manifest)?;
                 let out_path = out.unwrap_or_else(|| {
                     roundtrip::layers_bridge_photoshop::default_bridge_out_path(&layers_dir)
                 });

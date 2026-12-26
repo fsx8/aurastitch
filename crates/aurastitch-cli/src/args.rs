@@ -813,7 +813,8 @@ pub(crate) enum Command {
         #[arg(long)]
         manifest: PathBuf,
 
-        /// Edited output path to ingest (defaults to `manifest.output.path`).
+        /// Edited output path to ingest (defaults to `manifest.output.path`;
+        /// needed when that file is not in the folder of the manifest).
         #[arg(long)]
         edited: Option<PathBuf>,
 

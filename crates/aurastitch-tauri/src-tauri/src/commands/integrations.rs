@@ -1328,7 +1328,8 @@ pub(crate) fn roundtrip_layers_bridge_photoshop(
         .into_path_buf();
     let manifest = aurastitch_roundtrip::layers_bridge_photoshop::read_layers_manifest(&layers_dir)
         .map_err(|e| format!("{e:#}"))?;
-    let jsx = aurastitch_roundtrip::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&manifest);
+    let jsx = aurastitch_roundtrip::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&manifest)
+        .map_err(|e| format!("{e:#}"))?;
     let out_path = out_path
         .map(|p| paths::user_picked_save_path(&p).map(|p| p.into_path_buf()))
         .transpose()

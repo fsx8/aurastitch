@@ -10,3 +10,4 @@ pub mod layers_bridge_photoshop;
 pub mod layers_export;
 pub mod layers_manifest;
 pub mod layers_roundtrip;
+mod manifest_paths;

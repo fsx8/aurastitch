@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
+use aurastitch_core::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
 
 use crate::handoff_manifest;
 use crate::interop_pixel_hash;
+use crate::manifest_paths::is_inside;
 
 #[derive(Debug, Clone, Default)]
 pub struct ReimportOptions {
@@ -12,7 +14,8 @@ pub struct ReimportOptions {
 }
 
 fn read_handoff_manifest(path: &Path) -> anyhow::Result<handoff_manifest::ExportHandoffManifestV1> {
-    let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+        .with_context(|| format!("read {}", path.display()))?;
     let m: handoff_manifest::ExportHandoffManifestV1 =
         serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
     if m.version != 1 {
@@ -306,6 +309,16 @@ pub fn reimport_handoff_edit(
         "unexpected edited file {}; reimport only accepts the manifest-tracked output {}",
         edited.display(),
         manifest_edited.display()
+    );
+    // An export may write its manifest and its output to different folders, but
+    // a manifest from elsewhere could name any file of this computer, which
+    // the reimport would copy into the project. So the user names that file.
+    let manifest_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
+    anyhow::ensure!(
+        edited_path.is_some() || !edited.exists() || is_inside(manifest_dir, &edited)?,
+        "the manifest names a file outside its own folder: {}; \
+         if this is the file you edited, choose it as the edited file (--edited)",
+        edited.display()
     );
 
     let expected_w = manifest.output.width;

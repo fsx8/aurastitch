@@ -1,12 +1,15 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
+use aurastitch_core::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
 
 use crate::layers_manifest;
+use crate::manifest_paths::check_relative;
 
 pub fn read_layers_manifest(dir: &Path) -> anyhow::Result<layers_manifest::LayersManifestV1> {
     let path = dir.join("manifest.json");
-    let bytes = std::fs::read(&path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = read_regular_file_up_to(&path, MAX_DOCUMENT_BYTES)
+        .with_context(|| format!("read {}", path.display()))?;
     let m: layers_manifest::LayersManifestV1 =
         serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
     if m.version != 1 {
@@ -15,7 +18,12 @@ pub fn read_layers_manifest(dir: &Path) -> anyhow::Result<layers_manifest::Layer
     Ok(m)
 }
 
-pub fn photoshop_bridge_jsx_v1(manifest: &layers_manifest::LayersManifestV1) -> String {
+/// The script that opens every exported file as a layer of one document. It
+/// opens the files next to itself, so a manifest that names files elsewhere is
+/// an error.
+pub fn photoshop_bridge_jsx_v1(
+    manifest: &layers_manifest::LayersManifestV1,
+) -> anyhow::Result<String> {
     let mut s = String::new();
     s.push_str("// AuraStitch Photoshop bridge (manifest v1)\n");
     s.push_str("// Generated deterministically from manifest.json.\n");
@@ -43,7 +51,7 @@ pub fn photoshop_bridge_jsx_v1(manifest: &layers_manifest::LayersManifestV1) -> 
         let name = format!("img {}", l.image_id);
         s.push_str(&format!(
             "importLayer('{}', '{}');\n",
-            escape_jsx_path(&l.rgb),
+            jsx_path(&l.rgb)?,
             escape_jsx_string(&name)
         ));
     }
@@ -53,7 +61,7 @@ pub fn photoshop_bridge_jsx_v1(manifest: &layers_manifest::LayersManifestV1) -> 
             let name = format!("patch {}", p.name);
             s.push_str(&format!(
                 "importLayer('{}', '{}');\n",
-                escape_jsx_path(&p.rgb),
+                jsx_path(&p.rgb)?,
                 escape_jsx_string(&name)
             ));
         }
@@ -65,26 +73,38 @@ pub fn photoshop_bridge_jsx_v1(manifest: &layers_manifest::LayersManifestV1) -> 
         for p in &manifest.blend_planes {
             s.push_str(&format!(
                 "importLayer('{}', '{}');\n",
-                escape_jsx_path(&p.rgb),
+                jsx_path(&p.rgb)?,
                 escape_jsx_string(&p.name)
             ));
         }
     }
-    s
+    Ok(s)
 }
 
 fn escape_jsx_string(s: &str) -> String {
-    // Minimal escaping for ExtendScript string literals.
-    s.replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('\'', "\\\'")
-        .replace("\r", "\\r")
-        .replace("\n", "\\n")
+    // A string literal ends at its quote and may not hold a line break, which
+    // for ExtendScript includes U+2028 and U+2029.
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' | '"' | '\'' => out.extend(['\\', c]),
+            '\r' => out.push_str("\\r"),
+            '\n' => out.push_str("\\n"),
+            c if c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') => {
+                out.push_str(&format!("\\u{:04x}", u32::from(c)));
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
-fn escape_jsx_path(p: &str) -> String {
-    // Use forward slashes for better cross-platform behavior inside Photoshop.
-    escape_jsx_string(&p.replace('\\', "/"))
+fn jsx_path(p: &str) -> anyhow::Result<String> {
+    check_relative(p)?;
+    // `File` takes a URI: forward slashes on every platform, and a percent
+    // sign would start an escape.
+    let uri = p.replace('\\', "/").replace('%', "%25");
+    Ok(escape_jsx_string(&uri))
 }
 
 pub fn default_bridge_out_path(layers_dir: &Path) -> PathBuf {
@@ -155,7 +175,7 @@ mod tests {
             blend_planes: vec![],
             masks: vec![],
         };
-        let jsx = photoshop_bridge_jsx_v1(&m);
+        let jsx = photoshop_bridge_jsx_v1(&m).unwrap();
         assert!(jsx.contains("layer_000.png"));
         assert!(jsx.contains("AuraStitch Layers"));
     }
@@ -220,8 +240,19 @@ mod tests {
             blend_planes: vec![],
             masks: vec![],
         };
-        let jsx = photoshop_bridge_jsx_v1(&m);
+        let jsx = photoshop_bridge_jsx_v1(&m).unwrap();
         assert!(jsx.contains("layer_0\\'0\\n.png"), "{jsx}");
+
+        // Every other line break and control character, and a file elsewhere.
+        let mut m = m;
+        m.layers[0].rgb = "a\u{2028}b\u{2029}c\u{85}d\0%2e.png".to_string();
+        let jsx = photoshop_bridge_jsx_v1(&m).unwrap();
+        assert!(
+            jsx.contains("'a\\u2028b\\u2029c\\u0085d\\u0000%252e.png'"),
+            "{jsx}"
+        );
+        m.layers[0].rgb = "../a.png".to_string();
+        assert!(photoshop_bridge_jsx_v1(&m).is_err());
     }
 
     #[test]
@@ -278,7 +309,7 @@ mod tests {
             }],
             masks: vec![],
         };
-        let jsx = photoshop_bridge_jsx_v1(&m);
+        let jsx = photoshop_bridge_jsx_v1(&m).unwrap();
         assert!(
             jsx.contains("importLayer('blend_plane_000.tif', 'Exposure 1');"),
             "{jsx}"
@@ -288,7 +319,7 @@ mod tests {
         // No planes -> no plane section (deterministic default-off shape).
         let mut no_planes = m;
         no_planes.blend_planes.clear();
-        let jsx = photoshop_bridge_jsx_v1(&no_planes);
+        let jsx = photoshop_bridge_jsx_v1(&no_planes).unwrap();
         assert!(!jsx.contains("// Blend planes"), "{jsx}");
     }
 }

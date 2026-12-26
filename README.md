@@ -128,7 +128,7 @@ The desktop app exposes the external-editor, hook, and adapter workflows directl
 
 Round-trip reimport stays strict by design:
 
-- handoff reimport accepts only the manifest-tracked edited output
+- handoff reimport accepts only the manifest-tracked edited output; name it with `--edited` when it is not in the folder of the manifest
 - layered reimport previews the mapping before apply and rejects unexpected extra files in the export folder
 - support bundles include round-trip audit reports plus hook config artifacts when available
 

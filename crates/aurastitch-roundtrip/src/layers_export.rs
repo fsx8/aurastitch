@@ -1359,7 +1359,7 @@ mod tests {
         let raw = std::fs::read(out.path().join("manifest.json")).unwrap();
         let parsed: layers_manifest::LayersManifestV1 = serde_json::from_slice(&raw).unwrap();
         assert_eq!(parsed.blend_planes, manifest.blend_planes);
-        let jsx = crate::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&parsed);
+        let jsx = crate::layers_bridge_photoshop::photoshop_bridge_jsx_v1(&parsed).unwrap();
         assert!(jsx.contains("'Exposure 1'"), "{jsx}");
         assert!(jsx.contains("'Exposure 2'"), "{jsx}");
 

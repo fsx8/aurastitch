@@ -608,3 +608,109 @@ fn layers_reimport_rejects_unexpected_files_in_export_dir() {
         "{stderr}"
     );
 }
+
+/// A manifest decides neither which files of this computer are copied into the
+/// project nor which ones a bridge script opens.
+#[test]
+fn manifests_cannot_name_files_outside_their_folder() {
+    let tmp = tempdir().unwrap();
+    let job = tmp.path().join("job");
+    write_test_images(&job);
+    write_mask(&job);
+    let project_path = write_project(&job);
+    let before = std::fs::read(&project_path).unwrap();
+    let run = |args: &[&std::ffi::OsStr]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_aurastitch-cli"))
+            .args(args)
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    };
+    macro_rules! args {
+        ($($arg:expr),* $(,)?) => { &[$(std::ffi::OsStr::new($arg)),*] };
+    }
+    let edit_json = |path: &std::path::Path, edit: &dyn Fn(&mut serde_json::Value)| {
+        let mut json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        edit(&mut json);
+        std::fs::write(path, serde_json::to_vec(&json).unwrap()).unwrap();
+    };
+
+    // Layers: a valid image next to the folder stands in for a private file.
+    let layers = tmp.path().join("layers");
+    let (ok, err) = run(args![
+        "export-layers",
+        "--project",
+        &project_path,
+        "--out-dir",
+        &layers,
+        "--format",
+        "png",
+        "--layers-mode",
+        "rgba",
+    ]);
+    assert!(ok, "{err}");
+    let manifest = layers.join("manifest.json");
+    let layer = |json: &serde_json::Value| json["layers"][0]["rgb"].as_str().unwrap().to_string();
+    let json = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    std::fs::rename(layers.join(layer(&json)), tmp.path().join("private.png")).unwrap();
+    edit_json(&manifest, &|json| {
+        json["layers"][0]["rgb"] = "../private.png".into();
+        json["layers"][0]["alpha"] = "../private.png".into();
+        json["layers"][0]["rgb_pixel_hash"] = "changed".into();
+    });
+    for command in [
+        args![
+            "layers-reimport",
+            "--project",
+            &project_path,
+            "--layers-dir",
+            &layers,
+            "--no-backup",
+        ] as &[&std::ffi::OsStr],
+        args!["layers-bridge-photoshop", "--layers-dir", &layers],
+    ] {
+        let (ok, err) = run(command);
+        assert!(!ok);
+        assert!(err.contains("outside the exported folder"), "{err}");
+    }
+    assert!(!layers.join("photoshop_import.jsx").exists());
+
+    // Final output: accepted elsewhere only when the user names the file.
+    let output = tmp.path().join("out.png");
+    let handoff = tmp.path().join("handoff").join("handoff.json");
+    std::fs::create_dir_all(handoff.parent().unwrap()).unwrap();
+    let (ok, err) = run(args![
+        "export",
+        "--project",
+        &project_path,
+        "--out",
+        &output,
+        "--format",
+        "png",
+        "--handoff-manifest",
+        &handoff,
+    ]);
+    assert!(ok, "{err}");
+    edit_json(&handoff, &|json| {
+        json["output"]["pixel_hash"] = "changed".into();
+    });
+    let reimport: &[&std::ffi::OsStr] = args![
+        "handoff-reimport",
+        "--project",
+        &project_path,
+        "--manifest",
+        &handoff,
+        "--no-backup",
+    ];
+    let (ok, err) = run(reimport);
+    assert!(!ok);
+    assert!(err.contains("outside its own folder"), "{err}");
+    assert_eq!(std::fs::read(&project_path).unwrap(), before);
+    let (ok, err) = run(&[reimport, args!["--edited", &output]].concat());
+    assert!(ok, "{err}");
+    assert_ne!(std::fs::read(&project_path).unwrap(), before);
+}

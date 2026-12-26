@@ -5,7 +5,9 @@ use anyhow::Context as _;
 use sha2::Digest as _;
 
 use crate::interop_pixel_hash;
+use crate::layers_bridge_photoshop::read_layers_manifest;
 use crate::layers_manifest;
+use crate::manifest_paths::resolve_in;
 
 #[derive(Debug, Clone)]
 pub struct ReimportOptions {
@@ -24,17 +26,6 @@ impl Default for ReimportOptions {
             ingest_masks: true,
         }
     }
-}
-
-fn read_layers_manifest(dir: &Path) -> anyhow::Result<layers_manifest::LayersManifestV1> {
-    let path = dir.join("manifest.json");
-    let bytes = std::fs::read(&path).with_context(|| format!("read {}", path.display()))?;
-    let m: layers_manifest::LayersManifestV1 =
-        serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
-    if m.version != 1 {
-        anyhow::bail!("unsupported layers manifest version {}", m.version);
-    }
-    Ok(m)
 }
 
 fn collect_unexpected_export_files(
@@ -444,8 +435,8 @@ pub fn reimport_layers_export(
             let w = l.rgb_width.unwrap_or(manifest.output_width);
             let h = l.rgb_height.unwrap_or(manifest.output_height);
 
-            let rgb_path = layers_dir.join(&l.rgb);
-            let alpha_path = layers_dir.join(&l.alpha);
+            let rgb_path = resolve_in(layers_dir, &l.rgb)?;
+            let alpha_path = resolve_in(layers_dir, &l.alpha)?;
             let embedded_alpha = rgb_fmt.starts_with("rgba") || l.rgb == l.alpha;
             if !rgb_path.is_file() {
                 anyhow::bail!("missing layer rgb file: {}", rgb_path.display());
@@ -624,7 +615,7 @@ pub fn reimport_layers_export(
                     m.image_id
                 );
             };
-            let p = layers_dir.join(&m.path);
+            let p = resolve_in(layers_dir, &m.path)?;
             if !p.is_file() {
                 anyhow::bail!("missing exported mask file: {}", p.display());
             }

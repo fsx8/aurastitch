@@ -21,6 +21,8 @@ Use `aurastitch layers-reimport` to ingest external edits:
 - Modified layers are detected by comparing current pixel hashes against the manifest.
 - Modified layers are ingested as non-destructive patches using `PatchSource::ExternalLayer`.
 - Modified exported masks (if present in the manifest) can be ingested back into the project.
+- File names in the manifest are relative to the exported folder. Reimport and the Photoshop bridge
+  refuse names, and links, that lead out of it.
 
 Reimport writes new assets under `assets/roundtrip/` and keeps changes reversible (patches can be
 disabled or removed; prior project JSON is backed up unless `--no-backup` is used).
