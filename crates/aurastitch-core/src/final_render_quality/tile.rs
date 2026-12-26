@@ -12,7 +12,11 @@ use crate::Error;
 
 use super::context::TileLoopCtx;
 use super::detail_pass::store_composed_tile;
-use super::gpu_stages::*;
+#[cfg(feature = "gpu")]
+use super::gpu_stages::lock_gpu;
+use super::gpu_stages::GpuShared;
+#[cfg(feature = "gpu")]
+use super::gpu_tile::{blend_tile_gpu, fill_tile_gpu};
 #[cfg(feature = "gpu")]
 use super::gpu_warp::warp_rect_gpu;
 use super::gradient_pass::{gradient_ownership_fallback, GradientTileShared};
@@ -335,85 +339,13 @@ pub(super) fn render_tile_rgba8(
     // blender is the reference and the fallback; --gpu off never enters
     // this branch because gpu_blend_supported requires params.gpu).
     #[cfg(feature = "gpu")]
-    let mut blended = {
-        let mut gpu_rgb: Option<Vec<f32>> = None;
-        let mut gpu_guard = lock_gpu(gpu);
-        if let Some(b) = gpu_guard.as_deref_mut() {
-            if let Some(phase) = b.blend.as_mut() {
-                // The RAW weights go to the device for the feather-radius
-                // softening; the score tiles (present for every fusion
-                // render — the default recipe's pinned-port fusion kernels
-                // consume them for the alpha) are uploaded alongside. Blend
-                // order matches the CPU exactly: scores from RAW weights,
-                // blending on SOFTENED weights. The fused tiles are already
-                // sRGB-encoded for the default recipe (`fusion_code_space`
-                // above) — the GPU operator runs in code space like the CPU
-                // one, and the post-blend gain + decode below is unchanged.
-                let inputs = aurastitch_gpu::blend::PreparedTileInputs {
-                    tile_w: work_w,
-                    tile_h: work_h,
-                    image_tiles_rgb: &image_tiles_rgb,
-                    weight_tiles: &weight_tiles,
-                    score_tiles: score_tiles.as_deref(),
-                    validity_tiles: Some(&validity_tiles),
-                    feather_radius,
-                };
-                match phase.blend_tile_prepared(&inputs) {
-                    Ok(rgb) => {
-                        gpu_rgb = Some(rgb);
-                        if let Some(diag) = b.diag.as_deref_mut() {
-                            if let Some(b) = diag.gpu_blend.as_mut() {
-                                b.used = true;
-                                b.tiles_gpu += 1;
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        b.failed = true;
-                        let msg = format!("{e:#}");
-                        tracing::warn!("gpu blend tile failed; blending on CPU: {msg}");
-                        if let Some(diag) = b.diag.as_deref_mut() {
-                            if let Some(b) = diag.gpu_blend.as_mut() {
-                                if b.fallback_reason.is_none() {
-                                    b.fallback_reason =
-                                        Some(format!("gpu blend tile failed: {msg}"));
-                                }
-                            }
-                        }
-                        // Disable for the remainder of the render (mirrors the
-                        // warp stage's disable-on-failure behavior).
-                        *b.blend = None;
-                    }
-                }
-            }
-        }
-        if gpu_rgb.is_none() {
-            if let Some(diag) = gpu_guard.as_deref_mut().and_then(|b| b.diag.as_deref_mut()) {
-                if let Some(b) = diag.gpu_blend.as_mut() {
-                    b.tiles_cpu += 1;
-                }
-            }
-        }
-        // Release the GPU state before any CPU work on this tile.
-        drop(gpu_guard);
-        match gpu_rgb {
-            Some(rgb) => {
-                let mut rgba = Vec::with_capacity(rgb.len() / 3 * 4);
-                for px in rgb.as_chunks::<3>().0 {
-                    rgba.extend_from_slice(&[px[0], px[1], px[2], 1.0]);
-                }
-                crate::blend::TileRGBA {
-                    w: work_w,
-                    h: work_h,
-                    rgba,
-                    image_index: None,
-                }
-            }
-            None => blender.blend_tile(&blend_ctx)?,
-        }
-    };
+    let on_gpu = blend_tile_gpu(gpu, &blend_ctx, feather_radius);
     #[cfg(not(feature = "gpu"))]
-    let mut blended = blender.blend_tile(&blend_ctx)?;
+    let on_gpu = None;
+    let mut blended = match on_gpu {
+        Some(tile) => tile,
+        None => blender.blend_tile(&blend_ctx)?,
+    };
 
     if effective_blend == BlendMode::MultibandShadowLimit && !params.exposure_fusion {
         crate::blend::limit_blend_shadow_undershoot(
@@ -504,53 +436,8 @@ pub(super) fn render_tile_rgba8(
             // stage for the remainder of the render — the CPU call below
             // stays the reference and the fallback.
             #[cfg(feature = "gpu")]
-            let filled_on_gpu = if let Some(b) = lock_gpu(gpu).as_deref_mut() {
-                if let Some(phase) = b.pixel.as_mut() {
-                    match phase.fill.as_ref() {
-                        Some(runner) => {
-                            match runner.run(
-                                blended.w,
-                                blended.h,
-                                &blended.rgba,
-                                &is_hole,
-                                params.hole_fill.iterations,
-                            ) {
-                                Ok(out) => {
-                                    blended.rgba = out;
-                                    if let Some(diag) = b.diag.as_deref_mut() {
-                                        if let Some(f) = diag.gpu_fill.as_mut() {
-                                            f.used = true;
-                                            f.tiles_gpu += 1;
-                                        }
-                                    }
-                                    true
-                                }
-                                Err(e) => {
-                                    b.failed = true;
-                                    let msg = format!("{e:#}");
-                                    tracing::warn!("gpu fill tile failed; filling on CPU: {msg}");
-                                    if let Some(diag) = b.diag.as_deref_mut() {
-                                        if let Some(f) = diag.gpu_fill.as_mut() {
-                                            if f.fallback_reason.is_none() {
-                                                f.fallback_reason =
-                                                    Some(format!("gpu fill tile failed: {msg}"));
-                                            }
-                                            f.tiles_cpu += 1;
-                                        }
-                                    }
-                                    phase.fill = None;
-                                    false
-                                }
-                            }
-                        }
-                        None => false,
-                    }
-                } else {
-                    false
-                }
-            } else {
-                false
-            };
+            let filled_on_gpu =
+                fill_tile_gpu(gpu, &mut blended, &is_hole, params.hole_fill.iterations);
             #[cfg(not(feature = "gpu"))]
             let filled_on_gpu = false;
             if !filled_on_gpu {

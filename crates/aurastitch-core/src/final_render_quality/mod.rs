@@ -7,6 +7,8 @@ mod entry;
 mod gpu_setup;
 mod gpu_stages;
 #[cfg(feature = "gpu")]
+mod gpu_tile;
+#[cfg(feature = "gpu")]
 mod gpu_warp;
 mod gradient_pass;
 mod output;

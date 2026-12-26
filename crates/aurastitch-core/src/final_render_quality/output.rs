@@ -5,7 +5,7 @@ use crate::Error;
 
 use super::gpu_stages::GpuShared;
 #[cfg(feature = "gpu")]
-use super::gpu_stages::{lock_gpu, tonemap_params_gpu};
+use super::gpu_tile::{dither_tile_gpu, encode_tile_gpu, tonemap_tile_gpu};
 use super::params::QualityRenderParams;
 
 pub(super) fn encode_rgb_to_u8(
@@ -241,131 +241,7 @@ pub(super) fn finish_tile_rgba8(
     // and falls through to the unchanged separable stages below (which
     // keep their own per-stage telemetry and tile counting).
     #[cfg(feature = "gpu")]
-    let fused_packed: Option<Vec<u32>> = if let Some(mut fused_guard) =
-        lock_gpu(gpu).filter(|b| b.fused_applicable)
-    {
-        let mut gpu = Some(&mut *fused_guard);
-        let tm_params = params
-            .tonemap
-            .as_ref()
-            .map(|tm| tonemap_params_gpu(&tm.sanitized(), params.tonemap_mode));
-        let attempt = gpu
-            .as_mut()
-            .and_then(|b| b.pixel.as_mut())
-            .and_then(|phase| {
-                phase.fused.as_ref().map(|runner| {
-                    let (exposure, contrast, saturation, gamma, white_point, operator, mode) =
-                        match &tm_params {
-                            Some(t) => (
-                                t.exposure,
-                                t.contrast,
-                                t.saturation,
-                                t.gamma,
-                                t.white_point,
-                                t.operator,
-                                t.mode,
-                            ),
-                            None => (0.0, 0.0, 0.0, 0.0, 0.0, 0, 0),
-                        };
-                    runner.render_tile(
-                        rgba,
-                        coverage,
-                        aurastitch_gpu::render_kernels::fused_pixel::FusedTileParams {
-                            exposure,
-                            contrast,
-                            saturation,
-                            gamma,
-                            white_point,
-                            operator,
-                            mode,
-                            tm_enabled: tm_params.is_some(),
-                            dither_mode: if params.dither
-                                == crate::dither::DitherMode::OrderedBayer8
-                            {
-                                aurastitch_gpu::render_kernels::fused_pixel::DITHER_ORDERED_BAYER8
-                            } else {
-                                aurastitch_gpu::render_kernels::fused_pixel::DITHER_OFF
-                            },
-                            work_w,
-                            crop_x0: crop_x as u32,
-                            crop_y0: crop_y as u32,
-                            out_w: tw,
-                            out_h: th,
-                            full_x0: x0,
-                            full_y0: y0,
-                        },
-                    )
-                })
-            });
-        match attempt {
-            Some(Ok(packed)) => {
-                if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                    if let Some(f) = diag.gpu_fused.as_mut() {
-                        f.used = true;
-                        f.tiles_gpu += 1;
-                    }
-                    if params.tonemap.is_some() {
-                        if let Some(t) = diag.gpu_tonemap.as_mut() {
-                            t.used = true;
-                            t.tiles_gpu += 1;
-                            t.fused = true;
-                        }
-                    }
-                    if params.dither == crate::dither::DitherMode::OrderedBayer8 {
-                        if let Some(d) = diag.gpu_dither.as_mut() {
-                            d.used = true;
-                            d.tiles_gpu += 1;
-                            d.fused = true;
-                        }
-                    }
-                }
-                Some(packed)
-            }
-            Some(Err(e)) => {
-                if let Some(b) = gpu.as_mut() {
-                    b.failed = true;
-                }
-                let msg = format!("{e:#}");
-                tracing::warn!("gpu fused pixel tile failed; tile on the separable stages: {msg}");
-                if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                    // The fused slot counts the tile's encode work as CPU
-                    // (the encode loop below has no other stage to count
-                    // it); the tonemap/dither slots only record why the
-                    // fused path dropped out — their own tiles_cpu is
-                    // counted by the separable path that actually covers
-                    // their work below.
-                    let reason = format!("gpu fused pixel kernel failed: {msg}");
-                    if let Some(f) = diag.gpu_fused.as_mut() {
-                        if f.fallback_reason.is_none() {
-                            f.fallback_reason = Some(reason.clone());
-                        }
-                        f.tiles_cpu += 1;
-                    }
-                    if params.tonemap.is_some() {
-                        if let Some(t) = diag.gpu_tonemap.as_mut() {
-                            if t.fallback_reason.is_none() {
-                                t.fallback_reason = Some(reason.clone());
-                            }
-                        }
-                    }
-                    if params.dither == crate::dither::DitherMode::OrderedBayer8 {
-                        if let Some(d) = diag.gpu_dither.as_mut() {
-                            if d.fallback_reason.is_none() {
-                                d.fallback_reason = Some(reason);
-                            }
-                        }
-                    }
-                }
-                if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
-                    phase.fused = None;
-                }
-                None
-            }
-            None => None,
-        }
-    } else {
-        None
-    };
+    let fused_packed = encode_tile_gpu(gpu, params, rgba, coverage, win);
     #[cfg(not(feature = "gpu"))]
     let fused_packed: Option<Vec<u32>> = None;
     // Dithered path only: output-encoded f32 values for the tile, quantized
@@ -390,50 +266,7 @@ pub(super) fn finish_tile_rgba8(
     let tonemapped_rgba: Option<Vec<f32>> = if fused_packed.is_some() {
         None
     } else if let Some(tm) = &params.tonemap {
-        let mut tm_guard = lock_gpu(gpu);
-        let mut gpu = tm_guard.as_deref_mut();
-        let gpu_attempt = gpu
-            .as_mut()
-            .and_then(|b| b.pixel.as_mut())
-            .and_then(|phase| {
-                phase.tonemap.as_ref().map(|runner| {
-                    runner.apply(
-                        rgba,
-                        tonemap_params_gpu(&tm.sanitized(), params.tonemap_mode),
-                    )
-                })
-            });
-        match gpu_attempt {
-            Some(Ok(out)) => {
-                if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                    if let Some(t) = diag.gpu_tonemap.as_mut() {
-                        t.used = true;
-                        t.tiles_gpu += 1;
-                    }
-                }
-                Some(out)
-            }
-            Some(Err(e)) => {
-                if let Some(b) = gpu.as_mut() {
-                    b.failed = true;
-                }
-                let msg = format!("{e:#}");
-                tracing::warn!("gpu tonemap tile failed; tonemapping on CPU: {msg}");
-                if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                    if let Some(t) = diag.gpu_tonemap.as_mut() {
-                        if t.fallback_reason.is_none() {
-                            t.fallback_reason = Some(format!("gpu tonemap tile failed: {msg}"));
-                        }
-                        t.tiles_cpu += 1;
-                    }
-                }
-                if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
-                    phase.tonemap = None;
-                }
-                None
-            }
-            None => None,
-        }
+        tonemap_tile_gpu(gpu, tm, params.tonemap_mode, rgba)
     } else {
         None
     };
@@ -505,50 +338,7 @@ pub(super) fn finish_tile_rgba8(
             // call with a recorded reason and disables the stage.
             #[cfg(feature = "gpu")]
             let rgb8 = if params.dither == crate::dither::DitherMode::OrderedBayer8 {
-                let gpu_packed = {
-                    let mut dither_guard = lock_gpu(gpu);
-                    let mut gpu = dither_guard.as_deref_mut();
-                    let gpu_attempt =
-                        gpu.as_mut()
-                            .and_then(|b| b.pixel.as_mut())
-                            .and_then(|phase| {
-                                phase.dither.as_ref().map(|runner| {
-                                    runner.quantize_tile(&dither_tile_f32, tw, th, x0, y0)
-                                })
-                            });
-                    match gpu_attempt {
-                        Some(Ok(packed)) => {
-                            if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                                if let Some(d) = diag.gpu_dither.as_mut() {
-                                    d.used = true;
-                                    d.tiles_gpu += 1;
-                                }
-                            }
-                            Some(packed)
-                        }
-                        Some(Err(e)) => {
-                            if let Some(b) = gpu.as_mut() {
-                                b.failed = true;
-                            }
-                            let msg = format!("{e:#}");
-                            tracing::warn!("gpu dither tile failed; dithering on CPU: {msg}");
-                            if let Some(diag) = gpu.as_mut().and_then(|b| b.diag.as_deref_mut()) {
-                                if let Some(d) = diag.gpu_dither.as_mut() {
-                                    if d.fallback_reason.is_none() {
-                                        d.fallback_reason =
-                                            Some(format!("gpu dither tile failed: {msg}"));
-                                    }
-                                    d.tiles_cpu += 1;
-                                }
-                            }
-                            if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
-                                phase.dither = None;
-                            }
-                            None
-                        }
-                        None => None,
-                    }
-                };
+                let gpu_packed = dither_tile_gpu(gpu, &dither_tile_f32, win);
                 // CPU quantization runs with the GPU state released.
                 gpu_packed.unwrap_or_else(|| {
                     crate::dither::quantize_rgb_f32_tile(
