@@ -116,7 +116,7 @@ pub(crate) struct RecoveredRotation {
 }
 
 /// Pinhole bearing for a pixel (solver y-up convention; mirrors
-/// `ba::bearing_from_pixel_pinhole_yup`).
+/// `ba::geometry::bearing_from_pixel_pinhole_yup`).
 fn pinhole_bearing(size: (u32, u32), focal_px: f64, px: f64, py: f64) -> Vector3<f64> {
     let cx = (size.0 as f64 - 1.0) * 0.5;
     let cy = (size.1 as f64 - 1.0) * 0.5;

@@ -432,7 +432,7 @@ pub(crate) fn metadata_priors_cover_all_enabled_images(
 /// Explicit cross-component geometry from a multi-camera rig: within one rig
 /// instance, every slot whose rotation is LOCKED shares the instance's anchor
 /// rotation through the slot's fixed `rotation_rig_from_cam` (the same
-/// grouping the Kabsch rotation solver applies, `ba.rs` rig rotation groups).
+/// grouping the Kabsch rotation solver applies, `ba/v2_pose.rs` rig rotation groups).
 /// Those images are therefore explicitly related even when no control point
 /// links their components — a stereo rig with only per-eye control points is
 /// the canonical case.

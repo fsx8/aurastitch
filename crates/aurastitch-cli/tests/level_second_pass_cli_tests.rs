@@ -62,7 +62,7 @@ fn world_to_camera(r: &[[f64; 3]; 3], p: [f64; 3]) -> [f64; 3] {
     ]
 }
 
-// ---- Engine y-up pinhole convention (`ba::bearing_to_pixel_pinhole_yup`),
+// ---- Engine y-up pinhole convention (`ba::geometry::bearing_to_pixel_pinhole_yup`),
 // mirrored here because the helpers are crate-private to aurastitch-core. ----
 
 fn pixel_for_bearing(f: f64, b: [f64; 3]) -> [f64; 2] {

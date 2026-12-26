@@ -42,12 +42,15 @@
 use nalgebra::{DMatrix, DVector, Matrix3, Vector3};
 use std::collections::BTreeMap;
 
-use crate::ba::{
-    build_pair_obs_from_tracks_v1, observations_v2_to_v1, rs_apply_for_projection_v2,
-    rs_correct_bearing_from_pixel_v2, INVALID_REPROJECTION_ERROR_PX,
-};
 use crate::lens::{bearing_from_pixel_yup, bearing_to_pixel_yup};
 use crate::observations::schema as obs_schema;
+
+use super::pair_obs::{build_pair_obs_from_tracks_v1, observations_v2_to_v1, PairObs};
+use super::reprojection::INVALID_REPROJECTION_ERROR_PX;
+use super::v2_camera::{rs_apply_for_projection_v2, rs_correct_bearing_from_pixel_v2};
+use super::v2_objective::{
+    direction_via_plane_v2, objective_tracks_v2_with_pairs, viewpoint_plane_axis_v2,
+};
 
 const HUBER_DELTA_PX: f64 = 3.0;
 
@@ -74,7 +77,7 @@ enum ParamKind {
 
 /// Static problem data, built once per polish.
 struct JointLmProblem {
-    pairs: Vec<crate::ba::PairObs>,
+    pairs: Vec<PairObs>,
     group_of_image: Vec<usize>,
     image_sizes: Vec<(u32, u32)>,
     params: Vec<ParamKind>,
@@ -171,14 +174,14 @@ impl JointLmProblem {
             f_sigma: reg.f_sigma.abs(),
             huber: obs.optimize.robust_loss.eq_ignore_ascii_case("huber"),
             translations: translations.to_vec(),
-            plane_axis: crate::ba::viewpoint_plane_axis_v2(obs).map(str::to_string),
+            plane_axis: viewpoint_plane_axis_v2(obs).map(str::to_string),
         })
     }
 
     /// Direction from camera `j` to what camera `i` sees along `wdir`.
     fn seen_from(&self, i: usize, j: usize, wdir: Vector3<f64>) -> Vector3<f64> {
         let axis = self.plane_axis.as_deref();
-        crate::ba::direction_via_plane_v2(axis, &self.translations, i, j, wdir).unwrap_or(wdir)
+        direction_via_plane_v2(axis, &self.translations, i, j, wdir).unwrap_or(wdir)
     }
 
     /// Trial groups for the increment vector `x`.
@@ -380,7 +383,7 @@ impl JointLmProblem {
     ) -> Result<f64, crate::Error> {
         let rotations = self.trial_rotations(state, x);
         let groups = self.trial_groups(state, x);
-        crate::ba::objective_tracks_v2_with_pairs(
+        objective_tracks_v2_with_pairs(
             obs,
             &self.pairs,
             &rotations,
@@ -578,7 +581,7 @@ pub(super) fn joint_lm_polish(
         .collect();
     // Same problem-owned pairs for both gate endpoints (pure function of
     // `obs`; see `real_cost`).
-    let real_before = crate::ba::objective_tracks_v2_with_pairs(
+    let real_before = objective_tracks_v2_with_pairs(
         obs,
         &problem.pairs,
         rotations,
@@ -586,7 +589,7 @@ pub(super) fn joint_lm_polish(
         groups,
         group_index_by_id,
     )?;
-    let real_after = crate::ba::objective_tracks_v2_with_pairs(
+    let real_after = objective_tracks_v2_with_pairs(
         obs,
         &problem.pairs,
         &state.rotations,
@@ -609,6 +612,7 @@ pub(super) fn joint_lm_polish(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ba::v2_objective::objective_tracks_v2;
 
     #[test]
     fn invalid_cost_matches_the_real_objective_sentinel() {
@@ -709,8 +713,7 @@ mod tests {
                 )),
             ];
             let groups = obs.lens_groups.clone();
-            let objective =
-                crate::ba::objective_tracks_v2(&obs, &rotations, &groups, &index).unwrap();
+            let objective = objective_tracks_v2(&obs, &rotations, &groups, &index).unwrap();
             assert_eq!(objective, invalid_cost(1.0, huber), "loss={loss}");
         }
     }
@@ -755,7 +758,7 @@ mod tests {
             // Degenerate behind-camera pair: both read the sentinel.
             assert_eq!(
                 problem.real_cost(&obs, &state, &x, &index).unwrap(),
-                crate::ba::objective_tracks_v2(&obs, &rotations, &groups, &index).unwrap(),
+                objective_tracks_v2(&obs, &rotations, &groups, &index).unwrap(),
                 "loss={loss}"
             );
         }
@@ -791,7 +794,7 @@ mod tests {
             {
                 let rots = problem.trial_rotations(&state, &x);
                 let gs = problem.trial_groups(&state, &x);
-                crate::ba::objective_tracks_v2(&obs, &rots, &gs, &index).unwrap()
+                objective_tracks_v2(&obs, &rots, &gs, &index).unwrap()
             },
             "perturbed trial state"
         );
@@ -1007,10 +1010,10 @@ mod tests {
                         Some((u, v)) if u.is_finite() && v.is_finite() => {
                             ((u - p.point_j[0]).powi(2) + (v - p.point_j[1]).powi(2)).sqrt()
                         }
-                        _ => crate::ba::INVALID_REPROJECTION_ERROR_PX,
+                        _ => INVALID_REPROJECTION_ERROR_PX,
                     }
                 }
-                None => crate::ba::INVALID_REPROJECTION_ERROR_PX,
+                None => INVALID_REPROJECTION_ERROR_PX,
             };
             sum += err;
         }

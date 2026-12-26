@@ -1,5 +1,19 @@
 //! Tests of the solvers.
 
+use nalgebra::{Matrix3, Vector3};
+
+use crate::lens::bearing_to_pixel_yup;
+use crate::observations::schema as obs_schema;
+use crate::types::{CameraPose, Observation, ObservationsV1, StraightenConstraint};
+
+use super::geometry::bearing_to_pixel_pinhole_yup;
+use super::rotation_init::{max_spanning_tree, PairAccum};
+use super::v2_camera::rs_apply_for_projection_v2;
+use super::v2_lens::optimize_lens_groups_v2;
+use super::v2_objective::objective_tracks_v2;
+use super::v2_pose::rotations_from_tracks_v2;
+use super::*;
+
 #[test]
 fn fixed_prefix_keeps_its_seeds_and_carries_new_images_along() {
     let arr = |m: Matrix3<f64>| -> [[f64; 3]; 3] {
@@ -36,8 +50,6 @@ fn fixed_prefix_keeps_its_seeds_and_carries_new_images_along() {
     assert!((carried - yaw(40.0)).abs().max() < 1e-12, "{carried}");
     assert_eq!(solved[2].focal_length_px, 880.0);
 }
-
-use super::*;
 
 #[test]
 fn diagnostics_and_straightening_use_solved_intrinsics() {

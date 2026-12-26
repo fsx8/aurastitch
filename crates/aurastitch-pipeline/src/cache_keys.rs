@@ -518,7 +518,7 @@ pub(crate) fn key_for_ba(
         // meaning of the solved rotations, so pre-fix cache entries must
         // never be reused (they render vertically flipped).
         solver_frame: &'a str,
-        // Escape hatch (ba.rs reads AURASTITCH_DISABLE_LM_POLISH at solve
+        // Escape hatch (ba/v2_solver.rs reads AURASTITCH_DISABLE_LM_POLISH at solve
         // time): the env toggle changes the solve result, so it changes the
         // key — otherwise a cached polish-on solve is served while the
         // polish is disabled (and vice versa).

@@ -5149,7 +5149,7 @@ fn project_camera_solution_honored_when_inputs_unchanged() {
 // ---- Level in second pass ----
 
 /// Pixel for a camera-frame bearing under the engine's y-up pinhole
-/// convention (`ba::bearing_to_pixel_pinhole_yup`), mirrored here because
+/// convention (`ba::geometry::bearing_to_pixel_pinhole_yup`), mirrored here because
 /// the helper is crate-private.
 fn pinhole_pixel(w: u32, h: u32, f: f64, b: [f64; 3]) -> [f64; 2] {
     let n = (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]).sqrt();
@@ -6449,7 +6449,7 @@ fn self_calib_focal_beats_global_sweep_on_mixed_focal_groups() {
     // The mismatch is deliberately moderate so the V1 sweep stays under
     // the 5px opportunistic auto-trigger: this isolates the EXPLICIT
     // `self_calib = "focal"` request (the project-facing semantic that
-    // was dormant — see the gate fix in ba.rs solve_observations_tracks_v2).
+    // was dormant — see the gate fix in solve_observations_tracks_v2).
     let true_fx = [750.0f64, 560.0f64];
     let group_of = [0usize, 1, 0, 1, 0, 1];
     let yaw_deg = [0.0, 12.0, 24.0, 36.0, 48.0, 60.0];
@@ -6609,7 +6609,7 @@ fn self_calib_focal_beats_global_sweep_on_mixed_focal_groups() {
     // opportunistic refine auto-triggers even without the explicit
     // request, so both runs converge here; the pure gate-level contract
     // (self_calib alone opens the descent when optimize_lens=false) is
-    // pinned by ba.rs's
+    // pinned by ba/tests.rs's
     // solve_tracks_v2_self_calib_focal_optimizes_group_focal_alone.
     assert!(
         v2.mean_reprojection_error <= v1.mean_reprojection_error,

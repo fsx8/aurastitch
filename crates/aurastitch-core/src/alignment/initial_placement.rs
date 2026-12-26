@@ -169,7 +169,7 @@ impl InitialPlacement {
         // Build observations for BA
         let observations = self.matches_to_observations(matches, image_sizes);
 
-        // Run bundle adjustment (real ba.rs Kabsch solver + focal sweep).
+        // Run bundle adjustment (real `ba` Kabsch solver + focal sweep).
         let (ba_result, iterations, converged) =
             self.run_bundle_adjustment(&cameras, &observations, focal_length);
 
@@ -434,7 +434,7 @@ impl InitialPlacement {
 
     /// Global camera estimation + bundle adjustment.
     ///
-    /// Delegates to the real `ba.rs` solver (`solve_observations_v1`), which
+    /// Delegates to the real `ba` solver (`solve_observations_v1`), which
     /// estimates pairwise relative rotations via the Kabsch SVD algorithm over
     /// camera-space bearing vectors and chains them across a maximum spanning
     /// tree (rotation averaging). This replaces a prior 1-DOF yaw-only mock that
