@@ -454,6 +454,10 @@ fn main() {
     println!("wrote {}", path.display());
 }
 
+#[cfg(test)]
+#[path = "../json_diff.rs"]
+mod json_diff;
+
 /// Freshness gate: the committed frontend fixture must
 /// be exactly what the engine functions generate. Runs in the regular
 /// `cargo test -p aurastitch-tests` CI job — regenerate with
@@ -461,6 +465,7 @@ fn main() {
 /// math change and commit the updated file together with the change.
 #[cfg(test)]
 mod tests {
+    use super::json_diff::difference;
     use super::*;
 
     #[test]
@@ -475,28 +480,6 @@ mod tests {
             panic!(
                 "pe-math-fixtures.json is stale ({diff}): regenerate with `cargo run -p aurastitch-tests --bin pe_math_fixtures`"
             );
-        }
-    }
-
-    /// First difference between two documents. Numbers may differ by 1e-9
-    /// (relative above 1): the last bits depend on the platform's maths library.
-    fn difference(a: &serde_json::Value, b: &serde_json::Value, at: &str) -> Option<String> {
-        use serde_json::Value;
-        match (a, b) {
-            (Value::Number(x), Value::Number(y)) => {
-                let (x, y) = (x.as_f64()?, y.as_f64()?);
-                let tolerance = 1e-9 * x.abs().max(1.0);
-                ((x - y).abs() > tolerance).then(|| format!("{at}: {x} != {y}"))
-            }
-            (Value::Array(x), Value::Array(y)) if x.len() == y.len() => x
-                .iter()
-                .zip(y)
-                .enumerate()
-                .find_map(|(i, (x, y))| difference(x, y, &format!("{at}[{i}]"))),
-            (Value::Object(x), Value::Object(y)) if x.keys().eq(y.keys()) => x
-                .iter()
-                .find_map(|(key, x)| difference(x, &y[key], &format!("{at}.{key}"))),
-            _ => (a != b).then(|| format!("{at} differs")),
         }
     }
 }

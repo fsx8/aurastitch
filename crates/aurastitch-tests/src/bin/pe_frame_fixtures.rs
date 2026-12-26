@@ -649,14 +649,31 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// Freshness gate: every committed fixture file must be exactly
-/// what the generator + the engine preview path produce today. Runs in the
+#[cfg(test)]
+#[path = "../json_diff.rs"]
+mod json_diff;
+
+/// Freshness gate: every committed fixture file must be what the generator +
+/// the engine preview path produce today. Images must match byte for byte;
+/// numbers in the JSON files may differ by rounding, because the last bits of
+/// sin and cos in the camera poses depend on the platform. Runs in the
 /// regular `cargo test -p aurastitch-tests` job — regenerate with
 /// `cargo run -p aurastitch-tests --bin pe_frame_fixtures` after any engine
 /// render change and commit the updated fixtures with the change.
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn matches(rel: &str, committed: &[u8], fresh: &[u8]) -> bool {
+        if committed == fresh {
+            return true;
+        }
+        let parse = |bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok();
+        rel.ends_with(".json")
+            && parse(committed)
+                .zip(parse(fresh))
+                .is_some_and(|(a, b)| json_diff::difference(&a, &b, "$").is_none())
+    }
 
     #[test]
     fn pe_frame_fixtures_fresh() {
@@ -686,7 +703,7 @@ mod tests {
         for (rel, bytes) in &fresh {
             match std::fs::read(root.join(rel)) {
                 Ok(committed) => {
-                    if &committed != bytes {
+                    if !matches(rel, &committed, bytes) {
                         stale.push(rel.clone());
                     }
                 }
