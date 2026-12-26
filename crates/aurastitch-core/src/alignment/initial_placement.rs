@@ -224,25 +224,20 @@ impl InitialPlacement {
                 && (r[0][1] * r[0][1] + r[0][2] * r[0][2] + r[1][2] * r[1][2]) < 1e-18
         };
 
-        // Gravity-consistent auto-level ("level horizon"): when
-        // roll/pitch priors exist for every image, rotate the whole world
-        // after the solve so the average prior-derived horizon is level.
-        // Applied last so it also levels the restored prior-seed rotations
-        // above; relative geometry is unchanged by a shared world rotation.
-        let auto_level = auto_level_plan(num_images as u32, metadata);
-        let mut final_cameras = ba_result
-            .as_ref()
-            .map(|r| {
-                let mut out = r.cameras.clone();
-                for i in 0..out.len().min(cameras.len()) {
-                    if !well_constrained[i] && !is_identity(&cameras[i].rotation) {
-                        out[i].rotation = cameras[i].rotation;
-                    }
-                }
-                out
-            })
-            .unwrap_or(cameras);
+        // Gravity-consistent auto-level ("level horizon"): when roll/pitch
+        // priors exist for every image, rotate the solved world so the up
+        // direction they measured is world up. Relative geometry is unchanged
+        // by a shared world rotation. The prior seeds restored below are
+        // already in a gravity frame, so they come after it.
+        let solved = ba_result.as_ref().map(|r| r.cameras.clone());
+        let mut final_cameras = solved.unwrap_or_else(|| cameras.clone());
+        let auto_level = auto_level_plan(&final_cameras, metadata);
         apply_auto_level(&mut final_cameras, &auto_level);
+        for (i, (out, seed)) in final_cameras.iter_mut().zip(&cameras).enumerate() {
+            if !well_constrained[i] && !is_identity(&seed.rotation) {
+                out.rotation = seed.rotation;
+            }
+        }
 
         Ok(InitialPlacementResult {
             cameras: final_cameras,

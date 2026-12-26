@@ -6071,8 +6071,8 @@ fn metadata_auto_levels_fresh_solves_and_records_provenance() {
         "roll priors on every image must level the solve"
     );
     assert!(
-        (placement.auto_level_mean_tilt_before_deg - 10.0).abs() < 1e-6,
-        "mean tilt comes from the priors, got {}",
+        (placement.auto_level_mean_tilt_before_deg - 10.0).abs() < 0.5,
+        "the solved world is tilted by the roll of its first image, got {}",
         placement.auto_level_mean_tilt_before_deg
     );
 
@@ -6130,6 +6130,17 @@ fn metadata_auto_levels_fresh_solves_and_records_provenance() {
     assert!(
         mat_diff(&leveled.cameras[0].rotation, &raw.cameras[0].rotation) > 1e-6,
         "leveling must actually move the poses for a tilted prior set"
+    );
+    // The solve holds the first image at the identity although it was rolled
+    // by 10 degrees; level, it has that roll, not the opposite one. (The four
+    // points turn the second image a little against the first although both
+    // report the same roll, so the two only agree to a fraction of a degree.)
+    let (s, c) = 10.0f64.to_radians().sin_cos();
+    let rolled = [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]];
+    assert!(
+        mat_diff(&leveled.cameras[0].rotation, &rolled) < 0.02,
+        "{:?}",
+        leveled.cameras[0].rotation
     );
 
     // A metadata-free project records no placement at all and solves

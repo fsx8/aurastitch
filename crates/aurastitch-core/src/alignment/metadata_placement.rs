@@ -40,7 +40,7 @@ pub struct MetadataPlacementConfig {
     pub neighbor_budget: u32,
     /// Gravity-consistent auto-level ("level horizon"): when
     /// roll/pitch priors exist for every image of the solve, rotate the world
-    /// after the solve so the average prior-derived horizon is level. Opt out
+    /// after the solve so the up direction they measured is world up. Opt out
     /// per project (`metadata_placement.auto_level=false`) or per invocation
     /// (CLI `--no-auto-level`).
     #[serde(default = "default_true")]
@@ -80,15 +80,15 @@ pub struct MetadataPlacementSummary {
     #[serde(default)]
     pub tags_used: Vec<String>,
     /// Gravity-consistent auto-level outcome: `true` when the world was
-    /// rotated so the average prior-derived horizon is level (requires
-    /// roll/pitch priors for every image of the solve).
+    /// rotated to make the horizon level (from metadata: requires roll/pitch
+    /// priors for every image of the solve).
     #[serde(default)]
     pub auto_level_applied: bool,
     /// Source of the leveling rotation, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_level_source: Option<String>,
-    /// Mean tilt of the prior-derived camera-up directions from world up
-    /// before leveling, in degrees (0.0 when no plan was computed).
+    /// Tilt of the estimated up direction from world up before leveling, in
+    /// degrees (0.0 when no plan was computed).
     #[serde(default)]
     pub auto_level_mean_tilt_before_deg: f64,
 }
@@ -109,15 +109,10 @@ fn default_neighbor_budget() -> u32 {
     3
 }
 
-/// Deterministic gravity-consistent auto-level plan computed from pose priors
-/// ("roughly positioned + level horizon").
+/// Deterministic auto-level plan: one world rotation for the SOLVED poses.
 ///
-/// The plan is a pure function of the priors: the average of the
-/// prior-derived camera-up directions defines the world's gravity estimate,
-/// and the leveling rotation maps that estimate back onto world up. It is
-/// applied to the SOLVED poses after bundle adjustment, so it never changes
-/// relative camera geometry (all rotations move by the same world rotation)
-/// and the solver's own reprojection metric stays valid.
+/// It never changes relative camera geometry (all rotations move by the same
+/// world rotation), so the solver's own reprojection metric stays valid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AutoLevelPlan {
     /// Whether the leveling rotation should be (was) applied.
@@ -127,7 +122,7 @@ pub struct AutoLevelPlan {
     pub rotation: nalgebra::Matrix3<f64>,
     /// Images whose usable prior carried a pitch or roll value.
     pub images_with_pitch_roll_priors: u32,
-    /// Mean tilt of the prior-derived camera-up directions from world up,
+    /// Tilt of the estimated up direction from world up in the solved world,
     /// before leveling (degrees).
     pub mean_up_tilt_before_deg: f64,
     /// Deterministic reason leveling was not applied (also set when the mean
@@ -137,11 +132,11 @@ pub struct AutoLevelPlan {
 
 /// Mean-up tilt below this is treated as already level (no rotation applied).
 pub(crate) const AUTO_LEVEL_MIN_TILT_DEG: f64 = 0.05;
-/// A camera-up direction deviating more than this from the mean up means the
-/// priors do not agree on gravity (mixed orientations); leveling is skipped.
+/// An up estimate deviating more than this from the mean up means the images
+/// do not agree on gravity; leveling is skipped.
 const AUTO_LEVEL_MAX_UP_DEVIATION_DEG: f64 = 45.0;
-/// The mean camera-up must keep at least this vertical component (mean tilt
-/// at most ~87deg) for a level horizon to exist in view; near-nadir sets
+/// The camera-ups must keep at least this vertical component on average (mean
+/// tilt at most ~87deg) for a level horizon to exist in view; near-nadir sets
 /// (whose horizon is out of frame, up to float noise) are left untouched.
 const AUTO_LEVEL_MIN_MEAN_UP_VERTICAL: f64 = 0.05;
 /// Means with a vanishing sum of up-directions carry no usable gravity
@@ -164,12 +159,23 @@ impl AutoLevelPlan {
     }
 }
 
-/// Compute the deterministic auto-level plan from usable priors.
+/// Compute the auto-level plan of a solve from the gravity its images
+/// measured.
 ///
-/// Leveling activates only when every image `0..num_images` has a usable
-/// prior carrying a pitch or roll value; otherwise the plan is a no-op and
-/// projects without (complete) metadata keep solving exactly as before.
-pub fn auto_level_plan(num_images: u32, config: Option<&MetadataPlacementConfig>) -> AutoLevelPlan {
+/// Every prior gives the direction of up in its camera, `R_prior^T * y`; the
+/// solved pose takes it into the solved world, `R_solved * R_prior^T * y`.
+/// That direction does not depend on the camera's yaw, tilt or roll, only on
+/// how the solved world is tilted (the solver pins one image to the
+/// identity), so all images should agree on it and their mean is the up
+/// direction to level.
+///
+/// Leveling activates only when every camera has a usable prior carrying a
+/// pitch or roll value; otherwise the plan is a no-op and projects without
+/// (complete) metadata keep solving exactly as before.
+pub fn auto_level_plan(
+    cameras: &[CameraPose],
+    config: Option<&MetadataPlacementConfig>,
+) -> AutoLevelPlan {
     let Some(config) = config else {
         return AutoLevelPlan::skipped("no_metadata_placement_config", 0, 0.0);
     };
@@ -177,17 +183,14 @@ pub fn auto_level_plan(num_images: u32, config: Option<&MetadataPlacementConfig>
         return AutoLevelPlan::skipped("disabled", 0, 0.0);
     }
     let priors = usable_priors(Some(config));
-    if num_images == 0 {
+    if cameras.is_empty() {
         return AutoLevelPlan::skipped("no_images", 0, 0.0);
     }
 
-    // Prior rotation per image (identity rows for missing images), following
-    // `apply_priors_to_cameras`: missing axes default to 0 and the rotation
-    // goes through `rotation_matrix_from_yaw_pitch_roll_deg` (y-up) so the
-    // plan lives in the same frame as the solver.
-    let mut ups = Vec::with_capacity(num_images as usize);
+    let mut ups = Vec::with_capacity(cameras.len());
+    let mut camera_up_heights = 0.0;
     let mut images_with_pitch_roll = 0u32;
-    for idx in 0..num_images {
+    for (idx, camera) in (0u32..).zip(cameras) {
         let Some(prior) = priors.get(&idx) else {
             return AutoLevelPlan::skipped(
                 "incomplete_prior_coverage",
@@ -203,12 +206,9 @@ pub fn auto_level_plan(num_images: u32, config: Option<&MetadataPlacementConfig>
             );
         }
         images_with_pitch_roll += 1;
-        let rotation = rotation_matrix_from_yaw_pitch_roll_deg(
-            prior.yaw_deg.unwrap_or(0.0),
-            prior.pitch_deg.unwrap_or(0.0),
-            prior.roll_deg.unwrap_or(0.0),
-        );
-        ups.push(rotation * Vector3::new(0.0, 1.0, 0.0));
+        let up_in_camera = prior_rotation(prior).transpose() * Vector3::y();
+        camera_up_heights += up_in_camera.y;
+        ups.push(crate::ba::rotation_array_to_matrix(&camera.rotation) * up_in_camera);
     }
 
     let sum = ups.iter().fold(Vector3::zeros(), |acc, up| acc + up);
@@ -218,9 +218,8 @@ pub fn auto_level_plan(num_images: u32, config: Option<&MetadataPlacementConfig>
     }
     let mean_up = sum / norm;
 
-    // Coherence: every camera-up must roughly agree with the mean, otherwise
-    // the set has no single gravity reference (e.g. mixed horizon + nadir
-    // shots) and "leveling" would be meaningless.
+    // Coherence: the images must agree on where up is, otherwise either the
+    // metadata or the solve is wrong and "leveling" would be meaningless.
     for up in &ups {
         let deviation = up.dot(&mean_up).clamp(-1.0, 1.0).acos().to_degrees();
         if deviation > AUTO_LEVEL_MAX_UP_DEVIATION_DEG {
@@ -232,33 +231,28 @@ pub fn auto_level_plan(num_images: u32, config: Option<&MetadataPlacementConfig>
         }
     }
 
-    // A mean up with (near-)zero or negative vertical component has no level
+    // Cameras whose own ups lie flat or point down on average have no level
     // horizon in view (pure nadir / overhead sets); leveling those would
     // swing the content band, so it is skipped.
-    if mean_up.y < AUTO_LEVEL_MIN_MEAN_UP_VERTICAL {
+    if camera_up_heights / f64::from(images_with_pitch_roll) < AUTO_LEVEL_MIN_MEAN_UP_VERTICAL {
         return AutoLevelPlan::skipped("no_level_horizon", images_with_pitch_roll, 0.0);
     }
 
-    let tilt_rad = (mean_up.y).clamp(-1.0, 1.0).acos();
-    let tilt_deg = tilt_rad.to_degrees();
+    let tilt_deg = mean_up.y.clamp(-1.0, 1.0).acos().to_degrees();
     if tilt_deg < AUTO_LEVEL_MIN_TILT_DEG {
         return AutoLevelPlan::skipped("already_level", images_with_pitch_roll, tilt_deg);
     }
 
-    // Rotation about axis (mean_up x world_up) by the tilt angle maps the
-    // mean camera-up onto world up: the horizon becomes level while the
-    // average yaw direction is preserved (the axis is horizontal).
+    // Rotation about axis (mean_up x world_up) by the tilt angle: the horizon
+    // becomes level while the average yaw direction is preserved (the axis is
+    // horizontal).
     let Some(rotation) = rotation_leveling_up_to_world_up(mean_up) else {
-        // tilt >= MIN_TILT guarantees a non-degenerate axis; kept as a guard.
+        // Only a first image held exactly upside down gets here.
         return AutoLevelPlan::skipped("degenerate_axis", images_with_pitch_roll, tilt_deg);
     };
-
-    // Sanity: the rotation must map mean_up onto world up.
-    let world_up = Vector3::new(0.0, 1.0, 0.0);
-    let leveled = rotation * mean_up;
     debug_assert!(
-        (leveled - world_up).norm() < 1e-9,
-        "leveling rotation must map the mean camera-up onto world up"
+        (rotation * mean_up - Vector3::y()).norm() < 1e-9,
+        "leveling rotation must map the estimated up onto world up"
     );
     AutoLevelPlan {
         applied: true,
@@ -302,8 +296,7 @@ const CAMERA_UP_FALLBACK_MAX_TILT_DEG: f64 = 45.0;
 /// first frame's roll.
 ///
 /// The gravity estimate is the mean of the solved camera-up directions
-/// (`R * y`, the same quantity the metadata plan averages from priors), after
-/// dropping cameras whose up deviates more than 45 degrees from the first mean
+/// (`R * y`), after dropping cameras whose up deviates more than 45 degrees from the first mean
 /// (zenith/nadir or rotated frames carry no horizon convention). Measured on
 /// 12 capture sets against reference renders: median 1.4 degrees from
 /// the reference horizon versus 4.0 degrees for the first-camera gauge
@@ -380,6 +373,33 @@ pub fn usable_priors(
         .collect()
 }
 
+/// World-from-camera rotation a prior describes, in the solver's convention:
+/// positive pitch looks below the horizon and positive roll turns the camera
+/// counterclockwise. Missing axes count as 0.
+///
+/// DJI gimbal and Google photo sphere tags count both the other way (gimbal
+/// pitch -90 looks straight down; the photo sphere pitch is degrees above the
+/// horizon, and its horizon turns counterclockwise in the image as roll
+/// grows, so the camera turns clockwise). The priors keep the values as
+/// written in the file.
+fn prior_rotation(prior: &MetadataPlacementPrior) -> nalgebra::Matrix3<f64> {
+    let sign_for = |tags: [&str; 2]| {
+        let opposite = prior.tags_used.iter().any(|t| tags.contains(&t.as_str()));
+        if opposite {
+            -1.0
+        } else {
+            1.0
+        }
+    };
+    let pitch_sign = sign_for(["drone-dji:GimbalPitchDegree", "GPano:PosePitchDegrees"]);
+    let roll_sign = sign_for(["drone-dji:GimbalRollDegree", "GPano:PoseRollDegrees"]);
+    rotation_matrix_from_yaw_pitch_roll_deg(
+        prior.yaw_deg.unwrap_or(0.0),
+        pitch_sign * prior.pitch_deg.unwrap_or(0.0),
+        roll_sign * prior.roll_deg.unwrap_or(0.0),
+    )
+}
+
 pub fn apply_priors_to_cameras(
     cameras: &mut [CameraPose],
     focal_length_px: f64,
@@ -391,10 +411,7 @@ pub fn apply_priors_to_cameras(
         let Some(camera) = cameras.get_mut(idx as usize) else {
             continue;
         };
-        let yaw_deg = prior.yaw_deg.unwrap_or(0.0);
-        let pitch_deg = prior.pitch_deg.unwrap_or(0.0);
-        let roll_deg = prior.roll_deg.unwrap_or(0.0);
-        let rotation = rotation_matrix_from_yaw_pitch_roll_deg(yaw_deg, pitch_deg, roll_deg);
+        let rotation = prior_rotation(prior);
         camera.rotation = [
             [rotation[(0, 0)], rotation[(0, 1)], rotation[(0, 2)]],
             [rotation[(1, 0)], rotation[(1, 1)], rotation[(1, 2)]],
@@ -640,15 +657,10 @@ fn pair_distance_deg(a: &MetadataPlacementPrior, b: &MetadataPlacementPrior) -> 
 }
 
 fn prior_direction(prior: &MetadataPlacementPrior) -> Option<Vector3<f64>> {
-    let yaw_deg = prior.yaw_deg?;
-    let pitch_deg = prior.pitch_deg.unwrap_or(0.0);
-    // camera.rotation is world-from-camera (apply_priors_to_cameras stores this same
-    // matrix and ba.rs maps bearings with `w = R * b`), so the camera's forward axis
-    // in world space is `R * e_z`. The transposed reading is camera-from-world and
-    // flips the yaw sign / mis-couples pitch, which breaks pitched (nadir) priors.
-    let rotation = rotation_matrix_from_yaw_pitch_roll_deg(yaw_deg, pitch_deg, 0.0);
-    let forward = Vector3::new(0.0, 0.0, 1.0);
-    Some((rotation * forward).normalize())
+    prior.yaw_deg?;
+    // World-from-camera, so the camera's forward axis in world space is
+    // `R * e_z` (the roll does not move it).
+    Some(prior_rotation(prior) * Vector3::z())
 }
 
 fn source_kind_label(kind: crate::exif::CapturePoseSourceKind) -> &'static str {
@@ -674,6 +686,39 @@ mod tests {
             confidence: 0.9,
             source_kind: crate::exif::CapturePoseSourceKind::Drone,
             tags_used: vec!["drone-dji:GimbalYawDegree".to_string()],
+        }
+    }
+
+    fn pose(r: &nalgebra::Matrix3<f64>) -> CameraPose {
+        CameraPose {
+            rotation: std::array::from_fn(|i| std::array::from_fn(|j| r[(i, j)])),
+            focal_length_px: 1000.0,
+            lens: None,
+            ca: None,
+            translation: None,
+        }
+    }
+
+    /// The poses a solve returns for cameras held the way their priors say:
+    /// the solver knows nothing about gravity and puts the first image at the
+    /// identity.
+    fn solved(config: &MetadataPlacementConfig) -> Vec<CameraPose> {
+        let first = prior_rotation(&config.priors[0]).transpose();
+        let poses = config.priors.iter().map(|p| first * prior_rotation(p));
+        poses.map(|r| pose(&r)).collect()
+    }
+
+    fn level_solved(config: &MetadataPlacementConfig) -> AutoLevelPlan {
+        auto_level_plan(&solved(config), Some(config))
+    }
+
+    /// Every camera, taken back by its own prior, must see world up as up.
+    fn assert_level(cameras: &[CameraPose], config: &MetadataPlacementConfig) {
+        for (camera, prior) in cameras.iter().zip(&config.priors) {
+            let up = crate::ba::rotation_array_to_matrix(&camera.rotation)
+                * prior_rotation(prior).transpose()
+                * Vector3::y();
+            assert!((up - Vector3::y()).norm() < 1e-9, "gravity up is at {up}");
         }
     }
 
@@ -785,7 +830,7 @@ mod tests {
         };
         // The yaw-only-with-level-pitch priors are already level: the plan
         // computes the (zero) tilt but applies no rotation.
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert_eq!(plan.skipped_reason, Some("already_level"));
         assert!(!plan.applied);
         let summary = summarize(Some(&config), 2, 1, Some(&plan)).unwrap();
@@ -800,7 +845,10 @@ mod tests {
             priors: vec![prior(0, 0.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = auto_level_plan(
+            &[pose_ypr(0.0, 0.0, 0.0), pose_ypr(9.0, 0.0, 0.0)],
+            Some(&config),
+        );
         assert!(!plan.applied);
         assert_eq!(plan.skipped_reason, Some("incomplete_prior_coverage"));
 
@@ -813,14 +861,14 @@ mod tests {
             priors: vec![prior(0, 0.0), yaw_only],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert!(!plan.applied);
         assert_eq!(plan.skipped_reason, Some("incomplete_pitch_roll_coverage"));
     }
 
     #[test]
     fn auto_level_skips_without_config_or_when_disabled() {
-        let plan = auto_level_plan(2, None);
+        let plan = auto_level_plan(&[pose_ypr(0.0, 0.0, 0.0)], None);
         assert!(!plan.applied);
 
         let config = MetadataPlacementConfig {
@@ -828,63 +876,35 @@ mod tests {
             priors: vec![prior(0, 0.0), prior(1, 10.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert!(!plan.applied);
         assert_eq!(plan.skipped_reason, Some("disabled"));
     }
 
     #[test]
     fn auto_level_rolls_tilted_horizon_back_to_level() {
-        // Images held with a consistent roll of +10 degrees: the mean
-        // camera-up tilts by exactly 10 degrees and the plan must rotate the
-        // world so the horizon is level again. (Yaw does not affect the
-        // camera-up direction, so a shared yaw keeps the mean exact.)
+        // Images held with a consistent roll of +10 degrees: up is 10 degrees
+        // off in the solved world, and the plan must bring it back.
         let tilted = |image_idx: u32| MetadataPlacementPrior {
             roll_deg: Some(10.0),
-            ..prior(image_idx, 0.0)
+            ..prior(image_idx, 25.0 * f64::from(image_idx))
         };
         let config = MetadataPlacementConfig {
             priors: vec![tilted(0), tilted(1)],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert!(plan.applied, "plan: {plan:?}");
         assert!((plan.mean_up_tilt_before_deg - 10.0).abs() < 1e-9);
 
-        // Applying the plan levels every prior-derived camera-up.
-        let mut cameras = vec![
-            CameraPose {
-                rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-                focal_length_px: 800.0,
-                lens: None,
-                ca: None,
-                translation: None,
-            };
-            2
-        ];
+        let mut cameras = solved(&config);
         apply_auto_level(&mut cameras, &plan);
-        let world_up = nalgebra::Vector3::new(0.0, 1.0, 0.0);
-        for camera in &cameras {
-            let r = nalgebra::Matrix3::new(
-                camera.rotation[0][0],
-                camera.rotation[0][1],
-                camera.rotation[0][2],
-                camera.rotation[1][0],
-                camera.rotation[1][1],
-                camera.rotation[1][2],
-                camera.rotation[2][0],
-                camera.rotation[2][1],
-                camera.rotation[2][2],
-            );
-            // The prior rotation for these cameras:
-            let prior_rotation = rotation_matrix_from_yaw_pitch_roll_deg(0.0, 0.0, 10.0);
-            let leveled_prior = r * prior_rotation;
-            let up_after = leveled_prior * world_up;
-            assert!(
-                (up_after - world_up).norm() < 1e-9,
-                "leveled camera-up must be world up, got {up_after}"
-            );
-        }
+        assert_level(&cameras, &config);
+        // The first camera was held at the identity; level again, it shows
+        // the roll it was held with.
+        let expected = rotation_matrix_from_yaw_pitch_roll_deg(0.0, 0.0, 10.0);
+        let first = crate::ba::rotation_array_to_matrix(&cameras[0].rotation);
+        assert!((first - expected).norm() < 1e-9, "{first}");
     }
 
     #[test]
@@ -895,7 +915,7 @@ mod tests {
             priors: vec![prior(0, 170.0), prior(1, -170.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert_eq!(plan.skipped_reason, Some("already_level"));
 
         // The equivalent set with unwrapped yaws produces the same plan.
@@ -903,7 +923,7 @@ mod tests {
             priors: vec![prior(0, 170.0), prior(1, 190.0)],
             ..Default::default()
         };
-        let plan_unwrapped = auto_level_plan(2, Some(&unwrapped));
+        let plan_unwrapped = level_solved(&unwrapped);
         assert_eq!(plan, plan_unwrapped);
     }
 
@@ -911,8 +931,6 @@ mod tests {
     fn auto_level_skips_nadir_sets() {
         // Pure nadir (pitch -90) shots have horizontal camera-ups: no level
         // horizon exists in view, so leveling must not swing the content.
-        // (Yaw spread stays under the coherence threshold so the set is not
-        // rejected as inconsistent; the mean up is horizontal either way.)
         let nadir = |image_idx: u32, yaw_deg: f64| MetadataPlacementPrior {
             pitch_deg: Some(-90.0),
             ..prior(image_idx, yaw_deg)
@@ -921,32 +939,32 @@ mod tests {
             priors: vec![nadir(0, 0.0), nadir(1, 30.0), nadir(2, 60.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(3, Some(&config));
+        let plan = level_solved(&config);
         assert!(!plan.applied);
         assert_eq!(plan.skipped_reason, Some("no_level_horizon"));
 
-        // A yaw-spread nadir row is rejected earlier, as inconsistent.
+        // However far their yaws spread: they agree on where up is.
         let config = MetadataPlacementConfig {
             priors: vec![nadir(0, 0.0), nadir(1, 90.0), nadir(2, 180.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(3, Some(&config));
+        let plan = level_solved(&config);
         assert!(!plan.applied);
-        assert_eq!(plan.skipped_reason, Some("inconsistent_up_directions"));
+        assert_eq!(plan.skipped_reason, Some("no_level_horizon"));
     }
 
     #[test]
     fn auto_level_skips_inconsistent_up_directions() {
-        // One level shot + one heavily rolled shot: the priors disagree on
-        // gravity (each camera-up is far from the mean up), so leveling is
-        // meaningless.
+        // The solve says both cameras were held alike, the priors say one was
+        // rolled by 130 degrees: they disagree on gravity.
         let mut rolled = prior(1, 90.0);
         rolled.roll_deg = Some(130.0);
         let config = MetadataPlacementConfig {
             priors: vec![prior(0, 0.0), rolled],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let cameras = [pose_ypr(0.0, 0.0, 0.0), pose_ypr(90.0, 0.0, 0.0)];
+        let plan = auto_level_plan(&cameras, Some(&config));
         assert!(!plan.applied);
         assert_eq!(plan.skipped_reason, Some("inconsistent_up_directions"));
     }
@@ -964,7 +982,7 @@ mod tests {
             priors: vec![tilted(0, 0.0), tilted(1, 40.0)],
             ..Default::default()
         };
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert!(plan.applied, "plan: {plan:?}");
 
         let mut cameras = vec![
@@ -1053,47 +1071,18 @@ mod tests {
         // Complete pitch/roll coverage (yaw unset on every image): the
         // auto-level plan must activate from the Apple priors alone, and the
         // tilt matches the prior pitch exactly.
-        let plan = auto_level_plan(2, Some(&config));
+        let plan = level_solved(&config);
         assert!(plan.applied, "plan: {plan:?}");
         assert_eq!(plan.images_with_pitch_roll_priors, 2);
         assert!((plan.mean_up_tilt_before_deg - 5.0).abs() < 1e-6);
 
-        // Applying the plan levels every prior-derived camera-up.
+        let mut cameras = solved(&config);
         apply_auto_level(&mut cameras, &plan);
-        let world_up = nalgebra::Vector3::new(0.0, 1.0, 0.0);
-        for camera in &cameras {
-            let r = nalgebra::Matrix3::new(
-                camera.rotation[0][0],
-                camera.rotation[0][1],
-                camera.rotation[0][2],
-                camera.rotation[1][0],
-                camera.rotation[1][1],
-                camera.rotation[1][2],
-                camera.rotation[2][0],
-                camera.rotation[2][1],
-                camera.rotation[2][2],
-            );
-            let up_after = r * world_up;
-            assert!(
-                (up_after - world_up).norm() < 1e-9,
-                "leveled camera-up must be world up, got {up_after}"
-            );
-        }
+        assert_level(&cameras, &config);
     }
 
     fn pose_ypr(yaw: f64, pitch: f64, roll: f64) -> CameraPose {
-        let r = rotation_matrix_from_yaw_pitch_roll_deg(yaw, pitch, roll);
-        CameraPose {
-            rotation: [
-                [r[(0, 0)], r[(0, 1)], r[(0, 2)]],
-                [r[(1, 0)], r[(1, 1)], r[(1, 2)]],
-                [r[(2, 0)], r[(2, 1)], r[(2, 2)]],
-            ],
-            focal_length_px: 1000.0,
-            lens: None,
-            ca: None,
-            translation: None,
-        }
+        pose(&rotation_matrix_from_yaw_pitch_roll_deg(yaw, pitch, roll))
     }
 
     fn up_of(c: &CameraPose) -> Vector3<f64> {

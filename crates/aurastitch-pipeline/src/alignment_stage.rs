@@ -2254,7 +2254,7 @@ impl Pipeline {
         }
         let config = aurastitch_project::build_alignment_metadata_placement_config(project);
         let plan = aurastitch_core::alignment::metadata_placement::auto_level_plan(
-            images.len() as u32,
+            &ba.cameras,
             config.as_ref(),
         );
         if !matches!(
@@ -2310,7 +2310,7 @@ impl Pipeline {
         }
         let config = aurastitch_project::build_alignment_metadata_placement_config(project);
         let plan = aurastitch_core::alignment::metadata_placement::auto_level_plan(
-            ba.cameras.len() as u32,
+            &ba.cameras,
             config.as_ref(),
         );
         if !matches!(
@@ -2366,13 +2366,13 @@ impl Pipeline {
         }
 
         let plan = aurastitch_core::alignment::metadata_placement::auto_level_plan(
-            num_images as u32,
+            &ba.cameras[..num_images],
             Some(&metadata_cfg),
         );
         aurastitch_core::alignment::metadata_placement::apply_auto_level(&mut ba.cameras, &plan);
         if plan.applied {
             tracing::info!(
-                "metadata auto-level: rotated world by {:.3}deg (mean prior-derived camera-up tilt, {} image(s))",
+                "metadata auto-level: rotated world by {:.3}deg (up measured by {} image(s))",
                 plan.mean_up_tilt_before_deg,
                 plan.images_with_pitch_roll_priors
             );
