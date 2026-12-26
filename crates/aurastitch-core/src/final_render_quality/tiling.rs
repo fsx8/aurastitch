@@ -1,6 +1,8 @@
 //! Tile size, tile workers, pyramid levels and the context around each tile.
 
+use crate::render::{RenderChunk, RenderChunkSchedule};
 use crate::types::CameraPose;
+use crate::Error;
 
 use super::params::{BlendMode, QualityRenderParams, SeamEnable, DEFAULT_RENDER_THREADS_CAP};
 
@@ -97,6 +99,109 @@ pub fn final_render_tile_size_for(out_w: u32, out_h: u32) -> u32 {
 pub struct RenderTileId {
     pub tx: u32,
     pub ty: u32,
+}
+
+/// The tiles of a render, row by row, with the context each one needs.
+pub(super) struct TileGrid {
+    pub(super) tiles_x: u32,
+    pub(super) tiles_y: u32,
+    chunks: Vec<RenderChunk>,
+}
+
+impl TileGrid {
+    /// Tiles reaching above row `upper_end` get `upper_halo` instead of `halo`.
+    pub(super) fn new(
+        out_w: u32,
+        out_h: u32,
+        tile: u32,
+        halo: u32,
+        upper_halo: u32,
+        upper_end: u32,
+    ) -> Result<Self, Error> {
+        let tiles_x = out_w.div_ceil(tile).max(1);
+        let tiles_y = out_h.div_ceil(tile).max(1);
+        let chunk_schedule = match RenderChunkSchedule::new(out_w, out_h, tile, halo) {
+            Ok(s) => s.with_upper_halo(upper_halo, upper_end),
+            Err(e) => {
+                return Err(Error::InvalidControlPoints {
+                    message: format!("chunk schedule failed: {e}"),
+                })
+            }
+        };
+        let chunks = chunk_schedule.chunks().collect();
+        Ok(Self {
+            tiles_x,
+            tiles_y,
+            chunks,
+        })
+    }
+
+    pub(super) fn len(&self) -> usize {
+        (self.tiles_x as usize) * (self.tiles_y as usize)
+    }
+
+    pub(super) fn contains(&self, tid: &RenderTileId) -> bool {
+        tid.tx < self.tiles_x && tid.ty < self.tiles_y
+    }
+
+    pub(super) fn index(&self, tid: &RenderTileId) -> usize {
+        (tid.ty as usize) * (self.tiles_x as usize) + (tid.tx as usize)
+    }
+
+    /// The chunk of a tile that the grid contains.
+    pub(super) fn chunk(&self, tid: &RenderTileId) -> &RenderChunk {
+        &self.chunks[self.index(tid)]
+    }
+
+    pub(super) fn row_major_order(&self) -> Vec<RenderTileId> {
+        let mut order = Vec::with_capacity(self.len());
+        for ty in 0..self.tiles_y {
+            for tx in 0..self.tiles_x {
+                order.push(RenderTileId { tx, ty });
+            }
+        }
+        order
+    }
+}
+
+/// Which tiles a render has to work on. The filter is a caller's closure and
+/// must not run on worker threads.
+pub(super) struct TileSelection<'a> {
+    pub(super) grid: &'a TileGrid,
+    pub(super) filter: Option<&'a dyn Fn(u32, u32, u32, u32) -> bool>,
+    /// Tiles whose composite the RAW-detail pass reads; `None` = one pass.
+    pub(super) detail_pass_a: Option<&'a [bool]>,
+}
+
+impl TileSelection<'_> {
+    /// Tiles that end up in the output.
+    pub(super) fn writes(&self, tid: &RenderTileId) -> bool {
+        self.grid.contains(tid)
+            && self.filter.is_none_or(|f| {
+                let chunk = self.grid.chunk(tid);
+                f(chunk.tile_x0, chunk.tile_y0, chunk.tile_w, chunk.tile_h)
+            })
+    }
+
+    /// Tiles the tile loop renders (two passes: those that are written plus
+    /// their filter neighbourhood).
+    pub(super) fn renders(&self, tid: &RenderTileId) -> bool {
+        match self.detail_pass_a {
+            Some(needed) => self.grid.contains(tid) && needed[self.grid.index(tid)],
+            None => self.writes(tid),
+        }
+    }
+
+    /// The progress callback's denominator: what the passes really work on, so
+    /// filtered and resumed renders stay honest.
+    pub(super) fn progress_total(&self, order: &[RenderTileId]) -> usize {
+        let detail_writes = if self.detail_pass_a.is_some() {
+            order.iter().filter(|tid| self.writes(tid)).count()
+        } else {
+            0
+        };
+        order.iter().filter(|tid| self.renders(tid)).count() + detail_writes
+    }
 }
 
 /// Legacy canvas-size fallback for the auto multiband level count: keyed on

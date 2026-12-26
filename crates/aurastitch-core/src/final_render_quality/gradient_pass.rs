@@ -118,7 +118,7 @@ pub(super) fn gradient_ownership_fallback(
 /// tile workers (`staged` is the per-chunk completion flags the post-pass
 /// checks). Tiles write disjoint center crops; only the mutex ordering of
 /// the short copies differs from the sequential loop.
-pub(super) struct GradientTileShared<'a> {
-    pub(super) staging: &'a mut GradientSeamStaging,
-    pub(super) staged: &'a mut Option<Vec<bool>>,
+pub(super) struct GradientTileShared {
+    pub(super) staging: GradientSeamStaging,
+    pub(super) staged: Vec<bool>,
 }

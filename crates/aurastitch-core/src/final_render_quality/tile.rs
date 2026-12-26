@@ -111,7 +111,7 @@ pub(super) fn capture_highlight_offsets(
 //     driver) can never reach them because parallel tiles only run when
 //     every GPU stage is inactive;
 //   * progress, cancel, tile-filter and the tile ORDER belong to the
-//     drivers below;
+//     drivers in `tile_loop`;
 //   * the tiled output, the gradient-seam staging and the hole-area
 //     recorder are shared behind mutexes whose critical sections are
 //     short disjoint-rectangle copies (or atomic counters), so lock
@@ -122,7 +122,7 @@ pub(super) fn capture_highlight_offsets(
 pub(super) fn render_tile_rgba8(
     ctx: &TileLoopCtx<'_>,
     out_mux: &std::sync::Mutex<QualityOutput<'_>>,
-    gradient: Option<&std::sync::Mutex<GradientTileShared<'_>>>,
+    gradient: Option<&std::sync::Mutex<GradientTileShared>>,
     hole_recorder: Option<&std::sync::Mutex<&mut crate::fill::area::HoleAreaStaging>>,
     gpu: Option<&GpuShared<'_, '_>>,
     tid: RenderTileId,
@@ -318,9 +318,7 @@ pub(super) fn render_tile_rgba8(
             &staged_owner,
         );
         let ci = (tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize);
-        if let Some(staged) = grad.staged.as_mut() {
-            staged[ci] = true;
-        }
+        grad.staged[ci] = true;
         // Same as the hole-recorder return above: the GPU warp result
         // must still reach the diagnostics.
         return Ok(used_gpu);

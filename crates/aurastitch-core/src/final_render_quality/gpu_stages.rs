@@ -354,6 +354,17 @@ pub(super) fn lock_gpu<'m, 'a, 'd>(
     shared.map(|m| m.lock().expect("gpu tile state mutex poisoned"))
 }
 
+/// Whether a GPU stage has failed on a tile so far.
+pub(super) fn gpu_stage_failed(shared: Option<&GpuShared<'_, '_>>) -> bool {
+    #[cfg(feature = "gpu")]
+    return lock_gpu(shared).is_some_and(|b| b.failed);
+    #[cfg(not(feature = "gpu"))]
+    {
+        let _ = shared;
+        false
+    }
+}
+
 /// Without the `gpu` feature there is no GPU state; the name keeps the
 /// signatures alike.
 #[cfg(not(feature = "gpu"))]

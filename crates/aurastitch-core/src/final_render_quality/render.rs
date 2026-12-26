@@ -8,7 +8,7 @@ use image::DynamicImage;
 use crate::photometric::clip::SampleGain;
 use crate::photometric::exposure::ExposureResult;
 use crate::photometric::vignetting::VignettingResult;
-use crate::render::{MaskImage, RenderChunkSchedule};
+use crate::render::MaskImage;
 use crate::seam::SeamMap;
 use crate::types::{CameraPose, Projection};
 use crate::Error;
@@ -27,19 +27,9 @@ use super::output::{
 use super::params::*;
 use super::plan::{BlendPlan, TilePlan};
 use super::sample_weight::{masks_have_green_preference, SeamOwnerMemo};
-use super::tile::{capture_highlight_boost_enabled, capture_highlight_offsets, render_tile_rgba8};
+use super::tile::{capture_highlight_boost_enabled, capture_highlight_offsets};
+use super::tile_loop::{TileLoop, TileSinks};
 use super::tiling::*;
-use super::warp_cache::WarpBlockCache;
-
-/// A one-thread rayon pool on the calling thread: parallel iterators run
-/// inside its `install` execute inline, without the shared pool.
-fn inline_rayon_pool() -> Option<rayon::ThreadPool> {
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(1)
-        .use_current_thread()
-        .build()
-        .ok()
-}
 
 /// Shared gate condition of the hole-area analysis: identical
 /// in every render inner and in
@@ -362,7 +352,7 @@ pub(super) fn render_quality_to_output_inner(
         auto_end,
         ..
     } = blend_plan;
-    let mut gradient_staging = gradient_post.then(|| GradientSeamStaging::new(out_w, out_h));
+    let gradient_staging = gradient_post.then(|| GradientSeamStaging::new(out_w, out_h));
 
     let highlight_offsets = if capture_highlight_boost_enabled(effective_blend, params)
         && hole_area_recorder.is_none()
@@ -403,15 +393,12 @@ pub(super) fn render_quality_to_output_inner(
     let detail_store = tile_plan.detail_pass_a.as_deref().map(DetailComposite::new);
     let TilePlan {
         tile,
-        halo,
-        expanded_halo,
         raw_detail_radius,
         detail_support,
         workers: render_workers,
         max_work: (max_work_w, max_work_h),
         ..
     } = tile_plan;
-    let detail_pass_a = tile_plan.detail_pass_a.as_deref();
 
     if let Some(diag) = diagnostics.as_deref_mut() {
         if let Some(g) = diag.gpu_warp.as_mut() {
@@ -791,62 +778,29 @@ pub(super) fn render_quality_to_output_inner(
         }
     }
 
-    let tiles_x = out_w.div_ceil(tile).max(1);
-    let tiles_y = out_h.div_ceil(tile).max(1);
-    let chunk_schedule = match RenderChunkSchedule::new(out_w, out_h, tile, halo) {
-        Ok(s) => s.with_upper_halo(expanded_halo, auto_end),
-        Err(e) => {
-            return Err(Error::InvalidControlPoints {
-                message: format!("chunk schedule failed: {e}"),
-            })
+    let grid = TileGrid::new(
+        out_w,
+        out_h,
+        tile,
+        tile_plan.halo,
+        tile_plan.expanded_halo,
+        auto_end,
+    )?;
+    let default_order;
+    let order: &[RenderTileId] = match tile_order {
+        Some(v) => v,
+        None => {
+            default_order = grid.row_major_order();
+            &default_order
         }
-    };
-    let schedule_chunks: Vec<crate::render::RenderChunk> = chunk_schedule.chunks().collect();
-    let mut gradient_staged =
-        gradient_post.then(|| vec![false; (tiles_x as usize) * (tiles_y as usize)]);
-
-    let mut default_order: Vec<RenderTileId> = Vec::new();
-    let order: &[RenderTileId] = if let Some(v) = tile_order {
-        v
-    } else {
-        default_order.reserve((tiles_x as usize).saturating_mul(tiles_y as usize));
-        for ty in 0..tiles_y {
-            for tx in 0..tiles_x {
-                default_order.push(RenderTileId { tx, ty });
-            }
-        }
-        &default_order
     };
 
-    // Tiles the main loop will actually render (bounds + filter pass); the
-    // progress callback's denominator so filtered/resume runs stay honest.
-    // Tiles pass B writes (every tile in the single-pass form) and tiles the
-    // tile loop renders (two-pass: those plus their filter neighbourhood).
-    let writes_tile = |tid: &RenderTileId| {
-        tid.tx < tiles_x
-            && tid.ty < tiles_y
-            && tile_filter.is_none_or(|f| {
-                let chunk =
-                    schedule_chunks[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)];
-                f(chunk.tile_x0, chunk.tile_y0, chunk.tile_w, chunk.tile_h)
-            })
+    let selection = TileSelection {
+        grid: &grid,
+        filter: tile_filter,
+        detail_pass_a: tile_plan.detail_pass_a.as_deref(),
     };
-    let renders_tile = |tid: &RenderTileId| match detail_pass_a {
-        Some(needed) => {
-            tid.tx < tiles_x
-                && tid.ty < tiles_y
-                && needed[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)]
-        }
-        None => writes_tile(tid),
-    };
-    let detail_writes: usize = if detail_pass_a.is_some() {
-        order.iter().filter(|tid| writes_tile(tid)).count()
-    } else {
-        0
-    };
-    let progress_total: usize =
-        order.iter().filter(|tid| renders_tile(tid)).count() + detail_writes;
-    let mut progress_done: usize = 0;
+    let progress_total = selection.progress_total(order);
 
     #[cfg(feature = "gpu")]
     let mut gpu_precomp: Option<GpuWarpPrecomp> = None;
@@ -1119,18 +1073,9 @@ pub(super) fn render_quality_to_output_inner(
         }
     }
 
-    #[cfg_attr(not(feature = "gpu"), allow(unused_mut))]
-    let mut gpu_used_any = false;
-
-    // ---- Tile execution drivers (2026-12-03 render-speed work) ----
-    //
     // The seam-weight memo is precomputed once (pure function of the seam
     // map; identical values to the historical lazy fills) so the workers can
-    // share it immutably, and the render either runs the legacy sequential
-    // loop (any GPU stage active, or `render_threads <= 1`) or a worker pool
-    // over the same schedule order. Both drivers call the same extracted
-    // per-tile fn, so a tile's bytes are identical either way; only the GPU
-    // stages' stateful behavior is pinned to the sequential loop.
+    // share it immutably.
     if let Some(seam_map) = seam.filter(|_| effective_seam == SeamEnable::On && !gradient_post) {
         seam_memo.precompute(seam_map);
     }
@@ -1160,7 +1105,7 @@ pub(super) fn render_quality_to_output_inner(
         n,
         out_w,
         out_h,
-        tiles_x,
+        tiles_x: grid.tiles_x,
         feather_radius,
         auto_feather,
         auto_end,
@@ -1178,330 +1123,83 @@ pub(super) fn render_quality_to_output_inner(
         external_layers_ref,
     };
 
-    {
-        // The shared-output/staging mutexes live only for the tile loop; the
-        // gradient-seam post-pass below takes the staging back afterwards.
-        let out_mux = std::sync::Mutex::new(output);
-        let gradient_mux = gradient_post.then(|| {
+    let sinks = TileSinks {
+        out: std::sync::Mutex::new(output),
+        gradient: gradient_staging.map(|staging| {
             std::sync::Mutex::new(GradientTileShared {
-                staging: gradient_staging.as_mut().expect("gradient staging missing"),
-                staged: &mut gradient_staged,
+                staging,
+                staged: vec![false; grid.len()],
             })
-        });
-        let hole_mux = hole_area_recorder.map(std::sync::Mutex::new);
-
-        // 0 means the legacy sequential loop; the pool size is also capped at
-        // the deliberate constant so a struct built directly by an SDK/cabi
-        // consumer can never spawn an unbounded pool (each worker multiplies
-        // the per-tile working set). Values 1..=CAP are unchanged.
-        let render_threads = render_workers;
-        #[cfg(feature = "gpu")]
-        let gpu_stages_active = gpu_warp.is_some() || gpu_blend.is_some() || gpu_pixel.is_some();
-
-        // The GPU stages' mutable state, shared by both drivers behind one
+        }),
+        holes: hole_area_recorder.map(std::sync::Mutex::new),
+    };
+    let tile_loop = TileLoop {
+        ctx: &tile_ctx,
+        grid: &grid,
+        order,
+        sinks: &sinks,
+        workers: render_workers,
+        source_pixels,
+        cancel,
+        progress_total,
+    };
+    let outcome = {
+        // The GPU stages' mutable state, shared by the workers behind one
         // mutex; the tile body locks it only around each GPU stage.
         #[cfg(feature = "gpu")]
-        let mut gpu_mux: Option<GpuShared<'_, '_>> = gpu_stages_active.then(|| {
-            std::sync::Mutex::new(GpuTileBundle {
-                warp: &mut gpu_warp,
-                precomp: &mut gpu_precomp,
-                cached_inputs: &mut gpu_cached_inputs,
-                masks_u8: &mut gpu_masks_u8,
-                max_dispatch_pixels: gpu_max_dispatch_pixels,
-                blend: &mut gpu_blend,
-                pixel: &mut gpu_pixel,
-                parity_checked: &mut gpu_parity_checked,
-                rgba: &rgba,
-                diag: &mut diagnostics,
-                fused_applicable,
-                failed: false,
-            })
-        });
+        let gpu_mux: Option<GpuShared<'_, '_>> =
+            (gpu_warp.is_some() || gpu_blend.is_some() || gpu_pixel.is_some()).then(|| {
+                std::sync::Mutex::new(GpuTileBundle {
+                    warp: &mut gpu_warp,
+                    precomp: &mut gpu_precomp,
+                    cached_inputs: &mut gpu_cached_inputs,
+                    masks_u8: &mut gpu_masks_u8,
+                    max_dispatch_pixels: gpu_max_dispatch_pixels,
+                    blend: &mut gpu_blend,
+                    pixel: &mut gpu_pixel,
+                    parity_checked: &mut gpu_parity_checked,
+                    rgba: &rgba,
+                    diag: &mut diagnostics,
+                    fused_applicable,
+                    failed: false,
+                })
+            });
         #[cfg(not(feature = "gpu"))]
         let gpu_mux: Option<GpuShared<'_, '_>> = None;
-
-        if render_threads > 1 {
-            // ---- parallel driver: a worker pool over the schedule order ----
-            // One pre-dispatched tile list with the bounds and tile-filter
-            // checks applied once here (the filter is a caller `&dyn Fn` and
-            // must not run on workers). Workers pull indices from an atomic;
-            // per-tile results are pure, so tile ORDER never influences output
-            // bytes, diagnostics counters or progress VALUES (the counter is
-            // monotonic and truthful: it reports completed tiles).
-            //
-            // GPU stages run inside the pool (ADR-0038 addendum 2026-12-07):
-            // the first dispatched tile renders alone on the calling thread
-            // (it is the tile the GPU warp parity gate checks, as in the
-            // sequential loop), then the workers share the GPU state. If any
-            // GPU stage fails, the pool stops and every tile is rendered
-            // again on the CPU, so the output is all-GPU or all-CPU per stage
-            // and never depends on which tiles ran before the failure.
-            let dispatch: Vec<usize> = order
-                .iter()
-                .enumerate()
-                .filter(|(_, tid)| renders_tile(tid))
-                .map(|(index, _)| index)
-                .collect();
-            // The caller-owned `tile_progress` (`&mut dyn FnMut`) stays on
-            // the calling thread. `cancel` is `&(dyn Fn + Send + Sync)` and
-            // is polled on every pull attempt by whichever worker pulls it:
-            // once per dispatched tile, plus one final attempt per worker
-            // when the dispatch is exhausted. Callers that need a strict
-            // call-count contract should pass `render_threads = 1`.
-            #[cfg(feature = "gpu")]
-            let gpu_failed = || lock_gpu(gpu_mux.as_ref()).is_some_and(|b| b.failed);
-            #[cfg(not(feature = "gpu"))]
-            let gpu_failed = || false;
-            // One pass over the dispatch; returns (tiles rendered, any tile
-            // used a GPU stage).
-            let mut run_pass = |use_gpu: bool| -> Result<(usize, bool), Error> {
-                let gpu = if use_gpu { gpu_mux.as_ref() } else { None };
-                let next_index = std::sync::atomic::AtomicUsize::new(0);
-                let tiles_done = std::sync::atomic::AtomicUsize::new(0);
-                let any_gpu = std::sync::atomic::AtomicBool::new(false);
-                let cancel_hit = std::sync::atomic::AtomicBool::new(false);
-                let stop_flag = std::sync::atomic::AtomicBool::new(false);
-                let first_error: std::sync::Mutex<Option<Error>> = std::sync::Mutex::new(None);
-                let warp_cache = WarpBlockCache::for_pass(
-                    out_w,
-                    out_h,
-                    seam_reach.as_ref().map(|reach| reach.mean_images()),
-                    source_pixels,
-                    dispatch.iter().map(|&slot| {
-                        let tid = order[slot];
-                        let chunk = &schedule_chunks
-                            [(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)];
-                        (chunk.work_x0, chunk.work_y0, chunk.work_w, chunk.work_h)
-                    }),
-                );
-                let render_one = |slot: usize| -> Result<bool, Error> {
-                    let tid = order[slot];
-                    let chunk = &schedule_chunks
-                        [(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)];
-                    render_tile_rgba8(
-                        &tile_ctx,
-                        &out_mux,
-                        gradient_mux.as_ref(),
-                        hole_mux.as_ref(),
-                        gpu,
-                        tid,
-                        chunk,
-                        warp_cache.as_ref(),
-                    )
-                };
-                let record = |res: Result<bool, Error>| match res {
-                    Ok(used) => {
-                        tiles_done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        if used {
-                            any_gpu.store(true, std::sync::atomic::Ordering::Relaxed);
-                        }
-                        if use_gpu && gpu_failed() {
-                            stop_flag.store(true, std::sync::atomic::Ordering::Relaxed);
-                        }
-                    }
-                    Err(e) => {
-                        stop_flag.store(true, std::sync::atomic::Ordering::Relaxed);
-                        let mut q = first_error.lock().expect("tile error mutex poisoned");
-                        if q.is_none() {
-                            *q = Some(e);
-                        }
-                    }
-                };
-                let pull_slot = || -> Option<usize> {
-                    if stop_flag.load(std::sync::atomic::Ordering::Relaxed) {
-                        return None;
-                    }
-                    if cancel.is_some_and(|c| c()) {
-                        cancel_hit.store(true, std::sync::atomic::Ordering::Relaxed);
-                        return None;
-                    }
-                    let index = next_index.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    dispatch.get(index).copied()
-                };
-                // A pool that already fills the cores runs each tile's
-                // nested parallel loops inline on its own worker thread
-                // (2026-12-09: the shared rayon pool cost 5-7% there); fewer,
-                // wider tiles (`wide_halo_tile_size`) share the rayon pool.
-                let inline_nested =
-                    render_threads >= std::thread::available_parallelism().map_or(1, |n| n.get());
-                let render_tile = |pool: &Option<rayon::ThreadPool>, slot| match pool {
-                    Some(pool) => pool.install(|| render_one(slot)),
-                    None => render_one(slot),
-                };
-                let tile_pool = || inline_nested.then(inline_rayon_pool).flatten();
-                let worker = || {
-                    let pool = tile_pool();
-                    while let Some(slot) = pull_slot() {
-                        record(render_tile(&pool, slot));
-                    }
-                };
-                // Drained counts stay strictly below the scheduled total:
-                // the caller's stage move owns that final transition.
-                let drained = || {
-                    tiles_done
-                        .load(std::sync::atomic::Ordering::Relaxed)
-                        .min(progress_total.saturating_sub(1))
-                };
-                // GPU passes: the first tile renders alone (warp parity gate).
-                if gpu.is_some() {
-                    if let Some(cb) = tile_progress.as_mut() {
-                        cb(drained(), progress_total);
-                    }
-                    if let Some(slot) = pull_slot() {
-                        record(render_one(slot));
-                    }
-                }
-                std::thread::scope(|scope| {
-                    for _ in 1..render_threads {
-                        scope.spawn(worker);
-                    }
-                    // The calling thread joins the pool as one worker and
-                    // carries the caller-owned progress plumbing.
-                    let pool = tile_pool();
-                    loop {
-                        if let Some(cb) = tile_progress.as_mut() {
-                            cb(drained(), progress_total);
-                        }
-                        let Some(slot) = pull_slot() else {
-                            break;
-                        };
-                        record(render_tile(&pool, slot));
-                    }
-                });
-                if cancel_hit.load(std::sync::atomic::Ordering::Relaxed) {
-                    return Err(Error::Cancelled);
-                }
-                if let Some(e) = first_error.into_inner().expect("tile error mutex poisoned") {
-                    return Err(e);
-                }
-                Ok((
-                    tiles_done.load(std::sync::atomic::Ordering::Relaxed),
-                    any_gpu.load(std::sync::atomic::Ordering::Relaxed),
-                ))
-            };
-            let (gpu_pass_tiles, gpu_pass_used) = run_pass(gpu_mux.is_some())?;
-            let cpu_tiles = if gpu_mux.is_none() {
-                Some(gpu_pass_tiles)
-            } else if gpu_failed() {
-                tracing::warn!(
-                    "a gpu stage failed during the parallel render; rendering every tile again on the CPU"
-                );
-                Some(run_pass(false)?.0)
-            } else {
-                None
-            };
-            #[cfg(feature = "gpu")]
-            let gpu_rerun = gpu_mux.take().is_some_and(|m| {
-                m.into_inner()
-                    .expect("gpu tile state mutex poisoned")
-                    .failed
-            });
-            #[cfg(not(feature = "gpu"))]
-            let gpu_rerun = false;
-            #[cfg(feature = "gpu")]
-            {
-                gpu_used_any = gpu_pass_used && !gpu_rerun;
-                if let Some(d) = diagnostics.as_deref_mut() {
-                    if gpu_rerun {
-                        reset_gpu_tile_counters_for_cpu_rerun(d);
-                    }
-                    // CPU-only passes count blend tiles after the join, so
-                    // the same all-CPU render reports the same `tiles_cpu`
-                    // with one worker or several (GPU passes count per tile).
-                    if let (Some(tiles), Some(b)) = (cpu_tiles, d.gpu_blend.as_mut()) {
-                        b.tiles_cpu += tiles as u64;
-                    }
-                }
-            }
-            #[cfg(not(feature = "gpu"))]
-            let _ = (gpu_pass_used, cpu_tiles, gpu_rerun);
-        } else {
-            // ---- legacy sequential loop (render_threads <= 1) ----
-            let mut rendered_tiles = 0u64;
-            let sequential_chunk = |tid: &RenderTileId| {
-                (tid.tx < tiles_x && tid.ty < tiles_y && renders_tile(tid)).then(|| {
-                    &schedule_chunks[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)]
-                })
-            };
-            let warp_cache = WarpBlockCache::for_pass(
-                out_w,
-                out_h,
-                seam_reach.as_ref().map(|reach| reach.mean_images()),
-                source_pixels,
-                order.iter().filter_map(|tid| {
-                    sequential_chunk(tid)
-                        .map(|chunk| (chunk.work_x0, chunk.work_y0, chunk.work_w, chunk.work_h))
-                }),
-            );
-            for tid in order {
-                if cancel.is_some_and(|c| c()) {
-                    return Err(Error::Cancelled);
-                }
-                if tid.tx >= tiles_x || tid.ty >= tiles_y {
-                    continue;
-                }
-                let chunk =
-                    &schedule_chunks[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)];
-                if !renders_tile(tid) {
-                    continue;
-                }
-                // Report before starting the tile so the count reflects completed work
-                // (the last tile's completion is reported by the caller moving on).
-                if let Some(cb) = tile_progress.as_mut() {
-                    cb(progress_done, progress_total);
-                }
-                progress_done += 1;
-                let used = render_tile_rgba8(
-                    &tile_ctx,
-                    &out_mux,
-                    gradient_mux.as_ref(),
-                    hole_mux.as_ref(),
-                    gpu_mux.as_ref(),
-                    *tid,
-                    chunk,
-                    warp_cache.as_ref(),
-                )?;
-                rendered_tiles += 1;
-                #[cfg(feature = "gpu")]
-                if used {
-                    gpu_used_any = true;
-                }
-                #[cfg(not(feature = "gpu"))]
-                let _ = used;
-            }
-            // Without an active GPU stage no tile body sees the diagnostics,
-            // so the CPU blend tiles are counted here (as the pool does).
-            #[cfg(feature = "gpu")]
-            if gpu_mux.is_none() {
-                if let Some(b) = diagnostics
-                    .as_deref_mut()
-                    .and_then(|d| d.gpu_blend.as_mut())
-                {
-                    b.tiles_cpu += rendered_tiles;
-                }
-            }
-            #[cfg(not(feature = "gpu"))]
-            let _ = rendered_tiles;
+        tile_loop.run(&selection, gpu_mux.as_ref(), &mut tile_progress)?
+    };
+    #[cfg(feature = "gpu")]
+    if let Some(d) = diagnostics.as_deref_mut() {
+        if outcome.cpu_rerun {
+            reset_gpu_tile_counters_for_cpu_rerun(d);
         }
+        // Without an active GPU stage no tile body sees the diagnostics, so
+        // the CPU blend tiles are counted here; the same all-CPU render
+        // reports the same `tiles_cpu` with one worker or several.
+        if let (Some(tiles), Some(b)) = (outcome.cpu_tiles, d.gpu_blend.as_mut()) {
+            b.tiles_cpu += tiles as u64;
+        }
+    }
+
+    {
+        let render_threads = render_workers;
         // Two-pass RAW detail, pass B: filter + output stages per written
         // tile over the stored composite (CPU; per-tile results are pure, so
         // worker order never changes bytes).
         if let Some(store) = detail_store.as_ref() {
             let writes: Vec<RenderTileId> = order
                 .iter()
-                .filter(|tid| writes_tile(tid))
+                .filter(|tid| selection.writes(tid))
                 .copied()
                 .collect();
             let rendered = progress_total - writes.len();
-            let units = detail_pass_b_units(&writes, tiles_x, tiles_y);
+            let units = detail_pass_b_units(&writes, grid.tiles_x, grid.tiles_y);
             let next = std::sync::atomic::AtomicUsize::new(0);
             let done = std::sync::atomic::AtomicUsize::new(0);
             let stop = std::sync::atomic::AtomicBool::new(false);
             let cancel_hit = std::sync::atomic::AtomicBool::new(false);
             let first_error: std::sync::Mutex<Option<Error>> = std::sync::Mutex::new(None);
-            let chunk_of = |tid: &RenderTileId| {
-                &schedule_chunks[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)]
-            };
+            let chunk_of = |tid: &RenderTileId| grid.chunk(tid);
             let finish_one = |unit: &[RenderTileId]| -> Result<(), Error> {
                 if let [tid] = unit {
                     let (mut window, win) = assemble_detail_window(
@@ -1514,7 +1212,7 @@ pub(super) fn render_quality_to_output_inner(
                     )?;
                     return finish_tile_rgba8(
                         params,
-                        &out_mux,
+                        &sinks.out,
                         None,
                         &mut window.rgba,
                         &window.coverage,
@@ -1568,7 +1266,7 @@ pub(super) fn render_quality_to_output_inner(
                     };
                     finish_tile_rgba8(
                         params,
-                        &out_mux,
+                        &sinks.out,
                         None,
                         &mut window.rgba,
                         &window.coverage,
@@ -1632,16 +1330,13 @@ pub(super) fn render_quality_to_output_inner(
                 return Err(e);
             }
         }
-        // The gradient-seam post-pass runs inside the driver block so the
-        // shared-output/staging borrows stay scoped; the staging mutex is
-        // released before the staging is taken back. (`map`, not `drop`: the
-        // Linux mutex has no destructor and clippy rejects the drop there.)
-        let _ = gradient_mux.map(std::sync::Mutex::into_inner);
-        let _ = hole_mux.map(std::sync::Mutex::into_inner);
-        if let Some(mut staging) = gradient_staging.take() {
-            let staged = gradient_staged
-                .as_deref()
-                .expect("gradient staged marker missing");
+        if let Some(gradient) = sinks.gradient {
+            let GradientTileShared {
+                mut staging,
+                staged,
+            } = gradient
+                .into_inner()
+                .expect("gradient staging mutex poisoned");
             if staged.iter().any(|v| !v) {
                 return Err(Error::InvalidControlPoints {
                     message: "gradient seam blending requires the full in-memory render path \
@@ -1668,17 +1363,13 @@ pub(super) fn render_quality_to_output_inner(
                 &crate::blend::gradient::GradientSeamParams::default(),
             )?;
             correction.apply(&mut staging.rgb, &owner);
-            let gradient_progress_total = order
-                .iter()
-                .filter(|tid| tid.tx < tiles_x && tid.ty < tiles_y)
-                .count();
+            let gradient_progress_total = order.iter().filter(|tid| grid.contains(tid)).count();
             let mut gradient_progress_done: usize = 0;
             for tid in order {
-                if tid.tx >= tiles_x || tid.ty >= tiles_y {
+                if !grid.contains(tid) {
                     continue;
                 }
-                let chunk =
-                    schedule_chunks[(tid.ty as usize) * (tiles_x as usize) + (tid.tx as usize)];
+                let chunk = grid.chunk(tid);
                 let x0 = chunk.tile_x0;
                 let y0 = chunk.tile_y0;
                 let tw = chunk.tile_w;
@@ -1742,7 +1433,8 @@ pub(super) fn render_quality_to_output_inner(
                         out_tile[p * 4..p * 4 + 3].copy_from_slice(&rgb8[p * 3..p * 3 + 3]);
                     }
                 }
-                out_mux
+                sinks
+                    .out
                     .lock()
                     .expect("tile output mutex poisoned")
                     .write_tile_rgba8(x0, y0, tw, th, &out_tile)
@@ -1755,7 +1447,7 @@ pub(super) fn render_quality_to_output_inner(
 
     if let Some(diag) = diagnostics {
         if let Some(g) = diag.gpu_warp.as_mut() {
-            g.used = gpu_used_any;
+            g.used = outcome.used_gpu;
         }
     }
 

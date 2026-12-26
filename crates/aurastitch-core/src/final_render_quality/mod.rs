@@ -18,6 +18,7 @@ mod plan;
 mod render;
 mod sample_weight;
 mod tile;
+mod tile_loop;
 mod tiling;
 mod warp;
 mod warp_cache;
