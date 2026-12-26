@@ -55,10 +55,13 @@ pub(crate) fn wrap_stage_error(stage: &'static str, e: anyhow::Error) -> anyhow:
 const OBS_SCHEMA_V2: &str = "observations:v2";
 const BA_V2: &str = "ba:v2";
 /// Solver world-frame convention tag baked into BA cache keys and stored
-/// solutions. "y-up-2026-10" = solved rotations live in a right-handed world
+/// solutions. "y-up" = solved rotations live in a right-handed world
 /// with +y up (the render canvas convention). Pre-fix entries (implicitly
 /// "root-camera y-down") render vertically flipped and must never be reused.
-const BA_SOLVER_FRAME: &str = "y-up-2026-10";
+/// "-pinned" = solves with pinned images stay in the frame of those images,
+/// and viewpoint-corrected ones score camera positions on both sides of a
+/// match.
+const BA_SOLVER_FRAME: &str = "y-up-2026-12-pinned";
 // v6 lets the automatic developed capture solve use a representative source
 // exposure when the first image would make the panorama materially darker.
 // v7: cell-centered, area-averaged samples, ADR-0054 (also vignetting v8, response_fit v5).

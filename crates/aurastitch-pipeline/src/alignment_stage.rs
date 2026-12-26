@@ -332,8 +332,21 @@ pub(crate) fn seed_rotations_from_kabsch(
     if solved.cameras.len() != obs.initial_cameras.len() {
         return None;
     }
+    // A kept prefix carries solved poses, so it stays and the others are
+    // seeded around it. Other pinned images (excluded photos) may never have
+    // been solved: they take the seed like the rest.
+    let prefix = Pipeline::fixed_images_exact_prefix_len(
+        &obs.optimize.fixed_images,
+        obs.image_sizes.len().min(obs.initial_cameras.len()),
+    );
+    let mut cameras = solved.cameras;
+    aurastitch_core::ba::anchor_to_fixed_prefix(
+        &mut cameras,
+        &obs.initial_cameras,
+        prefix.unwrap_or(0),
+    );
     let mut seeded = obs.clone();
-    for (cam, solved_cam) in seeded.initial_cameras.iter_mut().zip(solved.cameras.iter()) {
+    for (cam, solved_cam) in seeded.initial_cameras.iter_mut().zip(cameras.iter()) {
         cam.rotation = solved_cam.rotation;
     }
     Some(seeded)
@@ -1982,13 +1995,23 @@ impl Pipeline {
                     // different global argmin and move the locked rotations.
                     // Pin the solve at the seeded focal instead (the V1 model
                     // is one-shared-focal).
-                    let sweep = match Self::fixed_images_exact_prefix_len(
+                    let fixed_prefix = Self::fixed_images_exact_prefix_len(
                         &obs.optimize.fixed_images,
                         obs.image_sizes.len().min(obs.initial_cameras.len()),
-                    ) {
+                    );
+                    let sweep = match fixed_prefix {
                         _ if rotation_focals_locked(obs) => {
                             tracing::info!("rotation-only BA using locked lens focals");
-                            solve_rotation_panorama_v1_with_seeded_lenses(obs, None)?
+                            let mut solved =
+                                solve_rotation_panorama_v1_with_seeded_lenses(obs, None)?;
+                            if let Some(prefix_len) = fixed_prefix {
+                                aurastitch_core::ba::anchor_to_fixed_prefix(
+                                    &mut solved.cameras,
+                                    &obs.initial_cameras,
+                                    prefix_len,
+                                );
+                            }
+                            solved
                         }
                         Some(prefix_len) => {
                             let pin_focal = obs

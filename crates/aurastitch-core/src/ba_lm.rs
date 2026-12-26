@@ -83,6 +83,10 @@ struct JointLmProblem {
     k_sigma: f64,
     f_sigma: f64,
     huber: bool,
+    /// Camera positions, held still by the polish, and the plane they are
+    /// measured against (`None` without viewpoint correction).
+    translations: Vec<Vector3<f64>>,
+    plane_axis: Option<String>,
 }
 
 /// Current base state the increment vector acts on.
@@ -109,6 +113,7 @@ fn exp_so3(w: &Vector3<f64>) -> Matrix3<f64> {
 impl JointLmProblem {
     fn build(
         obs: &obs_schema::ObservationsV2,
+        translations: &[Vector3<f64>],
         groups: &[crate::lens::LensGroup],
         group_index_by_id: &BTreeMap<String, usize>,
         root: usize,
@@ -164,7 +169,15 @@ impl JointLmProblem {
             k_sigma: reg.k_sigma.abs(),
             f_sigma: reg.f_sigma.abs(),
             huber: obs.optimize.robust_loss.eq_ignore_ascii_case("huber"),
+            translations: translations.to_vec(),
+            plane_axis: crate::ba::viewpoint_plane_axis_v2(obs).map(str::to_string),
         })
+    }
+
+    /// Direction from camera `j` to what camera `i` sees along `wdir`.
+    fn seen_from(&self, i: usize, j: usize, wdir: Vector3<f64>) -> Vector3<f64> {
+        let axis = self.plane_axis.as_deref();
+        crate::ba::direction_via_plane_v2(axis, &self.translations, i, j, wdir).unwrap_or(wdir)
     }
 
     /// Trial groups for the increment vector `x`.
@@ -267,7 +280,7 @@ impl JointLmProblem {
                 continue;
             };
             let bi = rs_correct_bearing_from_pixel_v2(rs_for(i), p.point_i[1], h_i, bi_row);
-            let wdir = rotations[i] * bi;
+            let wdir = self.seen_from(i, j, rotations[i] * bi);
 
             let b_j_pred = rotations[j].transpose() * wdir;
             let (_w_j, h_j) = self.image_sizes.get(j).copied().unwrap_or((1, 1));
@@ -283,20 +296,18 @@ impl JointLmProblem {
                     let dy = v - p.point_j[1];
                     let r = (dx * dx + dy * dy).sqrt();
                     let w = p.weight.max(1e-6);
-                    let (weighted_cost, wr) = if self.huber {
-                        if r <= HUBER_DELTA_PX {
-                            (w * r * r, w)
-                        } else {
-                            (
-                                w * (2.0 * HUBER_DELTA_PX * r - HUBER_DELTA_PX * HUBER_DELTA_PX),
-                                w * HUBER_DELTA_PX / r,
-                            )
-                        }
+                    // The Jacobian differentiates the rows including this
+                    // scale, so their squared length has to be the cost
+                    // itself. The usual frozen-weight scale (delta / r) would
+                    // give outliers half the slope they have in the
+                    // objective.
+                    let (weighted_cost, sw) = if self.huber && r > HUBER_DELTA_PX {
+                        let rho = 2.0 * HUBER_DELTA_PX * r - HUBER_DELTA_PX * HUBER_DELTA_PX;
+                        (w * rho, (w * rho).sqrt() / r)
                     } else {
-                        (w * r * r, w)
+                        (w * r * r, w.sqrt())
                     };
                     cost += weighted_cost;
-                    let sw = wr.sqrt();
                     rows[row] = sw * dx;
                     rows[row + 1] = sw * dy;
                     *valid.last_mut().unwrap() = true;
@@ -308,10 +319,13 @@ impl JointLmProblem {
         }
 
         // Regularization rows: z-scores of the trial lens values against the
-        // ORIGINAL obs baseline — the gauge anchor for the lens step.
+        // ORIGINAL obs baseline — the gauge anchor for the lens step. A sigma
+        // of zero turns the term off, as in the objective.
         for p in &self.params {
             let z = match p {
                 ParamKind::Rotation { .. } => continue,
+                ParamKind::FocalScale { .. } if self.f_sigma == 0.0 => continue,
+                ParamKind::K { .. } if self.k_sigma == 0.0 => continue,
                 ParamKind::FocalScale { group } => {
                     let base = state.groups[*group].params;
                     let fx = groups[*group].params.fx;
@@ -348,7 +362,7 @@ impl JointLmProblem {
     }
 
     /// The REAL objective (`objective_tracks_v2`) at the trial point — the
-    /// descent target. The IRLS-weighted rows approximate its curvature for
+    /// descent target. The residual rows approximate its curvature for
     /// the Jacobian, but the accepted/rejected decision and the adoption
     /// gate both read this, so a Huber-approximation drift can never walk
     /// the polish away from the metric the caller trusts.
@@ -370,6 +384,7 @@ impl JointLmProblem {
             obs,
             &self.pairs,
             &rotations,
+            &self.translations,
             &groups,
             group_index_by_id,
         )
@@ -406,7 +421,7 @@ impl JointLmProblem {
                 continue;
             };
             let bi = rs_correct_bearing_from_pixel_v2(rs_for(i), p.point_i[1], h_i, bi_row);
-            let wdir = rotations[i] * bi;
+            let wdir = self.seen_from(i, j, rotations[i] * bi);
             let b_j_pred = rotations[j].transpose() * wdir;
             let (_w_j, h_j) = self.image_sizes.get(j).copied().unwrap_or((1, 1));
             let b_j_row = rs_apply_for_projection_v2(rs_for(j), p.point_j[1], h_j, b_j_pred);
@@ -481,6 +496,7 @@ pub(crate) type JointLmPolishResult = (Vec<Matrix3<f64>>, Vec<crate::lens::LensG
 pub(crate) fn joint_lm_polish(
     obs: &obs_schema::ObservationsV2,
     rotations: &[Matrix3<f64>],
+    translations: &[Vector3<f64>],
     groups: &[crate::lens::LensGroup],
     group_index_by_id: &std::collections::BTreeMap<String, usize>,
     root: usize,
@@ -488,6 +504,7 @@ pub(crate) fn joint_lm_polish(
 ) -> Result<Option<JointLmPolishResult>, crate::Error> {
     let problem = JointLmProblem::build(
         obs,
+        translations,
         groups,
         group_index_by_id,
         root,
@@ -566,6 +583,7 @@ pub(crate) fn joint_lm_polish(
         obs,
         &problem.pairs,
         rotations,
+        translations,
         groups,
         group_index_by_id,
     )?;
@@ -573,6 +591,7 @@ pub(crate) fn joint_lm_polish(
         obs,
         &problem.pairs,
         &state.rotations,
+        translations,
         &state.groups,
         &group_index,
     )?;
@@ -720,7 +739,7 @@ mod tests {
                 )),
             ];
             let groups = obs.lens_groups.clone();
-            let problem = JointLmProblem::build(&obs, &groups, &index, 0, true, true).unwrap();
+            let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, true, true).unwrap();
             // Zero increments must preserve the current state.
             let x: Vec<f64> = problem
                 .params
@@ -751,7 +770,7 @@ mod tests {
         obs.lens_groups[0].params.fy = 100.0;
         let rotations = vec![nalgebra::Matrix3::identity(), nalgebra::Matrix3::identity()];
         let groups = obs.lens_groups.clone();
-        let problem = JointLmProblem::build(&obs, &groups, &index, 0, true, true).unwrap();
+        let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, true, true).unwrap();
         let state = LmState {
             rotations: rotations.clone(),
             groups: groups.clone(),
@@ -790,7 +809,7 @@ mod tests {
             obs.lens_groups[0].params.k2 = 0.02;
             let groups = obs.lens_groups.clone();
             let index = BTreeMap::from([("lg0".into(), 0)]);
-            let problem = JointLmProblem::build(&obs, &groups, &index, 0, true, true).unwrap();
+            let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, true, true).unwrap();
             let state = LmState {
                 rotations: vec![Matrix3::identity(); 2],
                 groups,
@@ -817,7 +836,7 @@ mod tests {
         ];
         let groups = obs.lens_groups.clone();
         let index = BTreeMap::from([("lg0".into(), 0)]);
-        let problem = JointLmProblem::build(&obs, &groups, &index, 0, false, false).unwrap();
+        let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, false, false).unwrap();
         let state = LmState { rotations, groups };
         let x = vec![0.0; problem.params.len()];
         let (r0, _, _) = problem.residuals(&state, &x);
@@ -826,6 +845,47 @@ mod tests {
         let (rp, _, _) = problem.residuals(&state, &xp);
         assert_eq!(r0.len(), rp.len());
         assert!(lm_step(&problem, &state, &x, 1e-3).is_some());
+    }
+
+    /// The step follows the slope of the squared rows, so with an outlier it
+    /// has to be the slope of the Huber cost, not a fraction of it.
+    #[test]
+    fn rows_have_the_slope_of_the_real_cost_with_outliers() {
+        for dx in [0.3, 1.5, 12.0] {
+            let mut obs = behind_camera_pair_obs("huber");
+            obs.observations[1].x_px += dx;
+            obs.optimize.lens_regularization.f_sigma = 0.0;
+            obs.optimize.lens_regularization.k_sigma = 0.0;
+            let groups = obs.lens_groups.clone();
+            let index = BTreeMap::from([("lg0".into(), 0)]);
+            let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, true, true).unwrap();
+            let state = LmState {
+                rotations: vec![Matrix3::identity(); 2],
+                groups,
+            };
+            let real = |x: &[f64]| problem.real_cost(&obs, &state, x, &index).unwrap();
+            let rows = |x: &[f64]| -> f64 {
+                let (rows, _, _) = problem.residuals(&state, x);
+                rows.iter().map(|r| r * r).sum()
+            };
+            // Off the starting lens, where a prior that is turned off would show.
+            let x = vec![1e-3; problem.params.len()];
+            assert!((rows(&x) - real(&x)).abs() < 1e-9 * real(&x), "dx {dx}");
+            for p in 0..x.len() {
+                let slope = |f: &dyn Fn(&[f64]) -> f64| {
+                    let (mut lo, mut hi) = (x.clone(), x.clone());
+                    lo[p] -= 1e-6;
+                    hi[p] += 1e-6;
+                    (f(&hi) - f(&lo)) / 2e-6
+                };
+                let (got, want) = (slope(&rows), slope(&real));
+                assert!(
+                    (got - want).abs() <= 1e-5 * (1.0 + want.abs()),
+                    "dx {dx}, {:?}: slope {got}, cost {want}",
+                    problem.params[p]
+                );
+            }
+        }
     }
 
     #[test]
@@ -899,7 +959,7 @@ mod tests {
         let groups = obs.lens_groups.clone();
         let mut index = std::collections::BTreeMap::new();
         index.insert("lg0".to_string(), 0usize);
-        let result = joint_lm_polish(&obs, &rotations, &groups, &index, 0, 5).unwrap();
+        let result = joint_lm_polish(&obs, &rotations, &[], &groups, &index, 0, 5).unwrap();
         assert!(result.is_none());
     }
     /// Frame regression (ADR-0011): `plain_mean_error` and the residual rows
@@ -927,7 +987,7 @@ mod tests {
         let groups = obs.lens_groups.clone();
         let mut index = std::collections::BTreeMap::new();
         index.insert("lg0".to_string(), 0usize);
-        let problem = JointLmProblem::build(&obs, &groups, &index, 0, true, true).unwrap();
+        let problem = JointLmProblem::build(&obs, &[], &groups, &index, 0, true, true).unwrap();
         let state = LmState {
             rotations: rotations.clone(),
             groups: groups.clone(),

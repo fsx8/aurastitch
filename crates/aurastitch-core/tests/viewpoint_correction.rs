@@ -113,8 +113,9 @@ fn test_viewpoint_correction_recovery() {
     assert!((t1[2] - true_t1.z).abs() < 1e-2);
 }
 
-#[test]
-fn test_viewpoint_correction_violation_warning() {
+/// Two cameras at the origin and a displaced one, looking at points whose
+/// distance grows by `depth_step` from one to the next (0 = a flat plane).
+fn displaced_camera_scene(depth_step: f64) -> ObservationsV2 {
     let p = aurastitch_core::lens::LensParams::from_image_size_default(1000, 1000);
     let focal = p.fx;
     let cx = p.cx;
@@ -123,10 +124,9 @@ fn test_viewpoint_correction_violation_warning() {
     let mut observations = Vec::new();
     let mut point_idx = 0;
 
-    // Generate points that are NOT on a flat floor (varying Z)
     for x in [-0.4f64, -0.2, 0.0, 0.2, 0.4] {
         for y in [-0.4f64, -0.2, 0.0, 0.2, 0.4] {
-            let z_val = 1.0 + (point_idx as f64 * 0.05);
+            let z_val = 1.0 + (point_idx as f64 * depth_step);
             let world_pos = Vector3::new(x, y, z_val);
 
             // Image 0 at origin
@@ -144,8 +144,7 @@ fn test_viewpoint_correction_violation_warning() {
                 user_id: None,
             });
 
-            // Image 1 also at origin (no translation, should have 0 error if assumption was true)
-            // But it sees the same non-flat points.
+            // Image 1 also at origin, so it sees the same pixels.
             observations.push(ObservationV1 {
                 image_idx: 1,
                 point_idx,
@@ -158,7 +157,7 @@ fn test_viewpoint_correction_violation_warning() {
             });
 
             // Image 2 at translation, participating in viewpoint correction
-            let t2_true = Vector3::new(0.05, 0.0, 0.0);
+            let t2_true = Vector3::new(0.3, 0.0, 0.0);
             let b2 = (world_pos - t2_true).normalize();
             let u2 = cx + focal * (b2.x / b2.z);
             let v2 = cy + focal * (b2.y / b2.z);
@@ -177,7 +176,7 @@ fn test_viewpoint_correction_violation_warning() {
         }
     }
 
-    let obs = ObservationsV2 {
+    ObservationsV2 {
         version: 2,
         observations,
         image_sizes: vec![(1000, 1000), (1000, 1000), (1000, 1000)],
@@ -224,14 +223,22 @@ fn test_viewpoint_correction_violation_warning() {
         },
         viewpoint_images: vec![2],
         rig: None,
+    }
+}
+
+#[test]
+fn test_viewpoint_correction_violation_warning() {
+    let solve = |depth_step: f64| {
+        let obs = displaced_camera_scene(depth_step);
+        solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap()
     };
 
-    let res = solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap();
-
-    println!("Mean reprojection error: {}", res.mean_reprojection_error);
-    println!("Warnings: {:?}", res.warnings);
+    let flat = solve(0.0);
+    assert!(flat.mean_reprojection_error < 1e-3);
+    assert!(flat.warnings.is_empty(), "{:?}", flat.warnings);
 
     // We expect a warning because image 2's assumption is violated.
-    assert!(!res.warnings.is_empty());
-    assert!(res.warnings[0].contains("viewpoint correction assumption violated"));
+    let uneven = solve(0.05);
+    assert!(!uneven.warnings.is_empty());
+    assert!(uneven.warnings[0].contains("viewpoint correction assumption violated"));
 }

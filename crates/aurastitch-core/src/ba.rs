@@ -259,9 +259,11 @@ fn fallback_rotation_from_pixel_translation(
     let dx = sum_dx / n;
     let dy = sum_dy / n;
 
-    // Small-angle approximation: pixel shift ~ f * angle.
+    // Small-angle approximation: pixel shift ~ f * angle. A point lower in the
+    // second image (dy > 0) needs a bearing with a smaller y (y up), and
+    // Rx(pitch) takes the view axis to y = -sin(pitch).
     let yaw = dx / f;
-    let pitch = -dy / f;
+    let pitch = dy / f;
 
     let (sy, cy) = yaw.sin_cos();
     let (sp, cp) = pitch.sin_cos();
@@ -337,7 +339,8 @@ fn build_pair_rotations(obs: &ObservationsV1) -> Result<Vec<PairAccum>, crate::E
         out.push(PairAccum {
             a,
             b,
-            weight: pts_a.len() as u32,
+            // Only points with a bearing measured the rotation.
+            weight: from_a.len() as u32,
             rot_a_to_b,
         });
     }
@@ -674,21 +677,16 @@ pub(crate) struct PairObs {
 /// seeds (least squares over the prefix) and the prefix cameras restored.
 pub fn anchor_to_fixed_prefix(cameras: &mut [CameraPose], seeds: &[CameraPose], prefix_len: usize) {
     let k = prefix_len.min(seeds.len()).min(cameras.len());
-    if k == 0 {
-        return;
-    }
     let m = |r: &[[f64; 3]; 3]| Matrix3::from_fn(|i, j| r[i][j]);
-    let mut cross = Matrix3::zeros();
-    for (solved, seed) in cameras.iter().zip(seeds).take(k) {
-        cross += m(&seed.rotation) * m(&solved.rotation).transpose();
-    }
-    let svd = cross.svd(true, true);
-    let (Some(u), Some(v_t)) = (svd.u, svd.v_t) else {
+    let Some(g) = rotation_between_frames(
+        cameras
+            .iter()
+            .zip(seeds)
+            .take(k)
+            .map(|(solved, seed)| (m(&solved.rotation), m(&seed.rotation))),
+    ) else {
         return;
     };
-    let mut d = Matrix3::identity();
-    d[(2, 2)] = (u * v_t).determinant().signum();
-    let g = u * d * v_t;
     for (idx, cam) in cameras.iter_mut().enumerate() {
         if idx < k {
             *cam = seeds[idx].clone();
@@ -697,6 +695,28 @@ pub fn anchor_to_fixed_prefix(cameras: &mut [CameraPose], seeds: &[CameraPose], 
             cam.rotation = std::array::from_fn(|i| std::array::from_fn(|j| r[(i, j)]));
         }
     }
+}
+
+/// The world rotation that carries one solution onto another, by least
+/// squares over the `(from, to)` rotations of the images they share. `None`
+/// without images.
+fn rotation_between_frames(
+    images: impl Iterator<Item = (Matrix3<f64>, Matrix3<f64>)>,
+) -> Option<Matrix3<f64>> {
+    let mut cross = Matrix3::zeros();
+    let mut count = 0;
+    for (from, to) in images {
+        cross += to * from.transpose();
+        count += 1;
+    }
+    if count == 0 {
+        return None;
+    }
+    let svd = cross.svd(true, true);
+    let (u, v_t) = (svd.u?, svd.v_t?);
+    let mut d = Matrix3::identity();
+    d[(2, 2)] = (u * v_t).determinant().signum();
+    Some(u * d * v_t)
 }
 
 /// Every enabled track's observations as pairwise correspondences, in the
@@ -811,7 +831,9 @@ pub fn solve_observations_tracks_v1(
             Matrix3::identity()
         };
 
-        let weight = v.len().min(u32::MAX as usize) as u32;
+        // Only points with a bearing measured the rotation: counting the raw
+        // observations let a pair without any outrank a measured one.
+        let weight = from.len().min(u32::MAX as usize) as u32;
         edges.push(PairAccum {
             a,
             b,
@@ -1124,13 +1146,52 @@ pub(crate) fn objective_tracks_v2(
     group_index_by_id: &std::collections::BTreeMap<String, usize>,
 ) -> Result<f64, crate::Error> {
     let pairs = build_pair_obs_from_tracks_v2(obs)?;
-    objective_tracks_v2_with_pairs(obs, &pairs, rotations, groups, group_index_by_id)
+    objective_tracks_v2_with_pairs(obs, &pairs, rotations, &[], groups, group_index_by_id)
+}
+
+/// Axis of the plane viewpoint correction assumes, or `None` for a scene
+/// without viewpoint images.
+pub(crate) fn viewpoint_plane_axis_v2(obs: &obs_schema::ObservationsV2) -> Option<&str> {
+    (!obs.viewpoint_images.is_empty()).then_some(obs.optimize.viewpoint_plane_axis.as_str())
+}
+
+/// Direction, in the world frame, from camera `j` to the point camera `i`
+/// sees along `wdir`. Viewpoint correction places that point on the plane at
+/// +1 along `plane_axis`, so both camera positions count. `None` without a
+/// plane or when the ray misses it: the point is then infinitely far away and
+/// `wdir` itself is the direction.
+pub(crate) fn direction_via_plane_v2(
+    plane_axis: Option<&str>,
+    translations: &[Vector3<f64>],
+    i: usize,
+    j: usize,
+    wdir: Vector3<f64>,
+) -> Option<Vector3<f64>> {
+    let axis = plane_axis?;
+    let position = |idx: usize| {
+        translations
+            .get(idx)
+            .copied()
+            .unwrap_or_else(Vector3::zeros)
+    };
+    let t_i = position(i);
+    let (axis_val, t_val) = match axis {
+        "x" => (wdir.x, t_i.x),
+        "y" => (wdir.y, t_i.y),
+        _ => (wdir.z, t_i.z),
+    };
+    if axis_val.abs() <= 1e-3 {
+        return None;
+    }
+    let d = (1.0 - t_val) / axis_val;
+    (d > 0.0).then(|| t_i + wdir * d - position(j))
 }
 
 pub(crate) fn objective_tracks_v2_with_pairs(
     obs: &obs_schema::ObservationsV2,
     pairs: &[PairObs],
     rotations: &[Matrix3<f64>],
+    translations: &[Vector3<f64>],
     groups: &[crate::lens::LensGroup],
     group_index_by_id: &std::collections::BTreeMap<String, usize>,
 ) -> Result<f64, crate::Error> {
@@ -1180,6 +1241,7 @@ pub(crate) fn objective_tracks_v2_with_pairs(
     }
 
     let robust = RobustLoss::from_str(obs.optimize.robust_loss.as_str())?;
+    let plane_axis = viewpoint_plane_axis_v2(obs);
     let mut sum = 0.0f64;
     let mut wsum = 0.0f64;
     for p in pairs {
@@ -1202,6 +1264,7 @@ pub(crate) fn objective_tracks_v2_with_pairs(
         };
         let bi = rs_correct_bearing_from_pixel_v2(rs_i, p.point_i[1], h_i, bi_row);
         let wdir = rotations[i] * bi;
+        let wdir = direction_via_plane_v2(plane_axis, translations, i, j, wdir).unwrap_or(wdir);
 
         let oi = obs_schema::ObservationV1 {
             image_idx: j as u32,
@@ -1545,12 +1608,20 @@ fn rotations_from_tracks_v2(
     }
 
     let mut rotations = vec![Matrix3::<f64>::identity(); n_images];
+    // The world positions above are in the frame of the current rotations,
+    // and so is every rotation fitted to them. Pinned images define that
+    // frame, and the viewpoint plane belongs to it, so it is kept; otherwise
+    // the root image holds still and the result is turned to put it at the
+    // identity.
+    let has_pinned = pinned_images_with_points(obs).contains(&true);
 
     // For each image, find rotation that aligns bearings with world directions.
     for (idx, rotations_idx) in rotations.iter_mut().enumerate().take(n_images) {
         let is_root = idx == opts.root;
-        if is_root {
-            *rotations_idx = Matrix3::identity();
+        if is_root && !has_pinned {
+            if let Some(r) = current_rotations.get(idx) {
+                *rotations_idx = *r;
+            }
             continue;
         }
 
@@ -1612,7 +1683,10 @@ fn rotations_from_tracks_v2(
         }
     }
 
-    // Now rotations are estimated globally relative to root identity.
+    if has_pinned || !obs.viewpoint_images.is_empty() {
+        return Ok(rotations);
+    }
+
     // Ensure root is identity. Clamp like every other opts.root consumer:
     // BaOptions.root is a public field and an out-of-range value must not panic.
     let root = opts.root.min(rotations.len().saturating_sub(1));
@@ -1719,8 +1793,9 @@ fn rotations_from_tracks_v2_with_rig(
     };
 
     let n_images = obs.image_sizes.len().min(obs.initial_cameras.len());
-    let (group_for_image, images_in_group, slot_index_for_image, group_is_fixed) =
-        rig_grouping_for_obs_v2(obs);
+    // Fixed groups are solved like the others: the caller turns the result
+    // onto their pinned poses.
+    let (group_for_image, images_in_group, slot_index_for_image, _) = rig_grouping_for_obs_v2(obs);
 
     // Slot transforms.
     let mut slot_rot: Vec<Matrix3<f64>> = Vec::with_capacity(rig.slots.len());
@@ -1840,9 +1915,6 @@ fn rotations_from_tracks_v2_with_rig(
 
         // Update group rotations via weighted Kabsch.
         for (gidx, imgs) in images_in_group.iter().enumerate() {
-            if group_is_fixed.get(gidx).copied().unwrap_or(false) {
-                continue;
-            }
             let mut from = Vec::new();
             let mut to = Vec::new();
             let mut w_list = Vec::new();
@@ -1993,6 +2065,7 @@ fn v1_refit_rotations_with_schema(
 fn optimize_lens_groups_v2(
     obs: &obs_schema::ObservationsV2,
     rotations: &[Matrix3<f64>],
+    translations: &[Vector3<f64>],
     groups: &mut [crate::lens::LensGroup],
     group_index_by_id: &std::collections::BTreeMap<String, usize>,
     opts: BaOptions,
@@ -2023,9 +2096,23 @@ fn optimize_lens_groups_v2(
                 group_index_by_id,
                 opts.root,
             )?;
-            objective_tracks_v2_with_pairs(obs, &pairs, &refit_rots, groups, group_index_by_id)
+            objective_tracks_v2_with_pairs(
+                obs,
+                &pairs,
+                &refit_rots,
+                translations,
+                groups,
+                group_index_by_id,
+            )
         } else {
-            objective_tracks_v2_with_pairs(obs, &pairs, rotations, groups, group_index_by_id)
+            objective_tracks_v2_with_pairs(
+                obs,
+                &pairs,
+                rotations,
+                translations,
+                groups,
+                group_index_by_id,
+            )
         }
     };
     let mut changed = false;
@@ -2193,6 +2280,7 @@ fn optimize_lens_groups_v2(
                                 obs,
                                 &pairs,
                                 rotations,
+                                translations,
                                 groups,
                                 group_index_by_id,
                             )?;
@@ -2219,6 +2307,44 @@ fn optimize_lens_groups_v2(
         }
     }
     Ok(changed)
+}
+
+/// Which pinned images take part in the solve. One without points (excluded
+/// photos are pinned too) comes back wherever it started and says nothing
+/// about the frame.
+fn pinned_images_with_points(obs: &obs_schema::ObservationsV2) -> Vec<bool> {
+    let mut pinned = vec![false; obs.initial_cameras.len()];
+    for o in obs.observations.iter().filter(|o| o.enabled) {
+        if let Some(pinned) = pinned.get_mut(o.image_idx as usize) {
+            *pinned = obs.optimize.fixed_images.contains(&o.image_idx);
+        }
+    }
+    pinned
+}
+
+/// Take over a solve's rotations for every image not in `keep`. The solve has
+/// its own world frame (root image at the identity), so it is first turned
+/// onto the pinned poses; returns that rotation when there are any.
+fn adopt_rotations_around_pinned(
+    obs: &obs_schema::ObservationsV2,
+    current: &mut [Matrix3<f64>],
+    solved: &[Matrix3<f64>],
+    keep: &[bool],
+) -> Option<Matrix3<f64>> {
+    let onto = rotation_between_frames(
+        (solved
+            .iter()
+            .zip(current.iter())
+            .zip(pinned_images_with_points(obs)))
+        .filter(|(_, pinned)| *pinned)
+        .map(|((solved, current), _)| (*solved, *current)),
+    );
+    for ((current, solved), keep) in current.iter_mut().zip(solved).zip(keep) {
+        if !keep {
+            *current = onto.map_or(*solved, |g| g * solved);
+        }
+    }
+    onto
 }
 
 pub fn solve_observations_tracks_v2(
@@ -2382,6 +2508,7 @@ pub fn solve_observations_tracks_v2(
             optimize_lens_groups_v2(
                 obs,
                 &current_rotations,
+                &current_translations,
                 &mut groups,
                 &group_index_by_id,
                 opts,
@@ -2403,20 +2530,23 @@ pub fn solve_observations_tracks_v2(
                 let (group_for_image, _imgs, _slots, group_is_fixed) = rig_grouping_for_obs_v2(obs);
 
                 // Respect fixed_images at the rig-instance level (fix any instance that contains a fixed image).
-                for i in 0..current_rotations.len() {
-                    let is_fixed_image = obs.optimize.fixed_images.contains(&(i as u32));
-                    let g_fixed = group_for_image
-                        .get(i)
-                        .and_then(|g| group_is_fixed.get(*g).copied())
-                        .unwrap_or(false);
-                    if is_fixed_image || g_fixed {
+                let pinned: Vec<bool> = (0..current_rotations.len())
+                    .map(|i| {
+                        obs.optimize.fixed_images.contains(&(i as u32))
+                            || group_for_image
+                                .get(i)
+                                .and_then(|g| group_is_fixed.get(*g).copied())
+                                .unwrap_or(false)
+                    })
+                    .collect();
+                let onto =
+                    adopt_rotations_around_pinned(obs, &mut current_rotations, &new_rots, &pinned);
+                for (i, t) in derived_trans.into_iter().enumerate() {
+                    if pinned[i] || !obs.viewpoint_images.contains(&(i as u32)) {
                         continue;
                     }
-                    current_rotations[i] = new_rots[i];
-                    if obs.viewpoint_images.contains(&(i as u32)) {
-                        if let Some(t) = derived_trans.get(i).and_then(|x| *x) {
-                            current_translations[i] = t;
-                        }
+                    if let Some(t) = t {
+                        current_translations[i] = onto.map_or(t, |g| g * t);
                     }
                 }
             } else if pure_focal_scene {
@@ -2425,12 +2555,10 @@ pub fn solve_observations_tracks_v2(
                 // ~0.7 deg short of the solution.
                 let new_rots = v1_refit_rotations(obs, &groups, &group_index_by_id, opts.root)?;
                 // Again, respect fixed_images.
-                for i in 0..current_rotations.len() {
-                    let is_fixed = obs.optimize.fixed_images.contains(&(i as u32));
-                    if !is_fixed {
-                        current_rotations[i] = new_rots[i];
-                    }
-                }
+                let pinned: Vec<bool> = (0..current_rotations.len())
+                    .map(|i| obs.optimize.fixed_images.contains(&(i as u32)))
+                    .collect();
+                adopt_rotations_around_pinned(obs, &mut current_rotations, &new_rots, &pinned);
             } else {
                 let new_rots = rotations_from_tracks_v2(
                     obs,
@@ -2487,6 +2615,7 @@ pub fn solve_observations_tracks_v2(
         if let Ok(Some((lm_rotations, lm_groups))) = crate::ba_lm::joint_lm_polish(
             obs,
             &current_rotations,
+            &current_translations,
             &groups,
             &group_index_by_id,
             opts.root,
@@ -2535,6 +2664,7 @@ pub fn solve_observations_tracks_v2(
 
     let pairs = build_pair_obs_from_tracks_v1(&observations_v2_to_v1(obs))?;
     let mut pair_errors: Vec<f64> = Vec::with_capacity(pairs.len());
+    let plane_axis = viewpoint_plane_axis_v2(obs);
     for p in pairs {
         let i = p.image_i;
         let j = p.image_j;
@@ -2556,7 +2686,7 @@ pub fn solve_observations_tracks_v2(
 
         let r_i = current_rotations[i];
 
-        // world_pos = t_i + d*wdir. wdir = r_i * bi.
+        // Direction from camera j to the point camera i sees along wdir = r_i * bi.
         // The flat-plane world point is only meaningful for viewpoint
         // correction (cameras genuinely displaced). For rotation-only
         // scenes the cameras share a center and the consistent world locus is
@@ -2564,28 +2694,11 @@ pub fn solve_observations_tracks_v2(
         // of geometrically-correct solutions and made V2 results
         // incomparable with the V1 sweep metric.
         let wdir = r_i * bi;
-        let world_pos = if obs.viewpoint_images.is_empty() {
-            wdir.normalize()
-        } else {
-            let t_i = current_translations[i];
-            let (axis_val, t_val) = match obs.optimize.viewpoint_plane_axis.as_str() {
-                "x" => (wdir.x, t_i.x),
-                "y" => (wdir.y, t_i.y),
-                _ => (wdir.z, t_i.z),
-            };
-            if axis_val.abs() > 1e-3 {
-                let d = (1.0 - t_val) / axis_val;
-                if d > 0.0 {
-                    t_i + wdir * d
-                } else {
-                    plane_fallback_count += 1;
-                    wdir.normalize()
-                }
-            } else {
-                plane_fallback_count += 1;
-                wdir.normalize()
-            }
-        };
+        let seen = direction_via_plane_v2(plane_axis, &current_translations, i, j, wdir);
+        if seen.is_none() && plane_axis.is_some() {
+            plane_fallback_count += 1;
+        }
+        let seen = seen.unwrap_or_else(|| wdir.normalize());
 
         let oi = obs_schema::ObservationV1 {
             image_idx: j as u32,
@@ -2603,7 +2716,7 @@ pub fn solve_observations_tracks_v2(
             &groups,
             &group_index_by_id,
             i,
-            world_pos,
+            seen,
             &oi,
         )?;
         sum += err;
@@ -2803,7 +2916,9 @@ pub fn compute_track_diagnostics(
 
         for o in &track_obs {
             let j = o.image_idx as usize;
-            let mut err_px = 0.0;
+            // Like the solver's own metric: a point that cannot be projected
+            // contradicts the solution, it does not fit perfectly.
+            let mut err_px = INVALID_REPROJECTION_ERROR_PX;
             let mut reprojected = [0.0, 0.0];
 
             if j < rotations.len() {
@@ -2814,9 +2929,9 @@ pub fn compute_track_diagnostics(
                     rotations[j].transpose() * world_pos
                 };
 
-                if b_pred.z > 1e-9 {
+                let cam_j = &cameras[j];
+                if !behind_camera_invalid(cam_j.lens.as_ref(), b_pred.z) {
                     let (w_j, h_j) = obs.image_sizes[j];
-                    let cam_j = &cameras[j];
                     let proj = if let Some(p) = cam_j.lens.as_ref() {
                         bearing_to_pixel_yup(p, b_pred)
                     } else {
@@ -5043,6 +5158,7 @@ mod tests {
             let changed = optimize_lens_groups_v2(
                 obs,
                 &rots,
+                &[],
                 &mut groups,
                 &gidx,
                 BaOptions::default(),

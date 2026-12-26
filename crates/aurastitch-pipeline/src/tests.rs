@@ -6580,6 +6580,89 @@ fn minimal_two_image_obs() -> aurastitch_core::observations::schema::Observation
     }
 }
 
+/// Pinned images hold their poses and the others follow in their frame, on
+/// both routes that solve from scratch: locked focals, and the seeds of the
+/// V2 solver.
+#[test]
+fn solves_from_scratch_follow_the_pinned_images() {
+    use aurastitch_core::euler::rotation_matrix_from_yaw_pitch_roll_deg as ypr;
+
+    let lens = aurastitch_core::lens::LensParams::from_image_size_default(1000, 800);
+    let truth = [
+        ypr(20.0, -8.0, 5.0),
+        ypr(40.0, -6.0, 3.0),
+        ypr(58.0, -9.0, 4.0),
+    ];
+    let mut obs = minimal_two_image_obs();
+    let template = obs.observations[0].clone();
+    obs.observations.clear();
+    for (track, (yaw, pitch)) in (0..70)
+        .step_by(4)
+        .flat_map(|yaw| [-14.0, -6.0, 2.0].map(|pitch| (f64::from(yaw), pitch)))
+        .enumerate()
+    {
+        let world = ypr(yaw, pitch, 0.0).map(|row| row[2]);
+        for (image, r) in truth.iter().enumerate() {
+            let b: [f64; 3] = std::array::from_fn(|i| (0..3).map(|k| r[k][i] * world[k]).sum());
+            let (x, y) = (
+                lens.cx + lens.fx * b[0] / b[2],
+                lens.cy - lens.fy * b[1] / b[2],
+            );
+            if b[2] > 0.0 && (0.0..1000.0).contains(&x) && (0.0..800.0).contains(&y) {
+                let mut o = template.clone();
+                (o.image_idx, o.point_idx, o.x_px, o.y_px) = (image as u32, track as u32, x, y);
+                obs.observations.push(o);
+            }
+        }
+    }
+    let mut camera = obs.initial_cameras[0].clone();
+    (camera.focal_length_px, camera.lens) = (lens.fx, Some(lens));
+    obs.initial_cameras = vec![camera; 3];
+    for (camera, r) in obs.initial_cameras.iter_mut().zip(&truth).take(2) {
+        camera.rotation = *r;
+    }
+    obs.image_sizes = vec![(1000, 800); 3];
+    obs.image_lens_group_ids = vec!["a".to_string(); 3];
+    obs.lens_groups = vec![aurastitch_core::lens::LensGroup {
+        id: "a".to_string(),
+        kind: aurastitch_core::lens::LensModelKind::PinholeRadtan,
+        params: lens,
+        locks: aurastitch_core::lens::LensLocks {
+            fx: true,
+            fy: true,
+            ..Default::default()
+        },
+        priors: Default::default(),
+        rolling_shutter: None,
+        vignetting: None,
+        chromatic_aberration: None,
+    }];
+    obs.optimize.fixed_images = vec![0, 1];
+
+    let dir = tempfile::tempdir().unwrap();
+    let locked = Pipeline::new(dir.path().join("cache"))
+        .compute_bundle_adjust(
+            &obs,
+            aurastitch_core::ba_backend::BaBackend::InProcess,
+            &mut PipelineRunStats::default(),
+        )
+        .unwrap();
+    let seeded = seed_rotations_from_kabsch(&obs).unwrap();
+    for (route, cameras) in [
+        ("locked focals", &locked.cameras),
+        ("V2 seeds", &seeded.initial_cameras),
+    ] {
+        for (image, r) in truth.iter().enumerate() {
+            let got = &cameras[image].rotation;
+            let off = (0..9).map(|k| (got[k / 3][k % 3] - r[k / 3][k % 3]).abs());
+            assert!(
+                off.fold(0.0, f64::max) < 1e-4,
+                "{route}: image {image} left the pinned images' frame: {got:?}"
+            );
+        }
+    }
+}
+
 /// "Keep existing": images appended to a refined prefix take over its
 /// distortion when they share lens group and size, and only then.
 #[test]
