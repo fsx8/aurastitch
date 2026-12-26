@@ -35,6 +35,9 @@ and painted seam constraints still govern which source may contribute. Existing 
 their saved setting. Use **Off** to disable the analysis or **Per-pixel** to use the earlier
 deghosting controls. The CLI equivalent is `stitch --seam on --seam-mode graphcut --deghost auto`.
 
+**Align photos along seams** in the same place switches `photometric.seam_align`. It needs a seam
+finder and is on for new projects.
+
 ## White balance
 
 Project-level white balance can be nudged in Kelvin/Tint and optionally overridden per image group.

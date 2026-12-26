@@ -52,6 +52,18 @@ it("lets projects switch between seam ownership and continuous blending", () => 
   expect(setDraft).toHaveBeenLastCalledWith({ ...settings, seam: "on" });
 });
 
+it("switches the alignment along seams, which needs seams", () => {
+  const setDraft = vi.fn();
+  const settings = { ...TONEMAP_DRAFT, seam: "on", seam_mode: "graphcut", seam_align: true };
+  const { rerender } = render(<SeamPlacementSection draft={settings} setDraft={setDraft} />);
+  const align = screen.getByLabelText("Align photos along seams");
+  expect(align).toBeChecked();
+  fireEvent.click(align);
+  expect(setDraft).toHaveBeenLastCalledWith({ ...settings, seam_align: false });
+  rerender(<SeamPlacementSection draft={{ ...settings, seam: "off" }} setDraft={setDraft} />);
+  expect(align).toBeDisabled();
+});
+
 function SectionHarness(props: {
   draft: PhotometricSettingsV1;
   onDraft: (d: PhotometricSettingsV1) => void;
