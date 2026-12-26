@@ -245124,6 +245124,7 @@
     "seam_mincut_band": 8,
     "seam_mode": "graphcut",
     "seam_precision": -1,
+    "seam_align": true,
     "seam_priority_weight": 1.0,
     "seam_smoothness_weight": 0.1,
     "tonemap": {
