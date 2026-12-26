@@ -186,7 +186,8 @@ struct MincutCostModel<'a> {
     depth_hints: Option<&'a crate::parallax::DepthHintAxisMap>,
     priorities: Option<&'a [i32]>,
     priority_weight: f32,
-    smoothness_weight: f32,
+    /// Weight of `interior_support` in the data term.
+    interior_weight: f32,
     stress_field: Option<(u32, u32, &'a [f32])>,
     has_localwarp: bool,
     out_w: u32,
@@ -279,10 +280,8 @@ impl MincutCostModel<'_> {
         // Same geometric prior as the main solver: a source's local gradient
         // is not a valid per-pixel label preference (it makes the label map
         // follow image texture). Gradient/color disagreement belongs on label
-        // boundaries: the min-cut refine's edge weights are built from the
-        // high-passed + smoothed, band-offset-corrected luma difference (see
-        // `pair_edge_weights`).
-        let mut cost = -interior_support(img_w, img_h, sx, sy) * INTERIOR_SUPPORT_WEIGHT
+        // boundaries: see `PairDisagreement` for the min-cut's edge weights.
+        let mut cost = -interior_support(img_w, img_h, sx, sy) * self.interior_weight
             + sample_bilinear_f32(&self.grads[i], img_w, img_h, sx, sy) * GRAD_TIE_BREAK_WEIGHT;
         if let Some(p) = self.priorities {
             cost -= (p[i] as f32) * self.priority_weight;
@@ -331,24 +330,8 @@ impl MincutCostModel<'_> {
         Some(luma_linear(rgb))
     }
 
-    /// Legacy raw-difference luma edge weight: `(|Δluma_linear| + 0.01) *
-    /// smoothness_weight` on gain-corrected luma. Kept as the deterministic
-    /// fallback for band pixels whose pair samples do not project (the same
-    /// `delta = 1.0` fallback the previous code used), and as the contrast arm
-    /// of the edge-weight tests.
-    fn luma_edge_weight(&self, x: u32, y: u32, a: u16, b: u16) -> f64 {
-        let delta = match (
-            self.sample_luma(a as usize, x, y),
-            self.sample_luma(b as usize, x, y),
-        ) {
-            (Some(la), Some(lb)) => (la - lb).abs(),
-            _ => 1.0,
-        };
-        ((delta + 0.01) * self.smoothness_weight) as f64
-    }
-
-    /// Parallax stress term of the min-cut edge weight (unchanged by the
-    /// rework; added on top of the luma part by the caller).
+    /// Parallax stress term of the min-cut edge weight, added to the
+    /// disagreement term by the caller.
     fn parallax_edge_weight(&self, x: u32, y: u32) -> f64 {
         let mut weight = 0.0f64;
         if let Some(px) = self.ctx.parallax {
@@ -371,225 +354,323 @@ impl MincutCostModel<'_> {
         }
         weight
     }
-
-    /// Min-cut edge-weight field for one label pair over the
-    /// pair's refinement band.
-    ///
-    /// The edge weights come from high-pass-filtered and then
-    /// smoothed pixel-difference maps, not from raw color differences, after
-    /// per-image exposure offsets are re-estimated on the seam band. The
-    /// pipeline per label pair:
-    ///
-    /// 1. **Band exposure offsets.** With the blended reference at a band
-    ///    pixel defined as the equal-weight mean of the pair's two
-    ///    gain-corrected luma samples, each image's offset is the median over
-    ///    band pixels of `luma_image − reference` (deterministic: ascending
-    ///    `f32::total_cmp` sort, element at `len / 2`). The pair offsets are
-    ///    antisymmetric, so subtracting them removes exactly the band's
-    ///    median luma difference from the field — a residual exposure offset
-    ///    can no longer bias the cut.
-    /// 2. **High-pass.** The offset-corrected signed difference is
-    ///    high-passed as `d − box3x3(d)`, the box mean taken over the 3x3
-    ///    neighbors that project for both sources (missing neighbors are
-    ///    skipped; a pure linear ramp is invariant under a symmetric box, so
-    ///    exposure ramps survive the offsets only to be removed here).
-    /// 3. **Smooth.** One 3x3 box pass over the signed high-passed
-    ///    difference (same availability rule), then the magnitude feeds the
-    ///    UNCHANGED `(Δ + 0.01) * smoothness_weight` quantization pipeline in
-    ///    `refine_mincut`.
-    ///
-    /// The result maps band-pixel index → luma part of the edge weight; the
-    /// parallax stress term is added by the caller exactly as before. The
-    /// band must be computed from the same pre-refine label field that
-    /// `refine_label_pair` will see (see `band_mask`). Texture/edge
-    /// disagreement decides the cut; absolute brightness does not.
-    #[cfg(test)]
-    fn pair_edge_weights(
-        &self,
-        labels: &[u16],
-        w: u32,
-        h: u32,
-        a: u16,
-        b: u16,
-        band: u32,
-    ) -> BTreeMap<usize, f64> {
-        if band == 0 || w == 0 || h == 0 || labels.len() != w as usize * h as usize {
-            return BTreeMap::new();
-        }
-        let boxes = crate::seam::refine_mincut::label_boxes(labels, w, usize::from(a.max(b)) + 1);
-        let pair = crate::seam::refine_mincut::pair_band(
-            labels,
-            w,
-            h,
-            a,
-            b,
-            band,
-            boxes[usize::from(a)],
-            boxes[usize::from(b)],
-        );
-        self.pair_edge_weights_in_band(&pair, w, h, a, b)
-    }
-
-    /// [`Self::pair_edge_weights`] over a precomputed band (the band the
-    /// refine solves; see `refine_mincut::pair_band`). Walks only the band's
-    /// window: the same band pixels in the same row-major order.
-    fn pair_edge_weights_in_band(
-        &self,
-        pair: &crate::seam::refine_mincut::PairBand,
-        w: u32,
-        h: u32,
-        a: u16,
-        b: u16,
-    ) -> BTreeMap<usize, f64> {
-        let mut out = BTreeMap::new();
-        if w == 0 || h == 0 {
-            return out;
-        }
-
-        // Memoized offset-corrected signed difference, computable at any
-        // output pixel (the high-pass and smoothing boxes reach one pixel
-        // past the band). `HashMap` is a pure value cache: insertion order
-        // cannot affect any computed value.
-        let mut diff_memo: std::collections::HashMap<usize, Option<f32>> =
-            std::collections::HashMap::new();
-        // Median of the raw difference over band pixels == the pair offset
-        // difference `offset_a - offset_b` (both offsets measured against the
-        // pair-mean reference). See the type-level docs for the derivation.
-        let mut band_diffs: Vec<f32> = Vec::new();
-        for (x, y, _) in pair.pixels(w) {
-            if let Some(d) = PairDiffField::sample(self, a, b, x, y) {
-                band_diffs.push(d);
-            }
-        }
-        band_diffs.sort_by(f32::total_cmp);
-        let offset_delta = match band_diffs.len() {
-            0 => 0.0,
-            n => band_diffs[n / 2],
-        };
-
-        let mut field = PairDiffField {
-            model: self,
-            a,
-            b,
-            offset: offset_delta,
-            memo: &mut diff_memo,
-        };
-
-        // Lazily computed high-passed difference (also memoized): the
-        // smoothing box at a band pixel queries the high-pass at neighbors,
-        // which share their own boxes with adjacent band pixels.
-        let mut hp_memo: std::collections::HashMap<usize, Option<f32>> =
-            std::collections::HashMap::new();
-        for (x, y, idx) in pair.pixels(w) {
-            // Legacy fallback unchanged for pixels whose pair samples do not
-            // project: the raw formula with `delta = 1.0`.
-            if field.at(x, y).is_none() {
-                out.insert(idx, ((1.0f32 + 0.01) * self.smoothness_weight) as f64);
-                continue;
-            }
-            let smoothed = box_3x3_of(w, h, x, y, |nx, ny| {
-                high_pass_at(&mut field, &mut hp_memo, w, h, nx, ny)
-            });
-            out.insert(
-                idx,
-                ((smoothed.abs() + 0.01) * self.smoothness_weight) as f64,
-            );
-        }
-        out
-    }
 }
 
-/// Memoized offset-corrected signed luma difference between a label pair.
-struct PairDiffField<'m, 'a> {
+/// How much two sources disagree along a possible seam, per solve pixel.
+///
+/// The disagreement is the mean over 3x3 pixels of the absolute difference in
+/// square-root luma, after removing the pair's median difference over the
+/// band (its exposure offset). It must be made absolute before it is averaged:
+/// a signed mean cancels at every edge, so an object that only one source
+/// shows would cost nothing. The square root puts light and dark regions on
+/// one visible scale. Pixels without a sample from both sources count as full
+/// disagreement.
+struct PairDisagreement<'m, 'a> {
     model: &'m MincutCostModel<'a>,
     a: u16,
     b: u16,
-    /// Band offset difference `offset_a - offset_b` (the median raw
-    /// difference; subtracting it applies both per-image offsets).
+    grid: CellGrid,
+    /// Exposure offset of the pair over the band.
     offset: f32,
-    memo: &'m mut std::collections::HashMap<usize, Option<f32>>,
+    /// Window the values are kept for: the band and two cells around it.
+    x0: u32,
+    y0: u32,
+    w: u32,
+    h: u32,
+    /// Differences at the cell centres; NaN = not sampled yet, infinite = no
+    /// sample from one of the two.
+    diffs: std::cell::RefCell<Vec<f32>>,
+    /// Finished disagreements; NaN = not computed yet.
+    values: std::cell::RefCell<Vec<f32>>,
 }
 
-impl PairDiffField<'_, '_> {
-    fn sample(model: &MincutCostModel<'_>, a: u16, b: u16, x: u32, y: u32) -> Option<f32> {
+impl<'m, 'a> PairDisagreement<'m, 'a> {
+    fn new(
+        model: &'m MincutCostModel<'a>,
+        grid: CellGrid,
+        band: &crate::seam::refine_mincut::PairBand,
+        a: u16,
+        b: u16,
+    ) -> Self {
+        let x0 = band.x0.saturating_sub(2);
+        let y0 = band.y0.saturating_sub(2);
+        let w = (band.x0 + band.w + 2).min(grid.w) - x0;
+        let h = (band.y0 + band.h + 2).min(grid.h) - y0;
+        let empty = vec![f32::NAN; w as usize * h as usize];
+        let mut field = Self {
+            model,
+            a,
+            b,
+            grid,
+            offset: 0.0,
+            x0,
+            y0,
+            w,
+            h,
+            diffs: std::cell::RefCell::new(empty.clone()),
+            values: std::cell::RefCell::new(empty),
+        };
+        let mut band_diffs: Vec<f32> = band
+            .pixels(grid.w)
+            .map(|(x, y, _)| field.center_diff(x, y))
+            .filter(|d| d.is_finite())
+            .collect();
+        if !band_diffs.is_empty() {
+            let mid = band_diffs.len() / 2;
+            field.offset = *band_diffs.select_nth_unstable_by(mid, f32::total_cmp).1;
+        }
+        field
+    }
+
+    fn index(&self, x: u32, y: u32) -> usize {
+        (y - self.y0) as usize * self.w as usize + (x - self.x0) as usize
+    }
+
+    /// Difference in square-root luma at a canvas pixel.
+    fn diff(&self, x: u32, y: u32) -> f32 {
         match (
-            model.sample_luma(a as usize, x, y),
-            model.sample_luma(b as usize, x, y),
+            self.model.sample_luma(self.a as usize, x, y),
+            self.model.sample_luma(self.b as usize, x, y),
         ) {
-            (Some(la), Some(lb)) => Some(la - lb),
-            _ => None,
+            (Some(la), Some(lb)) => {
+                let d = la.max(0.0).sqrt() - lb.max(0.0).sqrt();
+                if d.is_finite() {
+                    d
+                } else {
+                    f32::INFINITY
+                }
+            }
+            _ => f32::INFINITY,
         }
     }
 
-    fn at(&mut self, x: u32, y: u32) -> Option<f32> {
-        let idx = (y as usize) * (self.model.out_w as usize) + x as usize;
-        if let Some(&v) = self.memo.get(&idx) {
-            return v;
+    fn center_diff(&self, x: u32, y: u32) -> f32 {
+        let i = self.index(x, y);
+        let known = self.diffs.borrow()[i];
+        if !known.is_nan() {
+            return known;
         }
-        let v = Self::sample(self.model, self.a, self.b, x, y).map(|d| d - self.offset);
-        self.memo.insert(idx, v);
+        let (px, py) = self.grid.center(x, y);
+        let d = self.diff(px, py);
+        self.diffs.borrow_mut()[i] = d;
+        d
+    }
+
+    /// Disagreement of a band cell or a neighbour of one.
+    fn at(&self, x: u32, y: u32) -> f32 {
+        let i = self.index(x, y);
+        let known = self.values.borrow()[i];
+        if !known.is_nan() {
+            return known;
+        }
+        let v = self.compute(x, y);
+        self.values.borrow_mut()[i] = v;
         v
     }
-}
 
-/// `d(x, y) − box3x3(d)(x, y)` over the offset-corrected difference field,
-/// memoized (`None` = the pixel's pair samples do not project; such pixels
-/// are skipped by the smoothing boxes). `w`/`h` must be the field's solve
-/// dimensions (they equal `model.out_w`/`out_h` at every call site).
-fn high_pass_at(
-    field: &mut PairDiffField<'_, '_>,
-    memo: &mut std::collections::HashMap<usize, Option<f32>>,
-    w: u32,
-    h: u32,
-    x: u32,
-    y: u32,
-) -> Option<f32> {
-    debug_assert_eq!(w, field.model.out_w);
-    debug_assert_eq!(h, field.model.out_h);
-    let idx = (y as usize) * (w as usize) + x as usize;
-    if let Some(&v) = memo.get(&idx) {
-        return v;
-    }
-    let Some(center) = field.at(x, y) else {
-        memo.insert(idx, None);
-        return None;
-    };
-    let box_mean = box_3x3_of(w, h, x, y, |nx, ny| field.at(nx, ny));
-    let hp = center - box_mean;
-    memo.insert(idx, Some(hp));
-    Some(hp)
-}
-
-/// Deterministic 3x3 box mean: the callback is evaluated in row-major window
-/// order over the samples that return `Some`; missing samples are skipped.
-/// A window with no available samples yields 0.0 (callers gate on the center
-/// being available, so this only affects out-of-band halo pixels).
-fn box_3x3_of(
-    w: u32,
-    h: u32,
-    x: u32,
-    y: u32,
-    mut sample: impl FnMut(u32, u32) -> Option<f32>,
-) -> f32 {
-    let mut sum = 0.0f32;
-    let mut count = 0u32;
-    for dy in -1i32..=1 {
-        for dx in -1i32..=1 {
-            let nx = x as i64 + dx as i64;
-            let ny = y as i64 + dy as i64;
-            if nx < 0 || ny < 0 || nx >= w as i64 || ny >= h as i64 {
-                continue;
-            }
-            if let Some(v) = sample(nx as u32, ny as u32) {
-                sum += v;
+    fn compute(&self, x: u32, y: u32) -> f32 {
+        if !self.center_diff(x, y).is_finite() {
+            return 1.0;
+        }
+        let (mut sum, mut count) = (0.0f32, 0u32);
+        let mut add = |d: f32| {
+            if d.is_finite() {
+                sum += (d - self.offset).abs();
                 count += 1;
+            }
+        };
+        for dy in -1i64..=1 {
+            for dx in -1i64..=1 {
+                if self.grid.cell == 1 {
+                    let (nx, ny) = (x as i64 + dx, y as i64 + dy);
+                    if nx >= self.x0 as i64
+                        && ny >= self.y0 as i64
+                        && nx < (self.x0 + self.w) as i64
+                        && ny < (self.y0 + self.h) as i64
+                    {
+                        add(self.center_diff(nx as u32, ny as u32));
+                    }
+                } else {
+                    let (px, py) = self.grid.center(x, y);
+                    let step = (self.grid.cell / 3).max(1) as i64;
+                    let (nx, ny) = (px as i64 + dx * step, py as i64 + dy * step);
+                    if nx >= 0
+                        && ny >= 0
+                        && nx < self.model.out_w as i64
+                        && ny < self.model.out_h as i64
+                    {
+                        add(self.diff(nx as u32, ny as u32));
+                    }
+                }
+            }
+        }
+        sum / count as f32
+    }
+}
+
+/// The grid a min-cut pass solves on: square cells of the solve canvas.
+#[derive(Clone, Copy)]
+struct CellGrid {
+    cell: u32,
+    w: u32,
+    h: u32,
+    canvas_w: u32,
+    canvas_h: u32,
+}
+
+impl CellGrid {
+    fn new(canvas_w: u32, canvas_h: u32, cell: u32) -> Self {
+        Self {
+            cell,
+            w: canvas_w.div_ceil(cell),
+            h: canvas_h.div_ceil(cell),
+            canvas_w,
+            canvas_h,
+        }
+    }
+
+    /// Canvas pixel that stands for a cell.
+    fn center(&self, x: u32, y: u32) -> (u32, u32) {
+        (
+            (x * self.cell + self.cell / 2).min(self.canvas_w - 1),
+            (y * self.cell + self.cell / 2).min(self.canvas_h - 1),
+        )
+    }
+
+    /// Canvas pixel indexes of a cell.
+    fn pixels(&self, x: u32, y: u32) -> impl Iterator<Item = (u32, u32, usize)> {
+        let g = *self;
+        let xs = x * g.cell..((x + 1) * g.cell).min(g.canvas_w);
+        (y * g.cell..((y + 1) * g.cell).min(g.canvas_h)).flat_map(move |py| {
+            xs.clone()
+                .map(move |px| (px, py, py as usize * g.canvas_w as usize + px as usize))
+        })
+    }
+}
+
+/// Move the seams between neighbouring labels to the cheapest path within
+/// `params.band` cells of `grid`.
+fn mincut_pass<'a, M>(
+    labels: &mut [u16],
+    grid: CellGrid,
+    n: usize,
+    params: &MincutRefineParams,
+    pins: Option<&[u16]>,
+    make_model: &M,
+) where
+    M: Fn() -> MincutCostModel<'a> + Sync,
+{
+    let (gw, gh) = (grid.w, grid.h);
+    let cells = |f: &mut dyn FnMut(u32, u32) -> u16| -> Vec<u16> {
+        let mut out = Vec::with_capacity(gw as usize * gh as usize);
+        for y in 0..gh {
+            for x in 0..gw {
+                out.push(f(x, y));
+            }
+        }
+        out
+    };
+    // A cell with a pin anywhere inside is pinned.
+    let cell_pins = pins.map(|pins| {
+        cells(&mut |x, y| {
+            grid.pixels(x, y)
+                .map(|(_, _, i)| pins[i])
+                .find(|&p| p != 0)
+                .unwrap_or(0)
+        })
+    });
+    let before = cells(&mut |x, y| match cell_pins
+        .as_ref()
+        .map(|p| p[y as usize * gw as usize + x as usize])
+    {
+        Some(pin) if pin != 0 => pin - 1,
+        _ => {
+            let (px, py) = grid.center(x, y);
+            labels[py as usize * grid.canvas_w as usize + px as usize]
+        }
+    });
+    let mut field = before.clone();
+    // Supersets of each label's box: a refine only moves cells between its two
+    // labels, so growing the receiving box keeps them valid. They bound each
+    // pair's band window (`pair_band`).
+    let mut label_boxes = crate::seam::refine_mincut::label_boxes(&field, gw, n);
+    // A cell stands for cell^2 pixels but its sides are only `cell` long.
+    let data_scale = f64::from(grid.cell);
+    let pairs = collect_adjacent_pairs(&field, gw, gh);
+    // A pair's refine reads and rewrites only cells of its own two labels
+    // (`refine_label_pair_changes`), so pairs without a common label commute.
+    // A wave's pairs solve concurrently against the same field and their
+    // changes apply in pair order: the labels of a sequential loop.
+    for wave in mincut_pair_waves(&pairs) {
+        let wave_changes: Vec<Vec<(usize, u16)>> = wave
+            .par_iter()
+            .map_init(make_model, |model, &(a, b)| {
+                let band = crate::seam::refine_mincut::pair_band(
+                    &field,
+                    gw,
+                    gh,
+                    a,
+                    b,
+                    params.band,
+                    label_boxes.get(usize::from(a)).copied().flatten(),
+                    label_boxes.get(usize::from(b)).copied().flatten(),
+                );
+                if band.w == 0 {
+                    return Vec::new();
+                }
+                let model = &*model;
+                let disagreement = PairDisagreement::new(model, grid, &band, a, b);
+                refine_pair_band_changes(
+                    &field,
+                    gw,
+                    gh,
+                    a,
+                    b,
+                    params,
+                    cell_pins.as_deref(),
+                    &band,
+                    |x, y, label| {
+                        let (px, py) = grid.center(x, y);
+                        model.data_cost(px, py, label) * data_scale
+                    },
+                    |x, y| {
+                        let (px, py) = grid.center(x, y);
+                        params.lambda * f64::from(disagreement.at(x, y)) / DISAGREEMENT_PER_PIXEL
+                            + model.parallax_edge_weight(px, py)
+                    },
+                )
+            })
+            .collect();
+        for changes in wave_changes {
+            for (idx, label) in changes {
+                field[idx] = label;
+                if let Some(slot) = label_boxes.get_mut(usize::from(label)) {
+                    let x = (idx % gw as usize) as u32;
+                    let y = (idx / gw as usize) as u32;
+                    crate::seam::refine_mincut::extend_label_box(slot, x, y);
+                }
             }
         }
     }
-    if count == 0 {
-        0.0
-    } else {
-        sum / count as f32
+    if grid.cell == 1 {
+        labels.copy_from_slice(&field);
+        return;
+    }
+    // Hand the moved cells back to the canvas. Pins stay, and so does a pixel
+    // the new source does not cover: its neighbours only stand for the cell.
+    let model = make_model();
+    for (i, (&old, &new)) in before.iter().zip(&field).enumerate() {
+        if old == new {
+            continue;
+        }
+        for (px, py, p) in grid.pixels((i % gw as usize) as u32, (i / gw as usize) as u32) {
+            if labels[p] == old
+                && pins.is_none_or(|pins| pins[p] == 0)
+                && model.project(usize::from(new), px, py).is_some()
+            {
+                labels[p] = new;
+            }
+        }
     }
 }
 
@@ -657,6 +738,21 @@ fn interior_support(img_w: u32, img_h: u32, x: f64, y: f64) -> f32 {
 }
 
 const INTERIOR_SUPPORT_WEIGHT: f32 = 4.0;
+
+/// The same weight inside the min-cut refine. The seam it starts from already
+/// lies midway between the frames and the band limits how far it can move, so
+/// the frame centre only settles ties there. At full weight it outweighs any
+/// disagreement as soon as the seam has to move by a few dozen pixels.
+const MINCUT_INTERIOR_SUPPORT_WEIGHT: f32 = 0.4;
+
+/// Disagreement (square-root luma, 0 to 1) that costs as much as one more
+/// pixel of seam. It must be well below what is visible (0.05 or so), or a
+/// short seam through an object is cheaper than a longer one around it.
+const DISAGREEMENT_PER_PIXEL: f64 = 0.01;
+
+/// Side of the cells of the finer coarse min-cut pass, in solve pixels; the
+/// first pass uses cells of twice the side.
+const MINCUT_COARSE_CELL: u32 = 8;
 
 /// Tie-break weight for the Sobel gradient magnitude in the seam data term.
 ///
@@ -1089,7 +1185,7 @@ impl SeamFinder for OptimumSeamFinder {
                 depth_hints: depth_hints.as_ref(),
                 priorities,
                 priority_weight: seam_params.priority_weight,
-                smoothness_weight: seam_params.smoothness_weight,
+                interior_weight: MINCUT_INTERIOR_SUPPORT_WEIGHT,
                 stress_field: stress_field
                     .as_ref()
                     .map(|(sw, sh, s)| (*sw, *sh, s.as_slice())),
@@ -1101,77 +1197,25 @@ impl SeamFinder for OptimumSeamFinder {
             for (i, (img_w, img_h)) in dims.iter().enumerate().take(n) {
                 mask_weights_or_zero(ctx.masks, i, *img_w, *img_h, 0.0, 0.0)?;
             }
-            let mut pairs = collect_adjacent_pairs(&current_labels, current_w, current_h);
-            pairs.truncate(64);
-            // Per-label bounding boxes, kept as supersets across waves (a
-            // refine only moves pixels between its two labels, so growing the
-            // receiving label's box by each change keeps every box covering
-            // its label). They bound each pair's band window (`pair_band`).
-            let mut label_boxes =
-                crate::seam::refine_mincut::label_boxes(&current_labels, current_w, n);
-            let base = MincutRefineParams::default();
-            let mincut_params = MincutRefineParams {
-                band: seam_params.mincut_band,
-                lambda: base.lambda * (seam_params.smoothness_weight as f64),
-            };
-            // 2026-12-08 seam-speed work: a pair's refine reads and rewrites
-            // only pixels labeled with its two labels
-            // (`refine_label_pair_changes`), so pairs with no label in common
-            // commute. Each pair goes into the first wave after every earlier
-            // pair it shares a label with; a wave's pairs solve concurrently
-            // against the same label field and their changes apply in pair
-            // order — the same labels as the sequential pair loop.
-            for wave in mincut_pair_waves(&pairs) {
-                let wave_changes: Vec<Vec<(usize, u16)>> = wave
-                    .par_iter()
-                    .map_init(make_model, |model, &(a, b)| {
-                        // Edge weights for this pair: built from the pre-refine labels
-                        // so the band matches the one the refine computes.
-                        let band = crate::seam::refine_mincut::pair_band(
-                            &current_labels,
-                            current_w,
-                            current_h,
-                            a,
-                            b,
-                            seam_params.mincut_band,
-                            label_boxes.get(usize::from(a)).copied().flatten(),
-                            label_boxes.get(usize::from(b)).copied().flatten(),
-                        );
-                        let edge_field =
-                            model.pair_edge_weights_in_band(&band, current_w, current_h, a, b);
-                        let model = &*model;
-                        refine_pair_band_changes(
-                            &current_labels,
-                            current_w,
-                            current_h,
-                            a,
-                            b,
-                            &mincut_params,
-                            cleanup_pins,
-                            &band,
-                            |x, y, label| model.data_cost(x, y, label),
-                            |x, y| {
-                                let idx = (y as usize) * (current_w as usize) + x as usize;
-                                let mut weight = match edge_field.get(&idx) {
-                                    Some(&w) => w,
-                                    None => model.luma_edge_weight(x, y, a, b),
-                                };
-                                weight += model.parallax_edge_weight(x, y);
-                                weight
-                            },
-                        )
-                    })
-                    .collect();
-                for changes in wave_changes {
-                    for (idx, label) in changes {
-                        current_labels[idx] = label;
-                        if let Some(slot) = label_boxes.get_mut(usize::from(label)) {
-                            let x = (idx % current_w as usize) as u32;
-                            let y = (idx / current_w as usize) as u32;
-                            crate::seam::refine_mincut::extend_label_box(slot, x, y);
-                        }
-                    }
-                }
+            // First on coarse cells, so that the seam can leave the band and
+            // go around an object, then on pixels. The finer coarse cells are
+            // no larger than the band, so the pixel pass reaches across their
+            // steps.
+            let cell = seam_params.mincut_band.min(MINCUT_COARSE_CELL);
+            let coarse = [2 * cell, cell].into_iter().filter(|_| cell > 1);
+            for cell in coarse.chain([1]) {
+                mincut_pass(
+                    &mut current_labels,
+                    CellGrid::new(current_w, current_h, cell),
+                    n,
+                    &MincutRefineParams {
+                        band: seam_params.mincut_band,
+                        lambda: MincutRefineParams::default().lambda
+                            * f64::from(seam_params.smoothness_weight),
+                    },
+                    cleanup_pins,
+                    &make_model,
+                );
             }
         }
 
@@ -1224,7 +1268,7 @@ impl SeamFinder for OptimumSeamFinder {
                 depth_hints: depth_hints.as_ref(),
                 priorities,
                 priority_weight: seam_params.priority_weight,
-                smoothness_weight: seam_params.smoothness_weight,
+                interior_weight: INTERIOR_SUPPORT_WEIGHT,
                 stress_field: stress_field
                     .as_ref()
                     .map(|(w, h, s)| (*w, *h, s.as_slice())),
@@ -3060,7 +3104,7 @@ mod tests {
             depth_hints: None,
             priorities: None,
             priority_weight: 1.0,
-            smoothness_weight: 0.1,
+            interior_weight: MINCUT_INTERIOR_SUPPORT_WEIGHT,
             stress_field: None,
             has_localwarp: false,
             out_w: 64,
@@ -3081,138 +3125,60 @@ mod tests {
         labels
     }
 
-    #[test]
-    fn mincut_edge_weights_neutralize_a_linear_exposure_ramp() {
-        // Findings correction 4 gate: a linear luma ramp on one source must
-        // not move the min-cut. With the band offsets + high pass the ramped
-        // weight field equals the flat baseline field (uniform weights -> the
-        // cut sees identical costs with and without the ramp), while the
-        // legacy raw-difference weights would have drifted hard.
+    /// Disagreement at every band pixel of [`split_labels`].
+    fn band_disagreement(fixture: &EdgeWeightFixture, band: u32) -> BTreeMap<(u32, u32), f32> {
         let (w, h) = (64u32, 32u32);
-        let base = 0.2f32; // linear luma of both sources' baseline
-        let ramp_total = 0.3f32; // linear-luma ramp amplitude across the canvas
-
-        let flat = gray_image_from_linear(w, h, |_, _| base);
-        let ramped =
-            gray_image_from_linear(w, h, |x, _| base + ramp_total * (x as f32) / (w as f32));
-
         let labels = split_labels(w, h);
-        let flat_fixture = EdgeWeightFixture::new(flat.clone(), flat.clone());
-        let ramp_fixture = EdgeWeightFixture::new(flat, ramped);
-        let flat_ctx = flat_fixture.ctx();
-        let flat_pieces = flat_fixture.pieces();
-        let flat_model = edge_model(&flat_fixture, &flat_ctx, &flat_pieces);
-        let ramp_ctx = ramp_fixture.ctx();
-        let ramp_pieces = ramp_fixture.pieces();
-        let ramp_model = edge_model(&ramp_fixture, &ramp_ctx, &ramp_pieces);
-
-        let baseline = flat_model.pair_edge_weights(&labels, w, h, 0, 1, 8);
-        let ramped_field = ramp_model.pair_edge_weights(&labels, w, h, 0, 1, 8);
-        assert_eq!(baseline.len(), ramped_field.len());
-        assert!(!baseline.is_empty(), "fixture band must be non-empty");
-
-        let mut max_corrected_delta = 0.0f64;
-        let mut max_legacy_delta = 0.0f64;
-        for (&idx, &w_base) in &baseline {
-            let w_ramp = ramped_field[&idx];
-            max_corrected_delta = max_corrected_delta.max((w_ramp - w_base).abs());
-            let x = (idx % w as usize) as u32;
-            let y = (idx / w as usize) as u32;
-            // What the previous raw formula would have produced on the ramp.
-            let raw = ramp_model.luma_edge_weight(x, y, 0, 1);
-            max_legacy_delta = max_legacy_delta.max((raw - w_base).abs());
-        }
-        assert!(
-            max_corrected_delta < 5e-4,
-            "offset+high-pass must neutralize the ramp (max weight delta {max_corrected_delta})"
-        );
-        assert!(
-            max_legacy_delta > 0.01,
-            "raw-difference weights must have drifted on the ramp (max delta {max_legacy_delta})"
-        );
-    }
-
-    #[test]
-    fn mincut_edge_weights_suppress_flat_brightness_but_keep_texture_edges() {
-        // A flat brightness patch on one source is suppressed by the offsets
-        // + high pass in its interior, while real texture disagreement (a
-        // displaced bar) keeps a large weight — texture decides the cut.
-        //
-        // Geometry (SOURCE coordinates; the identity cameras map output
-        // x≈30 to source x≈29, output 40 to source ≈50, and output >44
-        // projects off the sources entirely): source A carries a wide bar
-        // (0.6 linear) at 26..=34; source B the same bar displaced to
-        // 30..=38 plus a flat +0.15 linear-luma patch at 41..=60.
-        let (w, h) = (64u32, 32u32);
-        let base = 0.2f32;
-        let bar = 0.6f32;
-        let img_a =
-            gray_image_from_linear(w, h, |x, _| if (26..=34).contains(&x) { bar } else { base });
-        let img_b = gray_image_from_linear(w, h, |x, _| {
-            if (30..=38).contains(&x) {
-                bar
-            } else if (41..=60).contains(&x) {
-                base + 0.15
-            } else {
-                base
-            }
-        });
-
-        let labels = split_labels(w, h);
-        let fixture = EdgeWeightFixture::new(img_a, img_b);
+        let boxes = crate::seam::refine_mincut::label_boxes(&labels, w, 2);
+        let pair =
+            crate::seam::refine_mincut::pair_band(&labels, w, h, 0, 1, band, boxes[0], boxes[1]);
         let ctx = fixture.ctx();
         let pieces = fixture.pieces();
-        let model = edge_model(&fixture, &ctx, &pieces);
-        // Band 16 so the whole patch-interior stretch (output x up to ~42)
-        // is inside the label-1 side of the band.
-        let field = model.pair_edge_weights(&labels, w, h, 0, 1, 16);
-        assert!(!field.is_empty());
-
-        let at = |x: u32| -> f64 {
-            let idx = (12usize * w as usize) + x as usize;
-            *field.get(&idx).expect("band pixel must have a weight")
-        };
-        let baseline_w = ((0.0f32 + 0.01) * 0.1) as f64;
-
-        // Flat-patch interior (output 39..41 samples source 44..53, well
-        // inside the 42..=60 patch): the offsets + high pass must collapse
-        // it to the epsilon baseline.
-        for x in 39..=41u32 {
-            let got = at(x);
-            assert!(
-                (got - baseline_w).abs() < 2e-4,
-                "flat brightness patch must be suppressed at x={x} (weight {got})"
-            );
-            // The raw formula would have charged the full brightness delta.
-            let raw = model.luma_edge_weight(x, 12, 0, 1);
-            assert!(
-                raw > got * 5.0,
-                "raw weight at x={x} must stay well above the corrected weight ({raw} vs {got})"
-            );
-        }
-        // Texture disagreement (displaced bar): large corrected weight at
-        // the bar steps (empirically out x=29 and x=34).
-        let texture_w = at(29);
-        assert!(
-            texture_w > 0.005,
-            "texture disagreement must keep a large edge weight (got {texture_w})"
-        );
-        assert!(
-            at(34) > 0.004,
-            "second bar step must keep a large edge weight (got {})",
-            at(34)
-        );
+        let model = edge_model(fixture, &ctx, &pieces);
+        let field = PairDisagreement::new(&model, CellGrid::new(w, h, 1), &pair, 0, 1);
+        pair.pixels(w)
+            .map(|(x, y, _)| ((x, y), field.at(x, y)))
+            .collect()
     }
 
     #[test]
-    fn mincut_edge_weights_are_deterministic_and_match_the_golden_sums() {
-        // Determinism golden for the edge-weight field on a textured pair:
-        // identical runs produce identical fields, and the number of weights
+    fn disagreement_ignores_the_exposure_offset_of_a_pair() {
+        let level = |v: f32| gray_image_from_linear(64, 32, move |_, _| v);
+        let field = band_disagreement(&EdgeWeightFixture::new(level(0.2), level(0.35)), 8);
+        // Every band pixel both frames cover.
+        let covered = field.values().filter(|&&d| d < 0.5).count();
+        assert!(covered > 200, "{covered}");
+        assert!(field.values().all(|&d| d < 1e-4 || d == 1.0), "{field:?}");
+    }
+
+    #[test]
+    fn disagreement_sees_the_inside_and_the_outline_of_an_object_in_one_frame() {
+        // Source columns 41 and up are output columns 38 and up here; output
+        // columns above 44 see neither frame.
+        let wall = gray_image_from_linear(64, 32, |_, _| 0.2);
+        let object =
+            gray_image_from_linear(
+                64,
+                32,
+                |x, _| if (41..=60).contains(&x) { 0.35 } else { 0.2 },
+            );
+        let field = band_disagreement(&EdgeWeightFixture::new(wall, object), 16);
+        let step = 0.35f32.sqrt() - 0.2f32.sqrt();
+        assert!(field[&(30, 12)] < 0.01, "{}", field[&(30, 12)]);
+        assert!(field[&(36, 12)] > 0.3 * step, "{}", field[&(36, 12)]);
+        for x in 39..=41 {
+            let d = field[&(x, 12)];
+            assert!((d - step).abs() < 0.01, "column {x}: {d}, expected {step}");
+        }
+    }
+
+    #[test]
+    fn disagreement_is_deterministic_and_matches_the_golden_sums() {
+        // Determinism golden for the disagreement of a textured pair:
+        // identical runs produce identical fields, and the number of values
         // with three position-weighted sums pins them against accidental
         // drift. A digest of the bytes would not do: the maths libraries of
-        // the platforms differ in the last bits. Regenerate only on purpose;
-        // the dataset suite proves default-path neutrality at
-        // mincut_band = 0.
+        // the platforms differ in the last bits. Regenerate only on purpose.
         let mut img0_raw = image::RgbaImage::new(64, 32);
         let mut img1_raw = image::RgbaImage::new(64, 32);
         for y in 0..32 {
@@ -3223,33 +3189,27 @@ mod tests {
                 img1_raw.put_pixel(x, y, image::Rgba([v1, v1, v1, 255]));
             }
         }
-        let labels = split_labels(64, 32);
         let fixture = EdgeWeightFixture::new(
             image::DynamicImage::ImageRgba8(img0_raw),
             image::DynamicImage::ImageRgba8(img1_raw),
         );
-        let build = || {
-            let ctx = fixture.ctx();
-            let pieces = fixture.pieces();
-            let model = edge_model(&fixture, &ctx, &pieces);
-            model.pair_edge_weights(&labels, 64, 32, 0, 1, 8)
-        };
-        let first = build();
-        let second = build();
+        let first = band_disagreement(&fixture, 8);
+        let second = band_disagreement(&fixture, 8);
         assert_eq!(first, second);
         let mut sums = [0.0f64; 3];
-        for (&k, &v) in &first {
+        for (&(x, y), &v) in &first {
+            let (k, v) = ((y * 64 + x) as usize, f64::from(v));
             sums[0] += v;
             sums[1] += v * (k % 64) as f64;
             sums[2] += v * ((k * 7919) % 101) as f64;
         }
         const GOLDEN_COUNT: usize = 512;
-        const GOLDEN_SUMS: [f64; 3] = [30.102_416_565, 948.203_461_115, 1_512.768_839_142];
+        const GOLDEN_SUMS: [f64; 3] = [342.096_559_331, 10_774.801_392_734, 17_166.873_926_967];
         assert_eq!(first.len(), GOLDEN_COUNT, "sums {sums:?}");
         for (got, want) in sums.iter().zip(GOLDEN_SUMS) {
             assert!(
                 (got - want).abs() <= want.abs() * 1e-5,
-                "edge weights drifted ({sums:?}, expected {GOLDEN_SUMS:?})"
+                "disagreement drifted ({sums:?}, expected {GOLDEN_SUMS:?})"
             );
         }
     }

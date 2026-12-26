@@ -100,7 +100,7 @@ fn round3_compatibility_tokens_are_advanced() {
     assert_eq!(RENDER_PREVIEW_V1, "render:preview-v57");
     assert_eq!(
         RENDER_TILE_COMPATIBILITY,
-        "render-tiles:alpha-fill-deghost-v77"
+        "render-tiles:alpha-fill-deghost-v78"
     );
 }
 

@@ -398,12 +398,12 @@ fn band_components(in_band: &[bool], w: u32, h: u32) -> BandComponents {
 }
 
 /// Build the max-flow graph for one band component over its tight bounding
-/// box. Terminals carry `cost(b) - cost(b... a)` quantized to integers;
-/// neighbor edges carry `lambda + edge_weight`, exactly as before — the only
-/// change versus the historical whole-bbox graph is that edges now only exist
-/// inside a single component (components are 4-connected and edge-disjoint,
-/// so the union of the per-component graphs equals the historical graph
-/// restricted to band pixels).
+/// box. Terminals carry `cost(b) - cost(a)` plus the cost of a seam against
+/// the pair's pixels next to the band; neighbor edges carry `lambda` plus the
+/// mean `edge_weight` of the two pixels. Components are 4-connected and
+/// edge-disjoint, so together their graphs equal one graph over the band.
+///
+/// `edge_weight` is asked for band pixels and their direct neighbors.
 ///
 /// `pins` (ADR-0032; `None` = unconstrained): a pixel pinned to `a`
 /// gets a saturated positive terminal (forced to the label-`a` side of the
@@ -413,13 +413,14 @@ fn band_components(in_band: &[bool], w: u32, h: u32) -> BandComponents {
 /// carries `a`/`b` pixels in the band).
 #[allow(clippy::too_many_arguments)]
 fn build_component_graph<F, G>(
+    labels: &[u16],
     tag: &TagView<'_>,
     k: u32,
     bx: u32,
     by: u32,
     bw: u32,
     bh: u32,
-    w: u32,
+    (w, h): (u32, u32),
     a: u16,
     b: u16,
     params: &MincutRefineParams,
@@ -433,6 +434,10 @@ where
 {
     let w_us = w as usize;
     let pin_cap = pins.map(|_| pin_capacity(bw as u64 * bh as u64));
+    // Cost of a seam between two neighbours, the same from either side.
+    let edge = |x: u32, y: u32, nx: u32, ny: u32| -> f64 {
+        params.lambda + 0.5 * (edge_weight(x, y) + edge_weight(nx, ny))
+    };
     let mut graph = GridGraph::new(bw, bh);
     for ly in 0..bh {
         for lx in 0..bw {
@@ -443,8 +448,29 @@ where
                 continue;
             }
             let pin = pins.map_or(0u16, |p| p[gi]);
+            // The seam may also run between the band and the pixels of the two
+            // labels outside it. Without this cost the cheapest cut is none at
+            // all: the whole band takes one label and the seam jumps to the
+            // rim for free.
+            let mut free = data_cost(x, y, b) - data_cost(x, y, a);
+            for (nx, ny) in [
+                (x.wrapping_sub(1), y),
+                (x + 1, y),
+                (x, y.wrapping_sub(1)),
+                (x, y + 1),
+            ] {
+                if nx >= w || ny >= h || tag.contains(nx, ny, k) {
+                    continue;
+                }
+                let outside = labels[ny as usize * w_us + nx as usize];
+                if outside == a {
+                    free += edge(x, y, nx, ny);
+                } else if outside == b {
+                    free -= edge(x, y, nx, ny);
+                }
+            }
             let cap = if pin == 0 {
-                quantize(data_cost(x, y, b) - data_cost(x, y, a))
+                quantize(free)
             } else {
                 let pinned = pin - 1;
                 match pin_cap {
@@ -455,7 +481,7 @@ where
                     // Pinned to a third label: this pair never flips it
                     // (`collect_cut` refuses all pinned writes); treat the
                     // terminal as unpinned.
-                    _ => quantize(data_cost(x, y, b) - data_cost(x, y, a)),
+                    _ => quantize(free),
                 }
             };
             graph.set_terminal(lx, ly, cap);
@@ -469,10 +495,10 @@ where
                 continue;
             }
             if lx + 1 < bw && tag.at(x + 1, y) == k {
-                graph.set_edge_h(lx, ly, quantize(params.lambda + edge_weight(x, y)));
+                graph.set_edge_h(lx, ly, quantize(edge(x, y, x + 1, y)));
             }
             if ly + 1 < bh && tag.at(x, y + 1) == k {
-                graph.set_edge_v(lx, ly, quantize(params.lambda + edge_weight(x, y)));
+                graph.set_edge_v(lx, ly, quantize(edge(x, y, x, y + 1)));
             }
         }
     }
@@ -490,6 +516,15 @@ struct TagView<'t> {
 }
 
 impl TagView<'_> {
+    /// Whether a canvas pixel, inside the window or not, is in component `k`.
+    fn contains(&self, x: u32, y: u32, k: u32) -> bool {
+        x >= self.x0
+            && x - self.x0 < self.w
+            && y >= self.y0
+            && ((y - self.y0) as usize) < self.tag.len() / self.w as usize
+            && self.at(x, y) == k
+    }
+
     #[inline]
     fn at(&self, x: u32, y: u32) -> u32 {
         self.tag[(y - self.y0) as usize * self.w as usize + (x - self.x0) as usize]
@@ -669,13 +704,14 @@ where
         let k = (k + 1) as u32;
         let (bx, by) = (band.x0 + lx, band.y0 + ly);
         let graph = build_component_graph(
+            labels,
             &tag,
             k,
             bx,
             by,
             bw,
             bh,
-            w,
+            (w, h),
             a,
             b,
             params,
@@ -736,13 +772,14 @@ where
                 w,
             };
             let graph = build_component_graph(
+                labels,
                 &tag,
                 (k + 1) as u32,
                 bx,
                 by,
                 bw,
                 bh,
-                w,
+                (w, h),
                 a,
                 b,
                 params,
@@ -923,6 +960,9 @@ mod tests {
         let bw = (max_x - min_x + 1) as u32;
         let bh = (max_y - min_y + 1) as u32;
         let label_index = |x: u32, y: u32| -> usize { y as usize * w_us + x as usize };
+        let edge = |x: u32, y: u32, nx: u32, ny: u32| {
+            params.lambda + 0.5 * (edge_weight(x, y) + edge_weight(nx, ny))
+        };
         let mut graph = GridGraph::new(bw, bh);
         for ly in 0..bh {
             for lx in 0..bw {
@@ -931,7 +971,21 @@ mod tests {
                 if !in_band[label_index(x, y)] {
                     continue;
                 }
-                graph.set_terminal(lx, ly, quantize(data_cost(x, y, b) - data_cost(x, y, a)));
+                let mut cap = data_cost(x, y, b) - data_cost(x, y, a);
+                for (dx, dy) in [(-1i64, 0i64), (1, 0), (0, -1), (0, 1)] {
+                    let (nx, ny) = (x as i64 + dx, y as i64 + dy);
+                    if nx < 0 || ny < 0 || nx >= w as i64 || ny >= h as i64 {
+                        continue;
+                    }
+                    let (nx, ny) = (nx as u32, ny as u32);
+                    let i = label_index(nx, ny);
+                    if !in_band[i] && labels[i] == a {
+                        cap += edge(x, y, nx, ny);
+                    } else if !in_band[i] && labels[i] == b {
+                        cap -= edge(x, y, nx, ny);
+                    }
+                }
+                graph.set_terminal(lx, ly, quantize(cap));
             }
         }
         for ly in 0..bh {
@@ -942,10 +996,10 @@ mod tests {
                     continue;
                 }
                 if lx + 1 < bw && in_band[label_index(x + 1, y)] {
-                    graph.set_edge_h(lx, ly, quantize(params.lambda + edge_weight(x, y)));
+                    graph.set_edge_h(lx, ly, quantize(edge(x, y, x + 1, y)));
                 }
                 if ly + 1 < bh && in_band[label_index(x, y + 1)] {
-                    graph.set_edge_v(lx, ly, quantize(params.lambda + edge_weight(x, y)));
+                    graph.set_edge_v(lx, ly, quantize(edge(x, y, x, y + 1)));
                 }
             }
         }

@@ -127,6 +127,10 @@ pub struct SeamParams {
     pub priority_weight: f32,
     pub smoothness_weight: f32,
     pub levels: u32,
+    /// Reach of the min-cut refine to either side of the seam, in solve
+    /// pixels; 0 = off. It first runs twice on coarse cells (sides of 16 and
+    /// 8 pixels, less for a band under 8) with the band counted in cells, so
+    /// that the seam can go around objects wider than the band.
     #[serde(default)]
     pub mincut_band: u32,
     /// Negative log2 downscale of the whole seam solve.

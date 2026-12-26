@@ -84,7 +84,9 @@ const RESPONSE_FIT_V1: &str = "response_fit:v5";
 // v6 corrects an incomplete residual search in graph-cut refinement.
 // v7: every stage that applies gains keeps clipped white white (`photometric/clip.rs`);
 // so do deghost, flow, localwarp, tile and preview versions of the same date.
-const SEAM_V2: &str = "seam:v7";
+// v8: the min-cut refine sees what one frame alone shows, counts the seam at
+// the rim of its band, and starts with a coarse pass.
+const SEAM_V2: &str = "seam:v8";
 // Cached meshes now carry the safety attenuation applied during fitting.
 const LOCALWARP_MESH_V1: &str = "localwarp:mesh-v3";
 // v7: DNG OpcodeList2 GainMaps (phone lens shading) applied at decode.
@@ -95,7 +97,7 @@ const LOCALWARP_MESH_V1: &str = "localwarp:mesh-v3";
 const RAW_COLOR_DECODE_VERSION: &str = "raw-color-v8";
 const RASTER_COLOR_DECODE_VERSION: &str = "raster-icc-v1";
 /// Compatibility token for resumable tiles, including the capture highlight correction.
-pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v77";
+pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v78";
 const FLOW_BLOCK_V1: &str = "flow:block-v2";
 // The version also enters seam keys. v3 samples bias in the seam solver's grid.
 const DEGHOST_V1: &str = "deghost:v4";
