@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use super::camera_solution::{camera_solution_inputs_hash_impl, InputsHashRevision};
 use super::project::default_hash_algorithm;
 use super::*;
 

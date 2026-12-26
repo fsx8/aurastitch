@@ -559,7 +559,8 @@ the trust of the process environment, which is user-owned on desktop.
 
 **Files:** `crates/aurastitch-core/src/input_guard.rs` and its callers in
 `input.rs`, `raw/dng.rs`, `dng_opcodes.rs`, `export/metadata.rs`,
-`export/formats/jp2.rs`, `color/`, and `crates/aurastitch-project/src/lib.rs`.
+`export/formats/jp2.rs`, `color/`, and `hashing.rs`, `io.rs` and `template.rs` in
+`crates/aurastitch-project/src/`.
 
 **Mechanism.**
 - Whole-file reads accept ordinary files only, so a link to a pipe or a device

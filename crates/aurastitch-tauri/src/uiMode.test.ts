@@ -43,7 +43,7 @@ function makeProject(overrides: any = {}) {
     photometric: {
       exposure_comp: "on",
       exposure_mode: "scalar",
-      // Real Rust defaults (project lib.rs): wb_kelvin 5500, smoothness 0.1.
+      // Real Rust defaults (project photometric.rs): wb_kelvin 5500, smoothness 0.1.
       wb_kelvin: 5500,
       wb_tint: 0,
       hdr_workflow: "none",

@@ -29,7 +29,7 @@ pub struct ImageRef {
     /// "recorded by the current verification policy" marker: the refresh
     /// fast path may reuse the recorded digest only when all three match
     /// the file's current metadata (see
-    /// [`refresh_image_hash_identities`]).
+    /// [`crate::refresh_image_hash_identities`]).
     #[serde(default)]
     pub hash_size: Option<u64>,
 }
@@ -255,7 +255,7 @@ pub struct AuraProjectV1 {
 
     /// Paint-based hard seam constraints (ADR-0032). Solve-affecting
     /// for the seam stage only: never part of
-    /// [`camera_solution_inputs_hash`] (constraint edits keep stored camera
+    /// [`crate::camera_solution_inputs_hash`] (constraint edits keep stored camera
     /// solutions valid) and invalidating the seam stage through the seam
     /// cache key's constraint hash. Omitted when absent so constraint-free
     /// projects keep their golden JSON byte-identical.

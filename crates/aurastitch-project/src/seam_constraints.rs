@@ -22,7 +22,7 @@ pub struct SeamConstraintRasterV1 {
 }
 
 /// Sidecar asset reference for a seam-constraint raster. Same shape as
-/// [`MaskRefV1`] (content-addressed PNG under `assets/`, project-relative).
+/// [`crate::MaskRefV1`] (content-addressed PNG under `assets/`, project-relative).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeamConstraintLayerRefV1 {
     pub path: PathBuf,
@@ -38,7 +38,7 @@ pub struct SeamConstraintLayerRefV1 {
 ///
 /// Constraints are solve-affecting project state for the *seam stage only*,
 /// mirroring the ADR-0006 discipline: they are never part of
-/// [`camera_solution_inputs_hash`] (seam constraints never affect bundle
+/// [`crate::camera_solution_inputs_hash`] (seam constraints never affect bundle
 /// adjustment, so stored camera solutions stay valid across constraint
 /// edits) and they invalidate the seam cache through the seam key's
 /// constraint hash.
@@ -53,7 +53,7 @@ pub struct SeamConstraintsV1 {
 }
 
 /// Canonical content hash of a seam-constraint raster (mirrors
-/// [`compute_mask_hash`]): dims as LE u32 followed by the row-major pin
+/// [`crate::compute_mask_hash`]): dims as LE u32 followed by the row-major pin
 /// values as LE u16.
 pub fn compute_seam_constraint_hash(canvas_width: u32, canvas_height: u32, pins: &[u16]) -> String {
     let mut hasher = sha2::Sha256::new();
