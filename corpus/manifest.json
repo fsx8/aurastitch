@@ -287,6 +287,9 @@
       },
       "id": "Malaga",
       "images": 2,
+      "known_flaws": [
+        "teal patch in a dark bush below the bright sky"
+      ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
       "project": "project.aurastitch.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
@@ -2104,9 +2107,9 @@
       "id": "Waves-RockyCove-01",
       "images": 17,
       "known_flaws": [
-        "half-transparent rock left of the centre rocks",
         "a wave is cut at a seam",
-        "exposure step in the clear sky"
+        "exposure step in the clear sky",
+        "cyclist cut at the left edge"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
       "project": "project.aurastitch.json",

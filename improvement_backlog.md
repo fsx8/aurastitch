@@ -22,6 +22,10 @@ git history; larger pieces have a brief in `epics/`.
   (ADR-0057). Left: thin upright objects with parallax (the mast in
   `dachterasse`, a palm trunk in VV-017), and places where one frame shows only
   sky behind a tree (VV-015).
+- **Cut waves** in the `Waves-*` sets lie under 5 to 13 frames: look at the
+  evidence and donor choice of the three-view analysis (ADR-0060).
+- **Teal patch in a dark bush** below the bright sky in `Malaga` (around
+  1854,2060): both frames are neutral grey there.
 - **Known flaws in accepted corpus outputs** (`known_flaws` in
   `corpus/manifest.json`): exposure steps in clear sky and sand, a blotchy
   building front, half-transparent or cut moving objects.

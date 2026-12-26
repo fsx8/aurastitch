@@ -2885,3 +2885,19 @@ Levenberg-Marquardt refinement of all three on the same residuals and accepts
 only steps that lower the same objective. All 18 cases of `calibration_sweep`
 reach the true lens. The calibration sets are held against the generator's
 lens, not against a recorded fit.
+
+## ADR-0060 — No motion regions from two views (2026-12-26)
+
+**Context.** Automatic deghosting ignores places that only two frames see
+(`MIN_VIEWS = 3`). Capture passes are the exception: they compare two passes.
+
+**Decision.** Keep it. The min-cut seam (ADR-0057) handles two-frame overlaps.
+
+**Measured** on the 20 corpus sets with deghosting. Two-view seeds on the
+existing grid change two sets visibly, both parallax without a moving subject;
+one gets worse. A grid twice as fine changes 13 of 19 sets, adds about 1.3k px
+of clearly visible seam to 35k, and replaces the half passer-by in VV-017 with
+another cut person.
+
+**Why.** With two views parallax and motion look alike, and a forced owner puts
+a step at the border of the region.
