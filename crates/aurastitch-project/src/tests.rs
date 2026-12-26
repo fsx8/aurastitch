@@ -1,5 +1,9 @@
 //! Tests of the project document and its helpers.
 
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use super::project::default_hash_algorithm;
 use super::*;
 
 /// `camera_solution.placement` is additive and omitted when absent, so
