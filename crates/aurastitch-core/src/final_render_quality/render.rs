@@ -2,21 +2,24 @@
 
 use std::collections::BTreeMap;
 
-use image::{DynamicImage, GenericImageView as _};
+use image::DynamicImage;
 
 use crate::blend::{
     feather::FeatherBlender,
     multiband::{CoarseFeatherBlender, MultiBandBlender},
 };
+#[cfg(feature = "gpu")]
 use crate::photometric::clip::SampleGain;
-use crate::photometric::exposure::{ExposureResult, ImageGain};
+use crate::photometric::exposure::ExposureResult;
 use crate::photometric::vignetting::VignettingResult;
-use crate::render::{camera_rotation_matrix, MaskImage, RenderChunkSchedule};
+use crate::render::{MaskImage, RenderChunkSchedule};
 use crate::seam::{SeamMap, DEFAULT_TRANSITION_RADIUS_PX};
 use crate::types::{CameraPose, Projection};
 use crate::Error;
 
-use super::context::TileLoopCtx;
+use super::context::{
+    estimate_seam_align, is_plain_view, PreparedSources, RenderInputs, TileLoopCtx,
+};
 use super::detail_pass::*;
 use super::diagnostics::*;
 use super::gpu_setup::*;
@@ -26,7 +29,7 @@ use super::output::{
     encode_rgb_to_f32, encode_rgb_to_u8, finish_tile_rgba8, QualityOutput, TileWindow,
 };
 use super::params::*;
-use super::sample_weight::{masks_have_green_preference, validate_mask_dimensions, SeamOwnerMemo};
+use super::sample_weight::{masks_have_green_preference, SeamOwnerMemo};
 use super::tile::{capture_highlight_boost_enabled, capture_highlight_offsets, render_tile_rgba8};
 use super::tiling::*;
 use super::warp_cache::WarpBlockCache;
@@ -152,10 +155,19 @@ pub(super) fn render_quality_to_output_inner(
             message: "need at least one image and camera".to_string(),
         });
     }
+    let inputs = RenderInputs {
+        images,
+        cameras,
+        editor,
+        masks,
+        params,
+        exposure,
+        seam,
+        vignetting,
+    };
     let (seam_w, seam_h) = seam.map(|s| s.dimensions()).unwrap_or((0, 0));
     let mut seam_memo = SeamOwnerMemo::new(seam_w, seam_h);
-    let parallax_px: Option<&crate::parallax::ParallaxSettingsV1> =
-        params.parallax.enabled().then_some(&params.parallax);
+    let parallax_px = inputs.parallax();
     if images.len() != cameras.len() {
         return Err(Error::InvalidControlPoints {
             message: format!(
@@ -222,75 +234,20 @@ pub(super) fn render_quality_to_output_inner(
     // TileLoopCtx) so parallel workers do not capture caller closures.
 
     let n = images.len().min(cameras.len());
-    let rots: Vec<nalgebra::Matrix3<f64>> =
-        cameras.iter().take(n).map(camera_rotation_matrix).collect();
-    let dims: Vec<(u32, u32)> = images.iter().map(|img| img.dimensions()).collect();
-    validate_mask_dimensions(masks, &dims)?;
+    let prepared = PreparedSources::new(&inputs)?;
+    let PreparedSources {
+        rots,
+        dims,
+        gains,
+        external_layers,
+        sources,
+        default_axis,
+        depth_hints,
+    } = &prepared;
+    let default_axis = *default_axis;
+    let external_layers_ref = (!external_layers.is_empty()).then_some(external_layers);
 
-    let gains: Vec<ImageGain> = exposure
-        .map(|e| e.gains.clone())
-        .unwrap_or_else(|| vec![ImageGain::default(); n]);
-
-    // Preload any external patch layers once for the whole render.
-    let external_layers = match crate::patch::preload_external_layers_for_patches(&params.patches) {
-        Ok(v) => v,
-        Err(e) => {
-            return Err(Error::InvalidControlPoints {
-                message: format!("patch preload failed: {e}"),
-            });
-        }
-    };
-    let external_layers_ref = (!external_layers.is_empty()).then_some(&external_layers);
-
-    // Wide-precision sources: sampled decode-first to scene-linear, so 16-bit
-    // and float inputs keep their precision through warp/blend.
-    let sources: Vec<crate::sample::SampleImage> = images
-        .iter()
-        .map(crate::sample::SampleImage::from_dynamic)
-        .collect();
-
-    // Optional depth/plane hints. This is low-res and deterministic.
-    let default_axis = crate::parallax::PlaneAxis::from_axis_str(&params.viewpoint_plane_axis);
-    let depth_hints = if params.parallax.enabled()
-        && params.parallax.mode_is_auto()
-        && params.parallax.depth_hints.enabled
-    {
-        crate::parallax::estimate_depth_hint_axis_map(
-            images,
-            cameras,
-            editor,
-            masks,
-            &gains,
-            &params.parallax.depth_hints,
-            params.color_policy.input_decode,
-        )
-    } else {
-        None
-    };
-
-    if init_output {
-        output
-            .init(out_w, out_h)
-            .map_err(|e| Error::InvalidControlPoints {
-                message: format!("output init failed: {e}"),
-            })?;
-    } else {
-        match output.dimensions() {
-            Some((w, h)) if w == out_w && h == out_h => {}
-            Some((w, h)) => {
-                return Err(Error::InvalidControlPoints {
-                    message: format!(
-                        "output dimensions mismatch: got {w}x{h} expected {out_w}x{out_h}"
-                    ),
-                });
-            }
-            None => {
-                return Err(Error::InvalidControlPoints {
-                    message: "output not initialized".to_string(),
-                });
-            }
-        }
-    }
+    output.start(init_output, out_w, out_h)?;
 
     let rot_inv = crate::panorama::rotation_matrix_from_yaw_pitch_roll_deg(
         editor.global_yaw_deg,
@@ -299,66 +256,11 @@ pub(super) fn render_quality_to_output_inner(
     )
     .transpose();
 
-    let settings = editor.projection_settings_clamped();
-    let settings_inactive = settings.equirectangular_compression == 0.0
-        && settings.cylindrical_compression == 0.0
-        && settings.mercator_compression == 0.0
-        && settings.vedutismo_compression == 0.0;
-
-    let legacy_view = editor.global_yaw_deg == 0.0
-        && editor.global_pitch_deg == 0.0
-        && editor.global_roll_deg == 0.0
-        && editor.view_offset_u == 0.0
-        && editor.view_offset_v == 0.0
-        && editor.crop_rect.is_none()
-        && settings_inactive
-        && editor.projection != Projection::Rectilinear;
-    let has_localwarp = params.localwarp.as_ref().is_some_and(|lw| !lw.is_empty());
-    let seam_align = seam
-        .filter(|seam| {
-            params.seam_align
-                && seam.dimensions() == (out_w, out_h)
-                && effective_seam_enabled(params.zero_overlap, params.blend, params.seam)
-                    == SeamEnable::On
-                && !params.exposure_fusion
-                && !has_localwarp
-                && parallax_px.is_none()
-                && hole_area_recorder.is_none()
-        })
-        .and_then(|seam| {
-            crate::render::seam_align::SeamAlign::estimate(
-                seam,
-                n,
-                &crate::render::seam_align::WarpFrames {
-                    editor,
-                    legacy_view: legacy_view.then_some((out_w, out_h)),
-                    rot_inv: &rot_inv,
-                    rots: &rots,
-                    cameras,
-                    dims: &dims,
-                    plane_axis: default_axis.as_str(),
-                    sources: &sources,
-                    input_decode: params.color_policy.input_decode,
-                    gains: (0..n)
-                        .map(|i| SampleGain::new(&gains, i, sources[i].clips_at_white()))
-                        .collect(),
-                    vignetting: (0..n)
-                        .map(|i| {
-                            let params = vignetting?.vignetting_for_image(i)?;
-                            Some((
-                                params,
-                                crate::photometric::vignetting::RadiusNorm::new(
-                                    &cameras[i],
-                                    dims[i].0,
-                                    dims[i].1,
-                                ),
-                            ))
-                        })
-                        .collect(),
-                    masks,
-                },
-            )
-        });
+    let legacy_view = is_plain_view(editor);
+    let has_localwarp = inputs.has_localwarp();
+    let seam_align = (hole_area_recorder.is_none())
+        .then(|| estimate_seam_align(&inputs, &prepared, &rot_inv, legacy_view))
+        .flatten();
     let nonopaque_sources = params.gpu && images.iter().any(has_nonopaque_pixels);
     let gpu_supported = params.gpu
         // The float output has no GPU surface (its radiance goldens stay
@@ -449,7 +351,7 @@ pub(super) fn render_quality_to_output_inner(
 
     let levels = params
         .multiband_levels
-        .unwrap_or_else(|| auto_multiband_levels(cameras, &dims, out_w, out_h));
+        .unwrap_or_else(|| auto_multiband_levels(cameras, dims, out_w, out_h));
 
     // Zero-overlap mode: force feather blender (no smearing) and a seam (see
     // effective_seam_enabled). Shared helper so all three render loops and the
@@ -489,7 +391,7 @@ pub(super) fn render_quality_to_output_inner(
     let highlight_offsets = if capture_highlight_boost_enabled(effective_blend, params)
         && hole_area_recorder.is_none()
     {
-        capture_highlight_offsets(images, cameras, &dims, masks, &gains, params)?
+        capture_highlight_offsets(images, cameras, dims, masks, gains, params)?
     } else {
         Vec::new()
     };
@@ -1147,7 +1049,7 @@ pub(super) fn render_quality_to_output_inner(
             ]);
 
             // Only 8-bit sources reach the GPU warp, and those clip at white.
-            gain.push(SampleGain::new(&gains, i, true));
+            gain.push(SampleGain::new(gains, i, true));
 
             // CPU path skips disabled vignetting entirely (`apply_vignetting_correction`
             // returns early); GPU must match or parity drifts between --gpu off/prefer.
@@ -1416,10 +1318,10 @@ pub(super) fn render_quality_to_output_inner(
         editor,
         masks,
         cameras,
-        rots: &rots,
-        dims: &dims,
-        gains: &gains,
-        sources: &sources,
+        rots,
+        dims,
+        gains,
+        sources,
         vignetting,
         seam,
         seam_memo: &seam_memo,

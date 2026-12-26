@@ -53,7 +53,7 @@ impl QualityOutput<'_> {
         !matches!(self, Self::Rgba8(_))
     }
 
-    pub(super) fn init(&mut self, w: u32, h: u32) -> Result<(), crate::render::TiledOutputError> {
+    fn init(&mut self, w: u32, h: u32) -> Result<(), crate::render::TiledOutputError> {
         match self {
             Self::Rgba8(o) => o.init(w, h),
             Self::Rgb16(o) => o.init(w, h),
@@ -61,7 +61,34 @@ impl QualityOutput<'_> {
         }
     }
 
-    pub(super) fn dimensions(&self) -> Option<(u32, u32)> {
+    /// Initialise the output, or check that a resumed one has the right size.
+    pub(super) fn start(&mut self, init_output: bool, out_w: u32, out_h: u32) -> Result<(), Error> {
+        if init_output {
+            self.init(out_w, out_h)
+                .map_err(|e| Error::InvalidControlPoints {
+                    message: format!("output init failed: {e}"),
+                })?;
+        } else {
+            match self.dimensions() {
+                Some((w, h)) if w == out_w && h == out_h => {}
+                Some((w, h)) => {
+                    return Err(Error::InvalidControlPoints {
+                        message: format!(
+                            "output dimensions mismatch: got {w}x{h} expected {out_w}x{out_h}"
+                        ),
+                    });
+                }
+                None => {
+                    return Err(Error::InvalidControlPoints {
+                        message: "output not initialized".to_string(),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn dimensions(&self) -> Option<(u32, u32)> {
         match self {
             Self::Rgba8(o) => o.dimensions(),
             Self::Rgb16(o) => o.dimensions(),
