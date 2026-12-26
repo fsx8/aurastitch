@@ -25,7 +25,9 @@ git history; larger pieces have a brief in `epics/`.
 - **Cut waves** in the `Waves-*` sets lie under 5 to 13 frames: look at the
   evidence and donor choice of the three-view analysis (ADR-0060).
 - **Teal patch in a dark bush** below the bright sky in `Malaga` (around
-  1854,2060): both frames are neutral grey there.
+  1854,2060): both frames are neutral grey there. Probably the blend
+  undershooting beside clipped sky, as in the capture-pass sets, whose limiter
+  (`limit_blend_shadow_undershoot`) does not run here.
 - **Known flaws in accepted corpus outputs** (`known_flaws` in
   `corpus/manifest.json`): exposure steps in clear sky and sand, a blotchy
   building front, half-transparent or cut moving objects.
