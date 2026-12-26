@@ -1,0 +1,19 @@
+{
+  "$schema": "https://www.ptgui.com/schemas/project_v33.schema.json",
+  "contenttype": "com.ptgui.project",
+  "software": "PTGui 12.18",
+  "fileversion": 33,
+  "compatibleversion": 6,
+  "compatibleapplication": "PTGui 11",
+  "project": {
+    "blend": {
+      "seamfinding": true,
+      "seamfindingprecision": -3,
+      "engine": "zerooverlap",
+      "redmasktransparent": false,
+      "fillholes": false,
+      "maskpushseams": true
+    }
+  },
+  "assets": []
+}

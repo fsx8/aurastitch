@@ -1,0 +1,59 @@
+# cargo-deny supply-chain policy (`cargo deny check`).
+# Licences: permissive licences plus file-level MPL-2.0; anything copyleft
+# beyond that must be an explicit, justified exception below.
+
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+# Accepted advisories: add `{ id = "RUSTSEC-…", reason = "…" }` with a reason.
+ignore = [
+    # Unmaintained notice only (no vulnerability); used for timestamps in
+    # batch state, project metadata and pipeline reports. Revisit if a
+    # vulnerability lands or a maintained successor appears.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; timestamp formatting only" },
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+exceptions = [
+    # Independent JPEG Group licence (advertising clause only) on the
+    # optional JPEG chroma-subsampling encoder.
+    { allow = ["IJG"], crate = "jpeg-encoder" },
+    # Non-DNG RAW decoder (DNG uses our own decoder). See
+    # docs/reference/third_party_notices.md.
+    { allow = ["LGPL-2.1"], crate = "rawloader" },
+]
+
+[licenses.private]
+# Our own crates are GPL-3.0-or-later; the list above is for dependencies.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

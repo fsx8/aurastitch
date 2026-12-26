@@ -1,0 +1,19 @@
+[package]
+name = "aurastitch-plugins"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+image.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+aurastitch-core = { path = "../aurastitch-core" }
+aurastitch-metrics = { path = "../aurastitch-metrics" }
+
+[dev-dependencies]

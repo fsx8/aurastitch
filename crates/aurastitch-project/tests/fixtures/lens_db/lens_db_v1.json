@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "stable_id": "canon-r5-rf24-70",
+      "display_name": "Canon EOS R5 + RF24-70",
+      "camera_make": "Canon",
+      "camera_model": "EOS R5",
+      "camera_aliases": [
+        {
+          "make": "Canon",
+          "model": "Canon EOS R5"
+        }
+      ],
+      "lens_model": "RF24-70mm F2.8 L IS USM",
+      "lens_aliases": [
+        "Canon RF24-70mm F2.8 L IS USM"
+      ],
+      "variants": [
+        {
+          "stable_id": "24mm-landscape",
+          "label": "24mm Landscape",
+          "key": {
+            "focal_length_mm": 24.0,
+            "focal_length_tolerance_mm": 0.6,
+            "orientation": 1
+          },
+          "kind": "PinholeRadtan",
+          "params": {
+            "fx": 980.0,
+            "fy": 978.0,
+            "cx": 319.5,
+            "cy": 239.5,
+            "k1": -0.09,
+            "k2": 0.012,
+            "k3": 0.0,
+            "p1": 0.0,
+            "p2": 0.0
+          },
+          "locks": {},
+          "priors": {},
+          "quality": {
+            "sample_count": 420,
+            "mean_reprojection_error_px": 0.31,
+            "confidence_score": 0.94,
+            "recommendation": "pass"
+          }
+        },
+        {
+          "stable_id": "70mm-landscape",
+          "label": "70mm Landscape",
+          "key": {
+            "focal_length_mm": 70.0,
+            "focal_length_tolerance_mm": 0.6,
+            "orientation": 1
+          },
+          "kind": "PinholeRadtan",
+          "params": {
+            "fx": 1860.0,
+            "fy": 1858.0,
+            "cx": 319.5,
+            "cy": 239.5,
+            "k1": -0.03,
+            "k2": 0.002,
+            "k3": 0.0,
+            "p1": 0.0,
+            "p2": 0.0
+          },
+          "locks": {},
+          "priors": {},
+          "quality": {
+            "sample_count": 380,
+            "mean_reprojection_error_px": 0.28,
+            "confidence_score": 0.96,
+            "recommendation": "pass"
+          }
+        }
+      ]
+    }
+  ],
+  "backups": []
+}

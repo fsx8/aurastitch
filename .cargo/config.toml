@@ -1,0 +1,19 @@
+# Repo-local cargo aliases for the scoped edit loop.
+#
+# Measured on Apple M1 (2026-12-11, warm incremental): a one-line body edit
+# rechecks aurastitch-core --lib in ~1.8s, while --all-targets costs ~6x and
+# --workspace multiplies again. Prefer these scoped forms while editing and
+# reserve workspace/all-targets for the gates (CI runs those).
+[alias]
+check-core = "check -p aurastitch-core --lib"
+check-cli = "check -p aurastitch-cli"
+check-pipeline = "check -p aurastitch-pipeline --lib"
+clippy-core = "clippy -p aurastitch-core --lib -- -D warnings"
+test-core = "test -p aurastitch-core --lib"
+test-cli = "test -p aurastitch-cli"
+
+# Optional data that is not part of the repository (see docs/dev.md). Tests
+# that need it skip when the folders are missing.
+[env]
+AURASTITCH_EMOR_DIR = { value = "local/emor", relative = true }
+AURASTITCH_LOCAL_FIXTURES = { value = "local/fixtures", relative = true }

@@ -1,0 +1,89 @@
+//! Automatic alignment pipeline for panorama stitching.
+//!
+//! This module implements the epic: "Automatic alignment pipeline (CP generation → optimize)"
+//!
+//! ## Stories implemented:
+//! - M2-ALN-01: Feature detection + descriptor strategy (ORB/AKAZE, deterministic)
+//! - M2-ALN-02: Pair selection + matching graph (sub-quadratic, connected)
+//! - M2-ALN-03: Robust CP generation with RANSAC/outlier rejection
+//! - M2-ALN-04: Initial placement + optimizer preset (fast vs accurate)
+//! - M2-ALN-05: Special-case imports (dual-fisheye / one-shot 360)
+
+pub mod assistant;
+pub mod debug;
+pub mod dual_fisheye;
+mod expand;
+mod fast_resize;
+pub mod features;
+pub mod features_orb;
+pub mod grid;
+pub mod initial_placement;
+pub mod line_level;
+pub mod matching;
+pub mod metadata_placement;
+pub mod oneshot_quirks;
+pub mod oneshot_solve;
+pub mod pairs;
+mod patch_recovery;
+pub mod pipeline;
+pub mod quality;
+pub mod recovery;
+pub mod refine;
+pub mod report;
+mod sea_horizon;
+
+pub use assistant::{
+    build_missing_pair_report, AssistantHintV1, ControlPointAssistantConfig,
+    ControlPointAssistantReportV1, MatchingSensitivityPreset, MissingPairV1,
+};
+pub use debug::{AlignmentDebugArtifacts, KeypointDensityOverlay, PairMatchVisualization};
+pub use dual_fisheye::{DualFisheyeImport, DualFisheyeParams};
+pub use features::{FeatureConfig, FeatureDetector, Keypoint, KeypointDescriptor};
+pub use initial_placement::{
+    heuristic_focal_px, InitialPlacementConfig, InitialPlacementResult, OptimizerPreset,
+};
+pub use matching::{MatchResult, RansacConfig, RobustMatcher};
+pub use metadata_placement::{
+    apply_priors_to_cameras, guided_pairs, MetadataPlacementConfig, MetadataPlacementPrior,
+    MetadataPlacementSummary,
+};
+pub use oneshot_quirks::{apply_quirks_to_dual_fisheye_params, quirks_for_rig, OneShotRigQuirks};
+pub use oneshot_solve::{
+    solve_oneshot_rig, OneshotPairGateStats, OneshotPairStats, OneshotSolveConfig,
+    OneshotSolveResult, OneshotSolveStats, OneshotSolvedFrom,
+};
+pub use pairs::{GraphStats, MatchGraph, PairSelectionConfig, PairSelectionHeuristic};
+pub use pipeline::{
+    AlignmentPipeline, AlignmentPipelineConfig, AlignmentResult, IsolatedSourceRecovery,
+};
+pub use quality::{ImageQualityMetrics, MotionBlurAxis};
+pub use recovery::RecoveryConfig;
+pub use report::{AlignmentDiagnostic, AlignmentReport, AlignmentStatus, RejectionReason};
+
+/// Alignment error types.
+#[derive(Debug, thiserror::Error)]
+pub enum AlignmentError {
+    #[error("Insufficient images: need at least 2, got {0}")]
+    InsufficientImages(usize),
+
+    #[error("Feature detection failed: {0}")]
+    FeatureDetection(String),
+
+    #[error("Pair matching failed: {0}")]
+    PairMatching(String),
+
+    #[error("Match graph is disconnected: {0}")]
+    DisconnectedGraph(String),
+
+    #[error("Optimization failed: {0}")]
+    Optimization(String),
+
+    #[error("Dual fisheye processing failed: {0}")]
+    DualFisheye(String),
+
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+/// Result type for alignment operations.
+pub type Result<T> = std::result::Result<T, AlignmentError>;

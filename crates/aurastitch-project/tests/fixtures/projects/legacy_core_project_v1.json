@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "inputs": [
+    "a.png",
+    "b.png"
+  ],
+  "stitch_params": {
+    "feature_detector": "Akaze",
+    "confidence_threshold": 0.8,
+    "projection": "Spherical",
+    "blend_strength": 5.0,
+    "force": true,
+    "allow_fisheye": false,
+    "preview_max_dimension": 1024
+  }
+}

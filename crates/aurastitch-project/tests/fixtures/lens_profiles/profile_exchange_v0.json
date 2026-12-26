@@ -1,0 +1,18 @@
+{
+  "id": "lp_legacy_001",
+  "name": "Legacy Exchange Profile",
+  "kind": "PinholeRadtan",
+  "params": {
+    "fx": 500.0,
+    "fy": 501.0,
+    "cx": 250.0,
+    "cy": 200.0,
+    "k1": -0.12,
+    "k2": 0.03,
+    "k3": 0.0,
+    "p1": 0.001,
+    "p2": -0.002
+  },
+  "vignetting": null,
+  "chromatic_aberration": null
+}

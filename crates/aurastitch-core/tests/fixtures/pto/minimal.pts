@@ -1,0 +1,5 @@
+# Minimal PTS fixture for supported subset roundtrip.
+p w4000 h2000 f2 v360
+i w2000 h1000 f0 v90 y0 p0 r0 n"img0.jpg"
+i w2000 h1000 f0 v90 y10 p-5 r0 n"img1.jpg"
+c n0 N1 x100 y200 X110 Y210 t0
