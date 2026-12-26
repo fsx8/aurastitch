@@ -351,6 +351,9 @@ pub(crate) fn apply_stitch_overrides_to_project(
     override_field!(project.photometric.seam_mode, seam_mode);
     override_field!(project.photometric.seam_mincut_band, seam_mincut_band, move);
     override_field!(project.photometric.seam_precision, seam_precision, move);
+    if !project_loaded || args.seam_align != defaults.seam_align {
+        project.photometric.seam_align = args.seam_align == "on";
+    }
     override_field!(project.photometric.blend, blend);
     override_field!(project.photometric.multiband_levels, multiband_levels, move);
     override_field!(project.photometric.feather_radius, feather_radius, move);
@@ -1196,6 +1199,12 @@ pub(crate) fn run_stitch(mut args: StitchArgs, metrics_on: bool) -> anyhow::Resu
         anyhow::bail!(
             "unsupported --seam-mincut-band {} (supported: 0..=256)",
             args.seam_mincut_band
+        );
+    }
+    if args.seam_align != "on" && args.seam_align != "off" {
+        anyhow::bail!(
+            "unsupported --seam-align {} (supported: off, on)",
+            args.seam_align
         );
     }
     if args.seam_precision > 0 {
@@ -2147,6 +2156,8 @@ mod stitch_override_tests {
         assert_eq!(project.photometric.multiband_levels, Some(5));
         assert_eq!(project.photometric.deghost, "on");
         assert_eq!(project.photometric.mesh_nx, Some(33));
+        // Absent in the project: off, although new stitches switch it on.
+        assert!(!project.photometric.seam_align);
         assert_eq!(project.editor.global_yaw_deg, 12.5);
         assert_eq!(project.editor.global_pitch_deg, -3.0);
         assert_eq!(

@@ -105,6 +105,8 @@ export type PhotometricSettingsV1 = {
   multiband_levels?: number | null;
   /** Graph-cut seam refinement band (0 = off); matches --seam-mincut-band. */
   seam_mincut_band?: number;
+  /** Bend neighbouring frames toward each other along seams with a step; absent = off. */
+  seam_align?: boolean;
   /** Log2 scale of the finest seam solve. */
   seam_precision?: number;
   /** Blend weight softening radius in px (0 = off); matches --feather-radius. */

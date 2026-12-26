@@ -37,7 +37,8 @@ pub struct PhotometricSettingsV1 {
     pub seam_precision: i32,
     /// Bend the two frames of a seam toward each other where near and far
     /// objects leave a step (`aurastitch_core::render::seam_align`).
-    /// Default `false` = absent = older projects render as before.
+    /// Default `false` = absent = older projects render as before; new
+    /// projects switch it on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub seam_align: bool,
     /// Initial labeling for the optimum seam solver: `"greedy"` (default,
@@ -395,7 +396,8 @@ impl PhotometricSettingsV1 {
     /// Settings for a project created from new captures, shared by every
     /// entry point (desktop session, CLI `align`/`stitch`, SDK, engine): the
     /// source white balance, optimum seams (graphcut at half
-    /// resolution with an 8 px min-cut refine) and automatic deghosting.
+    /// resolution with an 8 px min-cut refine, frames aligned along them)
+    /// and automatic deghosting.
     /// Without seams a large overlap is a plain average whose frame edges
     /// show as exposure steps and whose moving content ghosts. Serde
     /// defaults (`Self::default()`) stay unchanged so older project files
@@ -408,6 +410,7 @@ impl PhotometricSettingsV1 {
             seam_mode: "graphcut".to_string(),
             seam_precision: -1,
             seam_mincut_band: 8,
+            seam_align: true,
             deghost: "auto".to_string(),
             ..Self::default()
         }

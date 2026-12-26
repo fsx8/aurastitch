@@ -87,6 +87,7 @@ fn parses_backcompat_stitch_flags() {
     // New stitches seam like every new project (for_new_capture).
     assert_eq!(cli.stitch.seam, "on");
     assert_eq!(cli.stitch.seam_mode, "graphcut");
+    assert_eq!(cli.stitch.seam_align, "on");
 }
 
 #[test]

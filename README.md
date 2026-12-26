@@ -211,6 +211,7 @@ The `quality` profile adds:
 --seam-mode simple|graphcut     # default: graphcut (min-cut seam optimizer)
 --seam-mincut-band N            # default: 8 (band-limited graph-cut refine after seam cleanup; 0 = off)
 --seam-precision P              # default: -1 = half resolution (negative log2 downscale of the whole seam solve; must be <= 0)
+--seam-align off|on             # default: on (bend neighbouring frames toward each other where near and far objects leave a step at a seam)
 --seam-init greedy|watershed    # default: greedy (watershed = deterministic marker-based seam init)
 
 # Blending

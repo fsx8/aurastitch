@@ -403,6 +403,7 @@ mod tests {
         assert_eq!(project.photometric.seam_mode, "graphcut");
         assert_eq!(project.photometric.seam_precision, -1);
         assert_eq!(project.photometric.seam_mincut_band, 8);
+        assert!(project.photometric.seam_align);
         assert_eq!(project.photometric.deghost, "auto");
     }
     use crate::undo;

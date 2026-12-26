@@ -3113,6 +3113,11 @@ pub(crate) struct StitchArgs {
     #[arg(long, default_value_t = -1, allow_negative_numbers = true)]
     pub(crate) seam_precision: i32,
 
+    /// Bend neighbouring frames toward each other along the seams where near
+    /// and far objects would leave a step: off|on (default: on).
+    #[arg(long, default_value = "on")]
+    pub(crate) seam_align: String,
+
     /// Initial labeling of the optimum seam solver: greedy|watershed (default:
     /// greedy; watershed = marker-based watershed).
     #[arg(long, default_value = "greedy")]
