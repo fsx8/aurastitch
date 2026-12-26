@@ -2864,8 +2864,8 @@ chosen on the same sets.
 **Rejected.** Band 16 (slower, no gain); frame-centre weight 0 (pulls seams to
 the frame edges); correcting only the weights (much smaller gain).
 
-**Known losses.** A thin mast with parallax (`dachterasse`), a palm trunk in
-VV-017, and a tree crown in VV-015 beside a frame that shows only sky there.
+**Known losses.** A thin mast with parallax (`dachterasse`) and a palm trunk in
+VV-017 (both whole again since ADR-0061), and a tree crown in VV-015 beside a frame that shows only sky there.
 
 ## ADR-0058 — Project folders are untrusted (2026-12-26)
 
@@ -2901,3 +2901,29 @@ another cut person.
 
 **Why.** With two views parallax and motion look alike, and a forced owner puts
 a step at the border of the region.
+
+## ADR-0061 — Frames are aligned along the seams (2026-12-27)
+
+**Context.** The cameras are pure rotations, so where near and far objects
+share an overlap, a seam across the one that does not line up shows a step.
+
+**Decision.** After the seams are final, `render/seam_align.rs` finds the shift
+between the two frames along each seam (dynamic programming; matching along the
+seam after Jia and Tang, "Image Stitching Using Structure Deformation", TPAMI
+2008) and bends both frames by half of it, fading out over 4 % of a frame's
+long side. A stretch keeps its bend only if it also helps beside the seam,
+where the search did not look. On for new projects; absent = off, with the same
+bytes and cache keys as before.
+
+**Measured** on the 20 corpus sets with seams: places where an edge breaks at a
+seam fell from 84 to 58 (29 fixed, 3 new, none of those visible by eye) for
+1.6 % more CPU time. In `real-library`, which was not used for tuning, a cut
+poster text, a kerb and a lane line are whole.
+
+**Rejected.** Moving only the frame that loses the seam (twice the strain); a
+stricter keep limit (loses the fixes in VV-017); higher shift prices (loses
+those in VV-015).
+
+**Known limits.** Steps beyond 48 units (1/4000 of a frame's long side each)
+stay. Thin straight objects near a seam can bend slightly. The GPU warp hands
+over to the CPU when a bend exists.

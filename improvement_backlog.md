@@ -12,16 +12,14 @@ git history; larger pieces have a brief in `epics/`.
   resolves the place. EMoR baking still scales clipped white by its own gains.
 - **Level.** Sets without gravity metadata are levelled from the solved
   cameras (ADR-0039). Two corpus sets still roll by 1 to 3 degrees.
-- **Near and far objects in one overlap** (`dachterasse`). Where a near wall
-  and a far street share an overlap, every seam across the wall shows a step.
-  Tried without success: other seam weights, a wider min-cut band, mesh
-  warping, automatic deghosting, one owner per misaligned region. Next to
-  try: warp the losing image toward the seam owner in a band around the final
-  seam. It must stay independent of tile size and resume order.
+- **Alignment along the seams** (ADR-0061). Steps larger than 48 units stay
+  (`dachterasse` around 387,3444); such a stretch should get no bend at all.
+  Vegetation is bent for little visible gain (Slovenia, VV-012).
+  `export-layers` does not bend. No test covers bends together with masks,
+  seam pins, out-of-core, gradient blend, 16-bit or float output.
 - **Seams that still cut objects.** The min-cut goes around most of them
-  (ADR-0057). Left: thin upright objects with parallax (the mast in
-  `dachterasse`, a palm trunk in VV-017), and places where one frame shows only
-  sky behind a tree (VV-015).
+  (ADR-0057). Left: places where one frame shows only sky behind a tree
+  (VV-015), and the half passer-by in VV-017.
 - **Cut waves** in the `Waves-*` sets lie under 5 to 13 frames: look at the
   evidence and donor choice of the three-view analysis (ADR-0060).
 - **Teal patch in a dark bush** below the bright sky in `Malaga` (around
