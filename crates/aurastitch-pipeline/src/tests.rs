@@ -1322,9 +1322,7 @@ fn exposure_pair_project(tmp: &Path) -> aurastitch_project::AuraProjectV1 {
 /// "emor" computes + caches the fit and replaces the exposure result.
 #[test]
 fn response_fit_stage_is_opt_in_and_cached() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let cache = dir.path().join("cache");
@@ -1520,9 +1518,7 @@ fn run_emor_stage(
 /// being re-encoded with sRGB on top of a non-sRGB linearization.
 #[test]
 fn emor_stage_bakes_corrections_into_pixels() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1578,9 +1574,7 @@ fn emor_stage_bakes_corrections_into_pixels() {
 /// legacy exposure stage applies).
 #[test]
 fn emor_stage_honors_per_image_gain_override() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1608,9 +1602,7 @@ fn emor_stage_honors_per_image_gain_override() {
 /// failed this.
 #[test]
 fn emor_stage_honors_global_white_balance() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1640,9 +1632,7 @@ fn emor_stage_honors_global_white_balance() {
 /// fitted per-image corrections regardless.
 #[test]
 fn emor_stage_freezes_exposure_when_comp_off() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1669,9 +1659,7 @@ fn emor_stage_freezes_exposure_when_comp_off() {
 /// and the correction lands on image 0.
 #[test]
 fn emor_stage_respects_reference_gauge() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1705,9 +1693,7 @@ fn emor_stage_respects_reference_gauge() {
 /// leaves no sample pairs for the fit.
 #[test]
 fn emor_stage_degenerate_fit_fallback_preserves_overrides() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
@@ -1739,12 +1725,6 @@ fn emor_stage_degenerate_fit_fallback_preserves_overrides() {
 }
 
 /// The fit's exposure prior must be seeded from exposure-only gains:
-/// feeding the same exposure solve multiplied by two DIFFERENT
-/// per-image white balances must produce the same fit, because the
-/// stage divides the WB back out before seeding. (The old stage seeded
-/// from the WB-tinted gains directly, shifting image 1's prior by the
-/// WB mean difference.)
-/// The fit's exposure prior must be seeded from exposure-only gains:
 /// the seed derivation divides the pipeline exposure result's
 /// white-balance multipliers back out, so the same exposure solve under
 /// two different per-image white balances yields identical seeds (and
@@ -1752,9 +1732,7 @@ fn emor_stage_degenerate_fit_fallback_preserves_overrides() {
 /// gains directly, shifting image 1's prior by ~0.72 EV here.
 #[test]
 fn response_fit_seed_ignores_white_balance() {
-    if aurastitch_core::photometric::emor::missing_for_test() {
-        return;
-    }
+    aurastitch_core::photometric::emor::use_synthetic_tables_for_test();
     let dir = tempfile::tempdir().unwrap();
     let proj_dir = dir.path().join("proj");
     std::fs::create_dir_all(&proj_dir).unwrap();
@@ -1792,12 +1770,6 @@ fn response_fit_seed_ignores_white_balance() {
             );
         }
     }
-    // And the same project's default-WB exposure (image offsets only)
-    // seeds identically when the exposure-only gains are reconstructed
-    // with the same per-image WB — i.e. the seed depends on the
-    // exposure solve, not on where the WB put the gains.
-    let seeds_again = response_fit_seed_gains(&project, &exposure_wb);
-    assert_eq!(seeds, seeds_again);
 }
 
 #[test]
@@ -4967,8 +4939,12 @@ fn straightening_failure_is_surfaced_as_run_report_warning() {
         "expected a straightening warning in the run report, got {:?}",
         run_report.warnings
     );
-    // The output must still have been rendered.
-    assert!(out.into_image_rgba8().is_ok());
+    // The output is the panorama as solved, without the straightening.
+    project.straighten_constraints = None;
+    project.save_json(&project_path).unwrap();
+    let plain = render_final_image(&dir.path().join("cache-plain"), &project_path, None);
+    assert_shows_a_picture(&plain);
+    assert!(out.into_image_rgba8().unwrap() == plain);
 }
 
 /// Regression test: the rotation-only V1 focal sweep must sweep the
@@ -6399,19 +6375,51 @@ fn final_render_memory_budget_renders_when_cap_is_adequate() {
     let project_path = job.join("project.json");
     project.save_json(&project_path).unwrap();
 
-    let mut pipeline = Pipeline::new(tmp.path().join("cache"));
+    let capped = render_final_image(
+        &tmp.path().join("cache"),
+        &project_path,
+        Some(1024 * 1024 * 1024),
+    );
+    let uncapped = render_final_image(&tmp.path().join("cache-uncapped"), &project_path, None);
+    assert_shows_a_picture(&uncapped);
+    assert!(capped == uncapped, "the cap must not change the pixels");
+}
+
+/// The final panorama of a project, rendered on the CPU with a fresh cache.
+fn render_final_image(
+    cache: &std::path::Path,
+    project_path: &std::path::Path,
+    memory_budget: Option<u64>,
+) -> image::RgbaImage {
+    let project = aurastitch_project::AuraProjectV1::load_json(project_path).unwrap();
+    let mut pipeline = Pipeline::new(cache.to_path_buf());
     pipeline.set_gpu_enabled(false);
-    pipeline.set_memory_budget_bytes(Some(1024 * 1024 * 1024));
+    pipeline.set_memory_budget_bytes(memory_budget);
     let mut out = aurastitch_core::render::InMemoryTiledOutput::default();
     pipeline
         .render_final_to_output(
-            &project_path,
+            project_path,
             &project,
             aurastitch_core::ba_backend::BaBackend::Noop,
             &mut out,
         )
-        .expect("adequate memory cap must not block the render");
-    assert!(out.into_image_rgba8().is_ok());
+        .expect("the render completes");
+    out.into_image_rgba8().unwrap()
+}
+
+/// The panorama is neither empty nor black.
+fn assert_shows_a_picture(image: &image::RgbaImage) {
+    let opaque = image.pixels().filter(|p| p[3] == 255).count();
+    let colored = image
+        .pixels()
+        .filter(|p| p[3] == 255 && p.0[..3].iter().any(|v| *v > 16))
+        .count();
+    println!("{:?} {opaque} {colored}", image.dimensions());
+    assert!(
+        opaque * 100 > image.len() / 4 && colored * 2 > opaque,
+        "{opaque} opaque and {colored} colored pixels in {:?}",
+        image.dimensions()
+    );
 }
 
 fn write_textured_pair(dir: &std::path::Path) {
