@@ -76,9 +76,6 @@ git history; larger pieces have a brief in `epics/`.
 
 ## Tests
 
-- The exposure-fusion and sequence baselines are up to 6.6 codes off today's
-  output. Find out why, refresh them, and drop
-  `MAX_COLOR_SHIFT_OF_OLD_BASELINES`.
 - Some tests return early and count as passed: GPU, the high-DR probe, the CLI
   RAW and full-resolution sets, and the dataset suite when the photos of
   `real-library` and `real-lookout` are missing. They should show as skipped.

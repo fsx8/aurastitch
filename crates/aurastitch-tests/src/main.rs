@@ -614,11 +614,7 @@ fn run_dataset_sequence_pack(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
             })?;
             let baseline_img = image::load_from_memory(&baseline_bytes)
                 .map_err(|e| anyhow::anyhow!("baseline decode: {e}"))?;
-            let score = ssim::ssim_and_color(
-                &out_img,
-                &baseline_img,
-                ssim::MAX_COLOR_SHIFT_OF_OLD_BASELINES,
-            )?;
+            let score = ssim::ssim(&out_img, &baseline_img)?;
             if score < args.min_ssim {
                 let diff = ssim::diff_image(&out_img, &baseline_img)?;
                 let diff_path = args
@@ -3072,11 +3068,7 @@ patch-free control (patch content leaked)"
     let baseline = image::load_from_memory(&baseline_bytes)
         .map_err(|e| anyhow::anyhow!("baseline decode: {e}"))?;
 
-    let score = if cfg.exposure_fusion {
-        ssim::ssim_and_color(&pano, &baseline, ssim::MAX_COLOR_SHIFT_OF_OLD_BASELINES)?
-    } else {
-        ssim::ssim(&pano, &baseline)?
-    };
+    let score = ssim::ssim(&pano, &baseline)?;
     run_metrics.ssim = Some(score);
     std::fs::write(&metrics_path, serde_json::to_string_pretty(&run_metrics)?)?;
 

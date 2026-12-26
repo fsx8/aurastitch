@@ -5,14 +5,11 @@ use image::DynamicImage;
 const MIN_TILE_SSIM_GAP: f64 = 0.10;
 /// Largest difference of one color channel in one pixel.
 const MAX_ABS_RGB_DIFF: u8 = 100;
-/// Largest shift of a channel's mean in one tile, in 8-bit codes. The
-/// committed baselines are up to 6.6 away from today's output.
-const MAX_TILE_COLOR_SHIFT: f64 = 12.0;
+/// Largest shift of a channel's mean in one tile, in 8-bit codes; today's
+/// output stays within 3.3.
+const MAX_TILE_COLOR_SHIFT: f64 = 6.0;
 /// Largest shift of a channel's mean over the whole image, in 8-bit codes.
 const MAX_IMAGE_COLOR_SHIFT: f64 = 2.0;
-/// The same for the exposure fusion and sequence sets, whose baselines are up
-/// to 6.6 codes darker or lighter than today's output.
-pub const MAX_COLOR_SHIFT_OF_OLD_BASELINES: f64 = 8.0;
 /// Alpha may differ by this many codes before a pixel counts as changed.
 const ALPHA_TOLERANCE: u8 = 16;
 /// Largest share of the covered pixels with a changed alpha.
@@ -26,15 +23,6 @@ const MIN_ALPHA_CHANGES: u64 = 8;
 /// what that mean cannot show: a defect in one tile, a color error that keeps
 /// the luma, and a change of the covered area (alpha).
 pub fn ssim(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<f64> {
-    ssim_and_color(a, b, MAX_IMAGE_COLOR_SHIFT)
-}
-
-/// [`ssim`] with another limit for a color shift of the whole image.
-pub fn ssim_and_color(
-    a: &DynamicImage,
-    b: &DynamicImage,
-    max_image_shift: f64,
-) -> anyhow::Result<f64> {
     let (mean, min) = ssim_tiled_stats(a, b)?;
     let color = color_and_alpha_diff(a, b)?;
     tracing::info!(
@@ -66,9 +54,9 @@ pub fn ssim_and_color(
             color.max_tile_shift
         );
     }
-    if color.image_shift > max_image_shift {
+    if color.image_shift > MAX_IMAGE_COLOR_SHIFT {
         anyhow::bail!(
-            "color regression: a channel's mean moved by {:.2} codes (allowed {max_image_shift})",
+            "color regression: a channel's mean moved by {:.2} codes (allowed {MAX_IMAGE_COLOR_SHIFT})",
             color.image_shift
         );
     }
