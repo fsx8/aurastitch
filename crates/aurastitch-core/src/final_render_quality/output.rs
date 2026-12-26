@@ -3,8 +3,9 @@
 use crate::render::TiledOutput;
 use crate::Error;
 
+use super::gpu_stages::GpuShared;
 #[cfg(feature = "gpu")]
-use super::gpu_stages::{lock_gpu, tonemap_params_gpu, GpuShared};
+use super::gpu_stages::{lock_gpu, tonemap_params_gpu};
 use super::params::QualityRenderParams;
 
 pub(super) fn encode_rgb_to_u8(
@@ -173,7 +174,7 @@ fn map_tiled_output_error(e: crate::render::TiledOutputError) -> Error {
 pub(super) fn finish_tile_rgba8(
     params: &QualityRenderParams,
     out_mux: &std::sync::Mutex<QualityOutput<'_>>,
-    #[cfg(feature = "gpu")] gpu_shared: Option<&GpuShared<'_, '_>>,
+    gpu: Option<&GpuShared<'_, '_>>,
     rgba: &mut [f32],
     coverage: &[u8],
     win: TileWindow,
@@ -190,6 +191,8 @@ pub(super) fn finish_tile_rgba8(
         tw,
         th,
     } = win;
+    #[cfg(not(feature = "gpu"))]
+    let _ = gpu;
     // Crop out the center tile and write. A window shared by several
     // tiles arrives filtered once, with the view still left to apply.
     let output_view = filtered.unwrap_or_else(|| {
@@ -239,7 +242,7 @@ pub(super) fn finish_tile_rgba8(
     // keep their own per-stage telemetry and tile counting).
     #[cfg(feature = "gpu")]
     let fused_packed: Option<Vec<u32>> = if let Some(mut fused_guard) =
-        lock_gpu(gpu_shared).filter(|b| b.fused_applicable)
+        lock_gpu(gpu).filter(|b| b.fused_applicable)
     {
         let mut gpu = Some(&mut *fused_guard);
         let tm_params = params
@@ -387,7 +390,7 @@ pub(super) fn finish_tile_rgba8(
     let tonemapped_rgba: Option<Vec<f32>> = if fused_packed.is_some() {
         None
     } else if let Some(tm) = &params.tonemap {
-        let mut tm_guard = lock_gpu(gpu_shared);
+        let mut tm_guard = lock_gpu(gpu);
         let mut gpu = tm_guard.as_deref_mut();
         let gpu_attempt = gpu
             .as_mut()
@@ -503,7 +506,7 @@ pub(super) fn finish_tile_rgba8(
             #[cfg(feature = "gpu")]
             let rgb8 = if params.dither == crate::dither::DitherMode::OrderedBayer8 {
                 let gpu_packed = {
-                    let mut dither_guard = lock_gpu(gpu_shared);
+                    let mut dither_guard = lock_gpu(gpu);
                     let mut gpu = dither_guard.as_deref_mut();
                     let gpu_attempt =
                         gpu.as_mut()

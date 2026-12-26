@@ -1490,7 +1490,7 @@ pub(super) fn render_quality_to_output_inner(
             })
         });
         #[cfg(not(feature = "gpu"))]
-        let gpu_mux: Option<GpuTileBundle> = None;
+        let gpu_mux: Option<GpuShared<'_, '_>> = None;
 
         if render_threads > 1 {
             // ---- parallel driver: a worker pool over the schedule order ----
@@ -1787,7 +1787,6 @@ pub(super) fn render_quality_to_output_inner(
                     return finish_tile_rgba8(
                         params,
                         &out_mux,
-                        #[cfg(feature = "gpu")]
                         None,
                         &mut window.rgba,
                         &window.coverage,
@@ -1842,7 +1841,6 @@ pub(super) fn render_quality_to_output_inner(
                     finish_tile_rgba8(
                         params,
                         &out_mux,
-                        #[cfg(feature = "gpu")]
                         None,
                         &mut window.rgba,
                         &window.coverage,

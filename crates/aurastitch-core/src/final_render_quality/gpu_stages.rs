@@ -354,5 +354,7 @@ pub(super) fn lock_gpu<'m, 'a, 'd>(
     shared.map(|m| m.lock().expect("gpu tile state mutex poisoned"))
 }
 
+/// Without the `gpu` feature there is no GPU state; the name keeps the
+/// signatures alike.
 #[cfg(not(feature = "gpu"))]
-pub(super) struct GpuTileBundle;
+pub(super) type GpuShared<'a, 'd> = std::marker::PhantomData<(&'a (), &'d ())>;
