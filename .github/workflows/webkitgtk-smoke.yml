@@ -19,8 +19,9 @@ name: webkitgtk-smoke
 # build of the Tauri crate, too heavy for every push.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 5 * * 1"
+  # By hand only while the repository is private (free allowance). Then add:
+  #   schedule:
+  #     - cron: "0 5 * * 1"
 
 jobs:
   webkitgtk-smoke:

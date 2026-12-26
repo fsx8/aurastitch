@@ -4,11 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
-    # Weekly: run the gated dataset/baseline suites (baseline-suites), the
-    # optional feature surfaces (feature-gates), and the big-pano stress
-    # harness (big-pano-stress).
-    - cron: '0 6 * * 1'
+  # The weekly suites (baseline-suites, feature-gates, big-pano-stress) only
+  # start by hand while the repository is private: their macOS jobs would use
+  # up the free allowance. Once it is public, add:
+  #   schedule:
+  #     - cron: '0 6 * * 1'
 
 # A newer push replaces the running checks of the same branch.
 concurrency:
