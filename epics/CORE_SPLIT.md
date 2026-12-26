@@ -1,6 +1,8 @@
 # Split `aurastitch-core` into smaller crates
 
-Not started. Each slice can ship alone and leaves the workspace green.
+No crate has been extracted yet. Prepared: `ba` is a directory of modules
+without cycles, the y-up bearing functions are in `lens/model.rs`, and
+`aurastitch-project/src/lib.rs` is split into modules. Each slice can ship alone and leaves the workspace green.
 
 ## Why
 
@@ -46,6 +48,9 @@ No large module is a clean leaf. The blockers are foundation types:
   bright_handoff::local_extrema}` and `panorama::EditorState`.
 - `exif.rs` uses `raw::RawProcessor::is_raw_extension`,
   `input::is_heif_extension`, and returns `input` analysis types.
+- `ba/straightening.rs` uses
+  `alignment::metadata_placement::apply_world_rotation` while `alignment` uses
+  `ba`. Move that function to a lower module before extracting either.
 
 ## Staged slices (in dependency order)
 
@@ -65,7 +70,8 @@ no logic changes; no pixel-affecting changes.
    (`is_raw_extension`, `is_heif_extension`) into foundation or exif.
 4. **lens** — after slices 1+3; move `VignettingParams` and
    `ChromaticAberrationParams` to foundation (or lens) to break the
-   lens <-> color/photometric cycle.
+   lens <-> color/photometric cycle. `bearing_from_pixel_yup` and
+   `bearing_to_pixel_yup` need to become public.
 5. **color** — after slice 4; relocate `sample_bilinear_f32`, box-blur
    weights/local extrema, and the `EditorState` use (view-transform
    params should take plain values, not the editor struct).

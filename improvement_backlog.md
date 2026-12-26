@@ -57,6 +57,9 @@ git history; larger pieces have a brief in `epics/`.
   until they are aligned again.
 - The joint polish may break a locked rig when it also fits distortion (read in
   the code, not reproduced).
+- The solvers report `converged: true` even when they use up their iterations.
+- `compute_track_diagnostics_v2` drops rolling shutter, so its errors per point
+  can differ from the solver's own.
 - Pinned images that are not the first ones are ignored by the normal solve.
 - The "not a flat plane" warning compares an image with a mean that includes it.
 - A solution solved with straighten lines stays as it is after they are removed.
@@ -120,8 +123,9 @@ quiet machine, with cold caches.
 
 ## Code
 
-- Split `aurastitch-core` into smaller crates (`epics/CORE_SPLIT.md`), and
-  split `ba.rs` and `aurastitch-project/src/lib.rs`.
+- Split `aurastitch-core` into smaller crates (`epics/CORE_SPLIT.md`).
+- `kabsch_rotation` and `kabsch_rotation_weighted` are near copies, and so is
+  the pose chaining in the two V1 solvers.
 - Collapse long parameter lists of the render and SDK entry points into one
   typed input struct.
 - Derive the cache keys from one typed stage input instead of hand-written key

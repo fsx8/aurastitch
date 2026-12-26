@@ -19,9 +19,9 @@ internals of a closed program.
 
 ## Workspace layout
 
-- `crates/aurastitch-core/`: core stitching logic (CPU reference) + render pipeline, photometric, seam/blend, warp, deghost, lens, color.
+- `crates/aurastitch-core/`: core stitching logic (CPU reference) + render pipeline, photometric, seam/blend, warp, deghost, lens, color. Bundle adjustment lives in `src/ba/`; its modules depend on each other in one direction, from `geometry` and `pair_obs` up to `v2_solver` (`lm.rs` is the joint polish).
 - `crates/aurastitch-pipeline/`: cached pipeline orchestration (preview + final render), invalidation, checkpoints/resume. `lib.rs` holds the `Pipeline` type and cache version constants; stages live in `inputs.rs`, `alignment_stage.rs`, `photometric_stage.rs` (incl. seam), `preview.rs`, `final_render.rs`, keys in `cache_keys.rs`.
-- `crates/aurastitch-project/`: project schema + helpers (migrations, templates, review/support bundle schemas).
+- `crates/aurastitch-project/`: project schema + helpers (migrations, templates, review/support bundle schemas). `lib.rs` only lists modules and re-exports: `project.rs` holds `AuraProjectV1`, each settings struct sits with its serde defaults in a module of its subject, and the methods are in `io.rs`, `validation.rs`, `camera_solution.rs`, `lens_binding.rs` and `response_curve.rs`.
 - `crates/aurastitch-cache/`: on-disk cache store + stats/pruning.
 - `crates/aurastitch-paths/`: type-level path-provenance policy (`ProvenancePath<P>` + `AutoDeletableMarker`) shared across crates; deleting user-picked/project paths is a compile error.
 - `crates/aurastitch-storage/`: disk-backed tiled storage primitives (out-of-core): tile stores, `scratch` temp-file pool, `vchunk` virtual chunk descriptors.
@@ -121,7 +121,7 @@ cargo test -p aurastitch-cli --features gpu
 # Real-image alignment works in ALL builds via the pure-Rust ORB detector
 # (`alignment/features_orb.rs`, `--detector orb_rust`, the `align` default;
 # the only real detector — the orb/akaze/sift names are deterministic grid
-# fixtures). Its correspondences feed the real ba.rs bundle-adjustment solver.
+# fixtures). Its correspondences feed the real bundle-adjustment solver (`ba/`).
 # See DECISIONS.md ADR-0001..0005, ADR-0034.
 cargo build -p aurastitch-cli --release
 ./target/release/aurastitch-cli align -i crates/aurastitch-tests/datasets/real-boat/*.jpg -o /tmp/boat.json
@@ -437,7 +437,7 @@ Masks and patches:
 
 Geometry assumptions:
 
-- Viewpoint correction assumes a flat surface at Z=1 in world space for both bundle adjustment and rendering (see `ba.rs` and `warp.rs`).
+- Viewpoint correction assumes a flat surface at Z=1 in world space for both bundle adjustment and rendering (see `ba/v2_objective.rs`, `ba/v2_pose.rs` and `render/warp.rs`).
 - Local warp meshes are threaded through quality final render via `QualityRenderParams.localwarp`; keep canonical inputs deterministic for fixture stability.
 
 GPU acceleration:
