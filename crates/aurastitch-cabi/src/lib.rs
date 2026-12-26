@@ -2,6 +2,7 @@ use std::{
     cell::RefCell,
     ffi::{c_char, CStr, CString},
     path::PathBuf,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use aurastitch_sdk::v1::{align::AlignOptions, project::Project, render::RenderConfig, Sdk};
@@ -13,19 +14,40 @@ pub struct as_project_t {
 
 /// Heap slot behind an `as_project_t` handle.
 ///
-/// `as_project_free` does not deallocate this slot: it drops the project
-/// payload and poisons `live`, so a host that uses (or double-frees) a stale
-/// handle gets a clean "not live" error instead of undefined behavior. The
-/// small slot is intentionally kept allocated for the lifetime of the process.
+/// The slot is never freed: `as_project_free` only takes the project out of
+/// it. A host that uses a handle after freeing it, or frees it twice, even
+/// from several threads at once, therefore reads a valid empty slot and gets a
+/// "not live" error. That costs a few dozen bytes per opened project until the
+/// process ends, which is the price of keeping every pointer the ABI handed
+/// out valid; the project itself is released.
 struct ProjectHandle {
-    live: std::sync::atomic::AtomicBool,
-    /// Arc, not a bare Project: an entry point that cloned the Arc keeps the
-    /// payload alive even if a (host-buggy, but header-documented-allowed)
-    /// concurrent `as_project_free` clears the slot mid-run. With a bare
-    /// Project the free's `project = None` dropped the payload under an
-    /// outstanding borrow — use-after-free (the leaked-slot design only made
-    /// the *slot* safe to revisit, not the payload safe to keep borrowing).
-    project: Option<std::sync::Arc<Project>>,
+    /// An operation clones the `Arc` and works on that, so a free during the
+    /// operation neither waits for it nor takes the project away from it.
+    project: Mutex<Option<Arc<Project>>>,
+}
+
+impl ProjectHandle {
+    fn leak(project: Project) -> *mut as_project_t {
+        let handle = Box::new(Self {
+            project: Mutex::new(Some(Arc::new(project))),
+        });
+        Box::into_raw(handle).cast()
+    }
+
+    /// Shared access only: other threads may hold the same handle.
+    ///
+    /// # Safety
+    /// `p` must be null or a pointer returned by [`Self::leak`].
+    unsafe fn slot<'a>(p: *const as_project_t) -> Option<MutexGuard<'a, Option<Arc<Project>>>> {
+        let handle = unsafe { p.cast::<Self>().as_ref() }?;
+        // The slot is whole even if a thread panicked while it held the lock.
+        Some(
+            handle
+                .project
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
+    }
 }
 
 #[repr(C)]
@@ -216,20 +238,18 @@ pub unsafe extern "C" fn as_string_free(s: as_string_t) {
     }
 }
 
-unsafe fn project_from_handle(p: *const as_project_t) -> anyhow::Result<std::sync::Arc<Project>> {
-    if p.is_null() {
+/// # Safety
+/// `p` must be null or a handle returned by this library, freed or not.
+unsafe fn project_from_handle(p: *const as_project_t) -> anyhow::Result<Arc<Project>> {
+    let Some(slot) = (unsafe { ProjectHandle::slot(p) }) else {
         anyhow::bail!("null project");
-    }
-    let handle = &*(p as *const ProjectHandle);
-    if !handle.live.load(std::sync::atomic::Ordering::Acquire) || handle.project.is_none() {
-        return Err(aurastitch_sdk::v1::Error::InvalidArgument(
+    };
+    slot.clone().ok_or_else(|| {
+        aurastitch_sdk::v1::Error::InvalidArgument(
             "project handle is not live (already freed or invalid)".to_string(),
         )
-        .into());
-    }
-    // Clone the Arc: the caller owns its reference for the whole operation,
-    // so a concurrent free cannot drop the payload mid-run.
-    Ok(handle.project.as_ref().unwrap().clone())
+        .into()
+    })
 }
 
 ///
@@ -248,11 +268,7 @@ pub unsafe extern "C" fn as_project_open(
     let result = run_guarded(|| -> anyhow::Result<*mut as_project_t> {
         let path = unsafe { cstr_to_pathbuf(project_path)? };
         let project = Project::open(&path)?;
-        let handle = Box::new(ProjectHandle {
-            live: std::sync::atomic::AtomicBool::new(true),
-            project: Some(std::sync::Arc::new(project)),
-        });
-        Ok(Box::into_raw(handle) as *mut as_project_t)
+        Ok(ProjectHandle::leak(project))
     });
     match result {
         Ok(ptrp) => {
@@ -295,11 +311,7 @@ pub unsafe extern "C" fn as_project_create_from_images(
             paths.push(unsafe { cstr_to_pathbuf(p)? });
         }
         let project = Project::create_from_images(&project_path, &paths)?;
-        let handle = Box::new(ProjectHandle {
-            live: std::sync::atomic::AtomicBool::new(true),
-            project: Some(std::sync::Arc::new(project)),
-        });
-        Ok(Box::into_raw(handle) as *mut as_project_t)
+        Ok(ProjectHandle::leak(project))
     });
     match result {
         Ok(ptrp) => {
@@ -318,23 +330,18 @@ pub unsafe extern "C" fn as_project_create_from_images(
 
 ///
 /// # Safety
-/// `project` must be a live handle returned by `as_project_open` or `as_project_create_from_images` and must not be freed more than once.
+/// `project` must be null or a handle returned by `as_project_open` or `as_project_create_from_images`. Freeing it again does nothing.
 #[no_mangle]
 pub unsafe extern "C" fn as_project_free(project: *mut as_project_t) {
-    if project.is_null() {
+    let Some(project) = (unsafe { ProjectHandle::slot(project) }).and_then(|mut slot| slot.take())
+    else {
         return;
-    }
-    unsafe {
-        let mut handle = Box::from_raw(project as *mut ProjectHandle);
-        handle.project = None;
-        handle
-            .live
-            .store(false, std::sync::atomic::Ordering::Release);
-        // The slot itself is intentionally leaked: any later use of the stale
-        // pointer observes `live == false` and fails cleanly instead of
-        // reading freed memory.
-        std::mem::forget(handle);
-    }
+    };
+    // Dropped outside the lock; a panic must not cross into the host.
+    let _ = run_guarded(|| {
+        drop(project);
+        Ok(())
+    });
 }
 
 /// Explicitly clear the last error state.
@@ -348,7 +355,7 @@ pub extern "C" fn as_error_clear() {
 
 ///
 /// # Safety
-/// `project` must be a live handle returned by this library; `cache_dir` must be null or a valid NUL-terminated UTF-8 C string; `out_alignment_json` must be null or point to writable memory for an `as_string_t`.
+/// `project` must be null or a handle returned by this library (a freed one is reported as an error); `cache_dir` must be null or a valid NUL-terminated UTF-8 C string; `out_alignment_json` must be null or point to writable memory for an `as_string_t`.
 #[no_mangle]
 pub unsafe extern "C" fn as_align(
     project: *const as_project_t,
@@ -380,7 +387,7 @@ pub unsafe extern "C" fn as_align(
 
 ///
 /// # Safety
-/// `project` must be a live handle returned by this library; `out_dir` and `cache_dir` must be null or valid NUL-terminated UTF-8 C strings; `out_report_json` must be null or point to writable memory for an `as_string_t`.
+/// `project` must be null or a handle returned by this library (a freed one is reported as an error); `out_dir` and `cache_dir` must be null or valid NUL-terminated UTF-8 C strings; `out_report_json` must be null or point to writable memory for an `as_string_t`.
 #[no_mangle]
 pub unsafe extern "C" fn as_render(
     project: *const as_project_t,
@@ -540,5 +547,42 @@ mod tests {
 
         // as_error_clear also resets the state explicitly.
         as_error_clear();
+    }
+
+    /// Threads use and free one handle at the same time, twice each. Every
+    /// call must return, with success or a "not live" error.
+    #[test]
+    fn a_handle_can_be_used_and_freed_from_several_threads() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("aurastitch-tests/datasets/rig-preview-2x2/project.json");
+        let c_path = CString::new(fixture.to_string_lossy().as_bytes()).unwrap();
+        for _ in 0..50 {
+            let mut handle: *mut as_project_t = ptr::null_mut();
+            let status = unsafe { as_project_open(c_path.as_ptr(), &mut handle) };
+            assert_eq!(status, as_status_t::AS_STATUS_OK);
+            let weak = Arc::downgrade(&unsafe { project_from_handle(handle) }.unwrap());
+            let address = handle as usize;
+            let start = std::sync::Barrier::new(8);
+            std::thread::scope(|scope| {
+                for thread in 0..8 {
+                    let start = &start;
+                    scope.spawn(move || {
+                        let handle = address as *mut as_project_t;
+                        start.wait();
+                        for _ in 0..2 {
+                            if thread % 2 == 0 {
+                                unsafe { as_project_free(handle) };
+                            } else if let Ok(project) = unsafe { project_from_handle(handle) } {
+                                assert!(!project.path().as_os_str().is_empty());
+                            }
+                        }
+                    });
+                }
+            });
+            assert!(unsafe { project_from_handle(handle) }.is_err());
+            assert!(weak.upgrade().is_none(), "the project itself is released");
+        }
     }
 }
