@@ -1579,13 +1579,30 @@ pub struct AuraProjectV1 {
 /// (and no algorithm term) so such projects keep their historical
 /// fingerprint bytes.
 ///
+/// Projects without lens groups derive them from the image metadata at solve
+/// time, so there the metadata that shapes the groups is covered as well.
+///
 /// Not covered, deliberately: `seam_constraints` (seam-stage only, per its
 /// own contract) and render/photometric settings that never feed the solve.
 pub fn camera_solution_inputs_hash(project: &AuraProjectV1) -> String {
-    camera_solution_inputs_hash_impl(project, false)
+    camera_solution_inputs_hash_impl(project, InputsHashRevision::Current)
 }
 
-fn camera_solution_inputs_hash_impl(project: &AuraProjectV1, legacy_optimize: bool) -> String {
+/// What the fingerprint covered when a stored solution was written. The
+/// older forms exist to recognize solutions that were fresh under them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum InputsHashRevision {
+    /// The whole `optimize` block, vignetting settings included.
+    WholeOptimize,
+    /// Without the metadata that inferred lens groups come from.
+    NoLensMetadata,
+    Current,
+}
+
+fn camera_solution_inputs_hash_impl(
+    project: &AuraProjectV1,
+    revision: InputsHashRevision,
+) -> String {
     use sha2::Digest as _;
     let mut hasher = sha2::Sha256::new();
     match project.control_points.as_ref() {
@@ -1629,12 +1646,18 @@ fn camera_solution_inputs_hash_impl(project: &AuraProjectV1, legacy_optimize: bo
     // Lens parameters shape the bearings the rotations were solved from.
     hasher.update(b";lens_groups:");
     hasher.update(serde_json::to_vec(&project.lens_groups).unwrap_or_else(|_| Vec::new()));
+    if revision == InputsHashRevision::Current {
+        if let Some(metadata) = inferred_lens_metadata_bytes(project) {
+            hasher.update(b";lens_metadata:");
+            hasher.update(metadata);
+        }
+    }
     // The optimize configuration selects the solve itself (self-calibration
     // modes re-solve lens+pose jointly, optimize_viewpoint switches to the
     // translation-capable V2 path, fixed images pin poses): a stored
     // rotation-only solution must never survive an edit here.
     hasher.update(b";optimize:");
-    let optimize = if legacy_optimize {
+    let optimize = if revision == InputsHashRevision::WholeOptimize {
         serde_json::to_vec(&project.optimize).unwrap_or_default()
     } else {
         geometry_optimize_bytes(project.optimize.as_ref())
@@ -1689,6 +1712,39 @@ fn escape_hash_field(s: &str) -> String {
         }
     }
     out
+}
+
+/// The metadata [`aurastitch_core::lens::grouping::infer_lens_groups`] reads:
+/// lens and focal length pick the group, the field of view its starting
+/// focal. `None` when the project has lens groups of its own or no such
+/// metadata, which keeps the fingerprint of those projects as it was.
+fn inferred_lens_metadata_bytes(project: &AuraProjectV1) -> Option<Vec<u8>> {
+    if !project.lens_groups.is_empty() {
+        return None;
+    }
+    let by_metadata = !project
+        .optimize
+        .as_ref()
+        .is_some_and(|o| matches!(o.lens_grouping.as_str(), "single" | "dimensions"));
+    let metadata: Vec<_> = project
+        .images
+        .iter()
+        .map(|image| {
+            // Loading a project fills an absent `exif` from the source
+            // metadata; reading it the same way survives a save.
+            let exif = image.exif.as_ref().or(image.source_metadata.as_ref())?;
+            let lens = by_metadata
+                .then(|| exif.lens_model.as_ref().map(|m| m.to_ascii_lowercase()))
+                .flatten();
+            let focal = by_metadata.then_some(exif.focal_length_mm).flatten();
+            let fov = exif.fov_horiz_deg_35mm;
+            (lens.is_some() || focal.is_some() || fov.is_some()).then_some((lens, focal, fov))
+        })
+        .collect();
+    metadata
+        .iter()
+        .any(Option::is_some)
+        .then(|| serde_json::to_vec(&metadata).unwrap_or_default())
 }
 
 fn geometry_optimize_bytes(optimize: Option<&ProjectOptimizeV1>) -> Vec<u8> {
@@ -2980,11 +3036,18 @@ impl AuraProjectV1 {
                 // Best-effort sync of unlocked lens group bindings. This is deterministic because
                 // the profile payloads are embedded in the project JSON.
                 p.sync_lens_profile_bindings();
-                // Update only a solution that was fresh under the old hash.
+                // Update only a solution that was fresh under an old hash.
                 // Stale solutions must still be recomputed after loading.
                 if p.camera_solution.as_ref().is_some_and(|solution| {
                     solution.version == 2
-                        && solution.inputs_hash == camera_solution_inputs_hash_impl(&p, true)
+                        && [
+                            InputsHashRevision::WholeOptimize,
+                            InputsHashRevision::NoLensMetadata,
+                        ]
+                        .iter()
+                        .any(|&old| {
+                            solution.inputs_hash == camera_solution_inputs_hash_impl(&p, old)
+                        })
                 }) {
                     let inputs_hash = camera_solution_inputs_hash(&p);
                     if let Some(solution) = &mut p.camera_solution {
@@ -7012,7 +7075,8 @@ mod tests {
         });
         assert_eq!(plain, camera_solution_inputs_hash(&project));
         let mut solution = build_camera_solution(&project, &poses, "fixture", 0.0).unwrap();
-        let old_hash = camera_solution_inputs_hash_impl(&project, true);
+        let old_hash =
+            camera_solution_inputs_hash_impl(&project, InputsHashRevision::WholeOptimize);
         assert_ne!(plain, old_hash);
         solution.inputs_hash = old_hash;
         project.camera_solution = Some(solution);
@@ -7025,6 +7089,103 @@ mod tests {
         assert_eq!(camera_solution_inputs_hash(&loaded), plain);
         loaded.optimize.as_mut().unwrap().optimize_distortion = true;
         assert_ne!(camera_solution_inputs_hash(&loaded), plain);
+    }
+
+    /// Without lens groups the solve groups the images and starts the focal
+    /// search from their metadata; editing it must retire a stored solution,
+    /// while solutions saved before that was covered stay usable.
+    #[test]
+    fn inferred_lens_metadata_is_part_of_the_camera_solution_inputs() {
+        type Exif = aurastitch_core::exif::ExifSummary;
+        let plain = fixture_project(vec![tiny_image(0, "a.jpg"), tiny_image(1, "b.jpg")]);
+        let hash = camera_solution_inputs_hash;
+        let old = |p: &AuraProjectV1| {
+            camera_solution_inputs_hash_impl(p, InputsHashRevision::NoLensMetadata)
+        };
+        assert_eq!(hash(&plain), old(&plain), "no metadata, same fingerprint");
+
+        let mut project = plain.clone();
+        for image in &mut project.images {
+            image.exif = Some(Exif {
+                has_exif: true,
+                lens_model: Some("Lens A".into()),
+                focal_length_mm: Some(24.0),
+                fov_horiz_deg_35mm: Some(73.7),
+                ..Default::default()
+            });
+        }
+        let edit = |change: fn(&mut Exif)| {
+            let mut edited = project.clone();
+            change(edited.images[1].exif.as_mut().unwrap());
+            edited
+        };
+        let lens = edit(|e| e.lens_model = Some("Lens B".into()));
+        let focal = edit(|e| e.focal_length_mm = Some(50.0));
+        let fov = edit(|e| e.fov_horiz_deg_35mm = Some(39.6));
+        for edited in [&lens, &focal, &fov] {
+            assert_ne!(hash(&project), hash(edited));
+        }
+        let unrelated = edit(|e| {
+            e.lens_model = Some("LENS a".into());
+            e.iso = Some(800);
+        });
+        assert_eq!(hash(&project), hash(&unrelated));
+
+        // One group for all: only the starting focal is read.
+        let single = |p: &AuraProjectV1| {
+            let mut p = p.clone();
+            p.optimize = Some(ProjectOptimizeV1 {
+                lens_grouping: "single".into(),
+                ..Default::default()
+            });
+            hash(&p)
+        };
+        assert_eq!(single(&project), single(&lens));
+        assert_eq!(single(&project), single(&focal));
+        assert_ne!(single(&project), single(&fov));
+
+        // The project's own groups replace the inferred ones.
+        let grouped = |p: &AuraProjectV1| {
+            let mut p = p.clone();
+            p.lens_groups = aurastitch_core::lens::grouping::infer_lens_groups(
+                &[(40, 30); 2],
+                &[None, None],
+                &Default::default(),
+            )
+            .0;
+            (hash(&p), old(&p))
+        };
+        assert_eq!(grouped(&project), grouped(&fov));
+        assert_eq!(grouped(&project).0, grouped(&project).1);
+
+        // Saving and loading keeps the fingerprint, and a solution that was
+        // fresh under the old one is carried over instead of solved again.
+        let poses = vec![
+            aurastitch_core::types::CameraPose {
+                rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                focal_length_px: 20.0,
+                lens: None,
+                ca: None,
+                translation: None,
+            };
+            2
+        ];
+        let reload = |p: &AuraProjectV1, inputs_hash: String| {
+            let mut p = p.clone();
+            let mut solution = build_camera_solution(&p, &poses, "fixture", 0.0).unwrap();
+            solution.inputs_hash = inputs_hash;
+            p.camera_solution = Some(solution);
+            let p = AuraProjectV1::parse_bytes(&serde_json::to_vec(&p).unwrap()).unwrap();
+            hash(&p) == p.camera_solution.unwrap().inputs_hash
+        };
+        assert!(reload(&project, hash(&project)));
+        assert!(reload(&project, old(&project)));
+        assert!(!reload(&fov, hash(&project)), "stale stays stale");
+        let mut source_only = project.clone();
+        for image in &mut source_only.images {
+            image.source_metadata = image.exif.take();
+        }
+        assert!(reload(&source_only, hash(&source_only)));
     }
 
     #[test]
