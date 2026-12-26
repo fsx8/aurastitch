@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "expected_overlap_degrees": 23.4,
+  "front_crop_applied": true,
+  "back_crop_applied": true,
+  "front_eye_width": 256,
+  "front_eye_height": 256,
+  "back_eye_width": 256,
+  "back_eye_height": 256,
+  "solved_from": "rig_prior",
+  "ring_control_points": 0,
+  "render_coverage_fraction": 0.9877700805664062,
+  "render_placement_mean_abs_diff": 5.9677734375,
+  "render_placement_miss_fraction": 0.0038910505836575876,
+  "pipeline_scale_coverage_fraction": 0.9972972869873047
+}

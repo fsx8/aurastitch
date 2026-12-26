@@ -1,0 +1,143 @@
+{
+  "cases": {
+    "Boat": {
+      "align_s": 0.085,
+      "machine_busy": false,
+      "recorded_at": "20261225T215230Z",
+      "render_s": 0.192
+    },
+    "Brava": {
+      "align_s": 0.452,
+      "machine_busy": false,
+      "recorded_at": "20261225T215224Z",
+      "render_s": 2.554
+    },
+    "Dachterasse": {
+      "align_s": 0.746,
+      "machine_busy": false,
+      "recorded_at": "20261225T215247Z",
+      "render_s": 3.367
+    },
+    "Malaga": {
+      "align_s": 0.286,
+      "machine_busy": false,
+      "recorded_at": "20261225T215259Z",
+      "render_s": 1.946
+    },
+    "Slovenia": {
+      "align_s": 2.08,
+      "machine_busy": false,
+      "recorded_at": "20261225T215331Z",
+      "render_s": 6.903
+    },
+    "VV-004": {
+      "align_s": 3.021,
+      "machine_busy": false,
+      "recorded_at": "20261225T215425Z",
+      "render_s": 7.671
+    },
+    "VV-006": {
+      "align_s": 0.853,
+      "machine_busy": false,
+      "recorded_at": "20261225T215445Z",
+      "render_s": 4.025
+    },
+    "VV-008": {
+      "align_s": 1.008,
+      "machine_busy": false,
+      "recorded_at": "20261225T215503Z",
+      "render_s": 3.441
+    },
+    "VV-012": {
+      "align_s": 1.875,
+      "machine_busy": false,
+      "recorded_at": "20261225T215528Z",
+      "render_s": 4.629
+    },
+    "VV-013": {
+      "align_s": 0.603,
+      "machine_busy": false,
+      "recorded_at": "20261225T215545Z",
+      "render_s": 3.094
+    },
+    "VV-015": {
+      "align_s": 2.531,
+      "machine_busy": false,
+      "recorded_at": "20261225T215620Z",
+      "render_s": 7.412
+    },
+    "VV-017": {
+      "align_s": 2.04,
+      "machine_busy": false,
+      "recorded_at": "20261225T215656Z",
+      "render_s": 8.345
+    },
+    "VV-024": {
+      "align_s": 1.52,
+      "machine_busy": false,
+      "recorded_at": "20261225T215724Z",
+      "render_s": 5.883
+    },
+    "VV-035": {
+      "align_s": 0.809,
+      "machine_busy": false,
+      "recorded_at": "20261225T215744Z",
+      "render_s": 4.193
+    },
+    "VV-037": {
+      "align_s": 0.505,
+      "machine_busy": false,
+      "recorded_at": "20261225T215759Z",
+      "render_s": 2.658
+    },
+    "Waves-Alicante-01": {
+      "align_s": 1.957,
+      "machine_busy": false,
+      "recorded_at": "20261225T215903Z",
+      "render_s": 5.523
+    },
+    "Waves-Calpe-01": {
+      "align_s": 0.331,
+      "machine_busy": false,
+      "recorded_at": "20261225T215813Z",
+      "render_s": 2.804
+    },
+    "Waves-CoastSun-01": {
+      "align_s": 1.061,
+      "machine_busy": false,
+      "recorded_at": "20261225T220005Z",
+      "render_s": 2.53
+    },
+    "Waves-Peniscola-01": {
+      "align_s": 0.736,
+      "machine_busy": false,
+      "recorded_at": "20261225T215836Z",
+      "render_s": 5.051
+    },
+    "Waves-RockyCove-01": {
+      "align_s": 2.461,
+      "machine_busy": false,
+      "recorded_at": "20261225T215949Z",
+      "render_s": 11.226
+    },
+    "real-boat": {
+      "align_s": 0.085,
+      "machine_busy": false,
+      "recorded_at": "20261225T215337Z",
+      "render_s": 0.108
+    },
+    "real-newspaper": {
+      "align_s": 0.08,
+      "machine_busy": false,
+      "recorded_at": "20261225T215342Z",
+      "render_s": 0.089
+    },
+    "real-prague": {
+      "align_s": 0.067,
+      "machine_busy": false,
+      "recorded_at": "20261225T215348Z",
+      "render_s": 0.061
+    }
+  },
+  "host": "apple-m1-8c-macos"
+}

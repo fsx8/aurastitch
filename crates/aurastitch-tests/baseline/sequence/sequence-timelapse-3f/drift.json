@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "frames": [
+    {
+      "name": "frame_000001",
+      "mean_reprojection_error_px": 7.918919922222502e-15,
+      "reference_mean_reprojection_error_px": 6.097416373471644e-15,
+      "delta_mean_reprojection_error_px": 1.821503548750858e-15,
+      "max_rotation_angle_deg": 0.0,
+      "max_translation_delta": null,
+      "missing_pairs": 0,
+      "new_pairs": 0
+    },
+    {
+      "name": "frame_000002",
+      "mean_reprojection_error_px": 0.0005624052593439156,
+      "reference_mean_reprojection_error_px": 6.097416373471644e-15,
+      "delta_mean_reprojection_error_px": 0.0005624052593378181,
+      "max_rotation_angle_deg": 0.020051888271861117,
+      "max_translation_delta": null,
+      "missing_pairs": 0,
+      "new_pairs": 0
+    },
+    {
+      "name": "frame_000003",
+      "mean_reprojection_error_px": 0.0003749008440754004,
+      "reference_mean_reprojection_error_px": 6.097416373471644e-15,
+      "delta_mean_reprojection_error_px": 0.000374900844069303,
+      "max_rotation_angle_deg": 0.013367934661649424,
+      "max_translation_delta": null,
+      "missing_pairs": 0,
+      "new_pairs": 0
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "points": [
+    { "id": "a", "imageId": 0, "x": 10.0, "y": 10.0, "linkedTo": "b" },
+    { "id": "b", "imageId": 1, "x": 11.0, "y": 10.0, "linkedTo": "c" },
+    { "id": "c", "imageId": 2, "x": 12.0, "y": 10.0 }
+  ]
+}
+

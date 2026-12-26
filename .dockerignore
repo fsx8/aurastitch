@@ -1,0 +1,12 @@
+local/
+corpus/
+target/
+**/target/
+.git/
+.github/
+crates/aurastitch-tauri/
+
+node_modules/
+npm-debug.log
+yarn-error.log
+dist/

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "alignment_preset": "fast",
+  "sensitivity_preset": "dark_low_texture",
+  "exclude_from_mask_red": false,
+  "mask_red_threshold": 128,
+  "exclusion_rects": {},
+  "masks": {},
+  "inputs": [
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 12 },
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 12 }
+  ],
+  "compare_against_default": true,
+  "expect": {
+    "success": true,
+    "min_control_points": 6,
+    "missing_pairs": [],
+    "require_improves_over_default": true
+  }
+}

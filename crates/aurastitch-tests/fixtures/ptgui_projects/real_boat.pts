@@ -1,0 +1,936 @@
+{
+	"$schema": "https://www.ptgui.com/schemas/project_v33.schema.json",
+	"contenttype": "com.ptgui.project",
+	"software": "PTGui 12.27",
+	"fileversion": 33,
+	"compatibleversion": 6,
+	"compatibleapplication": "PTGui 11",
+	"project": {
+		"pathseparator": "/",
+		"portraitcameraorientation": "counterclockwise",
+		"metadata": {
+			"resolution": 3e2,
+			"overridelatitude": null,
+			"overridelongitude": null,
+			"overridedirection": null
+		},
+		"outputcomponents": {
+			"hdrlayers": false,
+			"hdrblendplanes": false,
+			"hdrblended": false,
+			"ldrpanorama": true,
+			"ldrlayers": false,
+			"ldrblendplanes": false
+		},
+		"hdrsettings": {
+			"tonemappanorama": false,
+			"fileformat": "exr",
+			"tiffparams": {
+				"compression": "lzw",
+				"datatype": "f32",
+				"alphatype": "associated"
+			},
+			"psdparams": {
+				"compression": "none",
+				"datatype": "f32",
+				"layermode": "layered"
+			},
+			"exrparams": {
+				"alphamode": "withalpha",
+				"bitdepth": "half",
+				"compression": "PIZ"
+			},
+			"tonemapsettings": {
+				"targetbrightness": 4.50000000000000011e-1,
+				"autoboost": true,
+				"boostshadows": 2e1,
+				"reducehighlights": 2e1,
+				"compression": 1.49999999999999994e-1
+			},
+			"exposurefusionsettings": {
+				"targetbrightness": 5e-1,
+				"boostshadows": 0,
+				"reducehighlights": 0,
+				"sigma": 2.00000000000000011e-1,
+				"algorithm": "default"
+			},
+			"hdrmethod": "truehdr",
+			"bracketedflow": "auto",
+			"noisefloor": 0,
+			"exposurefusesinglebrackets": false,
+			"precision": "halffloat"
+		},
+		"projectsettings": {
+			"alignsettings": {
+				"generatecp": true,
+				"optimize": true,
+				"roughlyalign": true,
+				"straighten": true,
+				"fit": true,
+				"chooseprojection": true,
+				"optimizeexposure": true,
+				"optimizeexposureonlyifaligned": true,
+				"isprealigned": false
+			},
+			"templatesettings": {
+				"lens": true,
+				"imageparams": true,
+				"preservepanoramaorientation": false,
+				"mask": true,
+				"panoramasettings": true,
+				"projectsettings": true,
+				"optimizer": true,
+				"linkimages": "autodetect",
+				"cameracurve": "nonraw"
+			},
+			"batchstitchersettings": {
+				"align": false,
+				"stitch": true,
+				"stitchonlyifcontrolpoints": true
+			},
+			"defaultfilenaming": {
+				"defaultprojectfilenamemode": "sameassourceimage",
+				"defaultprojectfilenamecustom": " Panorama",
+				"defaultprojectfoldermode": "sameassourceimage",
+				"defaultprojectfoldercustom": "",
+				"defaultpanoramafilenamemode": "sameasproject",
+				"defaultpanoramafilenamecustom": "",
+				"defaultpanoramafoldermode": "sameasproject",
+				"defaultpanoramafoldercustom": "",
+				"userelativesourceimagepaths": true
+			},
+			"hdrsettings": {
+				"hdrlinkmode": "hdrlink",
+				"hdrlinkwithoutasking": false,
+				"hdraskmode": "ask"
+			},
+			"optimizeraskreinitialize": true,
+			"useexifforbatchbuilder": false,
+			"useexif": true,
+			"honorexiforientation": true,
+			"multilenscompositeimagesupport": "loadtwice",
+			"autosetpanoramato360equirect": true,
+			"useorientationsensordata": true
+		},
+		"outputsize": {
+			"mode": "relative",
+			"fractionofoptimumsize": 1
+		},
+		"previewsizerelative": 2.5e-1,
+		"blend": {
+			"seamfinding": true,
+			"seamfindingprecision": -3,
+			"engine": "zerooverlap",
+			"redmasktransparent": true,
+			"fillholes": false,
+			"maskpushseams": true
+		},
+		"hasbeenoptimized": true,
+		"autocpdone": true,
+		"simpleproject": false,
+		"templateapplied": false,
+		"panoramaparams": {
+			"outputfile": "",
+			"hfov": 1.36056182560943398e2,
+			"vfov": 4.33431053161621094e1,
+			"projection": "cylindrical",
+			"projectioncompression": {
+				"rectilinearx": 0,
+				"rectilineary": 0,
+				"cylindricaly": 0,
+				"transversecylindricalx": 0,
+				"vedutismox": 1,
+				"transversevedutismoy": 1,
+				"stereographic": 1,
+				"rectifisheye": 1
+			},
+			"interpolator": "default",
+			"fileformat": "tiff",
+			"jpegparams": {
+				"quality": 95
+			},
+			"tiffparams": {
+				"compression": "lzw",
+				"datatype": "u8",
+				"alphatype": "associated"
+			},
+			"psdparams": {
+				"compression": "packbits",
+				"datatype": "u8",
+				"layermode": "layered"
+			},
+			"qtvrparams": {
+				"windowsize": [800,600],
+				"cubesizeauto": true,
+				"cubesize": 1000,
+				"jpegquality": 70,
+				"includepreview": false,
+				"pan": {
+					"initial": 0,
+					"min": -1.8e2,
+					"max": 1.8e2
+				},
+				"tilt": {
+					"initial": 0,
+					"min": -9e1,
+					"max": 9e1
+				},
+				"fov": {
+					"initial": 9e1,
+					"min": 1e1,
+					"max": 1.2e2
+				},
+				"autolimits": true
+			},
+			"outputcrop": [0,0,1,1],
+			"outputiccprofile": "518a35c6e4130375f00579ad8b547eeb",
+			"useiccprofilefromsourceimages": true
+		},
+		"optimizer": {
+			"hvcpmode": "twopass",
+			"linkpitch": false,
+			"linkroll": false,
+			"simplemode": true,
+			"simplemodesettings": {
+				"optimizefov": true,
+				"optimizelens": "heavyplusshift",
+				"anchorimagegroup": 0,
+				"anchorimage": null
+			}
+		},
+		"globallenses": [
+			{
+				"lens": {
+					"params": {
+						"projection": "rectilinear",
+						"focallength": 2.60495718851865519e1,
+						"theoreticalfocallength": null,
+						"croprectanglesize": null,
+						"cropcenteroffset": {
+							"longside": 0,
+							"shortside": 0
+						},
+						"a": 1.81452455484810218e-2,
+						"b": -5.2168171931355943e-2,
+						"c": 4.76944818675577101e-2,
+						"sensordiagonal": 2.66810794384340007e1,
+						"mirrored": false
+					},
+					"optimizerflags": {
+						"fov": true,
+						"a": true,
+						"b": true,
+						"c": true,
+						"fisheyefactor": false
+					}
+				},
+				"shift": {
+					"params": {
+						"longside": -2.23489043291954072e-3,
+						"shortside": 3.80069757826284518e-3
+					},
+					"optimizerflags": {
+						"longside": true,
+						"shortside": true
+					}
+				},
+				"shear": {
+					"params": {
+						"hshear": 0,
+						"vshear": 0
+					},
+					"optimizerflags": {
+						"hshear": false,
+						"vshear": false
+					}
+				},
+				"photometric": {
+					"optimizevignetting": "yes",
+					"vignettingcoefficients": [-1.23103052377700806e-1,-4.77944947779178619e-2,-1.93503603804856539e-3,2.43920870125293732e-2,3.88240031898021698e-2]
+				}
+			}
+		],
+		"globalcameracurves": [
+			{
+				"toning": {
+					"luminancecurve": {
+						"a": 2.54999999999999982,
+						"b": 5.99999999999999978e-1
+					},
+					"saturationfactor": 1
+				},
+				"optimize": "auto"
+			}
+		],
+		"photometric": {
+			"whitepoint": null,
+			"exposureoffset": 0,
+			"exposurecompensation": false,
+			"optimizeexposure": "auto",
+			"optimizewhitebalance": "no",
+			"optimizeflare": "no"
+		},
+		"postprocess": {
+			"toningfromlinear": {
+				"luminancecurve": {
+					"a": 2.54999999999999982,
+					"b": 5.99999999999999978e-1
+				},
+				"saturationfactor": 1
+			},
+			"additionaltoning": {
+				"luminancecurve": {
+					"a": 0,
+					"b": 0
+				},
+				"saturationfactor": 1
+			}
+		},
+		"imagegroups": [
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": -4.47374633113290656e1,
+						"pitch": 1.43373791145884866,
+						"roll": -1.46400142753191176,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": false,
+						"pitch": false,
+						"roll": false,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": -4.47374633113290656e1,
+							"pitch": 1.43373791145884866,
+							"roll": -1.46400142753191176,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": false,
+							"pitch": false,
+							"roll": false,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat1.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 5.0000000000000001e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 86767,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			},
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": -3.06877302898363951e1,
+						"pitch": 1.98254706575372097,
+						"roll": -8.72130888797897796e-1,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": true,
+						"pitch": true,
+						"roll": true,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": -3.06877302898363951e1,
+							"pitch": 1.98254706575372097,
+							"roll": -8.72130888797897796e-1,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": true,
+							"pitch": true,
+							"roll": true,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat2.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 4.00000000000000008e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 76583,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			},
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": -1.34377466731025095e1,
+						"pitch": 1.57718140540686136,
+						"roll": -1.18327512770451904,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": true,
+						"pitch": true,
+						"roll": true,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": -1.34377466731025095e1,
+							"pitch": 1.57718140540686136,
+							"roll": -1.18327512770451904,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": true,
+							"pitch": true,
+							"roll": true,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat3.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 4.00000000000000008e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 78179,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			},
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": 9.66065257867634841,
+						"pitch": 9.59152150010396554e-1,
+						"roll": -6.49388749168849699e-1,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": true,
+						"pitch": true,
+						"roll": true,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": 9.66065257867634841,
+							"pitch": 9.59152150010396554e-1,
+							"roll": -6.49388749168849699e-1,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": true,
+							"pitch": true,
+							"roll": true,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat4.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 4.00000000000000008e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 76364,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			},
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": 2.97150316368357608e1,
+						"pitch": 1.50288248658145562,
+						"roll": -5.12150733573378147e-1,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": true,
+						"pitch": true,
+						"roll": true,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": 2.97150316368357608e1,
+							"pitch": 1.50288248658145562,
+							"roll": -5.12150733573378147e-1,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": true,
+							"pitch": true,
+							"roll": true,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat5.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 4.00000000000000008e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 82384,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			},
+			{
+				"size": [768,512],
+				"individuallens": null,
+				"individualshift": null,
+				"individualshear": null,
+				"individualcropcenter": null,
+				"globallens": 0,
+				"viewrotate": "auto",
+				"blendweight": 1e2,
+				"position": {
+					"params": {
+						"yaw": 4.44323912606415092e1,
+						"pitch": 1.54562393254579433,
+						"roll": 2.29743476225507948e-2,
+						"vpx": 0,
+						"vpy": 0,
+						"vpd": 0,
+						"vppan": 0,
+						"vptilt": 0
+					},
+					"optimizerflags": {
+						"yaw": true,
+						"pitch": true,
+						"roll": true,
+						"vp": "reset"
+					}
+				},
+				"maskbitmap": null,
+				"linkable": {
+					"position": {
+						"params": {
+							"yaw": 4.44323912606415092e1,
+							"pitch": 1.54562393254579433,
+							"roll": 2.29743476225507948e-2,
+							"vpx": 0,
+							"vpy": 0,
+							"vpd": 0,
+							"vppan": 0,
+							"vptilt": 0
+						},
+						"optimizerflags": {
+							"yaw": true,
+							"pitch": true,
+							"roll": true,
+							"vp": "reset"
+						}
+					},
+					"maskbitmap": null
+				},
+				"images": [
+					{
+						"filename": "boat6.jpg",
+						"metadata": {
+							"aperture": 1e1,
+							"exposuretime": 5.0000000000000001e-3,
+							"iso": 1e2,
+							"filetimestamp": 1789932315,
+							"filesize": 85754,
+							"wbmode": "auto",
+							"exposurebias": 0,
+							"pixelformat": {
+								"datatype": "u8",
+								"channels": 3
+							},
+							"iccprofile": "518a35c6e4130375f00579ad8b547eeb"
+						},
+						"usecontrolpoints": true,
+						"include": true,
+						"includeinpreview": true,
+						"useforphotometric": true,
+						"photometric": {
+							"flare": 0,
+							"exposureoffset": 0,
+							"whitepoint": null,
+							"globalcameracurve": 0
+						},
+						"linkable": null
+					}
+				]
+			}
+		],
+		"controlpoints": [
+			{"t":0,"0":[4,0,466,228],"1":[5,0,232,227]},
+			{"t":0,"0":[4,0,274,250],"1":[5,0,25,249]},
+			{"t":0,"0":[4,0,568,253],"1":[5,0,333,253]},
+			{"t":0,"0":[4,0,419,86],"1":[5,0,183,81]},
+			{"t":0,"0":[4,0,493,82],"1":[5,0,260,82]},
+			{"t":0,"0":[4,0,731,293],"1":[5,0,484,291]},
+			{"t":0,"0":[4,0,522,267],"1":[5,0,289,267]},
+			{"t":0,"0":[4,0,331,274],"1":[5,0,90,274]},
+			{"t":0,"0":[4,0,371,60],"1":[5,0,134,52]},
+			{"t":0,"0":[4,0,409,236],"1":[5,0,173,235]},
+			{"t":0,"0":[4,0,296,349],"1":[5,0,52,355]},
+			{"t":0,"0":[4,0,694,229],"1":[5,0,450,230]},
+			{"t":0,"0":[4,0,367,236],"1":[5,0,129,234]},
+			{"t":0,"0":[4,0,614,246],"1":[5,0,376,246]},
+			{"t":0,"0":[4,0,355,390],"1":[5,0,119,397]},
+			{"t":0,"0":[4,0,643,279],"1":[5,0,404,278]},
+			{"t":0,"0":[4,0,306,229],"1":[5,0,61,226]},
+			{"t":0,"0":[4,0,696,338],"1":[5,0,452,334]},
+			{"t":0,"0":[4,0,497,331],"1":[5,0,266,331]},
+			{"t":0,"0":[4,0,374,312],"1":[5,0,137,315]},
+			{"t":0,"0":[2,0,755,366],"1":[4,0,38,354]},
+			{"t":0,"0":[2,0,743,114],"1":[4,0,29,102]},
+			{"t":0,"0":[2,0,729,61],"1":[4,0,15,46]},
+			{"t":0,"0":[3,0,724,225],"1":[5,0,156,232]},
+			{"t":0,"0":[3,0,656,268],"1":[5,0,91,274]},
+			{"t":0,"0":[3,0,605,228],"1":[5,0,38,232]},
+			{"t":0,"0":[3,0,698,41],"1":[5,0,134,52]},
+			{"t":0,"0":[3,0,644,50],"1":[5,0,79,53]},
+			{"t":0,"0":[3,0,677,318],"1":[5,0,115,324]},
+			{"t":0,"0":[3,0,668,228],"1":[5,0,103,234]},
+			{"t":0,"0":[3,0,741,227],"1":[5,0,173,235]},
+			{"t":0,"0":[3,0,627,222],"1":[5,0,61,226]},
+			{"t":0,"0":[3,0,657,299],"1":[5,0,95,306]},
+			{"t":0,"0":[3,0,646,239],"1":[5,0,81,245]},
+			{"t":0,"0":[3,0,594,319],"1":[5,0,28,329]},
+			{"t":0,"0":[3,0,700,308],"1":[5,0,137,315]},
+			{"t":0,"0":[3,0,583,298],"1":[5,0,15,306]},
+			{"t":0,"0":[3,0,689,65],"1":[5,0,124,74]},
+			{"t":0,"0":[3,0,723,43],"1":[5,0,156,58]},
+			{"t":0,"0":[2,0,716,328],"1":[3,0,339,308]},
+			{"t":0,"0":[2,0,447,181],"1":[3,0,73,161]},
+			{"t":0,"0":[2,0,695,135],"1":[3,0,320,126]},
+			{"t":0,"0":[2,0,553,366],"1":[3,0,183,352]},
+			{"t":0,"0":[2,0,444,99],"1":[3,0,69,74]},
+			{"t":0,"0":[2,0,725,243],"1":[3,0,347,228]},
+			{"t":0,"0":[2,0,697,276],"1":[3,0,323,259]},
+			{"t":0,"0":[2,0,591,273],"1":[3,0,224,257]},
+			{"t":0,"0":[2,0,606,67],"1":[3,0,237,55]},
+			{"t":0,"0":[2,0,663,328],"1":[3,0,291,310]},
+			{"t":0,"0":[2,0,631,186],"1":[3,0,262,172]},
+			{"t":0,"0":[2,0,691,390],"1":[3,0,315,369]},
+			{"t":0,"0":[2,0,670,255],"1":[3,0,298,239]},
+			{"t":0,"0":[2,0,486,105],"1":[3,0,115,84]},
+			{"t":0,"0":[2,0,568,155],"1":[3,0,200,139]},
+			{"t":0,"0":[2,0,533,254],"1":[3,0,165,238]},
+			{"t":0,"0":[2,0,499,265],"1":[3,0,130,249]},
+			{"t":0,"0":[2,0,471,259],"1":[3,0,100,243]},
+			{"t":0,"0":[2,0,547,285],"1":[3,0,179,269]},
+			{"t":0,"0":[2,0,412,149],"1":[3,0,33,125]},
+			{"t":0,"0":[2,0,411,259],"1":[3,0,33,243]},
+			{"t":0,"0":[2,0,729,60],"1":[3,0,349,58]},
+			{"t":0,"0":[2,0,588,184],"1":[3,0,220,169]},
+			{"t":0,"0":[2,0,731,302],"1":[3,0,352,283]},
+			{"t":0,"0":[1,0,725,98],"1":[3,0,66,74]},
+			{"t":0,"0":[1,0,684,314],"1":[3,0,19,290]},
+			{"t":0,"0":[1,0,736,143],"1":[3,0,77,120]},
+			{"t":0,"0":[3,0,737,31],"1":[4,0,405,54]},
+			{"t":0,"0":[3,0,399,231],"1":[4,0,72,234]},
+			{"t":0,"0":[3,0,595,15],"1":[4,0,276,26]},
+			{"t":0,"0":[3,0,605,74],"1":[4,0,286,84]},
+			{"t":0,"0":[3,0,541,225],"1":[4,0,222,230]},
+			{"t":0,"0":[3,0,689,108],"1":[4,0,363,122]},
+			{"t":0,"0":[3,0,498,246],"1":[4,0,178,251]},
+			{"t":0,"0":[3,0,656,53],"1":[4,0,334,68]},
+			{"t":0,"0":[3,0,465,48],"1":[4,0,145,46]},
+			{"t":0,"0":[3,0,605,228],"1":[4,0,285,234]},
+			{"t":0,"0":[3,0,570,269],"1":[4,0,251,274]},
+			{"t":0,"0":[3,0,696,246],"1":[4,0,368,253]},
+			{"t":0,"0":[3,0,411,102],"1":[4,0,87,98]},
+			{"t":0,"0":[3,0,515,322],"1":[4,0,197,329]},
+			{"t":0,"0":[3,0,379,48],"1":[4,0,50,38]},
+			{"t":0,"0":[3,0,744,256],"1":[4,0,410,263]},
+			{"t":0,"0":[3,0,416,267],"1":[4,0,91,272]},
+			{"t":0,"0":[3,0,367,278],"1":[4,0,35,284]},
+			{"t":0,"0":[3,0,558,67],"1":[4,0,240,74]},
+			{"t":0,"0":[3,0,630,310],"1":[4,0,309,315]},
+			{"t":0,"0":[3,0,677,318],"1":[4,0,352,321]},
+			{"t":0,"0":[3,0,738,307],"1":[4,0,407,311]},
+			{"t":0,"0":[0,0,611,224],"1":[2,0,106,214]},
+			{"t":0,"0":[0,0,580,279],"1":[2,0,73,270]},
+			{"t":0,"0":[0,0,610,203],"1":[2,0,105,192]},
+			{"t":0,"0":[0,0,714,275],"1":[2,0,205,265]},
+			{"t":0,"0":[0,0,540,54],"1":[2,0,31,31]},
+			{"t":0,"0":[0,0,574,51],"1":[2,0,69,34]},
+			{"t":0,"0":[0,0,666,255],"1":[2,0,161,246]},
+			{"t":0,"0":[0,0,684,295],"1":[2,0,178,285]},
+			{"t":0,"0":[0,0,620,245],"1":[2,0,115,235]},
+			{"t":0,"0":[0,0,578,236],"1":[2,0,71,225]},
+			{"t":0,"0":[0,0,587,260],"1":[2,0,81,250]},
+			{"t":0,"0":[0,0,607,268],"1":[2,0,102,258]},
+			{"t":0,"0":[0,0,541,268],"1":[2,0,31,258]},
+			{"t":0,"0":[0,0,554,294],"1":[2,0,46,285]},
+			{"t":0,"0":[0,0,742,280],"1":[2,0,231,271]},
+			{"t":0,"0":[0,0,560,248],"1":[2,0,52,237]},
+			{"t":0,"0":[0,0,537,293],"1":[2,0,26,285]},
+			{"t":0,"0":[0,0,714,253],"1":[2,0,206,244]},
+			{"t":0,"0":[0,0,609,165],"1":[2,0,104,154]},
+			{"t":0,"0":[0,0,575,142],"1":[2,0,69,127]},
+			{"t":0,"0":[1,0,700,104],"1":[2,0,419,103]},
+			{"t":0,"0":[1,0,435,258],"1":[2,0,161,246]},
+			{"t":0,"0":[1,0,356,249],"1":[2,0,74,234]},
+			{"t":0,"0":[1,0,623,278],"1":[2,0,347,267]},
+			{"t":0,"0":[1,0,350,148],"1":[2,0,69,127]},
+			{"t":0,"0":[1,0,318,101],"1":[2,0,32,75]},
+			{"t":0,"0":[1,0,393,249],"1":[2,0,115,235]},
+			{"t":0,"0":[1,0,356,298],"1":[2,0,73,286]},
+			{"t":0,"0":[1,0,485,350],"1":[2,0,209,340]},
+			{"t":0,"0":[1,0,424,43],"1":[2,0,151,22]},
+			{"t":0,"0":[1,0,479,295],"1":[2,0,205,284]},
+			{"t":0,"0":[1,0,382,172],"1":[2,0,104,154]},
+			{"t":0,"0":[1,0,638,328],"1":[2,0,357,316]},
+			{"t":0,"0":[1,0,712,264],"1":[2,0,428,255]},
+			{"t":0,"0":[1,0,741,115],"1":[2,0,455,116]},
+			{"t":0,"0":[1,0,713,188],"1":[2,0,429,184]},
+			{"t":0,"0":[1,0,319,271],"1":[2,0,31,258]},
+			{"t":0,"0":[1,0,348,60],"1":[2,0,69,34]},
+			{"t":0,"0":[1,0,480,256],"1":[2,0,206,244]},
+			{"t":0,"0":[1,0,533,300],"1":[2,0,260,289]},
+			{"t":0,"0":[1,0,389,344],"1":[2,0,109,335]},
+			{"t":0,"0":[1,0,668,152],"1":[2,0,390,148]},
+			{"t":0,"0":[0,0,641,295],"1":[1,0,413,297]},
+			{"t":0,"0":[0,0,507,316],"1":[1,0,285,320]},
+			{"t":0,"0":[0,0,443,148],"1":[1,0,220,151]},
+			{"t":0,"0":[0,0,401,95],"1":[1,0,176,95]},
+			{"t":0,"0":[0,0,641,34],"1":[1,0,412,47]},
+			{"t":0,"0":[0,0,749,280],"1":[1,0,510,282]},
+			{"t":0,"0":[0,0,609,165],"1":[1,0,382,172]},
+			{"t":0,"0":[0,0,514,149],"1":[1,0,292,154]},
+			{"t":0,"0":[0,0,407,305],"1":[1,0,184,310]},
+			{"t":0,"0":[0,0,701,314],"1":[1,0,468,315]},
+			{"t":0,"0":[0,0,556,34],"1":[1,0,332,43]},
+			{"t":0,"0":[0,0,402,265],"1":[1,0,178,269]},
+			{"t":0,"0":[0,0,620,245],"1":[1,0,393,249]},
+			{"t":0,"0":[0,0,300,271],"1":[1,0,68,277]},
+			{"t":0,"0":[0,0,455,39],"1":[1,0,233,42]},
+			{"t":0,"0":[0,0,304,132],"1":[1,0,72,130]},
+			{"t":0,"0":[0,0,579,279],"1":[1,0,355,282]},
+			{"t":0,"0":[0,0,286,88],"1":[1,0,51,83]},
+			{"t":0,"0":[0,0,684,275],"1":[1,0,452,277]},
+			{"t":0,"0":[0,0,548,252],"1":[1,0,325,255]},
+			{"t":0,"0":[0,0,612,336],"1":[1,0,386,337]},
+			{"t":0,"0":[0,0,455,260],"1":[1,0,233,264]},
+			{"t":0,"0":[0,0,264,292],"1":[1,0,27,299]}
+		]
+	},
+	"assets": [
+		{
+			"id": "518a35c6e4130375f00579ad8b547eeb",
+			"contenttype": "application/vnd.iccprofile",
+			"size": 596,
+			"encodedsize": 796,
+			"data": "AAACVGxjbXMEQAAAbW50clJHQiBYWVogB+oACQAbABIAAAAsYWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA+Y3BydAAAAUgAAABMd3RwdAAAAZQAAAAUY2hhZAAAAagAAAAsclhZWgAAAdQAAAAUYlhZWgAAAegAAAAUZ1hZWgAAAfwAAAAUclRSQwAAAhAAAAAgZ1RSQwAAAhAAAAAgYlRSQwAAAhAAAAAgY2hybQAAAjAAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAiAAAAHABzAFIARwBCACAASQBFAEMANgAxADkANgA2AC0AMgAuADEAAG1sdWMAAAAAAAAAAQAAAAxlblVTAAAAMAAAABwATgBvACAAYwBvAHAAeQByAGkAZwBoAHQALAAgAHUAcwBlACAAZgByAGUAZQBsAHlYWVogAAAAAAAA9tYAAQAAAADTLXNmMzIAAAAAAAEMSgAABeP///MqAAAHmwAA/Yf///ui///9owAAA9gAAMCUWFlaIAAAAAAAAG+UAAA47gAAA5BYWVogAAAAAAAAJJ0AAA+DAAC2vlhZWiAAAAAAAABipQAAt5AAABjecGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltjaHJtAAAAAAADAAAAAKPXAABUewAATM0AAJmaAAAmZgAAD1w="
+		}
+	]
+}

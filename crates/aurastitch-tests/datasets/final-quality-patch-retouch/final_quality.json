@@ -1,0 +1,31 @@
+{
+  "final_width": 100,
+  "final_height": 50,
+  "projection": "spherical",
+  "cameras": [
+    {
+      "rotation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      "focal_length_px": 30.0
+    },
+    {
+      "rotation": [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]],
+      "focal_length_px": 30.0
+    }
+  ],
+  "exposure_comp": "off",
+  "seam": "off",
+  "blend": "feather",
+  "tile_size": 128,
+  "patches": [
+    {
+      "id": "p1",
+      "name": "test-patch",
+      "enabled": true,
+      "region": { "x": 40, "y": 20, "width": 10, "height": 10 },
+      "source": { "type": "image", "image_id": 0, "viewpoint_correction": false },
+      "opacity": 1.0,
+      "feather": 0.0,
+      "priority": 0
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "blend": "feather",
+  "cameras": [
+    {
+      "focal_length_px": 30.0,
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "exposure_comp": "off",
+  "exposure_mode": "scalar",
+  "exposure_values": [
+    0.25,
+    0.5,
+    1.0,
+    2.0
+  ],
+  "final_height": 32,
+  "final_width": 64,
+  "hdr_expect": {
+    "fusion_mean_max": 254.0,
+    "fusion_mean_min": 1.0,
+    "fusion_smoke": true,
+    "max_mean_rel_err": 0.1,
+    "reference_bracket": 2
+  },
+  "hdr_workflow": "merge",
+  "projection": "spherical",
+  "seam": "off",
+  "tile_size": 32,
+  "tm_exposure": 0.0,
+  "tm_gamma": 2.2
+}

@@ -1,0 +1,31 @@
+{
+  "final_width": 128,
+  "final_height": 64,
+  "projection": "spherical",
+  "cameras": [
+    {
+      "rotation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      "focal_length_px": 30.0
+    },
+    {
+      "rotation": [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]],
+      "focal_length_px": 30.0
+    }
+  ],
+  "exposure_comp": "off",
+  "seam": "off",
+  "blend": "feather",
+  "tile_size": 128,
+  "patches": [
+    {
+      "id": "tripod-patch",
+      "name": "Remove Tripod",
+      "enabled": true,
+      "region": { "x": 60, "y": 50, "width": 10, "height": 14 },
+      "source": { "type": "image", "image_id": 1, "viewpoint_correction": false },
+      "opacity": 1.0,
+      "feather": 2.0,
+      "priority": 0
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+name: webkitgtk-smoke
+
+# Launch the packaged-shaped desktop app under xvfb on two
+# WebKitGTK generations and fail on launch crashes, blank windows, or renderer
+# breakage (screenshot evidence attached).
+#
+# Shape:
+# - The app runs against a plain `cargo build` binary (Tauri v2 embeds
+#   frontendDist ../dist at compile time, so `npm run build` + `cargo build`
+#   is the packaged shape without full bundling).
+# - Jammy coverage runs in an `ubuntu:22.04` container because the hosted 22.04
+#   image is retired; `libwebkit2gtk-4.1` may be missing there. If it proves
+#   broken, gate the smoke to 24.04+ and record the caveat in OS_INTEGRATION.md.
+# - xvfb screenshots can be black on some runners even when rendering works:
+#   a suspiciously small/uniform screenshot is surfaced as a
+#   warning annotation, not an automatic failure, until calibrated.
+#
+# Weekly + manual like the baseline-suites job: the smoke pays a full cargo
+# build of the Tauri crate, too heavy for every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+jobs:
+  webkitgtk-smoke:
+    name: webkitgtk smoke / ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-24.04
+            container: ""
+          - name: ubuntu-22.04 (container)
+            container: "ubuntu:22.04"
+    container: ${{ matrix.container || null }}
+    steps:
+      - name: Container bootstrap (actions/checkout needs git)
+        if: matrix.container != ''
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install WebKitGTK + xvfb + tooling
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ccache pkg-config curl \
+            libssl-dev \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libglib2.0-dev \
+            xvfb xdotool imagemagick file
+      - name: Build frontend bundle (embedded by the binary)
+        working-directory: crates/aurastitch-tauri
+        run: npm ci && npm run build
+      - name: Build the app binary (packaged shape)
+        run: cargo build -p aurastitch-tauri
+      - name: Launch under xvfb and assert the shell came up
+        run: |
+          set -euo pipefail
+          export HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          # Headless-CI WebKitGTK fallbacks (documented in OS_INTEGRATION.md):
+          # no session bus in CI, and containers lack user namespaces for the
+          # WebKit sandbox.
+          export DBUS_SESSION_BUS_ADDRESS=/dev/null
+          if [ -n "${{ matrix.container }}" ]; then
+            export WEBKIT_FORCE_SANDBOX=0
+          fi
+          cat > smoke.sh <<'EOS'
+          set -euo pipefail
+          target/debug/aurastitch-tauri > "$PWD/app.log" 2>&1 &
+          APP_PID=$!
+          found=""
+          for i in $(seq 1 60); do
+            if xdotool search --onlyvisible --name '^AuraStitch$' >/dev/null 2>&1; then
+              found=yes
+              break
+            fi
+            sleep 1
+          done
+          if [ -z "$found" ]; then
+            echo "::error::no visible window titled ^AuraStitch$ within 60s"
+            cat app.log
+            exit 1
+          fi
+          sleep 3
+          import -window root xvfb-root.png
+          kill "$APP_PID" 2>/dev/null || true
+          EOS
+          xvfb-run -a --server-args="-screen 0 1280x800x24" bash smoke.sh
+          size=$(stat -c%s xvfb-root.png)
+          echo "root screenshot: ${size} bytes"
+          if [ "$size" -lt 10240 ]; then
+            # Epic risk note: black/uniform screenshots on some runners are an
+            # xvfb artifact, not necessarily a renderer failure — investigate,
+            # do not auto-fail.
+            echo "::warning::root screenshot suspiciously small (${size} bytes) — calibrate"
+          fi
+          if grep -q "panicked" app.log; then
+            echo "::error::app log contains a panic"
+            cat app.log
+            exit 1
+          fi
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkitgtk-smoke-${{ matrix.name }}
+          path: |
+            xvfb-root.png
+            app.log
+          if-no-files-found: ignore

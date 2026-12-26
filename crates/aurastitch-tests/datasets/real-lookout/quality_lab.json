@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tags": [
+    "real-photo",
+    "wide",
+    "outdoor",
+    "blown-sky"
+  ],
+  "min_opaque_fraction": 0.5,
+  "min_ssim": 0.99,
+  "min_matched_pairs": 10,
+  "baseline_max_dim": 1600,
+  "min_content_hfov_deg": 250,
+  "new_capture_settings": true
+}

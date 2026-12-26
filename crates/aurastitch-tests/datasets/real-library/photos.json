@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "title": "McDonald Road library, Edinburgh",
+  "author": "Brian McNeil",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "photos": [
+    {
+      "file": "01.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/McDonald_Road_library%2C_Edinburgh-007.jpg/1280px-McDonald_Road_library%2C_Edinburgh-007.jpg",
+      "bytes": 685999,
+      "sha256": "35ee62aa686719f4ebac16dae02b7ab3e37c215baf05e2c03eda9cb0e27e7b28",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-007.jpg"
+    },
+    {
+      "file": "02.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/McDonald_Road_library%2C_Edinburgh-008.jpg/1280px-McDonald_Road_library%2C_Edinburgh-008.jpg",
+      "bytes": 545070,
+      "sha256": "092a16af1d9bd834886132fd7bbfa266ab98796b491933aa989f34866e6959f0",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-008.jpg"
+    },
+    {
+      "file": "03.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/McDonald_Road_library%2C_Edinburgh-009.jpg/1280px-McDonald_Road_library%2C_Edinburgh-009.jpg",
+      "bytes": 380624,
+      "sha256": "50ae47823de6f178f75abb1913470bf17f5a0c9ec87b66d30f701b6fc77892d3",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-009.jpg"
+    },
+    {
+      "file": "04.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/McDonald_Road_library%2C_Edinburgh-010.jpg/1280px-McDonald_Road_library%2C_Edinburgh-010.jpg",
+      "bytes": 557624,
+      "sha256": "65b5e9f435da65cb0225c85b58e86637ed7e101cf3eeb4840b4b20cc168495d8",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-010.jpg"
+    },
+    {
+      "file": "05.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/McDonald_Road_library%2C_Edinburgh-011.jpg/1280px-McDonald_Road_library%2C_Edinburgh-011.jpg",
+      "bytes": 373743,
+      "sha256": "2891c1cc73d804da6ae744f7c98137fef6e2694a650622e0188525114f4fdecf",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-011.jpg"
+    },
+    {
+      "file": "06.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/McDonald_Road_library%2C_Edinburgh-012.jpg/1280px-McDonald_Road_library%2C_Edinburgh-012.jpg",
+      "bytes": 609139,
+      "sha256": "fccd48e1fbc91ea01584c2e873153f136f1c50e901e3449931a7d6acdfdf4b09",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-012.jpg"
+    },
+    {
+      "file": "07.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/McDonald_Road_library%2C_Edinburgh-013.jpg/1280px-McDonald_Road_library%2C_Edinburgh-013.jpg",
+      "bytes": 503522,
+      "sha256": "2c7817d90cddbb45444e283cb071c798e1f21610e07598478cc92e9abe50e736",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-013.jpg"
+    },
+    {
+      "file": "08.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/McDonald_Road_library%2C_Edinburgh-014.jpg/1280px-McDonald_Road_library%2C_Edinburgh-014.jpg",
+      "bytes": 468829,
+      "sha256": "ab73a4530f009b0da31230c77af1fb87e13548c6e218c6f1eda3a9108865e266",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-014.jpg"
+    },
+    {
+      "file": "09.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/McDonald_Road_library%2C_Edinburgh-015.jpg/1280px-McDonald_Road_library%2C_Edinburgh-015.jpg",
+      "bytes": 631231,
+      "sha256": "faf2bfb5f2fe0cdd009b9f86871a1ae24c21c2657a1a6068858c15fe4a5a92c5",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-015.jpg"
+    },
+    {
+      "file": "10.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/McDonald_Road_library%2C_Edinburgh-016.jpg/1280px-McDonald_Road_library%2C_Edinburgh-016.jpg",
+      "bytes": 573653,
+      "sha256": "3fe0eb1a11f3f662a2934559f3844fb392b5d375c719642e7becb30a22327bf8",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-016.jpg"
+    },
+    {
+      "file": "11.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/McDonald_Road_library%2C_Edinburgh-019.jpg/1280px-McDonald_Road_library%2C_Edinburgh-019.jpg",
+      "bytes": 616620,
+      "sha256": "24b9c1ff60c963abdda79617e9700060c4785fcdac2882befbef5c0a4f2ba39c",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-019.jpg"
+    },
+    {
+      "file": "12.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/McDonald_Road_library%2C_Edinburgh-020.jpg/1280px-McDonald_Road_library%2C_Edinburgh-020.jpg",
+      "bytes": 460515,
+      "sha256": "f0989bc78a5b6efd43e757ab37475c65afd01479a511d8e5d43ccf0667dde2d9",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-020.jpg"
+    },
+    {
+      "file": "13.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/McDonald_Road_library%2C_Edinburgh-021.jpg/1280px-McDonald_Road_library%2C_Edinburgh-021.jpg",
+      "bytes": 552034,
+      "sha256": "67023c985530dbd0d715c3513ae4dd0d554c77ee25b12c514f2f2a115ae733a4",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-021.jpg"
+    },
+    {
+      "file": "14.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/McDonald_Road_library%2C_Edinburgh-022.jpg/1280px-McDonald_Road_library%2C_Edinburgh-022.jpg",
+      "bytes": 346309,
+      "sha256": "eb29c8ad295eaf21925531cd920aac5b713706af3890fb98f295beb274051000",
+      "source": "https://commons.wikimedia.org/wiki/File:McDonald_Road_library,_Edinburgh-022.jpg"
+    }
+  ]
+}

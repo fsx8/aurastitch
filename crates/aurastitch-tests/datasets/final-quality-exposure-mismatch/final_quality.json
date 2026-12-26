@@ -1,0 +1,21 @@
+{
+  "final_width": 97,
+  "final_height": 49,
+  "projection": "spherical",
+  "cameras": [
+    {
+      "rotation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      "focal_length_px": 30.0
+    },
+    {
+      "rotation": [[0.9689124217106447, 0.0, 0.24740395925452294], [0.0, 1.0, 0.0], [-0.24740395925452294, 0.0, 0.9689124217106447]],
+      "focal_length_px": 30.0
+    }
+  ],
+  "exposure_comp": "on",
+  "exposure_mode": "scalar",
+  "seam": "off",
+  "blend": "multiband",
+  "multiband_levels": 3,
+  "tile_size": 32
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "stitch_mode": "planar_mosaic",
+  "planar": { "transform_model": "affine", "reference_image_id": 0 },
+  "images": [
+    {
+      "id": 0,
+      "image": { "path": "01.ppm" },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    },
+    {
+      "id": 1,
+      "image": { "path": "02.ppm" },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    }
+  ],
+  "control_points": {
+    "version": 1,
+    "points": [
+      { "image_i": 0, "image_j": 1, "point_i": [2.0, 1.0], "point_j": [0.0, 0.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [6.0, 1.0], "point_j": [4.0, 0.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [10.0, 1.0], "point_j": [8.0, 0.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [14.0, 1.0], "point_j": [12.0, 0.0], "enabled": true, "weight": 1.0 },
+
+      { "image_i": 0, "image_j": 1, "point_i": [2.0, 3.0], "point_j": [0.0, 2.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [6.0, 3.0], "point_j": [4.0, 2.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [10.0, 3.0], "point_j": [8.0, 2.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [14.0, 3.0], "point_j": [12.0, 2.0], "enabled": true, "weight": 1.0 },
+
+      { "image_i": 0, "image_j": 1, "point_i": [2.0, 5.0], "point_j": [0.0, 4.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [6.0, 5.0], "point_j": [4.0, 4.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [10.0, 5.0], "point_j": [8.0, 4.0], "enabled": true, "weight": 1.0 },
+      { "image_i": 0, "image_j": 1, "point_i": [14.0, 5.0], "point_j": [12.0, 4.0], "enabled": true, "weight": 1.0 }
+    ]
+  },
+  "photometric": {
+    "exposure_comp": "off",
+    "exposure_mode": "scalar",
+    "seam": "off",
+    "seam_mode": "simple",
+    "mask_behavior": "transparent",
+    "seam_priority_weight": 1.0,
+    "seam_smoothness_weight": 0.1,
+    "seam_levels": 1,
+    "blend": "feather",
+    "wb_kelvin": 5500,
+    "wb_tint": 0.0,
+    "zero_overlap": false,
+    "localwarp": "off",
+    "deghost": "off",
+    "deghost_preset": "custom",
+    "ghost_res": 0.125,
+    "deghost_mode": "soft",
+    "deghost_bias_weight": 0.3,
+    "deghost_smooth_radius": 9,
+    "deghost_min_views": 2,
+    "deghost_threshold": 0.2,
+    "deghost_dev_max": 0.35,
+    "deghost_texture_grad_min": 0.02,
+    "hole_fill": "off",
+    "hole_fill_iterations": 6,
+    "hole_fill_max_area": 2000
+  },
+  "output": { "format": "png", "colorspace": "srgb", "input_assume": "srgb" },
+  "editor": {
+    "projection": "Spherical",
+    "output_width": 2048,
+    "output_height": 1024,
+    "global_yaw_deg": 0.0,
+    "global_pitch_deg": 0.0,
+    "global_roll_deg": 0.0
+  },
+  "editor_ui": { "overlays": {}, "detail_viewer": {} }
+}

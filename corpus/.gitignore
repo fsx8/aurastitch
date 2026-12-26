@@ -1,0 +1,12 @@
+# Corpus payload (photos, reference renders, goldens, run outputs) is large
+# and partly owner-private: never committed. Only the manifest, per-machine
+# timing baselines and docs are tracked.
+*
+!.gitignore
+!README.md
+!manifest.json
+!timings/
+!timings/*.json
+!cases/
+!cases/*/
+!cases/*/project.aurastitch.json

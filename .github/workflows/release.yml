@@ -1,0 +1,107 @@
+name: release
+
+# Tag-triggered draft releases (v*). Humans inspect and publish.
+#
+# Draft-only by design — nothing auto-publishes. Installers + the updater
+# artifacts (latest.json + .sig) are attached to the draft; promotion is a
+# human step per crates/aurastitch-tauri/docs/release/RELEASE_RUNBOOK.md.
+#
+# Signing is secret-driven and degrades honestly:
+# - macOS notarization runs only when the APPLE_* secrets are present.
+# - Windows is unsigned unless a Trusted Signing identity is configured
+#   (documented decision point in the runbook).
+# - Updater artifacts require TAURI_SIGNING_PRIVATE_KEY[_PASSWORD]; without
+#   them the job fails loudly rather than publishing unsigned updater files.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  version-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: package.json and tauri.conf.json versions must match the tag
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          CONF=$(node -e "console.log(require('./crates/aurastitch-tauri/src-tauri/tauri.conf.json').version)")
+          PKG=$(node -e "console.log(require('./crates/aurastitch-tauri/package.json').version)")
+          echo "tag=$TAG tauri.conf=$CONF package.json=$PKG"
+          if [ "$TAG" != "$CONF" ] || [ "$TAG" != "$PKG" ]; then
+            echo "::error::version mismatch — run 'npm run sync-version' and retag"
+            exit 1
+          fi
+
+  build:
+    needs: version-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          # Linux packaging targets ubuntu-24.04 (see OS_INTEGRATION.md). Jammy
+          # 22.04 is best-effort via the container leg below; retire it if the
+          # toolchain moves on.
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux system libraries (WebKitGTK stack)
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libssl-dev build-essential curl file
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: crates/aurastitch-tauri
+        run: npm ci
+      - name: Install Rust Linux targets' pkg-config deps
+        if: matrix.os == 'ubuntu-24.04'
+        run: sudo apt-get install -y --no-install-recommends libxdo-dev
+      - name: Build + draft-release the app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Updater signing (minisign): REQUIRED — the config sets
+          # createUpdaterArtifacts, so a missing key fails the build loudly
+          # instead of publishing unsigned updater files.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # macOS notarization/signing: present → signed+notarized;
+          # absent → unsigned arm64/x86_64 .app/.dmg in the draft.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: crates/aurastitch-tauri
+          args: --target ${{ matrix.target }}
+      - name: Upload updater artifacts to the draft release
+        uses: softprops/action-gh-release@v2
+        if: always()
+        with:
+          draft: true
+          prerelease: false
+          files: |
+            crates/aurastitch-tauri/src-tauri/target/*/release/bundle/**/*
+            crates/aurastitch-tauri/src-tauri/target/release/bundle/**/*

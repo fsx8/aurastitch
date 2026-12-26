@@ -1,0 +1,44 @@
+name: gpu-parity
+
+on:
+  workflow_dispatch:
+
+jobs:
+  gpu-parity:
+    name: gpu parity (self-hosted)
+    # This job is intended for a self-hosted runner with a real GPU.
+    # Example labels: self-hosted, linux, gpu
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 30
+
+    env:
+      # Always write parity artifacts under target/gpu_parity/...
+      AURASTITCH_GPU_PARITY_ARTIFACTS: "1"
+      # Keep the runtime parity gate enabled (default), but make it explicit.
+      AURASTITCH_GPU_PARITY: "on"
+      RUST_LOG: info
+      # wgpu/egl can complain if missing; /tmp is fine for CI.
+      XDG_RUNTIME_DIR: /tmp
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: gpu-parity
+
+      - name: Build + test GPU crates
+        run: |
+          cargo test -p aurastitch-gpu --features wgpu
+          cargo test -p aurastitch-core --features gpu --test gpu_parity
+
+      - name: Upload parity artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-parity-artifacts
+          path: target/gpu_parity/
+          if-no-files-found: ignore
+          retention-days: 14

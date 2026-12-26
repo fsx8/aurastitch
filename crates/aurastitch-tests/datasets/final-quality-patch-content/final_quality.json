@@ -1,0 +1,82 @@
+{
+  "blend": "feather",
+  "cameras": [
+    {
+      "focal_length_px": 30.0,
+      "rotation": [
+        [
+          0.984807753012208,
+          0.0,
+          0.17364817766693033
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.17364817766693033,
+          0.0,
+          0.984807753012208
+        ]
+      ]
+    },
+    {
+      "focal_length_px": 30.0,
+      "rotation": [
+        [
+          0.984807753012208,
+          0.0,
+          -0.17364817766693033
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.17364817766693033,
+          0.0,
+          0.984807753012208
+        ]
+      ]
+    }
+  ],
+  "exposure_comp": "off",
+  "final_height": 50,
+  "final_width": 100,
+  "patch_expect": {
+    "exact_outside": true,
+    "marker_max_mean_channel_dist": 40.0,
+    "marker_rgb": [
+      255,
+      0,
+      0
+    ],
+    "min_changed_fraction": 0.9
+  },
+  "patches": [
+    {
+      "enabled": true,
+      "feather": 0.0,
+      "id": "p-marker",
+      "name": "red-marker-patch",
+      "opacity": 1.0,
+      "priority": 0,
+      "region": {
+        "height": 10,
+        "width": 10,
+        "x": 40,
+        "y": 20
+      },
+      "source": {
+        "image_id": 0,
+        "type": "image",
+        "viewpoint_correction": false
+      }
+    }
+  ],
+  "projection": "spherical",
+  "seam": "off",
+  "tile_size": 32
+}

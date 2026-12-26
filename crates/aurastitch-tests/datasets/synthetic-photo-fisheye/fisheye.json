@@ -1,0 +1,16 @@
+{
+  "baseline_tol": {
+    "mean_abs": 0.05,
+    "yaw_span_abs": 0.25
+  },
+  "detector": "orb_rust",
+  "expected_yaw_span_deg": 28.0,
+  "fisheye": {
+    "format": "circular",
+    "fov_deg": 180.0
+  },
+  "max_mean_reprojection_px": 1.0,
+  "min_control_points": 8,
+  "version": 1,
+  "yaw_span_tol_deg": 1.5
+}

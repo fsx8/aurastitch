@@ -1,0 +1,454 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly: run the gated dataset/baseline suites (baseline-suites), the
+    # optional feature surfaces (feature-gates), and the big-pano stress
+    # harness (big-pano-stress).
+    - cron: '0 6 * * 1'
+
+jobs:
+  tauri-frontend:
+    name: tauri frontend / ubuntu-latest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/aurastitch-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Lint (eslint, zero warnings)
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run frontend tests
+        run: npm test
+      - name: Build frontend bundle
+        run: npm run build
+
+  tauri-frontend-e2e:
+    name: tauri frontend e2e (chromium + webkit) / ubuntu-latest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/aurastitch-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run golden-flow e2e
+        run: npm run e2e
+
+  gl-parity:
+    # The GL-parity frame fixtures under software GL.
+    # The gate is self-contained (builds a static dev bundle, serves it via
+    # `vite preview`, one SwiftShader worker at a time) and must NOT ride the
+    # dev-server e2e sweep — see playwright.config.ts `shots` project.
+    name: GL parity fixtures (SwiftShader) / ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: crates/aurastitch-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Install Playwright chromium (system GL deps included)
+        run: npx playwright install --with-deps chromium
+      - name: Install xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+      - name: Run the GL-parity gate (39 cases, SwiftShader under xvfb)
+        run: xvfb-run -a npm run test:gl-parity
+      - name: Upload parity evidence (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl-parity-failures
+          path: crates/aurastitch-tauri/test-results/gl-parity/
+          if-no-files-found: ignore
+
+  rust-mock:
+    name: rust (mock) / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      # sccache cannot cache incremental units; CI runners are cold each run,
+      # so disable incremental here (local dev keeps it for the warm loop).
+      CARGO_INCREMENTAL: "0"
+      RUSTC_WRAPPER: sccache
+      # mold link speed on the ELF/Ubuntu runner only; empty elsewhere.
+      RUSTFLAGS: ${{ matrix.os == 'ubuntu-latest' && '-C link-arg=-fuse-ld=mold' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: rust-mock
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - uses: taiki-e/install-action@nextest
+      - name: Install Tauri system libraries (and mold)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libglib2.0-dev \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            mold
+
+      - name: Format gate (cargo fmt --check)
+        run: cargo fmt --check
+      - name: Clippy gate (workspace, zero warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Build + test (full workspace, including desktop backend)
+        run: |
+          cargo nextest run --workspace --exclude aurastitch-tauri --exclude aurastitch-py
+          cargo test -p aurastitch-tauri -p aurastitch-py
+
+      - name: IO robustness suite
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo test -p aurastitch-core load_image_reports_actionable_jpeg2000_errors
+          cargo test -p aurastitch-core summarize_input_metadata_reads_jpeg2000_xmp_summary
+          cargo test -p aurastitch-core rawloader_orientation_maps_to_image_transforms
+          cargo test -p aurastitch-pipeline preview_stitches_project_from_non_ascii_paths
+
+      - name: Color preview checks
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo test -p aurastitch-core color_fixture_monitor_icc_preview_transform_is_stable
+          cargo test -p aurastitch-core dng_half_float_is_readable_and_compressed
+
+      - name: HDR and output color regressions
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo test -p aurastitch-project estimate_response_curve_for_bracket_id_rejects_mixed_camera_models
+          cargo test -p aurastitch-project --test output_profiles
+          cargo test -p aurastitch-pipeline --test post_process
+          cargo test -p aurastitch-cli --test output_color_profiles_cli_tests
+          cargo test -p aurastitch-tests --test response_curve_regression
+
+      - name: Compatibility validation harness
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          mkdir -p out/validate
+          cargo run -p aurastitch-cli -- sample smoke-pack-tiny --out-dir out/validate
+          cargo run -p aurastitch-cli -- export \
+            --project out/validate/tutorial_tiny/project.json \
+            --out out/validate/equirect.jpg \
+            --format jpg
+          cargo run -p aurastitch-cli -- validate \
+            --input out/validate/equirect.jpg \
+            --expect-photosphere \
+            --expect-icc \
+            --policy aura-export \
+            --out out/validate/validation_report.json
+          cargo run -p aurastitch-cli -- validate \
+            --input crates/aurastitch-core/tests/fixtures/pto/minimal.pto \
+            --out out/validate/pto_report.json
+          cargo run -p aurastitch-cli -- export \
+            --project out/validate/tutorial_tiny/project.json \
+            --out out/validate/equirect.tiff \
+            --format tiff16 \
+            --bigtiff on
+          cargo run -p aurastitch-cli -- validate \
+            --input out/validate/equirect.tiff \
+            --out out/validate/tiff_report.json
+
+      - name: Upload validation reports
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-reports
+          path: out/validate/*.json
+          if-no-files-found: ignore
+
+      - name: Batch regressions
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo test -p aurastitch-batch
+          cargo test -p aurastitch-cli --test batch_builder_grouping_cli_tests
+
+
+      - name: Tauri docs/help validation
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo test -p aurastitch-tauri docs_links_and_assets_resolve
+          cargo test -p aurastitch-tauri docs_version_matches_app_version
+          cargo test -p aurastitch-tauri help_docs_and_assets_are_embedded
+          cargo test -p aurastitch-tauri tauri_conf_includes_docs_resources
+
+      - name: Regression unit tests (mock + baselines)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo test -p aurastitch-tests --features mock
+      - name: Run regression runner (mock)
+        run: cargo run -p aurastitch-tests --features mock -- --dataset indoor-5
+
+      - name: Upload GPU parity artifacts (if any)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-parity-${{ matrix.os }}
+          path: target/gpu_parity/**
+          if-no-files-found: ignore
+
+  container-headless:
+    name: container (headless parity) / ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Native smoke stitch (mock)
+        run: |
+          mkdir -p out
+          cargo run -p aurastitch-cli -- \
+            --input crates/aurastitch-tests/datasets/indoor-5/*.ppm \
+            --output out/native.png \
+            --force
+      - name: Build headless container
+        run: docker build -f docker/headless/Dockerfile -t aurastitch-headless .
+      - name: Container smoke stitch
+        run: |
+          docker run --rm \
+            -v "$PWD":/work \
+            -w /work \
+            aurastitch-headless \
+            --input crates/aurastitch-tests/datasets/indoor-5/*.ppm \
+            --output out/container.png \
+            --force
+      - name: Compare native vs container output
+        run: |
+          N=$(sha256sum out/native.png | cut -d ' ' -f1)
+          C=$(sha256sum out/container.png | cut -d ' ' -f1)
+          test "$N" = "$C"
+
+      - name: Upload container smoke outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-headless-smoke
+          path: |
+            out/native.png
+            out/container.png
+          if-no-files-found: ignore
+
+  real-photo-gates:
+    # ADR-0001: the real-image harness must be wired ungated into CI. This
+    # default-build job (pure-Rust ORB, the only real detector) runs the
+    # keystone real-photo + synthetic-detector gates on every push with the
+    # production-shaped quality-lab artifacts; the full gated catalog
+    # (including real-boat-fullres) stays in the weekly baseline-suites job.
+    name: rust (real-photo gates) / ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Two sets use photos from Wikimedia Commons that are not in the
+      # repository; the cache keeps CI from downloading them every time.
+      - uses: actions/cache@v4
+        with:
+          path: crates/aurastitch-tests/datasets/real-l*/*.jpg
+          key: test-photos-${{ hashFiles('crates/aurastitch-tests/datasets/*/photos.json') }}
+      - name: Fetch test photos
+        run: cargo run -p aurastitch-tests --release --bin fetch-photos
+      - name: Real-photo regression gate (keystone)
+        run: |
+          # Production-shaped quality lab: real feature detection + matching,
+          # BA, auto framing, photometric/render path, and SSIM against a
+          # reviewed LDR panorama baseline. This catches failures that numeric
+          # alignment metrics alone cannot reveal.
+          cargo run -p aurastitch-tests --release -- \
+            --dataset real-boat --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+          cargo run -p aurastitch-tests --release -- \
+            --dataset real-lookout --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+          # Second-opinion differential gate (ADR-0034): the same real-boat
+          # capture through a materially perturbed ORB FeatureConfig must still
+          # converge (reprojection + loose SSIM vs the canonical real-boat
+          # baseline above).
+          cargo run -p aurastitch-tests --release -- \
+            --dataset real-boat-orb-perturbed --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+          # Hard-capture gate (ADR-0049): handheld multi-row set; the
+          # verified-pair floor catches a pair-expansion regression.
+          cargo run -p aurastitch-tests --release -- \
+            --dataset real-library --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+          # Synthetic real-detector gates.
+          cargo run -p aurastitch-tests --release -- \
+            --dataset synthetic-photo-parallax --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+          cargo run -p aurastitch-tests --release -- \
+            --dataset synthetic-photo-rolling-shutter --max-mean-reprojection 10 \
+            --artifacts-dir target/quality-lab-ci
+
+      - name: Upload quality-lab review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panorama-quality-lab
+          path: target/quality-lab-ci/quality_lab/**
+          if-no-files-found: ignore
+
+  gpu-compile:
+    name: rust (gpu compile) / ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: gpu-compile
+      - name: Compile GPU-enabled crates (no-run)
+        run: |
+          cargo test -p aurastitch-gpu --features wgpu --no-run
+          cargo test -p aurastitch-core --features gpu --no-run
+          cargo test -p aurastitch-pipeline --features gpu --no-run
+          cargo test -p aurastitch-cli --features gpu --no-run
+
+  feature-gates:
+    # Optional feature surfaces (gpu/wgpu, jxl-encode) are invisible to the
+    # default-feature gates: rust-mock lints the workspace feature-less and
+    # gpu-compile only checks compilation. The 2026-10 incident (gpu-gated
+    # compile break + gpu-only clippy lints at HEAD, plus CPU-fallback-vacuous
+    # "GPU parity" tests) is what this gate prevents recurring.
+    #
+    # One hosted runner covers both surfaces: macOS provides libjxl 0.12 via
+    # brew (ubuntu-latest ships libjxl 0.7, below the pkg-config >= 0.12 the
+    # jxl-encode build requires) and may expose a Metal adapter. The GPU test
+    # wrappers self-skip when no wgpu adapter is available (message contract
+    # in aurastitch-gpu/src/lib.rs and aurastitch-core/tests/gpu_parity.rs),
+    # so BUILD+LINT gate unconditionally and EXECUTION gates wherever an
+    # adapter exists. Real-GPU parity execution remains the self-hosted
+    # gpu-parity workflow. Weekly + manual like baseline-suites.
+    name: rust (feature gates — gpu + jxl-encode) / macos-latest
+    runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: feature-gates
+      - name: Install libjxl (jxl-encode links the system lib, pkg-config >= 0.12)
+        run: brew install jpeg-xl
+      - name: Clippy gates (feature-gated code, zero warnings)
+        run: |
+          cargo clippy -p aurastitch-gpu --features wgpu --all-targets -- -D warnings
+          cargo clippy -p aurastitch-core --features gpu --all-targets -- -D warnings
+          cargo clippy -p aurastitch-core --features jxl-encode --all-targets -- -D warnings
+          cargo clippy -p aurastitch-wgpu-plugin --features wgpu --all-targets -- -D warnings
+          cargo clippy -p aurastitch-cli --features gpu --all-targets -- -D warnings
+      - name: Compile gate (aurastitch-tauri ships wgpu via aurastitch-gpu)
+        run: cargo check -p aurastitch-tauri
+      - name: Tests — jxl-encode (CPU feature; executes fully)
+        run: cargo test -p aurastitch-core --features jxl-encode
+      - name: Tests — gpu (build always; execution self-skips without an adapter)
+        run: |
+          cargo test -p aurastitch-gpu --features wgpu
+          cargo test -p aurastitch-core --features gpu
+
+  baseline-suites:
+    # Dataset/baseline suites are too slow for every push; run them manually
+    # (workflow_dispatch) or in the weekly cron. This is the only place the
+    # gated suites (final-quality, planar-mosaic, sequence, calibration,
+    # project-preview) and the default-build (pure-Rust ORB) real-photo gates
+    # execute — keep baselines honest after any render-default change.
+    name: baseline suites (gated datasets + ORB real-photo gates) / ubuntu-latest
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: crates/aurastitch-tests/datasets/real-l*/*.jpg
+          key: test-photos-${{ hashFiles('crates/aurastitch-tests/datasets/*/photos.json') }}
+      - name: Fetch test photos
+        run: cargo run -p aurastitch-tests --release --bin fetch-photos
+      - name: Gated dataset suites (default build)
+        run: AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release
+      - name: Real-photo regression gates (default build / pure-Rust ORB)
+        run: |
+          cargo run -p aurastitch-tests --release -- --dataset real-boat --max-mean-reprojection 10
+          cargo run -p aurastitch-tests --release -- --dataset real-lookout --max-mean-reprojection 10
+          cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres --max-mean-reprojection 5
+          cargo run -p aurastitch-tests --release -- --dataset real-library --max-mean-reprojection 10
+          # Synthetic real-detector gates: handheld parallax
+          # (foreground depth separation + lateral baseline) and rolling-shutter
+          # capture (per-row readout yaw sweep).
+          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-parallax --max-mean-reprojection 10
+          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-rolling-shutter --max-mean-reprojection 10
+      - name: Upload baseline diff artifacts (if any)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-diffs
+          path: target/quality-lab/**
+          if-no-files-found: ignore
+
+  big-pano-stress:
+    # The out-of-core big-panorama stress harness
+    # (crates/aurastitch-tests/src/bin/big_pano_stress.rs) is env-gated
+    # behind AURASTITCH_STRESS=1 precisely so plain CI never fires it; this
+    # weekly job is its dedicated scheduled slot (manual via
+    # workflow_dispatch). The harness self-guards: its disk preflight (two
+    # full-canvas raw spills + cache allowance + margin, ~6 GiB for the
+    # default release canvas 30000x15000) refuses to start on a volume too
+    # small, the RSS ceiling is sampled-and-enforced (no reliance on the OOM
+    # killer), and kill-and-resume byte-equivalence is asserted by the run.
+    # Default canvas kept (hosted macOS runners tolerate the ~6 GiB
+    # requirement; the preflight is the honest backstop). --max-minutes 30
+    # bounds each of the three worker runs under the job timeout so the
+    # harness's own report — not GitHub's kill — decides a slow runner.
+    name: rust (big-pano stress, AURASTITCH_STRESS) / macos-latest
+    runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Big-panorama stress run (release, default canvas)
+        run: |
+          AURASTITCH_STRESS=1 cargo run -j 2 --release -p aurastitch-tests --bin big_pano_stress \
+            -- --out-dir target/big-pano-stress --max-minutes 30
+      - name: Upload stress report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: big-pano-stress-report
+          path: target/big-pano-stress/stress_report.json
+          if-no-files-found: ignore

@@ -1,0 +1,1364 @@
+{
+  "app_version": null,
+  "camera_solution": {
+    "inputs_hash": "e59a1f5988a937355c74e3242c5c4220e806deaf1a93128899082d861d543e3b",
+    "mean_reprojection_error_px": 4.425144672393799,
+    "placement": {
+      "already_positioned": false,
+      "auto_level_applied": true,
+      "auto_level_mean_tilt_before_deg": 1.8725036449443186,
+      "auto_level_source": "camera_up",
+      "candidate_pairs": 0,
+      "enabled": true,
+      "images_used_for_initialization": 0,
+      "images_with_priors": 0,
+      "pair_search_restricted": false,
+      "sources": {},
+      "tags_used": []
+    },
+    "poses": {
+      "0": {
+        "ca": null,
+        "focal_length_px": 2685.7233721672624,
+        "lens": null,
+        "rotation": [
+          [
+            0.9999998275146615,
+            0.0005872636305128057,
+            -9.595589347933491e-6
+          ],
+          [
+            -0.0005872636305128057,
+            0.9994660120855601,
+            -0.03267025875648005
+          ],
+          [
+            -9.595589347933491e-6,
+            0.03267025875648005,
+            0.9994661845708985
+          ]
+        ],
+        "translation": null
+      },
+      "1": {
+        "ca": null,
+        "focal_length_px": 2685.7233721672624,
+        "lens": null,
+        "rotation": [
+          [
+            0.9821357003529068,
+            -0.0005872636305127103,
+            -0.1881731150131005
+          ],
+          [
+            0.006724131264959088,
+            0.9994660120855611,
+            0.03197619027523972
+          ],
+          [
+            0.1880538543902703,
+            -0.03267025875647475,
+            0.9816152005963175
+          ]
+        ],
+        "translation": null
+      }
+    },
+    "solver": "align:orb_rust",
+    "version": 2
+  },
+  "color_management": {
+    "display": "sRGB",
+    "enabled": false,
+    "ocio_config": null,
+    "view": "Unmanaged"
+  },
+  "control_point_assistant": {
+    "exclude_from_mask_red": false,
+    "exclusion_rects": {},
+    "generator_plugin": null,
+    "mask_red_threshold": 128,
+    "missing_pairs_cap": 200,
+    "sensitivity_preset": "default"
+  },
+  "control_points": {
+    "points": [
+      {
+        "enabled": true,
+        "id": "auto_0",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2163.515380859375,
+          1651.5233154296875
+        ],
+        "point_j": [
+          2691.445068359375,
+          1836.7967529296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_1",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          386.4843444824219,
+          1595.7420654296875
+        ],
+        "point_j": [
+          1016.0155639648438,
+          1747.1483154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_2",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          866.6015014648438,
+          1348.7108154296875
+        ],
+        "point_j": [
+          1432.3826904296875,
+          1524.0233154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_3",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1851.2401123046875,
+          1013.0272827148438
+        ],
+        "point_j": [
+          2357.753662109375,
+          1192.3240966796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_4",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2656.581787109375,
+          1027.96875
+        ],
+        "point_j": [
+          3215.390380859375,
+          1189.3358154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_5",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1658.4959716796875,
+          1646.5428466796875
+        ],
+        "point_j": [
+          2172.480224609375,
+          1819.8631591796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_6",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1494.1405029296875,
+          1049.8826904296875
+        ],
+        "point_j": [
+          2010.1170654296875,
+          1235.1561279296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_7",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1138.5350341796875,
+          1503.1053466796875
+        ],
+        "point_j": [
+          1676.4256591796875,
+          1670.4490966796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_8",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1429.8924560546875,
+          1044.4041748046875
+        ],
+        "point_j": [
+          1945.3709716796875,
+          1232.6658935546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_9",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1522.0311279296875,
+          1759.1014404296875
+        ],
+        "point_j": [
+          2041.9920654296875,
+          1928.4373779296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_10",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1231.1717529296875,
+          1670.4490966796875
+        ],
+        "point_j": [
+          1763.0858154296875,
+          1834.8045654296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_11",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1528.5057373046875,
+          1156.4647216796875
+        ],
+        "point_j": [
+          2043.9842529296875,
+          1335.7615966796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_12",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1533.9842529296875,
+          1757.1092529296875
+        ],
+        "point_j": [
+          2053.9453125,
+          1926.4451904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_13",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1936.4061279296875,
+          1113.6326904296875
+        ],
+        "point_j": [
+          2444.413818359375,
+          1288.9451904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_14",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1093.7108154296875,
+          1500.1170654296875
+        ],
+        "point_j": [
+          1637.5780029296875,
+          1667.4608154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_15",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1380.5858154296875,
+          1004.0624389648438
+        ],
+        "point_j": [
+          1900.5467529296875,
+          1192.3240966796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_16",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1093.7108154296875,
+          1500.1170654296875
+        ],
+        "point_j": [
+          1637.5780029296875,
+          1667.4608154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_17",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1171.4061279296875,
+          1784.0037841796875
+        ],
+        "point_j": [
+          1706.3084716796875,
+          1942.3826904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_18",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          872.5780639648438,
+          1317.8319091796875
+        ],
+        "point_j": [
+          1437.3631591796875,
+          1494.1405029296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_19",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1795.9569091796875,
+          1619.6483154296875
+        ],
+        "point_j": [
+          2309.941162109375,
+          1795.9569091796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_20",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1954.3358154296875,
+          1622.6365966796875
+        ],
+        "point_j": [
+          2471.308349609375,
+          1801.9334716796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_21",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          990.6151733398438,
+          1667.4608154296875
+        ],
+        "point_j": [
+          1541.9530029296875,
+          1824.3455810546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_22",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          782.9296264648438,
+          1645.5467529296875
+        ],
+        "point_j": [
+          1356.6795654296875,
+          1800.9373779296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_23",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2662.558349609375,
+          1030.95703125
+        ],
+        "point_j": [
+          3222.861083984375,
+          1192.3240966796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_24",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1927.4412841796875,
+          1107.1580810546875
+        ],
+        "point_j": [
+          2433.954833984375,
+          1281.9725341796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_25",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1705.3123779296875,
+          1089.7264404296875
+        ],
+        "point_j": [
+          2215.312255859375,
+          1271.0155029296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_26",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2339.823974609375,
+          981.6503295898438
+        ],
+        "point_j": [
+          2864.267333984375,
+          1151.9822998046875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_27",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          896.4843139648438,
+          1317.8319091796875
+        ],
+        "point_j": [
+          1456.7869873046875,
+          1492.6463623046875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_28",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          418.3593444824219,
+          1533.9842529296875
+        ],
+        "point_j": [
+          1045.8983154296875,
+          1691.3670654296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_29",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1271.0155029296875,
+          1790.9764404296875
+        ],
+        "point_j": [
+          1800.9373779296875,
+          1952.3436279296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_30",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1241.6307373046875,
+          1295.4197998046875
+        ],
+        "point_j": [
+          1770.5565185546875,
+          1470.2342529296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_31",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2805.995849609375,
+          1035.4393310546875
+        ],
+        "point_j": [
+          3384.228271484375,
+          1196.8065185546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_32",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1583.7889404296875,
+          1231.1717529296875
+        ],
+        "point_j": [
+          2097.773193359375,
+          1410.4686279296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_33",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1326.7967529296875,
+          1284.9608154296875
+        ],
+        "point_j": [
+          1849.7459716796875,
+          1464.2576904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_34",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1102.6756591796875,
+          1500.1170654296875
+        ],
+        "point_j": [
+          1643.5545654296875,
+          1667.4608154296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_35",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          488.5839538574219,
+          1492.6463623046875
+        ],
+        "point_j": [
+          1102.6756591796875,
+          1654.0135498046875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_36",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1326.7967529296875,
+          1278.9842529296875
+        ],
+        "point_j": [
+          1852.7342529296875,
+          1458.2811279296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_37",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2029.0428466796875,
+          1661.4842529296875
+        ],
+        "point_j": [
+          2549.003662109375,
+          1843.7694091796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_38",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          400.4296569824219,
+          1492.1483154296875
+        ],
+        "point_j": [
+          1031.953125,
+          1653.5155029296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_39",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2805.995849609375,
+          1021.9921264648438
+        ],
+        "point_j": [
+          3384.228271484375,
+          1178.8768310546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_40",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2803.007568359375,
+          1019.0038452148438
+        ],
+        "point_j": [
+          3382.734130859375,
+          1177.3826904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_41",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1470.2342529296875,
+          1232.6658935546875
+        ],
+        "point_j": [
+          1985.7127685546875,
+          1411.9627685546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_42",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1187.8416748046875,
+          1685.3905029296875
+        ],
+        "point_j": [
+          1721.2498779296875,
+          1846.7576904296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_43",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1491.1522216796875,
+          1234.1600341796875
+        ],
+        "point_j": [
+          2008.1248779296875,
+          1413.4569091796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_44",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          227.10935974121094,
+          1607.6951904296875
+        ],
+        "point_j": [
+          884.5311889648438,
+          1754.1209716796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_45",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2837.372802734375,
+          1618.1541748046875
+        ],
+        "point_j": [
+          3446.982177734375,
+          1819.8631591796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_46",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1837.7928466796875,
+          1643.5545654296875
+        ],
+        "point_j": [
+          2354.765380859375,
+          1822.8514404296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_47",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          394.4530944824219,
+          1636.0838623046875
+        ],
+        "point_j": [
+          1021.9921264648438,
+          1784.0037841796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_48",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          838.2128295898438,
+          1402.9979248046875
+        ],
+        "point_j": [
+          1407.4803466796875,
+          1573.3299560546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_49",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          389.9706726074219,
+          1541.9530029296875
+        ],
+        "point_j": [
+          1021.9921264648438,
+          1698.8377685546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_50",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1792.9686279296875,
+          1053.3690185546875
+        ],
+        "point_j": [
+          2299.482177734375,
+          1232.6658935546875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_51",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          407.9003601074219,
+          1488.1639404296875
+        ],
+        "point_j": [
+          1035.4393310546875,
+          1649.5311279296875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_52",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          1458.2811279296875,
+          1676.4256591796875
+        ],
+        "point_j": [
+          1975.2537841796875,
+          1843.7694091796875
+        ],
+        "weight": 1.0
+      },
+      {
+        "enabled": true,
+        "id": "auto_53",
+        "image_i": 0,
+        "image_j": 1,
+        "point_i": [
+          2416.025146484375,
+          1044.4041748046875
+        ],
+        "point_j": [
+          2949.433349609375,
+          1210.2537841796875
+        ],
+        "weight": 1.0
+      }
+    ],
+    "version": 1
+  },
+  "created_at": "v66-frame-probe",
+  "editor": {
+    "crop_rect": {
+      "height": 3549,
+      "width": 5100,
+      "x": 480,
+      "y": 159
+    },
+    "global_pitch_deg": -0.012128620792401254,
+    "global_roll_deg": -0.001726756872413103,
+    "global_yaw_deg": 8.10277130128838,
+    "output_height": 3721,
+    "output_width": 5599,
+    "projection": "Rectilinear",
+    "projection_settings": {
+      "cylindrical_compression": 0.0,
+      "equirectangular_compression": 0.0,
+      "mercator_compression": 0.0,
+      "vedutismo_compression": 0.0
+    },
+    "rectilinear_hfov_deg": 92.37621443078305,
+    "view_offset_u": 0.0,
+    "view_offset_v": 0.0
+  },
+  "editor_ui": {
+    "annotations": {
+      "deleted_annotation_ids": [],
+      "deleted_layer_ids": [],
+      "layers": [],
+      "version": 1
+    },
+    "detail_viewer": {
+      "mode": "zoom",
+      "source_image_id": null,
+      "zoom": 4.0
+    },
+    "editor_backup_panorama": null,
+    "editor_backup_planar": null,
+    "overlays": {
+      "cost_overlay_enabled": false,
+      "exposure_overlay_enabled": false,
+      "exposure_overlay_mode": "ev",
+      "ghost_overlay_enabled": false,
+      "grid_density": 3,
+      "grid_enabled": true,
+      "horizon_enabled": true,
+      "mask_overlay_enabled": false,
+      "parallax_overlay_enabled": false,
+      "parallax_overlay_mode": "axis",
+      "seam_overlay_enabled": false,
+      "seam_overlay_mode": "lines"
+    },
+    "post_process": {
+      "preview_mode": "display_referred"
+    }
+  },
+  "image_response_curves": {},
+  "images": [
+    {
+      "bracket_id": null,
+      "camera_metadata_override": null,
+      "embedded_lens_profile": null,
+      "enabled": true,
+      "exif": {
+        "capture_pose": null,
+        "capture_time": "2025-12-05T17:00:25Z",
+        "exposure_time": 0.019982648,
+        "f_number": 1.8,
+        "focal_length_35mm": null,
+        "focal_length_mm": 5.4,
+        "fov_diag_deg_35mm": null,
+        "fov_horiz_deg_35mm": null,
+        "has_exif": true,
+        "iso": 92,
+        "issues": [],
+        "lens_model": "Samsung Galaxy S23 Rear Wide Camera",
+        "make_name": "samsung",
+        "matched_camera_sensor_db": null,
+        "model_name": "SM-S911B",
+        "orientation": 1,
+        "pano": null,
+        "provenance": {
+          "capture_pose": "missing",
+          "capture_time": "exif",
+          "focal_length_35mm": "missing",
+          "focal_length_mm": "exif",
+          "lens_model": "exif",
+          "make_name": "exif",
+          "model_name": "exif",
+          "orientation": "exif",
+          "pano": "missing",
+          "sensor_height_mm": "missing",
+          "sensor_width_mm": "missing",
+          "white_balance_as_shot_neutral": "exif"
+        },
+        "sensor_height_mm": null,
+        "sensor_width_mm": null,
+        "white_balance_as_shot_neutral": [
+          0.494140625,
+          1.0,
+          0.701171875
+        ],
+        "white_balance_kelvin": 5340
+      },
+      "exposure_gain_rgb": null,
+      "exposure_group_id": null,
+      "exposure_value": null,
+      "id": 0,
+      "image": {
+        "content_hash": "37721c82b8b1c1fe465b8c96dbff6a1cf8b07671e767081e6061ffe85940df8f",
+        "hash_algorithm": "sha256-full-v2",
+        "hash_mtime": 1795260638411329580,
+        "hash_size": 29106372,
+        "path": "source/01.dng"
+      },
+      "lens_group_id": "lg0",
+      "priority": 0,
+      "source_metadata": {
+        "capture_pose": null,
+        "capture_time": "2025-12-05T17:00:25Z",
+        "exposure_time": 0.019982648,
+        "f_number": 1.8,
+        "focal_length_35mm": null,
+        "focal_length_mm": 5.4,
+        "fov_diag_deg_35mm": null,
+        "fov_horiz_deg_35mm": null,
+        "has_exif": true,
+        "iso": 92,
+        "issues": [],
+        "lens_model": "Samsung Galaxy S23 Rear Wide Camera",
+        "make_name": "samsung",
+        "matched_camera_sensor_db": null,
+        "model_name": "SM-S911B",
+        "orientation": 1,
+        "pano": null,
+        "provenance": {
+          "capture_pose": "missing",
+          "capture_time": "exif",
+          "focal_length_35mm": "missing",
+          "focal_length_mm": "exif",
+          "lens_model": "exif",
+          "make_name": "exif",
+          "model_name": "exif",
+          "orientation": "exif",
+          "pano": "missing",
+          "sensor_height_mm": "missing",
+          "sensor_width_mm": "missing",
+          "white_balance_as_shot_neutral": "exif"
+        },
+        "sensor_height_mm": null,
+        "sensor_width_mm": null,
+        "white_balance_as_shot_neutral": [
+          0.494140625,
+          1.0,
+          0.701171875
+        ],
+        "white_balance_kelvin": 5340
+      },
+      "viewpoint_correction": false,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    },
+    {
+      "bracket_id": null,
+      "camera_metadata_override": null,
+      "embedded_lens_profile": null,
+      "enabled": true,
+      "exif": {
+        "capture_pose": null,
+        "capture_time": "2025-12-05T17:00:28Z",
+        "exposure_time": 0.019982648,
+        "f_number": 1.8,
+        "focal_length_35mm": null,
+        "focal_length_mm": 5.4,
+        "fov_diag_deg_35mm": null,
+        "fov_horiz_deg_35mm": null,
+        "has_exif": true,
+        "iso": 69,
+        "issues": [],
+        "lens_model": "Samsung Galaxy S23 Rear Wide Camera",
+        "make_name": "samsung",
+        "matched_camera_sensor_db": null,
+        "model_name": "SM-S911B",
+        "orientation": 1,
+        "pano": null,
+        "provenance": {
+          "capture_pose": "missing",
+          "capture_time": "exif",
+          "focal_length_35mm": "missing",
+          "focal_length_mm": "exif",
+          "lens_model": "exif",
+          "make_name": "exif",
+          "model_name": "exif",
+          "orientation": "exif",
+          "pano": "missing",
+          "sensor_height_mm": "missing",
+          "sensor_width_mm": "missing",
+          "white_balance_as_shot_neutral": "exif"
+        },
+        "sensor_height_mm": null,
+        "sensor_width_mm": null,
+        "white_balance_as_shot_neutral": [
+          0.5078125,
+          1.0,
+          0.6689453125
+        ],
+        "white_balance_kelvin": 5542
+      },
+      "exposure_gain_rgb": null,
+      "exposure_group_id": null,
+      "exposure_value": null,
+      "id": 1,
+      "image": {
+        "content_hash": "cb41697d6f4deaa23f182c7644387650c2b0f81e19aab57c4ce09eaa08f1d686",
+        "hash_algorithm": "sha256-full-v2",
+        "hash_mtime": 1795260638450297758,
+        "hash_size": 29756572,
+        "path": "source/02.dng"
+      },
+      "lens_group_id": "lg0",
+      "priority": 0,
+      "source_metadata": {
+        "capture_pose": null,
+        "capture_time": "2025-12-05T17:00:28Z",
+        "exposure_time": 0.019982648,
+        "f_number": 1.8,
+        "focal_length_35mm": null,
+        "focal_length_mm": 5.4,
+        "fov_diag_deg_35mm": null,
+        "fov_horiz_deg_35mm": null,
+        "has_exif": true,
+        "iso": 69,
+        "issues": [],
+        "lens_model": "Samsung Galaxy S23 Rear Wide Camera",
+        "make_name": "samsung",
+        "matched_camera_sensor_db": null,
+        "model_name": "SM-S911B",
+        "orientation": 1,
+        "pano": null,
+        "provenance": {
+          "capture_pose": "missing",
+          "capture_time": "exif",
+          "focal_length_35mm": "missing",
+          "focal_length_mm": "exif",
+          "lens_model": "exif",
+          "make_name": "exif",
+          "model_name": "exif",
+          "orientation": "exif",
+          "pano": "missing",
+          "sensor_height_mm": "missing",
+          "sensor_width_mm": "missing",
+          "white_balance_as_shot_neutral": "exif"
+        },
+        "sensor_height_mm": null,
+        "sensor_width_mm": null,
+        "white_balance_as_shot_neutral": [
+          0.5078125,
+          1.0,
+          0.6689453125
+        ],
+        "white_balance_kelvin": 5542
+      },
+      "viewpoint_correction": false,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    }
+  ],
+  "lens_db_decisions": {},
+  "lens_group_camera_overrides": {},
+  "lens_group_response_curves": {},
+  "lens_groups": [
+    {
+      "chromatic_aberration": null,
+      "id": "lg0",
+      "kind": "PinholeRadtan",
+      "locks": {
+        "cx": true,
+        "cy": true,
+        "fx": false,
+        "fy": false,
+        "k1": false,
+        "k2": false,
+        "k3": false,
+        "p1": false,
+        "p2": false
+      },
+      "params": {
+        "cx": 2039.5,
+        "cy": 1529.5,
+        "fx": 3264.0,
+        "fy": 3264.0,
+        "k1": 0.0,
+        "k2": 0.0,
+        "k3": 0.0,
+        "p1": 0.0,
+        "p2": 0.0
+      },
+      "priors": {
+        "cx": {
+          "mean": 2039.5,
+          "sigma": 100.0
+        },
+        "cy": {
+          "mean": 1529.5,
+          "sigma": 100.0
+        },
+        "fx": {
+          "mean": 3264.0,
+          "sigma": 652.8000000000001
+        },
+        "fy": {
+          "mean": 3264.0,
+          "sigma": 652.8000000000001
+        },
+        "k1": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "k2": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "k3": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "p1": null,
+        "p2": null
+      },
+      "rolling_shutter": null,
+      "vignetting": null
+    }
+  ],
+  "lens_profile_bindings": {},
+  "lens_profiles": [],
+  "masks": {},
+  "metadata": {
+    "gps": null,
+    "heading_deg": null,
+    "pitch_deg": null,
+    "resolution_ppi": null,
+    "roll_deg": null,
+    "use_source_gps": null,
+    "use_source_orientation": null
+  },
+  "metadata_placement": {
+    "already_positioned_mode": "auto",
+    "auto_level": true,
+    "detected_already_positioned": false,
+    "detection_reason": null,
+    "enabled": true,
+    "images": {},
+    "level_from_lines": true
+  },
+  "optimize": null,
+  "output": {
+    "colorspace": "srgb",
+    "format": "png",
+    "hdr_profile": null,
+    "input_assume": "srgb",
+    "ldr_profile": null,
+    "stereo_layout": "separate"
+  },
+  "parallax": {
+    "depth_hints": {
+      "conf_min": 0.0,
+      "enabled": false,
+      "max_images": 0,
+      "res_scale": 0.0
+    },
+    "mode": "off",
+    "planes": [],
+    "seam": {
+      "parallax_smoothness_weight": 0.0
+    }
+  },
+  "patches": [],
+  "photometric": {
+    "blend": "multiband",
+    "deghost": "auto",
+    "deghost_bias_weight": 1.0,
+    "deghost_dev_max": 0.35,
+    "deghost_min_views": 2,
+    "deghost_mode": "soft",
+    "deghost_preset": "custom",
+    "deghost_smooth_radius": 2,
+    "deghost_texture_grad_min": 0.02,
+    "deghost_threshold": 0.15,
+    "exposure_comp": "on",
+    "exposure_fusion": false,
+    "exposure_fusion_auto": true,
+    "exposure_mode": "scalar",
+    "exposure_reference_id": null,
+    "feather_radius": 0,
+    "flow_algo": "block",
+    "flow_conf_min": 0.2,
+    "flow_max_mag_px": 12,
+    "flow_pairs_max": 200,
+    "flow_patch_radius": 2,
+    "flow_res": 0.125,
+    "flow_sample_step": 4,
+    "flow_texture_grad_min": 0.02,
+    "ghost_res": 0.125,
+    "hdr_workflow": "none",
+    "hole_fill": "off",
+    "hole_fill_iterations": 200,
+    "hole_fill_max_area": 50000,
+    "localwarp": "off",
+    "mask_behavior": "transparent",
+    "mesh_conf_min": 0.25,
+    "mesh_fit_iterations": 60,
+    "mesh_fit_step": 0.08,
+    "mesh_lambda_mag": 0.02,
+    "mesh_lambda_smooth": 0.35,
+    "mesh_max_disp_px": 64.0,
+    "mesh_nx": null,
+    "mesh_ny": null,
+    "multiband_levels": null,
+    "overlap_min": 0.01,
+    "raw_preprocess": {
+      "ca_manual_scales": {
+        "b": 0.0,
+        "r": 0.0
+      },
+      "ca_mode": "LegacyFixed",
+      "ca_removal": false,
+      "highlight_recovery": false,
+      "noise_reduction": false,
+      "noise_reduction_strength": "Legacy"
+    },
+    "response": "srgb",
+    "saturation_threshold": 0.999,
+    "seam": "on",
+    "seam_init": "greedy",
+    "seam_levels": 1,
+    "seam_mincut_band": 8,
+    "seam_mode": "graphcut",
+    "seam_precision": -1,
+    "seam_priority_weight": 1.0,
+    "seam_smoothness_weight": 0.1,
+    "tonemap": {
+      "contrast": 1.0,
+      "exposure": 0.0,
+      "gamma": 2.2,
+      "operator": "classic",
+      "saturation": 1.0,
+      "white_point": 4.0
+    },
+    "vignetting_strength": 1.0,
+    "wb_kelvin": 0,
+    "wb_tint": 0.0,
+    "zero_overlap": false
+  },
+  "planar": {
+    "reference_image_id": null,
+    "transform_model": "homography"
+  },
+  "response_curves": [],
+  "rig": null,
+  "stitch_mode": "panorama",
+  "stitch_params": null,
+  "straighten_constraints": null,
+  "version": 1
+}

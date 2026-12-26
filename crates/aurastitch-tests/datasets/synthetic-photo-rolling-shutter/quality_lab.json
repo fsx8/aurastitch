@@ -1,0 +1,11 @@
+{
+  "diagnostic_variants": [],
+  "min_opaque_fraction": 0.01,
+  "min_ssim": 0.995,
+  "tags": [
+    "synthetic",
+    "rolling-shutter",
+    "pan"
+  ],
+  "version": 1
+}

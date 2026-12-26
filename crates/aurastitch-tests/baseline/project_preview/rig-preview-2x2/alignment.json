@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "mean_reprojection_error_px": 0.5000249477753905,
+  "ba_backend": "in-process",
+  "rig_present": true,
+  "cameras": 4,
+  "observations": 4
+}

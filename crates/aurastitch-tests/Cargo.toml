@@ -1,0 +1,37 @@
+[package]
+name = "aurastitch-tests"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# pe_math_fixtures is a second bin; keep the documented
+# `cargo run -p aurastitch-tests -- --dataset …` interface pointed at the
+# regression runner.
+default-run = "aurastitch-tests"
+
+[features]
+default = ["mock"]
+mock = ["aurastitch-core/mock"]
+
+[dependencies]
+anyhow.workspace = true
+aurastitch-core = { path = "../aurastitch-core", default-features = false }
+aurastitch-pipeline = { path = "../aurastitch-pipeline" }
+aurastitch-project = { path = "../aurastitch-project" }
+clap.workspace = true
+# big_pano_stress harness: RSS sampling (proc_pidinfo/statm) and
+# free-disk preflight (statvfs). Already a workspace dependency.
+libc.workspace = true
+image.workspace = true
+nalgebra.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# corpus gate: manifest SHA-256 verification.
+sha2.workspace = true
+hex.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "timelapse",
+  "output_width": 128,
+  "output_height": 64,
+  "ba_backend": "in-process",
+  "max_rotation_angle_deg_threshold": 10.0,
+  "frames": [
+    {
+      "name": "frame_000001",
+      "images": ["cam0_f0001.ppm", "cam1_f0001.ppm"],
+      "cp_delta_x_px": 0.0
+    },
+    {
+      "name": "frame_000002",
+      "images": ["cam0_f0002.ppm", "cam1_f0002.ppm"],
+      "cp_delta_x_px": 0.15
+    },
+    {
+      "name": "frame_000003",
+      "images": ["cam0_f0003.ppm", "cam1_f0003.ppm"],
+      "cp_delta_x_px": -0.1
+    }
+  ]
+}

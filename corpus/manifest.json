@@ -1,0 +1,2291 @@
+{
+  "cases": [
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014428Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 1.5943266153335571
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4419,
+        "sha256": "8777b1f845009fb9d52035d95d3a4ff9f40f07f1a81bce757a30a5f7598684c9",
+        "width": 8346
+      },
+      "id": "Brava",
+      "images": 3,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 4.07,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "7e0e3cb9da74f93c860360e7d91f9af617ba78d605375064074eb07beb4c5cec",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; Lightroom centred the view near one end, so the other end is extremely stretched: compare only after registration, near the unstretched end",
+          "sha256": "ddd396dbf4e8ef984211d863024d7dd880e28b758603c91e3bdfaa744f1bfae7",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 74255674,
+          "gps_exif": false,
+          "name": "LRM_20241005_172128-Enhanced-NR.tif",
+          "sha256": "8def635bcc560a107704d3b0cea557c026f77d782007e7aba0bdddb81bcd9d4b"
+        },
+        {
+          "bytes": 74253544,
+          "gps_exif": false,
+          "name": "LRM_20241005_172132-Enhanced-NR.tif",
+          "sha256": "ff5397ba902a5a867acc9a950f2b27c52c14fd08d4b29e8a3ac688ec6761a424"
+        },
+        {
+          "bytes": 74254906,
+          "gps_exif": false,
+          "name": "LRM_20241005_172135-Enhanced-NR.tif",
+          "sha256": "3ab2a208e540ec895da90215f53a191c032cd668c07a1cd13c61c3f883840730"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "coast",
+        "tiff",
+        "wide"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014430Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 0.8116384148597717
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 542,
+        "sha256": "b9320b0ecbb7febe85b621c28a9fbd55ae32d6eda3041f5eabc9a63ffb540fb1",
+        "width": 2149
+      },
+      "id": "Boat",
+      "images": 6,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 0.36,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "e4d288cab2bb667f658e0af110d0bd2e21d08fd0fba5a4128a90c46e122faf5c",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; no lens profile matched",
+          "sha256": "b58f69f88bd0952f62334d1b6c1a64341e35b57eff44a2d08caa4a722906fa1b",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 86767,
+          "gps_exif": false,
+          "name": "01.jpg",
+          "sha256": "5bafd1a8aa9dfc44d56fea55f4d186c781ae2c47df41260fbd3e3b272e6fa57f"
+        },
+        {
+          "bytes": 76583,
+          "gps_exif": false,
+          "name": "02.jpg",
+          "sha256": "8315f0ae9bd97e0fa3414596c5dac716bd04cbae864abfad7c4f47e4533a8185"
+        },
+        {
+          "bytes": 78179,
+          "gps_exif": false,
+          "name": "03.jpg",
+          "sha256": "5416ef9fc5c768733914779f0536c0bb328ad3939eddfabc9d84c6ffdabc88a6"
+        },
+        {
+          "bytes": 76364,
+          "gps_exif": false,
+          "name": "04.jpg",
+          "sha256": "565b9e5e6bcfa6a2764f31739d074c658ec54f012fc7d129e03e99a53a9f9672"
+        },
+        {
+          "bytes": 82384,
+          "gps_exif": false,
+          "name": "05.jpg",
+          "sha256": "1afb2f3fcffb7725c2cfd5f41ef090266023be3e28c25d7a626266a358d994a7"
+        },
+        {
+          "bytes": 85754,
+          "gps_exif": false,
+          "name": "06.jpg",
+          "sha256": "430a3fcc36900b8ff3522ddc1341da0b23e719675880661b2a125545805553ad"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "jpeg",
+        "small",
+        "water"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014436Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.8942325115203857
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 6381,
+        "sha256": "9ef5bb68c82ab45025eeaac8e56e8592bbe392cdd9b038b1193480250f549d69",
+        "width": 5761
+      },
+      "id": "Dachterasse",
+      "images": 11,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 7.24,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "ded11bcb786b3a9da21c15000f54c6da5640444ce1dc1a2494e26fb0711ecc60",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "0b90b77d03df5ac53d0d4aa791b8ff6a0aac30a2ec2b0db73e60b8f8b25bc616",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 2670293,
+          "gps_exif": false,
+          "name": "01.jpg",
+          "sha256": "f8bff4b07c798a0d39d090f90fa77926810e3c66d310a7af8733baa2e262c446"
+        },
+        {
+          "bytes": 2615819,
+          "gps_exif": false,
+          "name": "02.jpg",
+          "sha256": "9f8278810dc8f06159888af8badbc9c3f94fb0f1656c5184e93de21edb24dc44"
+        },
+        {
+          "bytes": 2476172,
+          "gps_exif": false,
+          "name": "03.jpg",
+          "sha256": "8a436f31131f9a8241e8f787df951be74ce07d71aae88b83b70bfec85211e76f"
+        },
+        {
+          "bytes": 2489706,
+          "gps_exif": false,
+          "name": "04.jpg",
+          "sha256": "cb3e0506fbf9b5b6f013d98972a44266333aef513f6c25478ae34c2f0a812a99"
+        },
+        {
+          "bytes": 2831610,
+          "gps_exif": false,
+          "name": "05.jpg",
+          "sha256": "429cc48f7cbe89a9c6fe73102123aee61db98b879f6a9b65163ae2b71ba293cb"
+        },
+        {
+          "bytes": 2774706,
+          "gps_exif": false,
+          "name": "06.jpg",
+          "sha256": "6008f12a44db840a92295f9035bfce319b053a9e510a188aff1f03b25238c39b"
+        },
+        {
+          "bytes": 2794173,
+          "gps_exif": false,
+          "name": "07.jpg",
+          "sha256": "9f4c489e7fd63f751df3d0225e7bcd831552395b898cc69e90acbd6c5b784a09"
+        },
+        {
+          "bytes": 2709807,
+          "gps_exif": false,
+          "name": "08.jpg",
+          "sha256": "8559efa373eaa4ca4277e2e7c853123e9604441213981cd6fa320079bf8813b7"
+        },
+        {
+          "bytes": 2836798,
+          "gps_exif": false,
+          "name": "09.jpg",
+          "sha256": "d4c80f8ce58448341ebf3aa801317978c2f7ea4781abe1656129f62083390222"
+        },
+        {
+          "bytes": 2719732,
+          "gps_exif": false,
+          "name": "10.jpg",
+          "sha256": "cebd2386de40348f8efd53180fb7b8e27e2849e8b6aecfbe8e276b837e6ec58a"
+        },
+        {
+          "bytes": 2707563,
+          "gps_exif": false,
+          "name": "11.jpg",
+          "sha256": "70c975cbe9f1810fb32dc4f99dc6f2bf6937a45ed50aa6f1e3d4cd71fdfad63e"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "buildings",
+        "jpeg",
+        "multirow",
+        "parallax"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261211T190523Z",
+        "accepted_commit": "dc231a8",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 4.425144672393799
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3549,
+        "sha256": "9f42f1336c763a3b5cddfcb23fe1e99b3fc6e73157191ad4fd7e0641777526b5",
+        "width": 5100
+      },
+      "id": "Malaga",
+      "images": 2,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 2.59,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "d335312e27400a5195282f55b9c565dbec75a2794c8d9f8ba17fbe5837bdc9da",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/library-lightroom-merge-0.tif",
+          "kind": "library-lightroom-merge",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "bd0c505be6b6e4c2f5695649ac8844e301f1b806d724f6fb6806476480be05b8",
+          "version": "unknown Lightroom version"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "0f7d8f84c6380b6483a069892e58e3f1815050831d7930c5b4943976d5ac0b61",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 29106372,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "1c41fa1897197de56cc0cd420bd2da812bdb04d1ee18615a881fb9b3abbbb72e"
+        },
+        {
+          "bytes": 29756572,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "3e7a7df25c9d3c983bd07898064d17b233f1e9cd8bc4d5368251794163af2fea"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "buildings",
+        "dng",
+        "pair",
+        "phone"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014446Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 2.4309945106506348
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 7128,
+        "sha256": "353d82caa04eefa920aa6c1e98cadf906324561b5f469d421ad81b82ed61631e",
+        "width": 7209
+      },
+      "id": "Slovenia",
+      "images": 14,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 10.68,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "b4d3bd4bd36a9650d2ef10587f8d5aae0488b8245bcfce0977e18af42eea9017",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; strong green/magenta cast on the right side, do not use as a colour reference",
+          "sha256": "4bec3fbd52122fe6cdebce28705be9309a6f32851fe9c7dece79473b7c8ff6d4",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 34300402,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "4b4be01b6450a7900a1337db2685644f5f185c9de974bece5856e707bcc7e7ae"
+        },
+        {
+          "bytes": 32917108,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "4521d770b5dcb9d186d1ef52fbcd1d6da916508a7e72c35b7d2f9e7b8d5e2bc1"
+        },
+        {
+          "bytes": 25017912,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "fb75440b03208565c021c0ae4ef39862e3d7fdef5040ffaba2e8349dd5213c6c"
+        },
+        {
+          "bytes": 25017912,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "ccb76dac4846d266640ea96e3e3fcb2bd62a348a15be63aaed9544cfbb35a788"
+        },
+        {
+          "bytes": 34366042,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "514de286bfdb7626e55af9536ffa2a9ef19edc6be6df3ea46876969f9135e280"
+        },
+        {
+          "bytes": 40062524,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "af3e2d29155f0dfa6a22ed92471bb5ce9d816e638ebbe03f145db7e9deea0aea"
+        },
+        {
+          "bytes": 32231758,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "d9717dfbfbd2c46256ccc0a4823e5935da768ada8f445ec92f5d217744f44ee7"
+        },
+        {
+          "bytes": 41750186,
+          "gps_exif": null,
+          "name": "08.dng",
+          "sha256": "65300750e2556c069eb0975736ec80f374a47b910698ed9dacb2ae06e65d7a14"
+        },
+        {
+          "bytes": 33479358,
+          "gps_exif": null,
+          "name": "09.dng",
+          "sha256": "46a5171c4962e38b20c3d1f6ff95c8c355620e909a7a6750ec06e0fd5f392629"
+        },
+        {
+          "bytes": 34285534,
+          "gps_exif": null,
+          "name": "10.dng",
+          "sha256": "72bf42f68b1fbebda4972c1eaed83be13d97382fc8d91157723e6d9b10465ca1"
+        },
+        {
+          "bytes": 44588424,
+          "gps_exif": null,
+          "name": "11.dng",
+          "sha256": "e3efca7890a9d04c86e9e15a1ff8fdfc97bfb9553b8f371a20147066d824189a"
+        },
+        {
+          "bytes": 43083244,
+          "gps_exif": null,
+          "name": "12.dng",
+          "sha256": "f4e745e46d958a924d640ffc35f585271fc08a57fbea16bd36171f25006bfcdd"
+        },
+        {
+          "bytes": 44202008,
+          "gps_exif": null,
+          "name": "13.dng",
+          "sha256": "fb93724ba206958baaa02f7ce6723bc296616d71bbdda6fe2d39f68e4f0822d4"
+        },
+        {
+          "bytes": 34406480,
+          "gps_exif": null,
+          "name": "14.dng",
+          "sha256": "35f6742413046f7a101e02912f68687067c22b03ca143019956222f4a43b719b"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "lens-shading",
+        "multirow",
+        "phone",
+        "river"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014448Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 0.8116384148597717
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 542,
+        "sha256": "8e4e16266673da868baa9dc2d85b6cf76cb2ca9517cd43e630f83296ebcab27b",
+        "width": 2149
+      },
+      "id": "real-boat",
+      "images": 6,
+      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 0.35,
+      "references": [
+        {
+          "file": "references/ptgui-12.27.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui 12.27, default blend; project crates/aurastitch-tests/fixtures/ptgui_projects/real_boat.pts",
+          "sha256": "8652e8a7319a3912f71f5af204611e21410b217892d0bdeb0a686f7dabe00be3",
+          "version": "12.27"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 86767,
+          "gps_exif": false,
+          "name": "boat1.jpg",
+          "sha256": "5bafd1a8aa9dfc44d56fea55f4d186c781ae2c47df41260fbd3e3b272e6fa57f"
+        },
+        {
+          "bytes": 76583,
+          "gps_exif": false,
+          "name": "boat2.jpg",
+          "sha256": "8315f0ae9bd97e0fa3414596c5dac716bd04cbae864abfad7c4f47e4533a8185"
+        },
+        {
+          "bytes": 78179,
+          "gps_exif": false,
+          "name": "boat3.jpg",
+          "sha256": "5416ef9fc5c768733914779f0536c0bb328ad3939eddfabc9d84c6ffdabc88a6"
+        },
+        {
+          "bytes": 76364,
+          "gps_exif": false,
+          "name": "boat4.jpg",
+          "sha256": "565b9e5e6bcfa6a2764f31739d074c658ec54f012fc7d129e03e99a53a9f9672"
+        },
+        {
+          "bytes": 82384,
+          "gps_exif": false,
+          "name": "boat5.jpg",
+          "sha256": "1afb2f3fcffb7725c2cfd5f41ef090266023be3e28c25d7a626266a358d994a7"
+        },
+        {
+          "bytes": 85754,
+          "gps_exif": false,
+          "name": "boat6.jpg",
+          "sha256": "430a3fcc36900b8ff3522ddc1341da0b23e719675880661b2a125545805553ad"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "jpeg",
+        "licensed-sample",
+        "small",
+        "water"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014449Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 0.7528870701789856
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 811,
+        "sha256": "291305a789904d0bbd58aaac2feed873890f2edac73c80086e82b5ba77e9b77e",
+        "width": 1274
+      },
+      "id": "real-newspaper",
+      "images": 4,
+      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 0.34,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "e0450fdfdafefb338db8675734f73a49e9a900c8423f2a6b6859af37ecf49584",
+          "version": "13.10 Pro trial"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 156610,
+          "gps_exif": false,
+          "name": "newspaper1.jpg",
+          "sha256": "8ade2ce9b841ddef3fa899216024a6e166b9318af90e622f972331003c256ff2"
+        },
+        {
+          "bytes": 167419,
+          "gps_exif": false,
+          "name": "newspaper2.jpg",
+          "sha256": "0d4ee338382a566c03edf1a599ecbb93a31ad8516bac7c5775cb376e176191e0"
+        },
+        {
+          "bytes": 191659,
+          "gps_exif": false,
+          "name": "newspaper3.jpg",
+          "sha256": "a0855cd68ac5e1c0ed264ac3f653774e7aee3a664dcb0793788b3af9f3044ec9"
+        },
+        {
+          "bytes": 199442,
+          "gps_exif": false,
+          "name": "newspaper4.jpg",
+          "sha256": "f721bb85efa6e9b055cf8bab17b812b15508920496faf3379017c13780793fa6"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "jpeg",
+        "licensed-sample",
+        "planar-text",
+        "small"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014451Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 2.1460607051849365
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 1228,
+        "sha256": "a9430d25bf17b35da8072c99bf2b5775560894c3f2a9dc1794f9ee65ee941b06",
+        "width": 679
+      },
+      "id": "real-prague",
+      "images": 2,
+      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 0.26,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "77af676146b2fb13100cce3f8d9213a99eade2b62035d02a6040c3fe5432d605",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; no lens profile matched",
+          "sha256": "fb73ee2f4984dc8488e36eabb670b92e4d7f9b27f50aa8501a4847695310223f",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 327119,
+          "gps_exif": false,
+          "name": "prague1.jpg",
+          "sha256": "17dd99bf160541c1b20a4501033b6555af205fe52013ca926ecd82d3a7fce692"
+        },
+        {
+          "bytes": 299007,
+          "gps_exif": false,
+          "name": "prague2.jpg",
+          "sha256": "9957f7b72a8c0d7213e94be3b9aa7edf183bcf7018411dccb54c1d89cf6715fb"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "buildings",
+        "jpeg",
+        "licensed-sample",
+        "small"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261225T160337Z",
+        "accepted_commit": "cc33a49",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 8.421276092529297
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3781,
+        "sha256": "11285c04828684d127109822257c96ba85689d7253f80792d2167f13f0fad8dc",
+        "width": 6088
+      },
+      "id": "VV-004",
+      "images": 25,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 16.35,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "db8a10d01b710407ec15ce8dc0979b9316d4af631a219f0c6755ea89e8d5a079",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; Lightroom centred the view near one end, so the other end is extremely stretched: compare only after registration, near the unstretched end",
+          "sha256": "4801237ecb74cffff800a492b678c6173c07fb6db6b38c22dd2c7c7f600575f3",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "177c05176c94e01c7dbf74ec2b5c1f5dae9fdcc6fb53cc8689c612c871784034"
+        },
+        {
+          "bytes": 25017360,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "72ac2bd181ca623ee1e1f086beb7e74e43d86ca75a595a254db5a8a34690ed79"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "67bf01db65a0b5b41fe3f566ead886a7f998fa918d3b3fb096763c40c4733977"
+        },
+        {
+          "bytes": 25017368,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "ac6f197771b060c3ab0b71ca3100f25f7035c5c9beb0bb704105e0da55c3d7a4"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "eed87979f6934ea0473a6cb0678a9c32285ed12008e930ed981294ef1c3a15ce"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "c9f993870dc8906388ea7ff9e01e02ad2005afac142120132c66b9cdedd63331"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "9757b573110fbe04695f3ee78a7f1d48769f90ac7308cf6529e06c54cbf84040"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "08.dng",
+          "sha256": "7802e036b3655a61345babc3912d85c75f5d0c7182fd8b088759b05eedce37dc"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "09.dng",
+          "sha256": "50222a011e8843e196bcb4584058fb46c9102ee19fc4d88830a8f62e0c252b6c"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "10.dng",
+          "sha256": "bbb381be1adaecfc831feac1c5885505067b6e4f60b2d7dc41b96d0345655f16"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "11.dng",
+          "sha256": "6a3d213a08b20054bc5a426a149a2446370d0aba75c8b3290f5f10356471ace1"
+        },
+        {
+          "bytes": 25017368,
+          "gps_exif": null,
+          "name": "12.dng",
+          "sha256": "93d74fdc6b38e02af778424cb18b74a21673c8d6076c691f21a443d84b9fcda4"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "13.dng",
+          "sha256": "22c0ae4fe29a60910eea2203eda5fbf940e463b6f3d1863b51be861dc928a535"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "14.dng",
+          "sha256": "526be8c8a8a774100a3bab2d2950613a0aabbd65b91646174ad6726df41f1119"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "15.dng",
+          "sha256": "6a61c29f934f2c3b2b5f8ba7302f4158c59e1460902ac12ff07a446155ebb031"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "16.dng",
+          "sha256": "5bd8e9412663f13aeea76376f3deedf52880a1323907d765a34c0a10b99bcdcd"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "17.dng",
+          "sha256": "d0a0a1fdd9a8a3ec887819cb5aa3b355a86e4df4bf971c32fca9e7cceb776576"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "18.dng",
+          "sha256": "dd7c11e2046c948c5c10f86d6e75e4f1d99e6dae78cf52d6ddae86488d9ca901"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "19.dng",
+          "sha256": "93c79c10004b8099291d58c73c7bec5bbe33d46850cbdb83da17679e685a6f23"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "20.dng",
+          "sha256": "7c3487a97705862357f2761aa5f1bda22b0152872e9694e658a705847caab4df"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "21.dng",
+          "sha256": "0b486a8861b3fac269a09ad470403d119d84bb991c5bfb2f832943647b4bde5f"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "22.dng",
+          "sha256": "942a191888c1a0004310d17bc01ba2dca2115348300f43e99df2c2841754996e"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "23.dng",
+          "sha256": "709c8f756d2575b360e0b58eae99a51f4a7281dca24e2df3b155c0b515153f01"
+        },
+        {
+          "bytes": 25017368,
+          "gps_exif": null,
+          "name": "24.dng",
+          "sha256": "85cfc5fbd86a64513c1401e6661d6083d4d2b8625b31530ae3bdf88a793776db"
+        },
+        {
+          "bytes": 25017369,
+          "gps_exif": null,
+          "name": "25.dng",
+          "sha256": "f9f72fae07b44912e3a8af2f124bdbb2b6e66b443e60499ac5b3d369fd5c2b97"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "long-sequence",
+        "pause-recovery"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261211T190740Z",
+        "accepted_commit": "dc231a8",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.2324576377868652
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4893,
+        "sha256": "9abc7a851a219a6d649c3dcb4f27bc4be78e846543d46d83c2af5238d6193d2d",
+        "width": 9112
+      },
+      "id": "VV-006",
+      "images": 6,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 6.78,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "fdec0f6292f63f53a61384d3bd291d13de88a740975ee0f9cb961866a8df965a",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/library-lightroom-merge-0.dng",
+          "kind": "library-lightroom-merge",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "cc14a19fb7be8758363643eca1cf53cc8b16215a7b10d59142020f92dc63ad0e",
+          "version": "Adobe Lightroom 7.5 (Macintosh)"
+        },
+        {
+          "file": "references/library-ptgui-1.tif",
+          "kind": "library-ptgui",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "d077556d21c952b4a77aa04de417038f5d6ae2c2c188041eacaa516f26eb2456",
+          "version": "PTGui 12.26 (www.ptgui.com)"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; Lightroom centred the view near one end, so the other end is extremely stretched: compare only after registration, near the unstretched end",
+          "sha256": "e79b61060a30e793edb63f5c8b2069cd1e5bc7384b9d5f9952d863594981998e",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 74250134,
+          "gps_exif": false,
+          "name": "01.tif",
+          "sha256": "a429e44e90efb75c3112eb38235650ad7c9f69df7e5fd28f598c71f890016fb1"
+        },
+        {
+          "bytes": 74250792,
+          "gps_exif": false,
+          "name": "02.tif",
+          "sha256": "e2761cd3c1da050bb29e811d3216bcd2d7472998a562e88f6e60b0e0a444209a"
+        },
+        {
+          "bytes": 74250634,
+          "gps_exif": false,
+          "name": "03.tif",
+          "sha256": "242c6c2d3bf61326a6d5fd754f80c4882fc8b8f0cf98e682119d85c75b0dcc05"
+        },
+        {
+          "bytes": 74250142,
+          "gps_exif": false,
+          "name": "04.tif",
+          "sha256": "47cec42c7603f6836dff7a14aa1f2da16a7b132e0cadaea27b1293afb5533a37"
+        },
+        {
+          "bytes": 74250206,
+          "gps_exif": false,
+          "name": "05.tif",
+          "sha256": "f8773e35a3fbbb8c552f00eabdd093ade68d59d974e07a6b8d7c183a6cd9a0a1"
+        },
+        {
+          "bytes": 74250450,
+          "gps_exif": false,
+          "name": "06.tif",
+          "sha256": "107175f169036149b57868a3ab55b9c7fba60fbe93cf410a6fb1341103dc9b67"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "low-light",
+        "reference-available",
+        "reference-dual-producer",
+        "tif"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014457Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 4.04344367980957
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4881,
+        "sha256": "ccfb39da99a94ef73ac9b4959b37c95d58d98713782ed21f05602f01c28977bf",
+        "width": 7723
+      },
+      "id": "VV-008",
+      "images": 7,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 5.65,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "afe6719335918eeef310e5894747959440c4f68c2b96d8320bd3c5d1e51e27e4",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/library-lightroom-merge-0.dng",
+          "kind": "library-lightroom-merge",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "b4f73ca421bf1c75bc373703771feee56ee4c9ce472c4224a97953019d699fb4",
+          "version": "Adobe Lightroom 7.5 (Macintosh)"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "da596549462eedded9e8de4fcc372f2e172341163fb9998627a30970368db651",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 74264832,
+          "gps_exif": false,
+          "name": "01.tif",
+          "sha256": "6c0bd23fc93f136015c82ff0aedebfc3856266a00f7efcdbcc0b6d06507f61b2"
+        },
+        {
+          "bytes": 74262810,
+          "gps_exif": false,
+          "name": "02.tif",
+          "sha256": "2ce5f9a07b980ddb5605f2bf230bcd424243d1176f92b89addf856823b758b1d"
+        },
+        {
+          "bytes": 74258886,
+          "gps_exif": false,
+          "name": "03.tif",
+          "sha256": "e1fbd37610b95b6b35d236cf4724504c281abcb542bdb18a61a1173638beab26"
+        },
+        {
+          "bytes": 74259972,
+          "gps_exif": false,
+          "name": "04.tif",
+          "sha256": "0644cc7ce5dacd4259e0620639681a43570ed1560210f39bbb7ae100598c8dbe"
+        },
+        {
+          "bytes": 74260596,
+          "gps_exif": false,
+          "name": "05.tif",
+          "sha256": "899a40991b026307215f17ac837f79f6ad4cdfc044246ae81beb5d9c0d91c147"
+        },
+        {
+          "bytes": 74259150,
+          "gps_exif": false,
+          "name": "06.tif",
+          "sha256": "123f4b961b2af31a435220cfd7d4a3ee6b0fd9d293c9436a1f25315036338a4f"
+        },
+        {
+          "bytes": 74258710,
+          "gps_exif": false,
+          "name": "07.tif",
+          "sha256": "a8fa3434f3ed7d9b125c2d6bb5b80efa7593ae2211c826594ab9d8c05d7f797f"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "pause-recovery",
+        "reference-available",
+        "tif"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014503Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 8.238380432128906
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4847,
+        "sha256": "b97929a624db6faba0e40388afa3db6f300df06fb4e0f2b463dd4dc5ae14a6bb",
+        "width": 7321
+      },
+      "id": "VV-012",
+      "images": 12,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 8.12,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "028d7676c73035c7f54cc42778f4ba6853b3d78bd25242c228c9b34d882a812e",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "ee2273d6765711f87e42ea2fe73f8a74d18d68fa558192846192c50f55b382ba",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 74254600,
+          "gps_exif": false,
+          "name": "01.tif",
+          "sha256": "2edbe053cec4d5e471eb5a66b0a68dc9439678df55095fb2f38db92feb62de42"
+        },
+        {
+          "bytes": 74260856,
+          "gps_exif": false,
+          "name": "02.tif",
+          "sha256": "8bf54d5864ee0014d7af0af02d7467635ff49c29c4a3281db3a925ecc99fa941"
+        },
+        {
+          "bytes": 74261926,
+          "gps_exif": false,
+          "name": "03.tif",
+          "sha256": "c7f1cf1617737344172e3888f5d99ec9e38d54c44b2c87eccb3cf6a5895242d7"
+        },
+        {
+          "bytes": 74258832,
+          "gps_exif": false,
+          "name": "04.tif",
+          "sha256": "f29a00058160ea35c0d1a17cf57169827ffa3f57fd95f6a2d439369ed3922205"
+        },
+        {
+          "bytes": 74261142,
+          "gps_exif": false,
+          "name": "05.tif",
+          "sha256": "970c4895b23afff96cfda3d621be5c4a23b8c7f0a744bec3985880f2ab95a175"
+        },
+        {
+          "bytes": 74260390,
+          "gps_exif": false,
+          "name": "06.tif",
+          "sha256": "4f6148efc500a90c98b5938727034c7a1fef72df31e66a435e8927e483c0dd31"
+        },
+        {
+          "bytes": 74253128,
+          "gps_exif": false,
+          "name": "07.tif",
+          "sha256": "fd2b0984753a4e6fb9b30c55c2f9885bf1d3da0f9d6039bc8d0b1ab48a81276c"
+        },
+        {
+          "bytes": 74252960,
+          "gps_exif": false,
+          "name": "08.tif",
+          "sha256": "e574ba12c1da5db0b8e31ed7b19091ab0ba7e8d09acc4a0b111799e7e7b372fd"
+        },
+        {
+          "bytes": 74255346,
+          "gps_exif": false,
+          "name": "09.tif",
+          "sha256": "0abb7db6dba5111bf591fa1ac23ae6dfaaaa67ffd901f51a8c4c826ffc04cdee"
+        },
+        {
+          "bytes": 74255012,
+          "gps_exif": false,
+          "name": "10.tif",
+          "sha256": "bc929a8c71a53e6b0d4dfaf38315053aa9eab105862f6ddb012f9ed226ba4645"
+        },
+        {
+          "bytes": 74259126,
+          "gps_exif": false,
+          "name": "11.tif",
+          "sha256": "eed07083a118e0921c457eeb16d670f0a4d06cb03279280d5dc478a420a92b18"
+        },
+        {
+          "bytes": 74256850,
+          "gps_exif": false,
+          "name": "12.tif",
+          "sha256": "247a273f765af3cd53548959898e5b8426eefe46d0e17f72068e4ff748b333df"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "pause-recovery",
+        "tif"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014508Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 2.7933173179626465
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3978,
+        "sha256": "7d85fb48567e309f641ebd66ba57199393130b9c1e00d8823fdeb806d3915813",
+        "width": 10467
+      },
+      "id": "VV-013",
+      "images": 4,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 5.52,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "88aff5d53a92c8da13c554de2c55c8cfb353b20a6d760a678383b109f3614db8",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/library-photoshop-0.tif",
+          "kind": "library-photoshop",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "b2f33ca8c6393ccff9fd55feb514b566658ad17966f040b7964b12abfdc4f12c",
+          "version": "Adobe Photoshop 27.2 (Macintosh)"
+        },
+        {
+          "file": "references/library-lightroom-merge-1.dng",
+          "kind": "library-lightroom-merge",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "fdb2171c60a408876b85958b8da1ebf4673ca88046c78f61ac2437606a5b36dd",
+          "version": "Adobe Lightroom 8.1 (Macintosh)"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; Lightroom centred the view near one end, so the other end is extremely stretched: compare only after registration, near the unstretched end",
+          "sha256": "18717d3c117d3e164cc591a6a61c275422a32810b4c071a5a7fadedaeccf4ae4",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 74256184,
+          "gps_exif": false,
+          "name": "01.tif",
+          "sha256": "4c89354f5aadf4bfa4d6cc645b0ff466dd978bfca2012ed63490aec9dc9f56fa"
+        },
+        {
+          "bytes": 74257882,
+          "gps_exif": false,
+          "name": "02.tif",
+          "sha256": "d44b075987d3e320fead9f44066bef566a5b38b292b89fc44a9447770e21b066"
+        },
+        {
+          "bytes": 74258104,
+          "gps_exif": false,
+          "name": "03.tif",
+          "sha256": "f05346d89a7c272c6d2cff4cf6eb39952a0f0b8f4cf16810c66e3f5b117b3d94"
+        },
+        {
+          "bytes": 74255218,
+          "gps_exif": false,
+          "name": "04.tif",
+          "sha256": "89042fb5c72c5f72340b4bfe236aea658734873092e592c4e22f9fd9135eea1c"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "low-light",
+        "reference-available",
+        "reference-dual-producer",
+        "tif"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014519Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.99776554107666
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 6665,
+        "sha256": "2a827bc05c13898d04f9cd923412a793f9a9676d36d1157a0be6dea12d38e138",
+        "width": 8197
+      },
+      "id": "VV-015",
+      "images": 9,
+      "known_flaws": [
+        "tree trunk half-transparent",
+        "hard-edged bright sky patch cut into the crown on the left"
+      ],
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 9.95,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "5ed270d55854329bfcd095a6ed1fa7279e629547bf1727f266f31793802e4964",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/library-ptgui-0.tif",
+          "kind": "library-ptgui",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "7f7e154ed183f6d9f0bea5ea29c33ef5343c80e31f823aa47c30c8f282762ad1",
+          "version": "PTGui 12.27 (www.ptgui.com)"
+        },
+        {
+          "file": "references/library-ptgui-1.tif",
+          "kind": "library-ptgui",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "a282ce8b5051cd7279aedf6b0e0b819c6621f8892a88f25be07b64c3369080cf",
+          "version": "PTGui 12.27 (www.ptgui.com)"
+        },
+        {
+          "file": "references/library-lightroom-merge-2.dng",
+          "kind": "library-lightroom-merge",
+          "made_by": "owner merge from the photo library; settings unknown (Boundary Warp / crop may be on)",
+          "sha256": "0207857829f03eab87dee904cc24104c48f8ccc6ab36e2ffd428289dbbda71f1",
+          "version": "Adobe Lightroom 11.0.1 (Android)"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha; pink and teal colour patches and most of the tree trunk missing, do not use as a quality target",
+          "sha256": "d12bb093638d94f1d19191c1a68228e0eb778c619172ac0f75f9d01fd437df28",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 30922120,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "33777766b2eaaafd90e3acc302a4b5a7b96dacea9fef1fb1f33c46036e73ba6e"
+        },
+        {
+          "bytes": 31183472,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "7b5c9f0fda7a21c2c845998af40a8320994ce2eb27227e1d903218a0003b09c5"
+        },
+        {
+          "bytes": 33159696,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "6fa1205e6207a356705867e84b477833570bb44e5fa1ae64ac5229d9bbfb2728"
+        },
+        {
+          "bytes": 36279010,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "c8bcdda7481a100d0c41bba9c9e404da372411e007319f99806f11e1ba7fe1fc"
+        },
+        {
+          "bytes": 35493440,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "3b77d4fa980afca3980840e28f3b96e11555161b601cfed5730578a37d563c61"
+        },
+        {
+          "bytes": 33242898,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "4f5789bd1bb2a72186a2de5dc9e792be2b7f9be8acc334f404eb4bc82b0f156b"
+        },
+        {
+          "bytes": 33861686,
+          "gps_exif": null,
+          "name": "08.dng",
+          "sha256": "4159aae23b7cddafaf7bb51b9e01cdf084c6f1b3b102e03427bdc3401f786836"
+        },
+        {
+          "bytes": 29106372,
+          "gps_exif": null,
+          "name": "09.dng",
+          "sha256": "1c41fa1897197de56cc0cd420bd2da812bdb04d1ee18615a881fb9b3abbbb72e"
+        },
+        {
+          "bytes": 29756572,
+          "gps_exif": null,
+          "name": "10.dng",
+          "sha256": "3e7a7df25c9d3c983bd07898064d17b233f1e9cd8bc4d5368251794163af2fea"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "mixed-format-arms",
+        "pause-recovery",
+        "reference-available",
+        "reference-dual-producer"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014530Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 7.760254859924316
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 6463,
+        "sha256": "746c34e2012ce5e1ee5ebf6973e567d622a595d652f724c1ddf1f2480559856e",
+        "width": 6902
+      },
+      "id": "VV-017",
+      "images": 14,
+      "known_failures": {
+        "align_framing_delta": {
+          "max": 0.055,
+          "reason": "same regression as align_max_tilt_deg"
+        },
+        "align_max_focal_rel": {
+          "max": 0.055,
+          "reason": "same regression as align_max_tilt_deg"
+        },
+        "align_max_rel_rotation_deg": {
+          "max": 2.6,
+          "reason": "same regression as align_max_tilt_deg"
+        },
+        "align_max_tilt_deg": {
+          "max": 3.3,
+          "reason": "align levels the horizon ~2.7 deg off PTGui and fits worse (residual p50/p90 6.1/10.4 vs 4.0/9.0 px); the golden keeps the reviewed geometry (history/project.head-dc231a8-align.json has the newer solve)"
+        }
+      },
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 11.33,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "36e1ec2a58bf9b3394a9548855e05643e5e0b2972abf2263c040514e106b3e81",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Cylindrical, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "ee06ba2184b5ec5a8f3b490137c3e9fda517bef4fb5b8e3fdeef70ebe56b000b",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 28619582,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "2f307c7e10cc3e3dd3a36bf0545ef7988681be73b23e74c38eabd8716b35f8f2"
+        },
+        {
+          "bytes": 30490000,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "6342c4b1bd4e47c8e721797b0d7f604ac4bd7a05bfdce93cb7e9c06517c8a223"
+        },
+        {
+          "bytes": 31932894,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "199680acd9bb80c1be4b708ac20c9e932ccb8119c87fb968a47e614ee8fca5d3"
+        },
+        {
+          "bytes": 31053226,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "3b04bf9939acf8f1c105777d39ad77d5f7939c52cdd83979638d0efdc038d231"
+        },
+        {
+          "bytes": 31502504,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "db91c50df6f92e331e5fc01ead4cfa26834092a281c4530bd9c6089073328aa6"
+        },
+        {
+          "bytes": 30994992,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "6e21876f20c29a1ab6a021b5c669a8b87cfbc1553060ff22c55f0b2e09c495b4"
+        },
+        {
+          "bytes": 31069228,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "261905fcc11df60309f2c421269e8ae0395572ebb860adbcee7090cb9af251a7"
+        },
+        {
+          "bytes": 30387324,
+          "gps_exif": null,
+          "name": "08.dng",
+          "sha256": "8db1a3e6fa27cd99c3684b4c4e596eeccf5c2ab86640a399743485bf00f96598"
+        },
+        {
+          "bytes": 30178918,
+          "gps_exif": null,
+          "name": "09.dng",
+          "sha256": "5bd0b140792dc48c5c1e532535cbd8d62575daddebcd46d5b2efd0061651de04"
+        },
+        {
+          "bytes": 29263054,
+          "gps_exif": null,
+          "name": "10.dng",
+          "sha256": "2c27b6ad261f65ab7722e561bdb15290b958af3b357cbb64be829c6f468a4d0c"
+        },
+        {
+          "bytes": 29374774,
+          "gps_exif": null,
+          "name": "11.dng",
+          "sha256": "8848876ed8372a1d599a8c7c3dfdff28c12d8a83dc0133df2f44380e8a4886af"
+        },
+        {
+          "bytes": 31113310,
+          "gps_exif": null,
+          "name": "12.dng",
+          "sha256": "89cc6accee0ba79e73d9c1b6cc9ad58f7fe00ac347c0eede843cde1265ef7c42"
+        },
+        {
+          "bytes": 30747798,
+          "gps_exif": null,
+          "name": "13.dng",
+          "sha256": "f25b26885986d23a7416beed2113be06404c10335907e14b604af6a059d306e4"
+        },
+        {
+          "bytes": 29812616,
+          "gps_exif": null,
+          "name": "14.dng",
+          "sha256": "851ad5fa1925b9e5db2367aa97aebe117b60504cf254a1221826d43329eff089"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "low-light"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261211T191426Z",
+        "accepted_commit": "dc231a8",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 2.0473647117614746
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4260,
+        "sha256": "e0482246ed2ccb09e1b1ad1d013977fcd0f1578d0319d248eae8b72ef331392b",
+        "width": 9560
+      },
+      "id": "VV-024",
+      "images": 11,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 8.4,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "3792d60eee1840acf9eb3be0bfceb89890ee3186a6964b747ce05242365233ad",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "016dcb58070ef2af80387268b9654e65e40fbfed8f3d94c1e2c46fa7766d792d",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 27705469,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "695da36e5de4b959a011a70e0ba39bb9e6cfb174a62a413e8e6ad7a2b5c2d0a9"
+        },
+        {
+          "bytes": 28814277,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "4bc3f8fbdf158895a48a19fa17deceb8251d84969b34b765b60861a4e6cbe713"
+        },
+        {
+          "bytes": 27887244,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "57f39e8c83c0dab6cf7cad6cf61e4d04b561b465fb6beea040a9e2c84e1ff477"
+        },
+        {
+          "bytes": 27934054,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "88d6c7812c963531852da7ad57b32323abd91ef2430c136053b49ff928eba1af"
+        },
+        {
+          "bytes": 27707146,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "4a29b1d433b7e1a0122e1bed989b223e08a0628dbcb8bfc17a350d9e7537a31d"
+        },
+        {
+          "bytes": 26507902,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "b5b711d641bcff9a76e609492edc58fc111da9c9aeae13158caed9966bae5156"
+        },
+        {
+          "bytes": 26858566,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "e259c0508aebe75cf3f3777816f48b7ee68f2b5e4e9e82407b293dee4bf376d6"
+        },
+        {
+          "bytes": 27231332,
+          "gps_exif": null,
+          "name": "08.dng",
+          "sha256": "fa9e6b29c8eb11329d891ec1e2e65e5cfa6844abb5e65a52455527e34e91a3a8"
+        },
+        {
+          "bytes": 27410187,
+          "gps_exif": null,
+          "name": "09.dng",
+          "sha256": "a9fa3dd7d20ad40e54affe0f75442ce56376fb5e3442e8255fe6e69181af58ba"
+        },
+        {
+          "bytes": 26422205,
+          "gps_exif": null,
+          "name": "10.dng",
+          "sha256": "8538d80f79debde58d30df3c7b926994e35d5e74015ab1869188f392f19fd177"
+        },
+        {
+          "bytes": 27238269,
+          "gps_exif": null,
+          "name": "11.dng",
+          "sha256": "c07d9f8f5ceb2b5ab07ce414b54706b6104c425ae4ddda56c9269c48a33f75b6"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "low-light",
+        "narrow-fov-telephoto"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261211T191452Z",
+        "accepted_commit": "dc231a8",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 1.96981942653656
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3277,
+        "sha256": "6b048e1b1768e1f57e8aa7d20488022f061b4ad9720d1d1a7a07c7b3ac00b0d3",
+        "width": 9220
+      },
+      "id": "VV-035",
+      "images": 7,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 8.64,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "ba9ac0d39803d838c1e078def11cb79461ac0c9ec1bb7f4fcd0f690f4fe6ab00",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "4d894931575bf85f0ba996d540351b6e09b042858b40f227d6a46cd532dc18b3",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 27169596,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "3ce2177483f6e1466c1dd630e43d3aefddd261327dfab3ea4cc5f6807d4660f2"
+        },
+        {
+          "bytes": 27162926,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "e10538efce3c523d15576f425a9a21f5ffeb5104c52f370c27786cafb56a4b37"
+        },
+        {
+          "bytes": 27506669,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "45d9262222ff118df8eda4ec6c565f8f4bba4a3320d2d3a73e56be355c2e654d"
+        },
+        {
+          "bytes": 28562541,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "5c73cf78982ea525963adaec18ee6e6c1b910b40b374704341fafec75d09ef33"
+        },
+        {
+          "bytes": 28408175,
+          "gps_exif": null,
+          "name": "05.dng",
+          "sha256": "7f0240b34fa7236efc78d4baad4514be31432c7d9ffa1d889011f2c2cd40715b"
+        },
+        {
+          "bytes": 28525223,
+          "gps_exif": null,
+          "name": "06.dng",
+          "sha256": "cb5eb43117a840a40f1d3ade2e0f9632034d6c59402c25b1511280c838224ae8"
+        },
+        {
+          "bytes": 27613964,
+          "gps_exif": null,
+          "name": "07.dng",
+          "sha256": "ad070096367a2f7d9aae1d7b8dce5b074aa538d12897cf16238802df91960d34"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "narrow-fov-telephoto"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261211T191512Z",
+        "accepted_commit": "dc231a8",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 2.556363821029663
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3276,
+        "sha256": "3470cd87c3767d6937457f049d858fbea0a38b2105ef7978622bffeb069ebb53",
+        "width": 7338
+      },
+      "id": "VV-037",
+      "images": 4,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 3.69,
+      "references": [
+        {
+          "file": "references/ptgui-13.10-trial.tif",
+          "kind": "ptgui",
+          "made_by": "PTGui Pro 13.10 trial, default blend, same framing as ours; carries trial watermarks; its .pts is trial-encrypted (unreadable by PTGui 12)",
+          "sha256": "796f2089252a18df49febc6ef888c43848dc3e054198e2829b4b7447780ee73a",
+          "version": "13.10 Pro trial"
+        },
+        {
+          "file": "references/lightroom-classic-16.1.tif",
+          "kind": "lightroom-classic",
+          "made_by": "Adobe Lightroom Classic 16.1 Photo Merge Panorama, Perspective, Boundary Warp 0, Fill Edges / Auto Crop / Auto Settings off, no develop edits; exported 8-bit sRGB TIFF, no output sharpening; uncovered area is white, no alpha",
+          "sha256": "4d3c1934c057f6c0ca96f40b38e4a17b2600f96e4cf1e7140135af5ce11c5f83",
+          "version": "16.1"
+        }
+      ],
+      "source": [
+        {
+          "bytes": 26956080,
+          "gps_exif": null,
+          "name": "01.dng",
+          "sha256": "f0ac6bacddf72420f36545eb9f53a6366411acfe71a60ee458c47bf66317d89e"
+        },
+        {
+          "bytes": 27253396,
+          "gps_exif": null,
+          "name": "02.dng",
+          "sha256": "dd681997859d9e8965b68fba25a75084f9028fdb06f86f6dd570fb622916620f"
+        },
+        {
+          "bytes": 26292080,
+          "gps_exif": null,
+          "name": "03.dng",
+          "sha256": "119c2f558f534a8ae0bb74bd36d4aa9777b1079118c7fa769c24d57873488ca6"
+        },
+        {
+          "bytes": 26849992,
+          "gps_exif": null,
+          "name": "04.dng",
+          "sha256": "f89b04cf06fe15e8e9c88a0839b8b863503d0490a4b118eb5543553bc27d4830"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "dng",
+        "narrow-fov-telephoto"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261225T094851Z",
+        "accepted_commit": "1f26b1f",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.545863389968872
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3655,
+        "sha256": "aed05a940305eb954904d39fc2bf6ee031d355eccffec424cefbefa7dd407f55",
+        "width": 7757
+      },
+      "id": "Waves-Calpe-01",
+      "images": 3,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 3.78,
+      "references": [],
+      "source": [
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221127_165823.dng",
+          "sha256": "323e68b12df1b870d3ad6123f4290e206fd7438c3b4ed993e7471cf8770d092a"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221127_165825.dng",
+          "sha256": "f3d8cd4f9366109e4eb092fca7eae73d234ba7024150c192df583f4945affb2a"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221127_165827.dng",
+          "sha256": "db7ef81ffe36a1dc12508d2972efff4a84197bc28e4baee83e3a35f748b12a9d"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "waves",
+        "buildings",
+        "dng",
+        "phone",
+        "small"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261225T094903Z",
+        "accepted_commit": "1f26b1f",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.168539047241211
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 3816,
+        "sha256": "b52cdc51e94e9b1cefe4c309a9dd7e72b5a1971f407c204b22e2da13af6248d8",
+        "width": 10090
+      },
+      "id": "Waves-Peniscola-01",
+      "images": 7,
+      "known_flaws": [
+        "blotchy, noisy brightness patch on the right building front",
+        "a breaker dissolves where two frames meet"
+      ],
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 10.71,
+      "references": [],
+      "source": [
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131338.dng",
+          "sha256": "01df44064d44e64d0b84db33a46cffd305b7844af22aa323941975e2a6a03540"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131340.dng",
+          "sha256": "8d8b321bd1bd94033d6becbaf9b4736d798d4d3cf4c6ccd8b8710eb98b99150d"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131342.dng",
+          "sha256": "b835f814238ed98bb0c6f4e96d2e8ebe9f98b205b8d4163836977d953559c1f3"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131344.dng",
+          "sha256": "f25a1f7728de38198d8d734461faf193924a4dacee1ddb7875a3ce807f5ccc2f"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131348.dng",
+          "sha256": "f64d649c49a3e05aeb2e6a49295c175465d33de9faee4174dee40233738a8562"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131350.dng",
+          "sha256": "b3e336625ff708bf988eea5bed7e0f3f4428a73b49e1f4c6741985188fe53b07"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_131353.dng",
+          "sha256": "011013066777f36c9bfcbd3e29263e28f4a8bf02da5e293c86b032f51c513f64"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "waves",
+        "buildings",
+        "dng",
+        "phone",
+        "exposure-changes"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014537Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.264995813369751
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4824,
+        "sha256": "801c27492f50653a6b3bbb064c6124b3bd700c04b8656c2381c85b11eb21a69d",
+        "width": 7749
+      },
+      "id": "Waves-Alicante-01",
+      "images": 13,
+      "known_flaws": [
+        "vertical exposure steps in the clear sky",
+        "diagonal brightness step across the sand"
+      ],
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 19.81,
+      "references": [],
+      "source": [
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144013.dng",
+          "sha256": "01808da346466076836961cdee8003134bca78e0b1c67a68267606c6d7a77d8a"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144015.dng",
+          "sha256": "42860b218fe3182657394f69ef92a8551a8e96a2d5727fee362a7389f23a219b"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144018.dng",
+          "sha256": "ef8f6f045ed16110171e2ddd0b1ffdc0cb5faaee30e788076074b772d565dc24"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144019.dng",
+          "sha256": "72bc2419a60e93e2e8b05b379fb3f6559fd224153dde750ae168bc2c2100619d"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144023.dng",
+          "sha256": "d33d6cc55590111fee29514aa97834d046b00a637395b5480adf449316d4b6c6"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144024.dng",
+          "sha256": "004e3f4dbe8b8c18063994d72dc73dda21fb0db4c49c030686e16233dfa4a9fb"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144026.dng",
+          "sha256": "4186c5b7e71c054c90f82fe9a6a23989b08e5c2427608a4a61a1d8eeb77ea8f5"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144028.dng",
+          "sha256": "164d2c155d073997387e5da58a20a1f7293542ffdf6a285fb784eaac549c53aa"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144030.dng",
+          "sha256": "9444f488adb0d79b811b82afa215f98cef9c8168d16a85d4da94f3c7ca10669b"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144031.dng",
+          "sha256": "a3753c6f9a2d93a473e308fd1bae5845a61c143d1da772d3dba84bd6e7be6c82"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144037.dng",
+          "sha256": "8bf4b00dd756396e16db7990ac8b33f0a67608a2b5db0e4fb9d7f2d3a9650fca"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144040.dng",
+          "sha256": "f5dd492e18bb7bb7586a4fee4b3d6ae24c52f93c37d3819245467ad5136ffd29"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221203_144041.dng",
+          "sha256": "bed1e2e15a207a7832e5cfba25fff0845cbe1dc3617331fbad9bcff1488335d9"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "waves",
+        "buildings",
+        "dng",
+        "phone",
+        "people",
+        "multirow",
+        "moving-shadow"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261225T094947Z",
+        "accepted_commit": "1f26b1f",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 3.092719793319702
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 5689,
+        "sha256": "d9ee46990488f92a13e7265d12abf4f62bcaa5b02309f9a094010911e0cad0b0",
+        "width": 10749
+      },
+      "id": "Waves-RockyCove-01",
+      "images": 17,
+      "known_flaws": [
+        "half-transparent rock left of the centre rocks",
+        "a wave is cut at a seam",
+        "exposure step in the clear sky"
+      ],
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 19.86,
+      "references": [],
+      "source": [
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125248.dng",
+          "sha256": "65f18769bfd5e73dc16ed14eec682fb3528a16ed669f16bed10944c9ceb4ce3b"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125249.dng",
+          "sha256": "63f7553e1778e7d1717cdb8ec96d3a3fb9820e3e0c1a3b60027282ba39ceb8e2"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125250.dng",
+          "sha256": "d57de0f781ac569013026699b048af7e1b0aa5d2b5f105250ae910f170119ccb"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125252.dng",
+          "sha256": "1a732723470e452396e52510ba57d911a3031942157ea340f9a0bebf41d8b65d"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125257.dng",
+          "sha256": "cafa50ec2a0f57888bad039c25383c35552794e26d75b654509149440d443006"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125300.dng",
+          "sha256": "34172469c9e9e6b399722b950d2392f6c3e334b0d8b1b0abfbc96207a87c8d0f"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125302.dng",
+          "sha256": "e41e6f3689da6b40f1a43a34cab104ccdada6bd34c56a5a5071989f6da9e5830"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125305.dng",
+          "sha256": "b5684877f96b48e37927e8111efa58a81cb24fcc50be03bd3a805710507f57ad"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125306.dng",
+          "sha256": "758695d93b99ff4fc608bc6f05fa19c0ebbe3d3be42a905736eae26bb98baf10"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125308.dng",
+          "sha256": "8099a49284a4d1135e4ad53300a23ba94477d3d9afc5d142ca0f074e377efa0e"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125311.dng",
+          "sha256": "999010de316b709979b19f033ca94cdd1514974a4306528c561d9c37720737af"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125311_1.dng",
+          "sha256": "9203f967b0755b4e0ad4dd1814b64d3879ae16345004b87d20c3a5de3e302d30"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125315.dng",
+          "sha256": "a1d9d1d82f837f24c0e9458afa9fdca8c948b393f5cccf9120973c33344aed8e"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125319.dng",
+          "sha256": "bf74f5c81b0c21e02cedeb10a0bb143664fa60fc20e799c93bf373684c1ac546"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125321.dng",
+          "sha256": "6df23e6a694d0280559dfffd1b78de7f97420100ec88356c32eb1da0f63a13e3"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125325.dng",
+          "sha256": "e4c8b60021a14ab1f96bb1504e030989436bfab76a32cb517207e541b645f90d"
+        },
+        {
+          "bytes": 24417600,
+          "gps_exif": null,
+          "name": "LRM_20221206_125327.dng",
+          "sha256": "1d5578229dbc43a91007a74e5ad33ae52f7bec58a028d891a9abdd1835905900"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "waves",
+        "buildings",
+        "dng",
+        "phone",
+        "multirow",
+        "parallax",
+        "exposure-changes"
+      ]
+    },
+    {
+      "align_args": [
+        "--level-from-lines"
+      ],
+      "golden": {
+        "accepted_at": "20261226T014542Z",
+        "accepted_commit": "9fa5814",
+        "accepted_tree_dirty": true,
+        "align": {
+          "mean_reprojection_px": 5.423308849334717
+        },
+        "camera_solution_reused_at_render": true,
+        "file": "golden/aurastitch.png",
+        "height": 4281,
+        "sha256": "c54b4f5766bea29f51d48540e05adbfc7dd31bf70ff3a068c72d201b3cd1e76e",
+        "width": 6308
+      },
+      "id": "Waves-CoastSun-01",
+      "images": 6,
+      "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
+      "project": "project.aurastitch.json",
+      "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
+      "ptgui_12_27_stitch_s": 4.46,
+      "references": [],
+      "source": [
+        {
+          "bytes": 74254480,
+          "name": "LRM_20240826_175652-Enhanced-NR.tif",
+          "sha256": "42213c970598822f3eb3ef1941f572fac4bc38ec590de07da9dd7820d0011ea7"
+        },
+        {
+          "bytes": 74252530,
+          "name": "LRM_20240826_175653-Enhanced-NR.tif",
+          "sha256": "3083b7a92308da129e461b5941e3504ad01a79b30c7bab145cd2aebee0ce80aa"
+        },
+        {
+          "bytes": 74251408,
+          "name": "LRM_20240826_175655-Enhanced-NR.tif",
+          "sha256": "13cdce20de5faf3bb366ceb318437fd882dc0db64a798c5d3ad55ed39a2c1183"
+        },
+        {
+          "bytes": 74247726,
+          "name": "LRM_20240826_175656-Enhanced-NR.tif",
+          "sha256": "750db1ae9927632b9b1e4f22625cfd37c59062ab0bbcbbda1b622bf4f5664e6c"
+        },
+        {
+          "bytes": 74250096,
+          "name": "LRM_20240826_175658-Enhanced-NR.tif",
+          "sha256": "42bdef3a7d35faa28d8c49c63f0d828fa6ff34be146328637c692ac15f653eb9"
+        },
+        {
+          "bytes": 74251976,
+          "name": "LRM_20240826_175700-Enhanced-NR.tif",
+          "sha256": "d8c22b3ae65f70c1e720f108447973602cd4fda39ccfc105f5ebb81496106c1b"
+        }
+      ],
+      "status": "active",
+      "tags": [
+        "waves",
+        "buildings",
+        "tif",
+        "phone",
+        "sun-glitter"
+      ]
+    }
+  ],
+  "schema": "aurastitch-corpus/v1"
+}

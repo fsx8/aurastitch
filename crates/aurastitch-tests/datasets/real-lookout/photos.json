@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "title": "Rozhledna Klucanina, výhled",
+  "author": "Dezidor",
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "photos": [
+    {
+      "file": "01.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Rozhledna_Klucanina%2C_v%C3%BDhled_%288%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%288%29.jpg",
+      "bytes": 360678,
+      "sha256": "c22df023459b64dc58f8603a312008dae31008c3a31301e9d7750ce2203c416c",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(8).jpg"
+    },
+    {
+      "file": "02.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Rozhledna_Klucanina%2C_v%C3%BDhled_%289%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%289%29.jpg",
+      "bytes": 315795,
+      "sha256": "86e6cf7963a7e7089194cf14d6ed4b08b7b1bf914651bdb1531264eadbbdea23",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(9).jpg"
+    },
+    {
+      "file": "03.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Rozhledna_Klucanina%2C_v%C3%BDhled_%2811%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2811%29.jpg",
+      "bytes": 370103,
+      "sha256": "344c9817df88ea7520326ce96b0546d4ce20de1fabb19fa36524a483873d7c4d",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(11).jpg"
+    },
+    {
+      "file": "04.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Rozhledna_Klucanina%2C_v%C3%BDhled_%2812%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2812%29.jpg",
+      "bytes": 413510,
+      "sha256": "abc0459b451ff5bebb53b0319918608f10108555c500829acf7100aa69b50fbe",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(12).jpg"
+    },
+    {
+      "file": "05.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Rozhledna_Klucanina%2C_v%C3%BDhled_%2813%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2813%29.jpg",
+      "bytes": 434320,
+      "sha256": "f318c1fde8fe88bd62381460944bb1e2385202747c22db65080ba84029037a79",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(13).jpg"
+    },
+    {
+      "file": "06.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Rozhledna_Klucanina%2C_v%C3%BDhled_%2814%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2814%29.jpg",
+      "bytes": 355924,
+      "sha256": "6e1aa3b5b877e8d3dd0a16a8c88ded2df0683774e54cf2ac0b9ec44a8c8bbd8b",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(14).jpg"
+    },
+    {
+      "file": "07.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Rozhledna_Klucanina%2C_v%C3%BDhled_%2815%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2815%29.jpg",
+      "bytes": 261084,
+      "sha256": "b6deb165d56bc1e979439618966ccd454fd0b144c6982842a517b0065efd26a8",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(15).jpg"
+    },
+    {
+      "file": "08.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Rozhledna_Klucanina%2C_v%C3%BDhled_%2816%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2816%29.jpg",
+      "bytes": 220598,
+      "sha256": "536343b99ca3bc6aeab0ef2ea53d3e20cded2fe2f4223ece56841f5b4de90789",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(16).jpg"
+    },
+    {
+      "file": "09.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Rozhledna_Klucanina%2C_v%C3%BDhled_%2817%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2817%29.jpg",
+      "bytes": 240152,
+      "sha256": "3243128d82de97722f6ae41880391f97c8d4bc9c54ed7a3a0c5cf1d413a189da",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(17).jpg"
+    },
+    {
+      "file": "10.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Rozhledna_Klucanina%2C_v%C3%BDhled_%2818%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2818%29.jpg",
+      "bytes": 196573,
+      "sha256": "c9e48d219bec946a5748ddc70acb0b1f34a13bc811893738985a73b38808aea4",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(18).jpg"
+    },
+    {
+      "file": "11.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Rozhledna_Klucanina%2C_v%C3%BDhled_%2819%29.jpg/1280px-Rozhledna_Klucanina%2C_v%C3%BDhled_%2819%29.jpg",
+      "bytes": 187764,
+      "sha256": "6d47c811fb1b49576d399a2d2a0b26e71b22a6765bdc3527034fbe0048a94453",
+      "source": "https://commons.wikimedia.org/wiki/File:Rozhledna_Klucanina,_v%C3%BDhled_(19).jpg"
+    }
+  ]
+}

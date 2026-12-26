@@ -1,0 +1,19 @@
+{
+  "final_width": 4,
+  "final_height": 4,
+  "projection": "rectilinear",
+  "cameras": [
+    {
+      "rotation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      "focal_length_px": 2.0
+    },
+    {
+      "rotation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+      "focal_length_px": 2.0
+    }
+  ],
+  "exposure_comp": "off",
+  "seam": "off",
+  "blend": "feather",
+  "hdr_workflow": "fusion"
+}

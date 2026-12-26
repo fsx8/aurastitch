@@ -1,0 +1,71 @@
+{
+  "blend": "feather",
+  "cameras": [
+    {
+      "focal_length_px": 30.0,
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "focal_length_px": 30.0,
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "exposure_comp": "off",
+  "exposure_mode": "scalar",
+  "final_height": 64,
+  "final_width": 128,
+  "mask_behavior": "seam_only",
+  "masks": {},
+  "projection": "spherical",
+  "seam": "on",
+  "smart_mask_eval": {
+    "deghost": {
+      "bias_weight": 1.0,
+      "dev_max": 0.35,
+      "enabled": true,
+      "ghost_res": 0.5,
+      "min_views": 2,
+      "mode": "Soft",
+      "smooth_radius": 0,
+      "texture_grad_min": 0.0,
+      "threshold": 0.05
+    },
+    "require_improvement": true,
+    "require_nonempty": true,
+    "suggest_dev_ratio": 0.1,
+    "suggest_ghost_threshold": 0.0
+  },
+  "tile_size": 32
+}

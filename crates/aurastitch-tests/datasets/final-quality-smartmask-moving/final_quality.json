@@ -1,0 +1,71 @@
+{
+  "final_width": 32,
+  "final_height": 16,
+  "projection": "spherical",
+  "cameras": [
+    {
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focal_length_px": 5.0
+    },
+    {
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "focal_length_px": 5.0
+    }
+  ],
+  "masks": {},
+  "mask_behavior": "seam_only",
+  "exposure_comp": "off",
+  "exposure_mode": "scalar",
+  "seam": "on",
+  "blend": "feather",
+  "tile_size": 32,
+  "smart_mask_eval": {
+    "deghost": {
+      "enabled": true,
+      "ghost_res": 0.5,
+      "smooth_radius": 0,
+      "min_views": 2,
+      "threshold": 0.05,
+      "bias_weight": 1.0,
+      "mode": "Soft",
+      "dev_max": 0.35,
+      "texture_grad_min": 0.0
+    },
+    "suggest_ghost_threshold": 0.0,
+    "suggest_dev_ratio": 0.1,
+    "require_improvement": true,
+    "require_nonempty": true
+  }
+}

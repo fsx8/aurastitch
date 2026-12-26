@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "alignment_preset": "fast",
+  "sensitivity_preset": "default",
+  "exclude_from_mask_red": false,
+  "mask_red_threshold": 128,
+  "exclusion_rects": {
+    "0": [{ "x": 120, "y": 0, "w": 20, "h": 256 }],
+    "1": [{ "x": 120, "y": 0, "w": 20, "h": 256 }]
+  },
+  "masks": {},
+  "inputs": [
+    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 },
+    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 }
+  ],
+  "compare_against_default": false,
+  "expect": {
+    "success": false,
+    "min_control_points": 0,
+    "max_control_points": 0,
+    "missing_pairs": [[0, 1]],
+    "require_improves_over_default": false
+  }
+}

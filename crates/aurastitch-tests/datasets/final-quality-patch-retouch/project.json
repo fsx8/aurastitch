@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "created_at": null,
+  "app_version": null,
+  "images": [
+    {
+      "id": 0,
+      "image": {
+        "path": "01.ppm",
+        "content_hash": null,
+        "hash_algorithm": "sha256-first-1mb",
+        "hash_mtime": null
+      },
+      "exif": null,
+      "lens_group_id": "lg0",
+      "exposure_group_id": null,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0,
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "exposure_gain_rgb": null,
+      "bracket_id": null,
+      "exposure_value": null,
+      "embedded_lens_profile": null
+    },
+    {
+      "id": 1,
+      "image": {
+        "path": "02.ppm",
+        "content_hash": null,
+        "hash_algorithm": "sha256-first-1mb",
+        "hash_mtime": null
+      },
+      "exif": null,
+      "lens_group_id": "lg0",
+      "exposure_group_id": null,
+      "wb_group_id": null,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0,
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "exposure_gain_rgb": null,
+      "bracket_id": null,
+      "exposure_value": null,
+      "embedded_lens_profile": null
+    }
+  ],
+  "lens_groups": [
+    {
+      "id": "lg0",
+      "kind": "PinholeRadtan",
+      "params": {
+        "fx": 51.2,
+        "fy": 51.2,
+        "cx": 31.5,
+        "cy": 31.5,
+        "k1": 0.0,
+        "k2": 0.0,
+        "k3": 0.0,
+        "p1": 0.0,
+        "p2": 0.0
+      },
+      "locks": {
+        "fx": false,
+        "fy": false,
+        "cx": true,
+        "cy": true,
+        "k1": false,
+        "k2": false,
+        "k3": false,
+        "p1": false,
+        "p2": false
+      },
+      "priors": {
+        "fx": {
+          "mean": 51.2,
+          "sigma": 10.240000000000002
+        },
+        "fy": {
+          "mean": 51.2,
+          "sigma": 10.240000000000002
+        },
+        "cx": {
+          "mean": 31.5,
+          "sigma": 100.0
+        },
+        "cy": {
+          "mean": 31.5,
+          "sigma": 100.0
+        },
+        "k1": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "k2": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "k3": {
+          "mean": 0.0,
+          "sigma": 0.2
+        },
+        "p1": null,
+        "p2": null
+      },
+      "vignetting": null,
+      "chromatic_aberration": null
+    }
+  ],
+  "optimize": null,
+  "control_points": null,
+  "masks": {},
+  "patches": [
+    {
+      "id": "p1",
+      "name": "test-patch",
+      "enabled": true,
+      "region": { "x": 40, "y": 20, "width": 10, "height": 10 },
+      "source": { "type": "image", "image_id": 0, "viewpoint_correction": false },
+      "opacity": 1.0,
+      "feather": 0.0,
+      "priority": 0
+    }
+  ],
+  "photometric": {
+    "exposure_comp": "off",
+    "exposure_mode": "scalar",
+    "seam": "off",
+    "seam_mode": "simple",
+    "mask_behavior": "transparent",
+    "seam_priority_weight": 1.0,
+    "seam_smoothness_weight": 0.1,
+    "seam_levels": 1,
+    "blend": "feather",
+    "multiband_levels": null,
+    "wb_kelvin": 5500,
+    "wb_tint": 0.0,
+    "zero_overlap": false,
+    "exposure_reference_id": null,
+    "vignetting_strength": 1.0,
+    "hdr_workflow": "none",
+    "tonemap": {
+      "exposure": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "gamma": 2.2
+    },
+    "raw_preprocess": {
+      "noise_reduction": false,
+      "ca_removal": false
+    },
+    "localwarp": "off",
+    "overlap_min": 0.01,
+    "flow_pairs_max": 200,
+    "flow_res": 0.125,
+    "flow_algo": "block",
+    "flow_max_mag_px": 12,
+    "flow_sample_step": 4,
+    "flow_patch_radius": 2,
+    "flow_conf_min": 0.2,
+    "flow_texture_grad_min": 0.02,
+    "mesh_nx": null,
+    "mesh_ny": null,
+    "mesh_fit_iterations": 60,
+    "mesh_fit_step": 0.08,
+    "mesh_lambda_smooth": 0.35,
+    "mesh_lambda_mag": 0.02,
+    "mesh_max_disp_px": 64.0,
+    "mesh_conf_min": 0.25,
+    "deghost": "off",
+    "ghost_res": 0.125,
+    "deghost_mode": "soft",
+    "deghost_bias_weight": 1.0,
+    "deghost_smooth_radius": 2,
+    "deghost_min_views": 2,
+    "deghost_threshold": 0.15,
+    "deghost_dev_max": 0.35,
+    "deghost_texture_grad_min": 0.02,
+    "hole_fill": "off",
+    "hole_fill_iterations": 200,
+    "hole_fill_max_area": 50000
+  },
+  "output": {
+    "format": "png",
+    "colorspace": "srgb",
+    "input_assume": "srgb"
+  },
+  "editor": {
+    "global_yaw_deg": 0.0,
+    "global_pitch_deg": 0.0,
+    "global_roll_deg": 0.0,
+    "projection": "Spherical",
+    "crop_rect": null,
+    "output_width": 100,
+    "output_height": 50,
+    "rectilinear_hfov_deg": 90.0
+  },
+  "editor_ui": {
+    "overlays": {
+      "grid_enabled": true,
+      "grid_density": 3,
+      "horizon_enabled": true,
+      "seam_overlay_enabled": false,
+      "seam_overlay_mode": "lines",
+      "mask_overlay_enabled": false
+    },
+    "detail_viewer": {
+      "mode": "zoom",
+      "zoom": 4.0,
+      "source_image_id": null
+    }
+  },
+  "straighten_constraints": null,
+  "stitch_params": {
+    "feature_detector": "Akaze",
+    "confidence_threshold": 0.8,
+    "projection": "Spherical",
+    "blend_strength": 5.0,
+    "force": false,
+    "allow_fisheye": false,
+    "fisheye_output_fov_deg": null,
+    "preview_max_dimension": null,
+    "control_points": null,
+    "exposure_comp": {
+      "strength": "Off",
+      "mode": "Scalar",
+      "reference_image_idx": null,
+      "per_image_gains": {}
+    },
+    "white_balance": {
+      "kelvin": 5500,
+      "tint": 0.0
+    },
+    "per_image_white_balance": {},
+    "vignetting": null,
+    "exposure_group_ids": {},
+    "white_balance_group_ids": {},
+    "vignette_group_ids": {},
+    "hdr_workflow": "none",
+    "tonemap": {
+      "exposure": 0.0,
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "gamma": 2.2
+    },
+    "raw_preprocess": {
+      "noise_reduction": false,
+      "ca_removal": false
+    },
+    "viewpoint_plane_axis": "z"
+  }
+}

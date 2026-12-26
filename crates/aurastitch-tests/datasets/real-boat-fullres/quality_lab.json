@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "tags": [
+    "real-photo",
+    "fullres",
+    "single-row",
+    "outdoor",
+    "water"
+  ],
+  "min_opaque_fraction": 0.01,
+  "min_ssim": 0.995,
+  "diagnostic_variants": [],
+  "band_strips": [
+    {
+      "name": "water",
+      "x0": 0.1101,
+      "y0": 0.771,
+      "x1": 0.8903,
+      "y1": 0.9214,
+      "max_col_band_std": 2.5,
+      "max_max_col_step": 5.0
+    },
+    {
+      "name": "sky-left",
+      "x0": 0.1193,
+      "y0": 0.0451,
+      "x1": 0.2643,
+      "y1": 0.3761,
+      "max_col_band_std": 2.5,
+      "max_max_col_step": 5.0
+    },
+    {
+      "name": "sky-right",
+      "x0": 0.2854,
+      "y0": 0.0451,
+      "x1": 0.872,
+      "y1": 0.3761,
+      "max_col_band_std": 2.5,
+      "max_max_col_step": 5.0
+    }
+  ],
+  "baseline_max_dim": 2400
+}

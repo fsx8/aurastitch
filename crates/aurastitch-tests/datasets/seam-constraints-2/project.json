@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "id": 0,
+      "image": {
+        "path": "i0_s0.ppm"
+      },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    },
+    {
+      "id": 1,
+      "image": {
+        "path": "i0_s1.ppm"
+      },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    },
+    {
+      "id": 2,
+      "image": {
+        "path": "i1_s0.ppm"
+      },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    },
+    {
+      "id": 3,
+      "image": {
+        "path": "i1_s1.ppm"
+      },
+      "enabled": true,
+      "viewpoint_correction": false,
+      "priority": 0,
+      "wb_kelvin_offset": 0,
+      "wb_tint_offset": 0.0
+    }
+  ],
+  "rig": {
+    "version": 1,
+    "name": "rig-2x2",
+    "slots": [
+      {
+        "id": "s0",
+        "label": "slot0",
+        "rotation_rig_from_cam": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "translation_rig": [
+          0.1,
+          0.0,
+          0.0
+        ],
+        "lock_rotation": true,
+        "lock_translation": true
+      },
+      {
+        "id": "s1",
+        "label": "slot1",
+        "rotation_rig_from_cam": [
+          [
+            0.9800665778412416,
+            0.0,
+            0.19866933079506122
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.19866933079506122,
+            0.0,
+            0.9800665778412416
+          ]
+        ],
+        "translation_rig": [
+          -0.1,
+          0.0,
+          0.0
+        ],
+        "lock_rotation": true,
+        "lock_translation": true
+      }
+    ],
+    "instances": [
+      {
+        "id": "i0",
+        "slots": {
+          "s0": 0,
+          "s1": 1
+        }
+      },
+      {
+        "id": "i1",
+        "slots": {
+          "s0": 2,
+          "s1": 3
+        }
+      }
+    ]
+  },
+  "control_points": {
+    "version": 2,
+    "points": [
+      {
+        "id": "t0_a",
+        "imageId": 0,
+        "x": 8.0,
+        "y": 4.0,
+        "linkedTo": "t0_b"
+      },
+      {
+        "id": "t0_b",
+        "imageId": 2,
+        "x": 9.0,
+        "y": 4.0,
+        "linkedTo": "t0_a"
+      },
+      {
+        "id": "t1_a",
+        "imageId": 1,
+        "x": 8.0,
+        "y": 4.0,
+        "linkedTo": "t1_b"
+      },
+      {
+        "id": "t1_b",
+        "imageId": 3,
+        "x": 10.0,
+        "y": 4.0,
+        "linkedTo": "t1_a"
+      }
+    ]
+  },
+  "photometric": {
+    "exposure_comp": "off",
+    "exposure_mode": "scalar",
+    "seam": "on",
+    "seam_mode": "graphcut",
+    "mask_behavior": "transparent",
+    "seam_priority_weight": 1.0,
+    "seam_smoothness_weight": 0.1,
+    "seam_levels": 1,
+    "blend": "feather",
+    "wb_kelvin": 5500,
+    "wb_tint": 0.0,
+    "zero_overlap": false,
+    "localwarp": "off",
+    "deghost": "off",
+    "deghost_preset": "custom",
+    "ghost_res": 0.125,
+    "deghost_mode": "soft",
+    "deghost_bias_weight": 0.3,
+    "deghost_smooth_radius": 9,
+    "deghost_min_views": 2,
+    "deghost_threshold": 0.2,
+    "deghost_dev_max": 0.35,
+    "deghost_texture_grad_min": 0.02,
+    "hole_fill": "off",
+    "hole_fill_iterations": 6,
+    "hole_fill_max_area": 2000
+  },
+  "output": {
+    "format": "png",
+    "colorspace": "srgb",
+    "input_assume": "srgb"
+  },
+  "editor": {
+    "projection": "Spherical",
+    "output_width": 128,
+    "output_height": 64,
+    "global_yaw_deg": 0.0,
+    "global_pitch_deg": 0.0,
+    "global_roll_deg": 0.0
+  },
+  "editor_ui": {
+    "overlays": {},
+    "detail_viewer": {}
+  },
+  "seam_constraints": {
+    "canvas_width": 128,
+    "canvas_height": 64,
+    "layer": {
+      "path": "assets/seam_constraints_128x64_100e6b1d80e38255ea91f830a1027761aa9c9e6408417aa7a6abfb65ce6847fc.png",
+      "content_hash": "100e6b1d80e38255ea91f830a1027761aa9c9e6408417aa7a6abfb65ce6847fc",
+      "width": 128,
+      "height": 64
+    }
+  }
+}

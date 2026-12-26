@@ -1,0 +1,61 @@
+{
+  "final_width": 128,
+  "final_height": 64,
+  "projection": "spherical",
+  "cameras": [
+    {
+      "rotation": [
+        [
+          0.9902680687415704,
+          0,
+          -0.13917310096006544
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0.13917310096006544,
+          0,
+          0.9902680687415704
+        ]
+      ],
+      "focal_length_px": 45.0
+    },
+    {
+      "rotation": [
+        [
+          0.9902680687415704,
+          0,
+          0.13917310096006544
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          -0.13917310096006544,
+          0,
+          0.9902680687415704
+        ]
+      ],
+      "focal_length_px": 45.0
+    }
+  ],
+  "masks": {
+    "1": "mask0.ppm"
+  },
+  "mask_behavior": "transparent",
+  "exposure_comp": "off",
+  "exposure_mode": "scalar",
+  "seam": "on",
+  "seam_mode": "graphcut",
+  "seam_precision": -3,
+  "seam_mincut_band": 0,
+  "zero_overlap": true,
+  "require_coarse_coverage": true,
+  "blend": "feather",
+  "tile_size": 32
+}

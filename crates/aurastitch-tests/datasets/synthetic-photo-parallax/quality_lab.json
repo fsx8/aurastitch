@@ -1,0 +1,12 @@
+{
+  "diagnostic_variants": [],
+  "min_opaque_fraction": 0.01,
+  "min_ssim": 0.995,
+  "tags": [
+    "synthetic",
+    "parallax",
+    "handheld",
+    "translation"
+  ],
+  "version": 1
+}

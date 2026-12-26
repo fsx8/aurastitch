@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "tags": [
+    "real-photo",
+    "single-row",
+    "outdoor",
+    "water",
+    "second-opinion",
+    "orb-perturbed"
+  ],
+  "min_opaque_fraction": 0.01,
+  "min_ssim": 0.99,
+  "feature_config": {
+    "pyramid_levels": 5,
+    "scale_factor": 1.2,
+    "target_keypoints": 4000,
+    "min_response": 25.0,
+    "seed": 7
+  },
+  "ssim_reference": {
+    "dataset": "real-boat",
+    "min_ssim": 0.75
+  },
+  "diagnostic_variants": []
+}

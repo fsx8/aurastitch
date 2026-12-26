@@ -1,0 +1,56 @@
+{
+  "blend": "feather",
+  "cameras": [
+    {
+      "focal_length_px": 470.0,
+      "rotation": [
+        [
+          0.984807753012208,
+          0.0,
+          0.17364817766693033
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.17364817766693033,
+          0.0,
+          0.984807753012208
+        ]
+      ]
+    },
+    {
+      "focal_length_px": 470.0,
+      "rotation": [
+        [
+          0.984807753012208,
+          0.0,
+          -0.17364817766693033
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.17364817766693033,
+          0.0,
+          0.984807753012208
+        ]
+      ]
+    }
+  ],
+  "exposure_comp": "off",
+  "final_height": 768,
+  "final_width": 1536,
+  "min_budgeted_chunks": 1152,
+  "min_chunks": 288,
+  "projection": "spherical",
+  "seam": "off",
+  "tile": 64,
+  "tile_size": 64,
+  "version": 1,
+  "work_pixel_budget": 1024
+}

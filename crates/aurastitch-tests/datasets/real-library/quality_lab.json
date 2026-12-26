@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tags": [
+    "real-photo",
+    "multi-row",
+    "handheld",
+    "architecture",
+    "blown-sky"
+  ],
+  "min_opaque_fraction": 0.5,
+  "min_ssim": 0.99,
+  "min_matched_pairs": 50,
+  "baseline_max_dim": 1200,
+  "new_capture_settings": true
+}
