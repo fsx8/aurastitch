@@ -38,9 +38,31 @@ pub const JPEG2000_ENCODE_POLICY: &str =
 
 /// Output-stream state handed to the OpenJPEG stream callbacks through
 /// `opj_stream_set_user_data`.
+#[derive(Default)]
 struct MemoryStream {
     buf: Vec<u8>,
     pos: usize,
+}
+
+impl MemoryStream {
+    /// Extends the buffer with zeros; false when the memory is not there. The
+    /// callbacks may not panic, so a failed allocation is an error to OpenJPEG.
+    fn grow_to(&mut self, len: usize) -> bool {
+        let more = len.saturating_sub(self.buf.len());
+        if self.buf.try_reserve(more).is_err() {
+            return false;
+        }
+        self.buf.resize(self.buf.len() + more, 0);
+        true
+    }
+
+    fn move_to(&mut self, pos: usize) -> bool {
+        let there = pos <= self.buf.len() || self.grow_to(pos);
+        if there {
+            self.pos = pos;
+        }
+        there
+    }
 }
 
 /// `opj_stream_write_fn`: append `p_nb_bytes` from `p_buffer` at the current
@@ -50,16 +72,24 @@ unsafe extern "C" fn stream_write(
     p_nb_bytes: usize,
     p_user_data: *mut c_void,
 ) -> usize {
-    if p_user_data.is_null() || p_nb_bytes == 0 {
+    // A slice may not be longer than `isize::MAX` bytes.
+    if p_user_data.is_null()
+        || p_buffer.is_null()
+        || p_nb_bytes == 0
+        || isize::try_from(p_nb_bytes).is_err()
+    {
         return 0;
     }
     let state = &mut *(p_user_data as *mut MemoryStream);
     let bytes = std::slice::from_raw_parts(p_buffer.cast::<u8>(), p_nb_bytes);
-    if state.pos + bytes.len() > state.buf.len() {
-        state.buf.resize(state.pos + bytes.len(), 0);
+    let Some(end) = state.pos.checked_add(bytes.len()) else {
+        return 0;
+    };
+    if end > state.buf.len() && !state.grow_to(end) {
+        return 0;
     }
-    state.buf[state.pos..state.pos + bytes.len()].copy_from_slice(bytes);
-    state.pos += bytes.len();
+    state.buf[state.pos..end].copy_from_slice(bytes);
+    state.pos = end;
     bytes.len()
 }
 
@@ -71,11 +101,8 @@ unsafe extern "C" fn stream_seek(p_nb_bytes: i64, p_user_data: *mut c_void) -> c
         return OPJ_FALSE as c_int;
     }
     let state = &mut *(p_user_data as *mut MemoryStream);
-    state.pos = p_nb_bytes.max(0) as usize;
-    if state.pos > state.buf.len() {
-        state.buf.resize(state.pos, 0);
-    }
-    OPJ_TRUE as c_int
+    let moved = usize::try_from(p_nb_bytes).is_ok_and(|target| state.move_to(target));
+    (if moved { OPJ_TRUE } else { OPJ_FALSE }) as c_int
 }
 
 /// `opj_stream_skip_fn`: relative forward/backward skip from the current
@@ -85,15 +112,15 @@ unsafe extern "C" fn stream_skip(p_nb_bytes: i64, p_user_data: *mut c_void) -> i
         return -1;
     }
     let state = &mut *(p_user_data as *mut MemoryStream);
-    let target = state.pos as i64 + p_nb_bytes;
-    if target < 0 {
-        return -1;
+    let target = i64::try_from(state.pos)
+        .ok()
+        .and_then(|pos| pos.checked_add(p_nb_bytes))
+        .and_then(|target| usize::try_from(target).ok());
+    if target.is_some_and(|target| state.move_to(target)) {
+        p_nb_bytes
+    } else {
+        -1
     }
-    state.pos = target as usize;
-    if state.pos > state.buf.len() {
-        state.buf.resize(state.pos, 0);
-    }
-    p_nb_bytes
 }
 
 /// Collected OpenJPEG error-handler messages (included in encode failures so
@@ -122,6 +149,9 @@ struct EncodeResources {
     stream: *mut opj_stream_t,
     image: *mut opj_image_t,
     stream_state: *mut MemoryStream,
+    /// Registered with the codec, which can report errors until it is
+    /// destroyed, so it is freed last.
+    error_log: *mut ErrorLog,
 }
 
 impl Drop for EncodeResources {
@@ -139,6 +169,7 @@ impl Drop for EncodeResources {
             if !self.codec.is_null() {
                 openjpeg_sys::opj_destroy_codec(self.codec);
             }
+            drop(Box::from_raw(self.error_log));
         }
     }
 }
@@ -222,6 +253,7 @@ fn encode_jp2_bytes(
             stream: std::ptr::null_mut(),
             image,
             stream_state: std::ptr::null_mut(),
+            error_log: Box::into_raw(Box::default()),
         };
         anyhow::ensure!(
             !res.image.is_null(),
@@ -248,11 +280,10 @@ fn encode_jp2_bytes(
         res.codec = codec;
 
         // Collect library error messages for the failure path.
-        let mut error_log = ErrorLog::default();
         openjpeg_sys::opj_set_error_handler(
             codec,
             Some(jp2_error_callback),
-            &mut error_log as *mut ErrorLog as *mut c_void,
+            res.error_log.cast::<c_void>(),
         );
 
         // Single worker thread: deterministic output regardless of
@@ -269,7 +300,7 @@ fn encode_jp2_bytes(
         params.prog_order = openjpeg_sys::PROG_ORDER::OPJ_LRCP;
 
         if openjpeg_sys::opj_setup_encoder(codec, &mut params, res.image) == 0 {
-            let msg = error_log.0.clone();
+            let msg = (*res.error_log).0.clone();
             anyhow::bail!(
                 "JPEG 2000 encode failed ({JPEG2000_ENCODE_POLICY}): opj_setup_encoder{}",
                 if msg.is_empty() {
@@ -280,10 +311,7 @@ fn encode_jp2_bytes(
             );
         }
 
-        let state = Box::into_raw(Box::new(MemoryStream {
-            buf: Vec::new(),
-            pos: 0,
-        }));
+        let state = Box::into_raw(Box::<MemoryStream>::default());
         let stream = openjpeg_sys::opj_stream_default_create(OPJ_FALSE as c_int);
         if stream.is_null() {
             // state is freed by the EncodeResources drop on the error path.
@@ -323,7 +351,7 @@ fn encode_jp2_bytes(
             ok = openjpeg_sys::opj_end_compress(codec, stream) != 0;
         }
         if !ok {
-            let log = error_log.0.clone();
+            let log = (*res.error_log).0.clone();
             return Err(fail(step, &log));
         }
 
@@ -406,10 +434,9 @@ pub fn jp2_insert_xmp_uuid_box(jp2_bytes: &[u8], xmp_packet: &str) -> anyhow::Re
         } else {
             (8usize, box_len)
         };
-        anyhow::ensure!(
-            total_len >= header_len && offset + total_len <= jp2_bytes.len(),
-            "truncated JP2 box walk at offset {offset}"
-        );
+        let payload = crate::input_guard::slice_at(jp2_bytes, offset, total_len)
+            .and_then(|whole| whole.get(header_len..))
+            .ok_or_else(|| anyhow::anyhow!("truncated JP2 box walk at offset {offset}"))?;
         let box_end = offset + total_len;
         if box_type == b"jp2h" {
             saw_header = true;
@@ -420,9 +447,7 @@ pub fn jp2_insert_xmp_uuid_box(jp2_bytes: &[u8], xmp_packet: &str) -> anyhow::Re
             );
             insert_at = Some(offset);
             break;
-        } else if box_type == b"uuid"
-            && is_xmp_uuid_payload(&jp2_bytes[offset + header_len..box_end])
-        {
+        } else if box_type == b"uuid" && is_xmp_uuid_payload(payload) {
             drop_ranges.push((offset, box_end));
         }
         offset = box_end;
@@ -521,6 +546,46 @@ mod tests {
         let dir = tempfile::tempdir_in(&target_dir).unwrap();
         std::fs::create_dir_all(dir.path().join(name)).unwrap();
         dir
+    }
+
+    #[test]
+    fn stream_callbacks_refuse_bad_arguments() {
+        let mut state = MemoryStream::default();
+        let user = (&raw mut state).cast::<c_void>();
+        let mut data = [1u8, 2, 3];
+        let from = data.as_mut_ptr().cast::<c_void>();
+        unsafe {
+            assert_eq!(stream_write(from, 3, user), 3);
+            assert_eq!(stream_write(std::ptr::null_mut(), 3, user), 0);
+            assert_eq!(stream_write(from, usize::MAX, user), 0);
+            assert_eq!(stream_skip(i64::MAX, user), -1);
+            assert_eq!(stream_skip(i64::MIN, user), -1);
+            assert_eq!(stream_skip(-2, user), -2);
+            assert_eq!(stream_seek(-1, user), OPJ_FALSE as c_int);
+            assert_eq!(stream_seek(i64::MAX, user), OPJ_FALSE as c_int);
+            assert_eq!(stream_write(from, 1, user), 1);
+            assert_eq!(stream_seek(5, user), OPJ_TRUE as c_int);
+        }
+        assert_eq!((state.buf.as_slice(), state.pos), (&[1, 1, 3, 0, 0][..], 5));
+    }
+
+    #[test]
+    fn the_error_log_belongs_to_the_encoder_resources() {
+        let mut resources = EncodeResources {
+            codec: std::ptr::null_mut(),
+            stream: std::ptr::null_mut(),
+            image: std::ptr::null_mut(),
+            stream_state: std::ptr::null_mut(),
+            error_log: Box::into_raw(Box::default()),
+        };
+        unsafe {
+            resources.codec = openjpeg_sys::opj_create_compress(CODEC_FORMAT::OPJ_CODEC_JP2);
+            let user = resources.error_log.cast::<c_void>();
+            openjpeg_sys::opj_set_error_handler(resources.codec, Some(jp2_error_callback), user);
+            jp2_error_callback(c"late message".as_ptr(), user);
+            assert_eq!((*resources.error_log).0, " late message");
+        }
+        drop(resources);
     }
 
     /// Round-trip through the production JP2 decode path (`load_image`,

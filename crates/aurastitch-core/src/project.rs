@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProjectV1 {
     pub version: u32, // = 1
@@ -27,9 +29,11 @@ impl ProjectV1 {
     }
 
     pub fn load_json(path: &Path) -> Result<Self, crate::Error> {
-        let bytes = std::fs::read(path).map_err(|source| crate::Error::ReadFile {
-            path: path.to_path_buf(),
-            source,
+        let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES).map_err(|source| {
+            crate::Error::ReadFile {
+                path: path.to_path_buf(),
+                source,
+            }
         })?;
         let project: Self =
             serde_json::from_slice(&bytes).map_err(|e| crate::Error::InvalidProjectFile {

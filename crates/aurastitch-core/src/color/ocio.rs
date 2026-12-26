@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OcioConfigInfo {
     /// display -> views
@@ -110,7 +112,7 @@ fn strip_quotes(s: &str) -> &str {
 }
 
 pub fn load_ocio_config_info(path: &Path) -> anyhow::Result<OcioConfigInfo> {
-    let bytes = std::fs::read(path)
+    let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
         .map_err(|e| anyhow::anyhow!("read OCIO config {}: {e}", path.display()))?;
     let text = std::str::from_utf8(&bytes)
         .map_err(|e| anyhow::anyhow!("OCIO config is not UTF-8 {}: {e}", path.display()))?;

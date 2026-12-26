@@ -234,6 +234,9 @@ fn decode_uncompressed(
         .and_then(|e| e.u32(buf, 0))
         .map_or(height, |v| (v as usize).clamp(1, height));
     let strips = strips(buf, raw)?;
+    if row_bytes * height > buf.len() {
+        return Err("DNG: truncated raw strip".into());
+    }
     let mut out = vec![0u16; row_samples * height];
     use rayon::prelude::*;
     out.par_chunks_mut(row_samples * rows_per_strip)
@@ -319,6 +322,13 @@ fn decode_lossless(
     cpp: usize,
 ) -> Result<Vec<u16>, String> {
     use rayon::prelude::*;
+    // Every sample takes at least one bit in a lossless JPEG scan.
+    if (row_samples * height).div_ceil(8) > buf.len() {
+        return Err(format!(
+            "DNG: {} bytes cannot hold {row_samples}x{height} samples",
+            buf.len()
+        ));
+    }
     let mut out = vec![0u16; row_samples * height];
     // Own tag only: a strip-based raw may have a tiled preview in a child.
     if let Some(offsets) = raw.own(tag::TILE_OFFSETS) {
@@ -495,6 +505,19 @@ mod tests {
             (tag::ACTIVE_AREA, 4, vec![3, 0, 1, 4]),
         ];
         assert!(decode(&dng(4, 4, &area, &[0; 64]), false).is_err());
+    }
+
+    #[test]
+    fn sizes_the_file_cannot_hold_are_refused_up_front() {
+        // 400 megapixels, within the limits, in a file of a few hundred bytes.
+        for (compression, message) in [(1, "truncated"), (7, "cannot hold")] {
+            let tags = [
+                (tag::COMPRESSION, 3, vec![compression]),
+                (tag::STRIP_OFFSETS, 4, vec![u32::MAX]),
+            ];
+            let err = decode(&dng(20_000, 20_000, &tags, &[0; 64]), false).unwrap_err();
+            assert!(err.contains(message), "{err}");
+        }
     }
 
     #[test]

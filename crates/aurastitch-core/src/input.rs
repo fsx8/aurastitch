@@ -1,12 +1,11 @@
 use std::{
-    fs::File,
-    io::{BufReader, Cursor, Read},
+    io::{BufReader, Cursor},
     path::Path,
 };
 
 use image::{DynamicImage, ImageDecoder as _, ImageReader};
 
-use crate::{raw::RawProcessor, Error};
+use crate::{input_guard, raw::RawProcessor, Error};
 
 #[cfg(target_os = "macos")]
 #[path = "input_heif_macos.rs"]
@@ -244,12 +243,13 @@ pub fn load_image_dimensions(path: &Path) -> Result<(u32, u32), Error> {
 }
 
 #[cfg(test)]
-fn load_image_from_reader<R: Read>(path: &Path, reader: R) -> Result<DynamicImage, Error> {
+fn load_image_from_reader<R: std::io::Read>(path: &Path, reader: R) -> Result<DynamicImage, Error> {
     let bytes = read_all_from_reader(path, reader)?;
     decode_raster_bytes(path, &bytes, false)
 }
 
-fn read_all_from_reader<R: Read>(path: &Path, mut reader: R) -> Result<Vec<u8>, Error> {
+#[cfg(test)]
+fn read_all_from_reader<R: std::io::Read>(path: &Path, mut reader: R) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
     reader
         .read_to_end(&mut bytes)
@@ -261,11 +261,10 @@ fn read_all_from_reader<R: Read>(path: &Path, mut reader: R) -> Result<Vec<u8>, 
 }
 
 fn read_all_from_path(path: &Path) -> Result<Vec<u8>, Error> {
-    let file = File::open(path).map_err(|source| Error::ReadFile {
+    input_guard::read_regular_file(path).map_err(|source| Error::ReadFile {
         path: path.to_path_buf(),
         source,
-    })?;
-    read_all_from_reader(path, file)
+    })
 }
 
 fn decode_raster_bytes(
@@ -430,7 +429,27 @@ fn decode_tiff_bytes(path: &Path, bytes: &[u8], color_manage: bool) -> Result<Dy
     Ok(img)
 }
 
+/// Reads the size from the codestream header (which allocates no samples) and
+/// checks it against the file.
+fn check_jpeg2000_size(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let header = jpeg2k::DumpImage::from_bytes(bytes).map_err(|err| {
+        decode_error_with_message(
+            path,
+            format!("JPEG 2000 decode failed ({JPEG2000_DECODE_POLICY}): {err}"),
+        )
+    })?;
+    input_guard::check_announced_size(
+        header.img.orig_width().into(),
+        header.img.orig_height().into(),
+        header.img.num_components().into(),
+        bytes.len(),
+    )
+    .map(|_| ())
+    .map_err(|err| decode_error_with_message(path, format!("JPEG 2000: {err}")))
+}
+
 fn decode_jpeg2000_bytes(path: &Path, bytes: &[u8]) -> Result<DynamicImage, Error> {
+    check_jpeg2000_size(path, bytes)?;
     let params = jpeg2k::DecodeParameters::new()
         .reduce(0)
         .layers(0)
@@ -447,15 +466,61 @@ fn decode_jpeg2000_bytes(path: &Path, bytes: &[u8]) -> Result<DynamicImage, Erro
     })
 }
 
-fn decode_jxl_bytes(path: &Path, bytes: &[u8]) -> Result<DynamicImage, Error> {
-    let image = jxl_oxide::JxlImage::builder()
+/// Memory the JPEG XL decoder may use besides the image's own planes.
+const JXL_BASE_BYTES: usize = 1 << 30;
+/// Memory per announced sample: the decoder keeps several planes of four-byte
+/// samples at once. A frame can be larger than the image that shows it, so the
+/// announced size alone does not bound the memory.
+const JXL_BYTES_PER_SAMPLE: u64 = 32;
+
+/// The JPEG XL image once its header is read, usually from the first bytes.
+fn read_jxl_header(bytes: &[u8]) -> jxl_oxide::Result<jxl_oxide::JxlImage> {
+    let tracker = jxl_oxide::AllocTracker::with_limit(JXL_BASE_BYTES);
+    let mut image = jxl_oxide::JxlImage::builder()
+        .alloc_tracker(tracker)
+        .build_uninit();
+    let (mut at, mut step) = (0, 4096);
+    loop {
+        let end = bytes.len().min(at + step);
+        at += image.feed_bytes(&bytes[at..end])?;
+        match image.try_init()? {
+            jxl_oxide::InitializeResult::Initialized(image) => return Ok(image),
+            jxl_oxide::InitializeResult::NeedMoreData(_) if end == bytes.len() => {
+                return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof).into());
+            }
+            jxl_oxide::InitializeResult::NeedMoreData(more) => image = more,
+        }
+        step *= 2;
+    }
+}
+
+/// Reads a JPEG XL file after checking the size in its header; the decoder
+/// gets a memory limit that fits that size.
+fn read_jxl(bytes: &[u8]) -> Result<jxl_oxide::JxlImage, String> {
+    let head = read_jxl_header(bytes).map_err(|err| err.to_string())?;
+    let metadata = &head.image_header().metadata;
+    let color = if metadata.grayscale() { 1 } else { 3 };
+    let samples = input_guard::check_announced_size(
+        head.width().into(),
+        head.height().into(),
+        color + metadata.ec_info.len() as u64,
+        bytes.len(),
+    )?;
+    let planes = usize::try_from(samples * JXL_BYTES_PER_SAMPLE).unwrap_or(usize::MAX);
+    let tracker = jxl_oxide::AllocTracker::with_limit(planes.saturating_add(JXL_BASE_BYTES));
+    jxl_oxide::JxlImage::builder()
+        .alloc_tracker(tracker)
         .read(Cursor::new(bytes))
-        .map_err(|err| {
-            decode_error_with_message(
-                path,
-                format!("JPEG XL decode failed ({JXL_DECODE_POLICY}): {err}"),
-            )
-        })?;
+        .map_err(|err| err.to_string())
+}
+
+fn decode_jxl_bytes(path: &Path, bytes: &[u8]) -> Result<DynamicImage, Error> {
+    let image = read_jxl(bytes).map_err(|err| {
+        decode_error_with_message(
+            path,
+            format!("JPEG XL decode failed ({JXL_DECODE_POLICY}): {err}"),
+        )
+    })?;
     let (w, h) = (image.width(), image.height());
     if w == 0 || h == 0 {
         return Err(decode_error_with_message(
@@ -738,9 +803,7 @@ fn extract_xmp_packet_from_bytes(path: &Path, bytes: &[u8]) -> Option<String> {
 }
 
 fn extract_jxl_xmp_packet(bytes: &[u8]) -> Option<String> {
-    let image = jxl_oxide::JxlImage::builder()
-        .read(Cursor::new(bytes))
-        .ok()?;
+    let image = read_jxl(bytes).ok()?;
     match image.aux_boxes().first_xml() {
         jxl_oxide::AuxBoxData::Data(payload) => {
             let packet = String::from_utf8(payload.to_vec()).ok()?;
@@ -799,10 +862,8 @@ pub(crate) fn extract_jpeg2000_xmp_packet(bytes: &[u8]) -> Option<String> {
         } else {
             (8usize, box_len)
         };
-        if total_len < header_len || offset + total_len > bytes.len() {
-            return None;
-        }
-        let payload = &bytes[offset + header_len..offset + total_len];
+        // `None` also when the box claims to be shorter than its header.
+        let payload = input_guard::slice_at(bytes, offset, total_len)?.get(header_len..)?;
         if box_type == b"xml " {
             if let Ok(packet) = std::str::from_utf8(payload) {
                 return Some(packet.to_string());
@@ -1527,7 +1588,7 @@ mod tests {
         stop_after: Option<usize>,
     }
 
-    impl Read for ChunkedReader {
+    impl std::io::Read for ChunkedReader {
         fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
             if let Some(stop_after) = self.stop_after {
                 if self.offset >= stop_after {
@@ -1886,6 +1947,106 @@ mod tests {
         out.extend_from_slice(b"xml ");
         out.extend_from_slice(payload);
         out
+    }
+
+    #[test]
+    fn jpeg2000_box_lengths_cannot_overflow() {
+        // A box after the signature with a 64-bit length.
+        for length in [u64::MAX, u64::MAX - 11, u64::MAX - 3, 15, 0] {
+            let mut bytes = JPEG2000_SIGNATURE.to_vec();
+            bytes.extend_from_slice(&1u32.to_be_bytes());
+            bytes.extend_from_slice(b"xml ");
+            bytes.extend_from_slice(&length.to_be_bytes());
+            bytes.extend_from_slice(&[b' '; 32]);
+            assert_eq!(extract_jpeg2000_xmp_packet(&bytes), None);
+            assert!(crate::export::formats::jp2::jp2_insert_xmp_uuid_box(&bytes, "x").is_err());
+        }
+    }
+
+    /// The codestream header of a JPEG 2000 image, without any tile.
+    fn jpeg2000_header(side: u32, components: u16) -> Vec<u8> {
+        let mut b = JPEG2000_CODESTREAM_SIGNATURE.to_vec();
+        b.extend_from_slice(&(38 + 3 * components).to_be_bytes());
+        b.extend_from_slice(&0u16.to_be_bytes());
+        for v in [side, side, 0, 0, side, side, 0, 0] {
+            b.extend_from_slice(&v.to_be_bytes());
+        }
+        b.extend_from_slice(&components.to_be_bytes());
+        for _ in 0..components {
+            b.extend_from_slice(&[7, 1, 1]);
+        }
+        // Coding style and quantization: the smallest reversible settings.
+        b.extend_from_slice(&[0xff, 0x52, 0, 12, 0, 0, 0, 1, 0, 0, 4, 4, 0, 1]);
+        b.extend_from_slice(&[0xff, 0x5c, 0, 4, 0x40, 0x40]);
+        // One empty tile part and the end marker.
+        b.extend_from_slice(&[0xff, 0x90, 0, 10, 0, 0, 0, 0, 0, 14, 0, 1, 0xff, 0x93]);
+        b.extend_from_slice(&[0xff, 0xd9]);
+        b
+    }
+
+    #[test]
+    fn jpeg2000_sizes_the_file_cannot_hold_are_refused() {
+        let path = Path::new("huge.j2k");
+        let err = decode_jpeg2000_bytes(path, &jpeg2000_header(100_000, 3)).unwrap_err();
+        let err = format!("{:#}", anyhow::Error::from(err));
+        assert!(err.contains("too many for a file"), "{err}");
+        assert!(check_jpeg2000_size(path, &jpeg2000_header(64, 3)).is_ok());
+    }
+
+    /// Writes the bits of a JPEG XL header, lowest bit first.
+    fn pack_bits(fields: &[(u32, u32)]) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut at = 0;
+        for &(value, bits) in fields {
+            for bit in 0..bits {
+                if at % 8 == 0 {
+                    bytes.push(0);
+                }
+                *bytes.last_mut().unwrap() |= (((value >> bit) & 1) as u8) << (at % 8);
+                at += 1;
+            }
+        }
+        bytes
+    }
+
+    #[test]
+    fn jpeg_xl_sizes_the_file_cannot_hold_are_refused() {
+        // Size header: not small, height and width as 30-bit values, then the
+        // default metadata; the rest is padding.
+        let header = |side: u32| {
+            let mut b = JXL_CODESTREAM_SIGNATURE.to_vec();
+            b.extend(pack_bits(&[
+                (0, 1),
+                (3, 2),
+                (side - 1, 30),
+                (0, 3),
+                (3, 2),
+                (side - 1, 30),
+                (1, 1),
+                (1, 1),
+            ]));
+            b.extend([0; 64]);
+            b
+        };
+        let head = read_jxl_header(&header(30_000)).unwrap();
+        assert_eq!((head.width(), head.height()), (30_000, 30_000));
+        let err = read_jxl(&header(30_000)).unwrap_err();
+        assert!(err.contains("too many for a file"), "{err}");
+        assert!(read_jxl(&JXL_CODESTREAM_SIGNATURE[..1]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_device_is_not_an_image() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["zero.jpg", "zero.dng", "zero.tif"] {
+            let path = dir.path().join(name);
+            std::os::unix::fs::symlink("/dev/zero", &path).unwrap();
+            assert!(load_image(&path).is_err());
+            assert!(crate::raw::decode_raw_metadata(&path).is_err());
+            assert!(crate::exif::read_exif_summary(&path).is_err());
+            assert!(crate::dng_opcodes::extract_opcode_lists(&path).is_none());
+        }
     }
 
     #[test]

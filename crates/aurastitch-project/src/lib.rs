@@ -4,6 +4,9 @@ use std::{
 };
 
 use anyhow::Context as _;
+use aurastitch_core::input_guard::{
+    open_regular_file, read_regular_file, read_regular_file_up_to, MAX_DOCUMENT_BYTES,
+};
 use serde::{Deserialize, Serialize};
 use sha2::Digest as _;
 
@@ -2994,8 +2997,8 @@ impl AuraProjectV1 {
     }
 
     pub fn load_json(path: &Path) -> anyhow::Result<Self> {
-        let bytes =
-            std::fs::read(path).with_context(|| format!("read project {}", path.display()))?;
+        let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+            .with_context(|| format!("read project {}", path.display()))?;
         Self::parse_bytes(&bytes).map_err(|e| {
             // Restore the file-specific recovery hint on top of the shared
             // parse error (the path-independent parse_bytes cannot know it).
@@ -3755,7 +3758,7 @@ pub const HASH_ALGORITHM_FULL_V2: &str = "sha256-full-v2";
 /// the next load. New code should record hashes through
 /// [`compute_image_hash_v2`] + [`record_image_hash_v2`].
 pub fn compute_image_hash_first_1mb(path: &Path) -> anyhow::Result<String> {
-    let mut f = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
+    let mut f = open_regular_file(path).with_context(|| format!("open {}", path.display()))?;
     use std::io::Read as _;
     let mut buf = vec![0u8; 1024 * 1024];
     // A single `read()` may return short (e.g. on pipes/slow fds), which would
@@ -3787,7 +3790,7 @@ pub fn compute_image_hash_first_1mb(path: &Path) -> anyhow::Result<String> {
 /// never mixed in (path-provenance and deletion policy are orthogonal —
 /// `aurastitch-paths` semantics are untouched).
 pub fn compute_image_hash_v2(path: &Path) -> anyhow::Result<String> {
-    let mut f = std::fs::File::open(path).with_context(|| format!("open {}", path.display()))?;
+    let mut f = open_regular_file(path).with_context(|| format!("open {}", path.display()))?;
     use std::io::Read as _;
     let mut hasher = sha2::Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
@@ -3984,7 +3987,7 @@ pub fn is_known_image_hash_algorithm(algorithm: &str) -> bool {
 }
 
 pub fn compute_image_hash_full(path: &Path) -> anyhow::Result<String> {
-    let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = read_regular_file(path).with_context(|| format!("read {}", path.display()))?;
     let mut hasher = sha2::Sha256::new();
     hasher.update(&bytes);
     Ok(hex::encode(hasher.finalize()))
@@ -4542,8 +4545,8 @@ impl TemplateV1 {
     }
 
     pub fn load_json(path: &Path) -> anyhow::Result<Self> {
-        let bytes =
-            std::fs::read(path).with_context(|| format!("read template {}", path.display()))?;
+        let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+            .with_context(|| format!("read template {}", path.display()))?;
 
         // Version handling: prefer the v1 parse and only fall back to the v0
         // migration when the file really is v0-shaped. Sniffing

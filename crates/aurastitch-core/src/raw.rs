@@ -175,7 +175,7 @@ fn camera_white_balance(raw: &sensor::SensorImage) -> [f32; 4] {
 /// A RAW file's metadata (dimensions, orientation, white balance, color
 /// matrices, make/model) without decoding the sensor data.
 pub(crate) fn decode_raw_metadata(path: &Path) -> Result<sensor::SensorImage, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = crate::input_guard::read_regular_file(path).map_err(|e| e.to_string())?;
     if dng::is_dng(&bytes) {
         dng::decode(&bytes, true)
     } else {

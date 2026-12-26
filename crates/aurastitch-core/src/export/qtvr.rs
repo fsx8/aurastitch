@@ -114,7 +114,8 @@ pub fn write_legacy_qtvr_mov_jpeg_bytes(
 
 /// Extract the first JPEG sample from a legacy MOV.
 pub fn extract_legacy_qtvr_first_jpeg(path: &Path) -> anyhow::Result<ExtractedJpegSample> {
-    let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = crate::input_guard::read_regular_file(path)
+        .with_context(|| format!("read {}", path.display()))?;
     extract_legacy_qtvr_first_jpeg_from_bytes(&bytes)
         .with_context(|| format!("parse {}", path.display()))
 }

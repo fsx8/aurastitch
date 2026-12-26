@@ -17,7 +17,7 @@ const EOI: u8 = 0xd9;
 /// restart intervals in packed LinearRaw strips through the parallel
 /// interval decoder below), other formats through `raw::legacy`.
 pub(super) fn decode(path: &Path) -> io::Result<super::sensor::SensorImage> {
-    let bytes = std::fs::read(path)?;
+    let bytes = crate::input_guard::read_regular_file(path)?;
     if !super::dng::is_dng(&bytes) {
         return super::legacy::decode_file(path).map_err(io::Error::other);
     }

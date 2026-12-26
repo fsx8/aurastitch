@@ -87,6 +87,7 @@ pub mod final_render_quality;
 pub mod flow;
 pub mod hdr;
 pub mod input;
+pub mod input_guard;
 pub mod insp;
 pub mod interop;
 pub mod lens;

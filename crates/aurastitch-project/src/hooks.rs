@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
+use aurastitch_core::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
 use serde::{Deserialize, Serialize};
 
 use crate::global_db::{default_user_config_dir, ensure_parent_dir};
@@ -124,7 +125,8 @@ impl HooksConfigV1 {
     }
 
     pub fn load_json(path: &Path) -> anyhow::Result<Self> {
-        let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+        let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+            .with_context(|| format!("read {}", path.display()))?;
         let v: Self =
             serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
         if v.version != 1 {

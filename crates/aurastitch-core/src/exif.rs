@@ -1,4 +1,4 @@
-use std::{fs::File, io::BufReader, path::Path};
+use std::{io::BufReader, path::Path};
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -203,10 +203,11 @@ pub fn read_exif_summary(path: &Path) -> Result<Option<ExifSummary>, crate::Erro
         return Ok(None);
     }
 
-    let file = File::open(path).map_err(|source| crate::Error::ReadFile {
-        path: path.to_path_buf(),
-        source,
-    })?;
+    let file =
+        crate::input_guard::open_regular_file(path).map_err(|source| crate::Error::ReadFile {
+            path: path.to_path_buf(),
+            source,
+        })?;
     let mut bufreader = BufReader::new(file);
 
     let exif = match exif::Reader::new().read_from_container(&mut bufreader) {

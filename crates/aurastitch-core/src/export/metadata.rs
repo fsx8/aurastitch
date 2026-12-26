@@ -2,6 +2,8 @@ use anyhow::Context as _;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::input_guard::slice_at;
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GpsMetadata {
     pub lat_deg: f64,
@@ -838,8 +840,7 @@ enum ByteOrder {
 
 impl ByteOrder {
     fn read_u16(self, bytes: &[u8], offset: usize) -> anyhow::Result<u16> {
-        let slice = bytes
-            .get(offset..offset + 2)
+        let slice = slice_at(bytes, offset, 2)
             .ok_or_else(|| anyhow::anyhow!("unexpected EOF reading u16"))?;
         Ok(match self {
             Self::Little => u16::from_le_bytes([slice[0], slice[1]]),
@@ -848,8 +849,7 @@ impl ByteOrder {
     }
 
     fn read_u32(self, bytes: &[u8], offset: usize) -> anyhow::Result<u32> {
-        let slice = bytes
-            .get(offset..offset + 4)
+        let slice = slice_at(bytes, offset, 4)
             .ok_or_else(|| anyhow::anyhow!("unexpected EOF reading u32"))?;
         Ok(match self {
             Self::Little => u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]),
@@ -858,8 +858,7 @@ impl ByteOrder {
     }
 
     fn read_u64(self, bytes: &[u8], offset: usize) -> anyhow::Result<u64> {
-        let slice = bytes
-            .get(offset..offset + 8)
+        let slice = slice_at(bytes, offset, 8)
             .ok_or_else(|| anyhow::anyhow!("unexpected EOF reading u64"))?;
         Ok(match self {
             Self::Little => u64::from_le_bytes([
@@ -1043,8 +1042,7 @@ fn tiff_entry_value_bytes(
     }
     let start = usize::try_from(entry.value_or_offset)
         .map_err(|_| anyhow::anyhow!("TIFF value offset does not fit usize"))?;
-    let slice = bytes
-        .get(start..start + len)
+    let slice = slice_at(bytes, start, len)
         .ok_or_else(|| anyhow::anyhow!("TIFF value range out of bounds"))?;
     Ok(slice.to_vec())
 }

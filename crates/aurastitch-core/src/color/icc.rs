@@ -5,6 +5,8 @@ use image::{DynamicImage, ImageBuffer, Pixel, Primitive};
 use moxcms::{CmsError, ColorProfile, DataColorSpace, Layout, TransformExecutor, TransformOptions};
 use nalgebra::{Matrix3, Vector3};
 
+use crate::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IccDeviceClass {
     Display,
@@ -165,15 +167,15 @@ const SRGB_TO_XYZ_D50: Matrix3<f32> = Matrix3::new(
 );
 
 pub fn inspect_icc_profile(path: &Path) -> anyhow::Result<IccProfileInfo> {
-    let bytes =
-        std::fs::read(path).with_context(|| format!("read ICC profile {}", path.display()))?;
+    let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+        .with_context(|| format!("read ICC profile {}", path.display()))?;
     let parsed = ParsedIccProfile::parse(&bytes)?;
     Ok(parsed.build_info())
 }
 
 pub fn load_display_icc_profile(path: &Path) -> anyhow::Result<DisplayIccProfile> {
-    let bytes =
-        std::fs::read(path).with_context(|| format!("read ICC profile {}", path.display()))?;
+    let bytes = read_regular_file_up_to(path, MAX_DOCUMENT_BYTES)
+        .with_context(|| format!("read ICC profile {}", path.display()))?;
     DisplayIccProfile::from_icc_bytes(&bytes)
 }
 

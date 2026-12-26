@@ -474,8 +474,10 @@ pub fn export_deep_zoom_from_rgba8_raw(
         .ok_or_else(|| anyhow::anyhow!("rgba8 raw length overflow"))?;
     let input_sha256 = rgba8_raw_hash_sha256(rgba8_raw_path, expected_len)?;
 
-    let f = std::fs::File::open(rgba8_raw_path)
+    let f = crate::input_guard::open_regular_file(rgba8_raw_path)
         .with_context(|| format!("open {}", rgba8_raw_path.display()))?;
+    // SAFETY: the raw file is this export's own scratch output, which nothing
+    // changes or truncates while the tiles are written.
     let mmap =
         unsafe { Mmap::map(&f) }.with_context(|| format!("mmap {}", rgba8_raw_path.display()))?;
     if mmap.len() as u64 != expected_len {

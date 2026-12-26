@@ -28,6 +28,7 @@
 //! `WarpFisheye` (opcode ID 2) is not mapped yet; the record is parsed and
 //! skipped.
 
+use crate::input_guard::{self, slice_at};
 use crate::raw::{DngRectilinearWarp, DngWarpPlane, EmbeddedLensProfile};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -101,7 +102,7 @@ pub struct OpcodeLists {
 /// bytes of OpcodeList1/2/3 when present. Returns `None` when the file is not
 /// a classic TIFF container.
 pub fn extract_opcode_lists(path: &Path) -> Option<OpcodeLists> {
-    let data = std::fs::read(path).ok()?;
+    let data = input_guard::read_regular_file(path).ok()?;
     extract_opcode_lists_from_bytes(&data)
 }
 
@@ -123,10 +124,10 @@ pub fn extract_opcode_lists_from_bytes(data: &[u8]) -> Option<OpcodeLists> {
             continue;
         }
         let entry_count = r.u16(ifd_offset)? as usize;
+        // The entries and the offset of the next directory; every sum below
+        // stays inside this checked range.
+        slice_at(data, ifd_offset, 2 + entry_count * 12 + 4)?;
         let entries_end = ifd_offset + 2 + entry_count * 12;
-        if entries_end + 4 > data.len() {
-            return None;
-        }
         for i in 0..entry_count {
             let entry = ifd_offset + 2 + i * 12;
             let tag = r.u16(entry)?;
@@ -152,7 +153,7 @@ pub fn extract_opcode_lists_from_bytes(data: &[u8]) -> Option<OpcodeLists> {
                         data.get(entry + 8..entry + 8 + count)?
                     } else {
                         let value_offset = r.u32(entry + 8)? as usize;
-                        data.get(value_offset..value_offset + count)?
+                        slice_at(data, value_offset, count)?
                     };
                     *slot = Some(value_bytes.to_vec());
                 }
@@ -384,7 +385,7 @@ impl<'a> TiffReader<'a> {
     }
 
     fn u64(&self, offset: usize) -> Option<u64> {
-        let b = self.data.get(offset..offset + 8)?;
+        let b = slice_at(self.data, offset, 8)?;
         Some(if self.little_endian {
             u64::from_le_bytes(b.try_into().ok()?)
         } else {
@@ -394,7 +395,7 @@ impl<'a> TiffReader<'a> {
 }
 
 fn read_u16_at(data: &[u8], offset: usize, little_endian: bool) -> Option<u16> {
-    let b = data.get(offset..offset + 2)?;
+    let b = slice_at(data, offset, 2)?;
     Some(if little_endian {
         u16::from_le_bytes(b.try_into().ok()?)
     } else {
@@ -403,7 +404,7 @@ fn read_u16_at(data: &[u8], offset: usize, little_endian: bool) -> Option<u16> {
 }
 
 fn read_u32_at(data: &[u8], offset: usize, little_endian: bool) -> Option<u32> {
-    let b = data.get(offset..offset + 4)?;
+    let b = slice_at(data, offset, 4)?;
     Some(if little_endian {
         u32::from_le_bytes(b.try_into().ok()?)
     } else {
@@ -1017,6 +1018,21 @@ mod tests {
         let mut flat = payload(&good);
         flat[40..48].copy_from_slice(&be_f64(0.0));
         assert!(parse_gain_map_payload(&flat).is_none());
+    }
+
+    #[test]
+    fn offsets_near_the_end_of_the_address_space_are_errors() {
+        // One directory whose only entry is a LONG8 `SubIFDs` offset.
+        let mut tiff = b"II\x2a\x00\x08\x00\x00\x00\x01\x00".to_vec();
+        tiff.extend_from_slice(&TAG_SUB_IFDS.to_le_bytes());
+        tiff.extend_from_slice(&TYPE_LONG8.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        let at = tiff.len();
+        for offset in [u64::MAX, u64::MAX - 1, u64::MAX - 7, 1 << 63] {
+            tiff.truncate(at);
+            tiff.extend_from_slice(&offset.to_le_bytes());
+            assert_eq!(extract_opcode_lists_from_bytes(&tiff), None);
+        }
     }
 
     #[test]
