@@ -46,9 +46,7 @@ pub(super) fn warp_rect_gpu(
                 tracing::warn!(
                     "gpu warp parity gate tripped; disabling GPU for remainder of render"
                 );
-                *gpu.warp = None;
-                *gpu.cached_inputs = None;
-                *gpu.precomp = None;
+                gpu.stages.warp = None;
                 if let Some(diag) = gpu.diag.as_deref_mut() {
                     if let Some(g) = diag.gpu_warp.as_mut() {
                         g.fallback_reason =
@@ -105,36 +103,35 @@ fn sample_rect(
         out_h,
         ..
     } = *ctx;
-    let gpu_ctx = gpu
+    let warp = gpu
+        .stages
         .warp
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("gpu warp ctx missing"))?;
-    let pre = gpu
-        .precomp
-        .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("gpu warp precomp missing"))?;
+    let gpu_ctx = &warp.phase;
+    let pre = &warp.precomp;
 
-    let max_rows = if gpu.max_dispatch_pixels == u32::MAX {
+    let max_rows = if warp.max_dispatch_pixels == u32::MAX {
         work_h
     } else {
-        (gpu.max_dispatch_pixels / work_w).max(1).min(work_h)
+        (warp.max_dispatch_pixels / work_w).max(1).min(work_h)
     };
 
     for i in 0..n {
         let (img_w, img_h) = dims[i];
-        let (mask_w, mask_h, mask_u8) = &gpu.masks_u8[i];
+        let (mask_w, mask_h, mask_u8) = &warp.masks_u8[i];
         let (v_b, v_rmax, v_strength, v_terms) = pre.vig[i];
 
         #[allow(unused_assignments)]
         let mut tmp_input: Option<aurastitch_gpu::warp::WarpInput> = None;
         let input: &aurastitch_gpu::warp::WarpInput =
-            if let Some(cached) = gpu.cached_inputs.as_ref() {
+            if let Some(cached) = warp.cached_inputs.as_ref() {
                 &cached[i]
             } else {
                 tmp_input = Some(gpu_ctx.sampler.upload_rgba8_with_mask(
                     img_w,
                     img_h,
-                    gpu.rgba.as_ref().expect("gpu rgba inputs")[i].as_raw(),
+                    warp.rgba[i].as_raw(),
                     pre.input_decode,
                     *mask_w,
                     *mask_h,
@@ -267,8 +264,13 @@ fn check_parity(
     } = *ctx;
     let parity_env = std::env::var("AURASTITCH_GPU_PARITY").ok();
     let parity_cfg_on = parity_env.as_deref() != Some("0") && parity_env.as_deref() != Some("off");
-    let parity_enabled = !*gpu.parity_checked && parity_cfg_on;
-    if !*gpu.parity_checked && !parity_cfg_on {
+    let parity_checked = gpu
+        .stages
+        .warp
+        .as_ref()
+        .is_some_and(|warp| warp.parity_checked);
+    let parity_enabled = !parity_checked && parity_cfg_on;
+    if !parity_checked && !parity_cfg_on {
         if let Some(diag) = gpu.diag.as_deref_mut() {
             if let Some(g) = diag.gpu_warp.as_mut() {
                 if g.parity.is_none() {
@@ -498,7 +500,9 @@ fn check_parity(
         if tripped {
             anyhow::bail!("gpu warp parity gate failed: max_abs={max_abs} mean_abs={mean_abs}");
         }
-        *gpu.parity_checked = true;
+        if let Some(warp) = gpu.stages.warp.as_mut() {
+            warp.parity_checked = true;
+        }
     }
 
     Ok(())

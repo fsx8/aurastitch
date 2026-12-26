@@ -3,7 +3,6 @@
 #[cfg(feature = "gpu")]
 use crate::photometric::clip::SampleGain;
 
-#[cfg(feature = "gpu")]
 use super::diagnostics::QualityRenderDiagnostics;
 
 #[cfg(feature = "gpu")]
@@ -282,6 +281,58 @@ pub(super) struct GpuWarpPrecomp {
     pub(super) vig: Vec<([f32; 3], f32, f32, u32)>,
 }
 
+/// The running GPU warp with its uploads.
+#[cfg(feature = "gpu")]
+pub(super) struct GpuWarpStage {
+    pub(super) phase: PhaseEGpuWarp,
+    pub(super) precomp: GpuWarpPrecomp,
+    /// All sources on the device; `None` = upload per tile.
+    pub(super) cached_inputs: Option<Vec<aurastitch_gpu::warp::WarpInput>>,
+    /// 8-bit weights of the exclusion masks, `(width, height, values)`.
+    pub(super) masks_u8: Vec<(u32, u32, Vec<u8>)>,
+    pub(super) rgba: Vec<image::RgbaImage>,
+    pub(super) max_dispatch_pixels: u32,
+    pub(super) parity_checked: bool,
+}
+
+/// The GPU stages a render has started, with what they keep between tiles.
+/// Without the `gpu` feature there are none.
+#[derive(Default)]
+pub(super) struct GpuStages {
+    #[cfg(feature = "gpu")]
+    pub(super) warp: Option<GpuWarpStage>,
+    #[cfg(feature = "gpu")]
+    pub(super) blend: Option<PhaseEGpuBlend>,
+    #[cfg(feature = "gpu")]
+    pub(super) pixel: Option<PhaseEGpuPixelStages>,
+    /// The output encoding suits the fused encode kernel.
+    #[cfg(feature = "gpu")]
+    pub(super) fused_applicable: bool,
+}
+
+impl GpuStages {
+    /// The state behind one mutex for the tile loop, if any stage runs; the
+    /// tile body locks it only around each GPU stage.
+    pub(super) fn share<'a, 'd>(
+        &'a mut self,
+        diag: &'a mut Option<&'d mut QualityRenderDiagnostics>,
+    ) -> Option<GpuShared<'a, 'd>> {
+        #[cfg(feature = "gpu")]
+        return (self.warp.is_some() || self.blend.is_some() || self.pixel.is_some()).then(|| {
+            std::sync::Mutex::new(GpuTileBundle {
+                stages: self,
+                diag,
+                failed: false,
+            })
+        });
+        #[cfg(not(feature = "gpu"))]
+        {
+            let _ = diag;
+            None
+        }
+    }
+}
+
 /// The per-render mutable GPU state the tile body touches. Both tile drivers
 /// share it behind one mutex (`GpuShared`); the tile body locks it only
 /// around each GPU stage, so CPU work stays parallel. `failed` records any
@@ -291,18 +342,8 @@ pub(super) struct GpuWarpPrecomp {
 /// fallback.
 #[cfg(feature = "gpu")]
 pub(super) struct GpuTileBundle<'a, 'd> {
-    pub(super) warp: &'a mut Option<PhaseEGpuWarp>,
-    pub(super) precomp: &'a mut Option<GpuWarpPrecomp>,
-    pub(super) cached_inputs: &'a mut Option<Vec<aurastitch_gpu::warp::WarpInput>>,
-    pub(super) masks_u8: &'a mut Vec<(u32, u32, Vec<u8>)>,
-    pub(super) max_dispatch_pixels: u32,
-    pub(super) blend: &'a mut Option<PhaseEGpuBlend>,
-    pub(super) pixel: &'a mut Option<PhaseEGpuPixelStages>,
-    pub(super) parity_checked: &'a mut bool,
-    pub(super) rgba: &'a Option<Vec<image::RgbaImage>>,
+    pub(super) stages: &'a mut GpuStages,
     pub(super) diag: &'a mut Option<&'d mut QualityRenderDiagnostics>,
-    /// Copied `fused_applicable` flag for the fused encode gate.
-    pub(super) fused_applicable: bool,
     /// Set when any GPU stage fails on a tile (see the struct docs).
     pub(super) failed: bool,
 }

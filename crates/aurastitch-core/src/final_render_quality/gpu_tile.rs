@@ -17,7 +17,7 @@ pub(super) fn blend_tile_gpu(
     let mut gpu_rgb: Option<Vec<f32>> = None;
     let mut gpu_guard = lock_gpu(gpu);
     if let Some(b) = gpu_guard.as_deref_mut() {
-        if let Some(phase) = b.blend.as_mut() {
+        if let Some(phase) = b.stages.blend.as_mut() {
             // The RAW weights go to the device for the feather-radius
             // softening; the score tiles (present for every fusion
             // render — the default recipe's pinned-port fusion kernels
@@ -59,7 +59,7 @@ pub(super) fn blend_tile_gpu(
                     }
                     // Disable for the remainder of the render (mirrors the
                     // warp stage's disable-on-failure behavior).
-                    *b.blend = None;
+                    b.stages.blend = None;
                 }
             }
         }
@@ -93,7 +93,7 @@ pub(super) fn fill_tile_gpu(
     iterations: u32,
 ) -> bool {
     if let Some(b) = lock_gpu(gpu).as_deref_mut() {
-        if let Some(phase) = b.pixel.as_mut() {
+        if let Some(phase) = b.stages.pixel.as_mut() {
             match phase.fill.as_ref() {
                 Some(runner) => match runner.run(tile.w, tile.h, &tile.rgba, is_hole, iterations) {
                     Ok(out) => {
@@ -150,7 +150,7 @@ pub(super) fn encode_tile_gpu(
         ..
     }: TileWindow,
 ) -> Option<Vec<u32>> {
-    if let Some(mut fused_guard) = lock_gpu(gpu).filter(|b| b.fused_applicable) {
+    if let Some(mut fused_guard) = lock_gpu(gpu).filter(|b| b.stages.fused_applicable) {
         let mut gpu = Some(&mut *fused_guard);
         let tm_params = params
             .tonemap
@@ -158,7 +158,7 @@ pub(super) fn encode_tile_gpu(
             .map(|tm| tonemap_params_gpu(&tm.sanitized(), params.tonemap_mode));
         let attempt = gpu
             .as_mut()
-            .and_then(|b| b.pixel.as_mut())
+            .and_then(|b| b.stages.pixel.as_mut())
             .and_then(|phase| {
                 phase.fused.as_ref().map(|runner| {
                     let (exposure, contrast, saturation, gamma, white_point, operator, mode) =
@@ -263,7 +263,7 @@ pub(super) fn encode_tile_gpu(
                         }
                     }
                 }
-                if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
+                if let Some(phase) = gpu.as_mut().and_then(|b| b.stages.pixel.as_mut()) {
                     phase.fused = None;
                 }
                 None
@@ -285,7 +285,7 @@ pub(super) fn tonemap_tile_gpu(
     let mut gpu = tm_guard.as_deref_mut();
     let gpu_attempt = gpu
         .as_mut()
-        .and_then(|b| b.pixel.as_mut())
+        .and_then(|b| b.stages.pixel.as_mut())
         .and_then(|phase| {
             phase
                 .tonemap
@@ -316,7 +316,7 @@ pub(super) fn tonemap_tile_gpu(
                     t.tiles_cpu += 1;
                 }
             }
-            if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
+            if let Some(phase) = gpu.as_mut().and_then(|b| b.stages.pixel.as_mut()) {
                 phase.tonemap = None;
             }
             None
@@ -335,7 +335,7 @@ pub(super) fn dither_tile_gpu(
     let mut gpu = dither_guard.as_deref_mut();
     let gpu_attempt = gpu
         .as_mut()
-        .and_then(|b| b.pixel.as_mut())
+        .and_then(|b| b.stages.pixel.as_mut())
         .and_then(|phase| {
             phase
                 .dither
@@ -366,7 +366,7 @@ pub(super) fn dither_tile_gpu(
                     d.tiles_cpu += 1;
                 }
             }
-            if let Some(phase) = gpu.as_mut().and_then(|b| b.pixel.as_mut()) {
+            if let Some(phase) = gpu.as_mut().and_then(|b| b.stages.pixel.as_mut()) {
                 phase.dither = None;
             }
             None

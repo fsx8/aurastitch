@@ -186,7 +186,7 @@ pub(super) fn render_tile_rgba8(
 
     #[cfg(feature = "gpu")]
     let used_gpu = lock_gpu(gpu)
-        .filter(|b| b.warp.is_some())
+        .filter(|b| b.stages.warp.is_some())
         .is_some_and(|mut b| {
             warp_rect_gpu(
                 ctx,
