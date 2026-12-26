@@ -484,8 +484,8 @@ pub fn write_synthetic_photo_dataset(
     let case = serde_json::json!({
         "version": 1,
         "tags": tags,
-        "min_opaque_fraction": 0.01,
-        "max_mean_reprojection_px": 10,
+        "min_opaque_fraction": 0.8,
+        "max_mean_reprojection_px": 3,
         "min_ssim": 0.995,
         "diagnostic_variants": [],
     });

@@ -43,10 +43,10 @@ costs ~10s):
 cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres --max-mean-reprojection 5
 ```
 
-The 5px reprojection gate is deliberately tighter than the 10px used by the
-768px sets: at full resolution the pure-Rust ORB sits at 1.77px, and the historical
-full-res failure mode (frozen-focal sweep) produced 13.7px — a 5px gate
-catches it with margin.
+At full resolution the pure-Rust ORB sits at 1.77px, and the historical
+full-res failure mode (frozen-focal sweep) produced 13.7px: the 5px gate
+catches it with margin. `native_detail.json` next to the baseline guards the
+full-size panorama against blur, which the reduced baseline image hides.
 
 Gated additionally by the CLI stitch test
 (`crates/aurastitch-cli/tests/stitch_fullres_cli_tests.rs`, also behind

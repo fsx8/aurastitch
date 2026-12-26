@@ -88,148 +88,65 @@ pub fn list_datasets() -> anyhow::Result<Vec<String>> {
     Ok(names)
 }
 
+/// The pipeline a dataset runs through, told by the configuration file in its
+/// folder or else by its name.
+pub fn pipeline_of(name: &str) -> DatasetPipeline {
+    let dir = datasets_dir().join(name);
+    let by_config = [
+        ("seam_constraints.json", DatasetPipeline::SeamConstraints),
+        ("sequence.json", DatasetPipeline::SequencePack),
+        ("assistant.json", DatasetPipeline::AlignmentAssistantPack),
+        ("dual_fisheye.json", DatasetPipeline::DualFisheyeSplit),
+        ("fisheye.json", DatasetPipeline::FisheyeSolve),
+        ("out_of_core.json", DatasetPipeline::OutOfCoreRender),
+        ("calibration.json", DatasetPipeline::CalibrationFit),
+    ];
+    let by_name = [
+        ("rig-preview-", DatasetPipeline::ProjectPreview),
+        ("planar-mosaic-", DatasetPipeline::PlanarMosaic),
+        ("final-quality-", DatasetPipeline::FinalQualityRender),
+        // Rendered scenes that run through the same pipeline as real photos.
+        ("synthetic-photo-", DatasetPipeline::RealPhotoStitch),
+        ("real-", DatasetPipeline::RealPhotoStitch),
+    ];
+    by_config
+        .iter()
+        .find(|(file, _)| dir.join(file).is_file())
+        .or_else(|| by_name.iter().find(|(prefix, _)| name.starts_with(prefix)))
+        .map_or(DatasetPipeline::MockPreview, |(_, pipeline)| *pipeline)
+}
+
+/// Where the baseline of a dataset is, below [`baseline_dir`].
+fn baseline_path(name: &str, pipeline: DatasetPipeline) -> PathBuf {
+    let (group, file) = match pipeline {
+        DatasetPipeline::MockPreview => ("", "panorama.ppm"),
+        DatasetPipeline::FinalQualityRender => ("final_quality", "panorama.ppm"),
+        DatasetPipeline::CalibrationFit => ("calibration", "fit.json"),
+        DatasetPipeline::ProjectPreview => ("project_preview", "preview.png"),
+        DatasetPipeline::PlanarMosaic => ("planar_mosaic", "composite.ppm"),
+        DatasetPipeline::AlignmentAssistantPack => ("alignment_assistant", "assistant_report.json"),
+        // A folder of frames.
+        DatasetPipeline::SequencePack => return baseline_dir().join("sequence").join(name),
+        // One canonical image for all platforms.
+        DatasetPipeline::RealPhotoStitch => ("real_photo", "panorama.png"),
+        DatasetPipeline::FisheyeSolve => ("fisheye_solve", "solve.json"),
+        DatasetPipeline::DualFisheyeSplit => ("dual_fisheye", "split.json"),
+        DatasetPipeline::OutOfCoreRender => ("out_of_core", "panorama.ppm"),
+        DatasetPipeline::SeamConstraints => ("seam_constraints", "panorama.png"),
+    };
+    baseline_dir().join(group).join(name).join(file)
+}
+
 pub fn load_dataset(name: &str) -> anyhow::Result<DatasetPaths> {
     let dataset_path = datasets_dir().join(name);
-    let calibration_cfg = dataset_path.join("calibration.json");
     let project_json = dataset_path.join("project.json");
-    let assistant_cfg = dataset_path.join("assistant.json");
     let sequence_cfg = dataset_path.join("sequence.json");
-    let fisheye_cfg = dataset_path.join("fisheye.json");
-    let dual_fisheye_cfg = dataset_path.join("dual_fisheye.json");
-    let out_of_core_cfg = dataset_path.join("out_of_core.json");
-    let seam_constraints_cfg = dataset_path.join("seam_constraints.json");
-    let (pipeline, baseline_path, final_quality_config, calibration_config) =
-        if seam_constraints_cfg.is_file() {
-            (
-                DatasetPipeline::SeamConstraints,
-                baseline_dir()
-                    .join("seam_constraints")
-                    .join(name)
-                    .join("panorama.png"),
-                None,
-                None,
-            )
-        } else if sequence_cfg.is_file() {
-            (
-                DatasetPipeline::SequencePack,
-                baseline_dir().join("sequence").join(name),
-                None,
-                None,
-            )
-        } else if assistant_cfg.is_file() {
-            (
-                DatasetPipeline::AlignmentAssistantPack,
-                baseline_dir()
-                    .join("alignment_assistant")
-                    .join(name)
-                    .join("assistant_report.json"),
-                None,
-                None,
-            )
-        } else if dual_fisheye_cfg.is_file() {
-            (
-                DatasetPipeline::DualFisheyeSplit,
-                baseline_dir()
-                    .join("dual_fisheye")
-                    .join(name)
-                    .join("split.json"),
-                None,
-                None,
-            )
-        } else if fisheye_cfg.is_file() {
-            (
-                DatasetPipeline::FisheyeSolve,
-                baseline_dir()
-                    .join("fisheye_solve")
-                    .join(name)
-                    .join("solve.json"),
-                None,
-                None,
-            )
-        } else if out_of_core_cfg.is_file() {
-            (
-                DatasetPipeline::OutOfCoreRender,
-                baseline_dir()
-                    .join("out_of_core")
-                    .join(name)
-                    .join("panorama.ppm"),
-                None,
-                None,
-            )
-        } else if calibration_cfg.is_file() {
-            (
-                DatasetPipeline::CalibrationFit,
-                baseline_dir()
-                    .join("calibration")
-                    .join(name)
-                    .join("fit.json"),
-                None,
-                Some(calibration_cfg),
-            )
-        } else if name.starts_with("rig-preview-") {
-            (
-                DatasetPipeline::ProjectPreview,
-                baseline_dir()
-                    .join("project_preview")
-                    .join(name)
-                    .join("preview.png"),
-                None,
-                None,
-            )
-        } else if name.starts_with("planar-mosaic-") {
-            (
-                DatasetPipeline::PlanarMosaic,
-                baseline_dir()
-                    .join("planar_mosaic")
-                    .join(name)
-                    .join("composite.ppm"),
-                None,
-                None,
-            )
-        } else if name.starts_with("final-quality-") {
-            (
-                DatasetPipeline::FinalQualityRender,
-                baseline_dir()
-                    .join("final_quality")
-                    .join(name)
-                    .join("panorama.ppm"),
-                Some(dataset_path.join("final_quality.json")),
-                None,
-            )
-        } else if name.starts_with("synthetic-photo-") {
-            // Synthetic real-detector gates: rendered scenes run
-            // through the SAME pipeline as real photos, against the single
-            // canonical baseline (pure-Rust ORB pixels).
-            (
-                DatasetPipeline::RealPhotoStitch,
-                baseline_dir()
-                    .join("real_photo")
-                    .join(name)
-                    .join("panorama.png"),
-                None,
-                None,
-            )
-        } else if name.starts_with("real-") {
-            // The rendered panorama is detector-deterministic (the pure-Rust
-            // ORB is the only real detector), so each dataset compares against
-            // one canonical baseline.
-            (
-                DatasetPipeline::RealPhotoStitch,
-                baseline_dir()
-                    .join("real_photo")
-                    .join(name)
-                    .join("panorama.png"),
-                None,
-                None,
-            )
-        } else {
-            (
-                DatasetPipeline::MockPreview,
-                baseline_dir().join(name).join("panorama.ppm"),
-                None,
-                None,
-            )
-        };
+    let pipeline = pipeline_of(name);
+    let baseline_path = baseline_path(name, pipeline);
+    let final_quality_config = (pipeline == DatasetPipeline::FinalQualityRender)
+        .then(|| dataset_path.join("final_quality.json"));
+    let calibration_config = (pipeline == DatasetPipeline::CalibrationFit)
+        .then(|| dataset_path.join("calibration.json"));
 
     if !dataset_path.exists() {
         anyhow::bail!("dataset not found: {}", dataset_path.display());

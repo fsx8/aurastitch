@@ -6,8 +6,8 @@
     "outdoor",
     "blown-sky"
   ],
-  "min_opaque_fraction": 0.5,
-  "max_mean_reprojection_px": 10,
+  "min_opaque_fraction": 0.65,
+  "max_mean_reprojection_px": 6,
   "min_ssim": 0.99,
   "min_matched_pairs": 10,
   "baseline_max_dim": 1600,

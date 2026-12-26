@@ -26,8 +26,8 @@ quality-lab pipeline with a materially perturbed pure-Rust ORB
 
 Gates (see `quality_lab.json`):
 
-- alignment success, BA convergence, and mean reprojection < the runner's
-  `--max-mean-reprojection` (10 px, the keystone bar);
+- alignment success, BA convergence, and mean reprojection <= 4 px
+  (measured 1.34 px);
 - `ssim_reference`: the rendered panorama must reach mean tiled SSIM >= 0.75
   against the canonical `real-boat` baseline, compared at 1/8 downscale over
   the center-cropped intersection — a deliberately loose gross-geometry

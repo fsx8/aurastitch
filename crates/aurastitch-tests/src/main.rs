@@ -243,8 +243,8 @@ fn add_real_dataset(
     let case = serde_json::json!({
         "version": 1,
         "tags": ["real-photo"],
-        "min_opaque_fraction": 0.01,
-        "max_mean_reprojection_px": 10,
+        "min_opaque_fraction": 0.5,
+        "max_mean_reprojection_px": threshold_px,
         "min_ssim": 0.995,
         "diagnostic_variants": [],
     });
@@ -614,7 +614,11 @@ fn run_dataset_sequence_pack(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
             })?;
             let baseline_img = image::load_from_memory(&baseline_bytes)
                 .map_err(|e| anyhow::anyhow!("baseline decode: {e}"))?;
-            let score = ssim::ssim(&out_img, &baseline_img)?;
+            let score = ssim::ssim_and_color(
+                &out_img,
+                &baseline_img,
+                ssim::MAX_COLOR_SHIFT_OF_OLD_BASELINES,
+            )?;
             if score < args.min_ssim {
                 let diff = ssim::diff_image(&out_img, &baseline_img)?;
                 let diff_path = args
@@ -3032,9 +3036,15 @@ patch-free control (patch content leaked)"
             if require_nonempty && sm.suggested_masks_nonempty == 0 {
                 anyhow::bail!("smart-mask eval produced no non-empty suggestion masks");
             }
-            if require_improvement && sm.ghost_mean_after > sm.ghost_mean_before + 1e-6 {
+            // The masks remove the ghost from these fixtures; what stays is at
+            // most the blended rim of a moving object (measured: 0 to 7 % of
+            // the mean before).
+            if require_improvement
+                && (sm.ghost_mean_before <= 0.0
+                    || sm.ghost_mean_after > 0.25 * sm.ghost_mean_before)
+            {
                 anyhow::bail!(
-                    "smart-mask eval regressed ghost mean: before={} after={} (p95 before={} after={})",
+                    "smart-mask suggestions did not remove the ghosts: before={} after={} (p95 before={} after={})",
                     sm.ghost_mean_before,
                     sm.ghost_mean_after,
                     sm.ghost_p95_before,
@@ -3061,7 +3071,11 @@ patch-free control (patch content leaked)"
     let baseline = image::load_from_memory(&baseline_bytes)
         .map_err(|e| anyhow::anyhow!("baseline decode: {e}"))?;
 
-    let score = ssim::ssim(&pano, &baseline)?;
+    let score = if cfg.exposure_fusion {
+        ssim::ssim_and_color(&pano, &baseline, ssim::MAX_COLOR_SHIFT_OF_OLD_BASELINES)?
+    } else {
+        ssim::ssim(&pano, &baseline)?
+    };
     run_metrics.ssim = Some(score);
     std::fs::write(&metrics_path, serde_json::to_string_pretty(&run_metrics)?)?;
 
@@ -3225,25 +3239,20 @@ mod tests {
         }
     }
 
-    #[test]
-    #[cfg(feature = "mock")]
-    fn alignment_assistant_pack_runs() {
+    /// Runs every dataset of `pipeline` as the command line does, with
+    /// `min_ssim` as the floor for its baseline images.
+    fn run_suite(suite: &str, pipeline: datasets::DatasetPipeline, min_ssim: f64) {
         if !dataset_tests_enabled() {
             return;
         }
-        let names = datasets::list_datasets().unwrap();
-        let aa: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("alignment-assistant-"))
-            .collect();
-        assert!(!aa.is_empty());
-
-        let (artifacts_dir, _tmp) = test_artifacts_dir("alignment_assistant_pack_runs");
+        let (artifacts_dir, _tmp) = test_artifacts_dir(suite);
         let args = Args {
             dataset: None,
-            update_baseline: false,
-            min_ssim: 0.0,
-            max_mean_reprojection: Some(999.0),
+            update_baseline: std::env::var("AURASTITCH_UPDATE_BASELINE")
+                .is_ok_and(|v| v == "1" || v == "true"),
+            min_ssim,
+            // The datasets carry their own limits.
+            max_mean_reprojection: None,
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3251,351 +3260,79 @@ mod tests {
             dataset_dir: None,
             threshold: 10.0,
         };
+        let mut ran = 0;
+        let mut failures = Vec::new();
+        for name in datasets::list_datasets().unwrap() {
+            if datasets::load_dataset(&name).unwrap().pipeline != pipeline {
+                continue;
+            }
+            ran += 1;
+            if let Err(e) = run_dataset(&args, &name) {
+                failures.push(format!("{name}: {e:#}"));
+            }
+        }
+        assert!(ran > 0, "no dataset of {pipeline:?}");
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
 
-        for name in aa {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(
-                ds.pipeline,
-                datasets::DatasetPipeline::AlignmentAssistantPack
+    /// One gated test per kind of dataset, and the list of the kinds that
+    /// have one.
+    macro_rules! dataset_suites {
+        ($($(#[$doc:meta])* $suite:ident($pipeline:ident, $min_ssim:expr);)*) => {
+            $(
+                $(#[$doc])*
+                #[test]
+                #[cfg(feature = "mock")]
+                fn $suite() {
+                    run_suite(
+                        stringify!($suite),
+                        datasets::DatasetPipeline::$pipeline,
+                        $min_ssim,
+                    );
+                }
+            )*
+            const SUITES: &[datasets::DatasetPipeline] =
+                &[datasets::DatasetPipeline::MockPreview, $(datasets::DatasetPipeline::$pipeline,)*];
+        };
+    }
+
+    dataset_suites! {
+        alignment_assistant_pack_runs(AlignmentAssistantPack, 0.0);
+        final_quality_datasets_match_ssim_threshold(FinalQualityRender, 0.995);
+        planar_mosaic_datasets_match_baselines(PlanarMosaic, 0.995);
+        calibration_datasets_match_metric_baselines(CalibrationFit, 0.0);
+        project_preview_datasets_match_ssim_threshold(ProjectPreview, 0.995);
+        /// The seam-constraints golden datasets render baseline-stable and
+        /// every committed pin is respected through the render path (see
+        /// datasets/seam-constraints-2/README.md).
+        seam_constraints_datasets_match_baseline_and_respect_pins(SeamConstraints, 0.995);
+        sequence_pack_datasets_match_pixel_and_drift_baselines(SequencePack, 0.999);
+        /// Real photos and synthetic ones through the real detector, each with
+        /// the limits of its `quality_lab.json`.
+        photo_datasets_match_baselines(RealPhotoStitch, 0.0);
+        /// Sub-pixel solve through the equidistant model.
+        fisheye_solve_datasets_match_metric_baselines(FisheyeSolve, 0.0);
+        /// Byte-exact split, masks and conventions.
+        dual_fisheye_datasets_match_split_baselines(DualFisheyeSplit, 0.0);
+        /// Byte-identical output of the in-memory and the disk-backed render.
+        out_of_core_datasets_match_spill_baselines(OutOfCoreRender, 0.995);
+    }
+
+    /// Always runs: a dataset whose kind has no suite above would be checked
+    /// by nobody.
+    #[test]
+    fn every_dataset_belongs_to_a_suite() {
+        for entry in std::fs::read_dir(datasets::datasets_dir()).unwrap() {
+            let entry = entry.unwrap();
+            if !entry.file_type().unwrap().is_dir() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_string();
+            let pipeline = datasets::pipeline_of(&name);
+            assert!(
+                SUITES.contains(&pipeline),
+                "{name}: no test runs the datasets of {pipeline:?}"
             );
-            run_dataset_alignment_assistant(&args, &ds).unwrap();
-        }
-    }
-
-    #[test]
-    #[cfg(feature = "mock")]
-    fn final_quality_datasets_match_ssim_threshold() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let final_quality: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("final-quality-"))
-            .collect();
-        assert!(!final_quality.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("final_quality_datasets_match_ssim_threshold");
-        let update_baseline =
-            std::env::var("AURASTITCH_UPDATE_BASELINE").is_ok_and(|v| v == "1" || v == "true");
-        let args = Args {
-            dataset: None,
-            update_baseline,
-            min_ssim: 0.995,
-            max_mean_reprojection: Some(1.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-
-        for name in final_quality {
-            let ds = datasets::load_dataset(&name).unwrap();
-            run_dataset_final_quality(&args, &ds).unwrap();
-        }
-    }
-
-    // NOTE: planar/mosaic fixtures are executed as part of dataset suites.
-
-    #[test]
-    #[cfg(feature = "mock")]
-    fn calibration_datasets_match_metric_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let calibration: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("calibration-"))
-            .collect();
-        assert!(!calibration.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("calibration_datasets_match_metric_baselines");
-        let args = Args {
-            dataset: None,
-            update_baseline: false,
-            min_ssim: 0.0,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-
-        for name in calibration {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(ds.pipeline, datasets::DatasetPipeline::CalibrationFit);
-            run_dataset(&args, &name).unwrap();
-        }
-    }
-
-    #[test]
-    #[cfg(feature = "mock")]
-    fn project_preview_datasets_match_ssim_threshold() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let project_preview: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("rig-preview-"))
-            .collect();
-        assert!(!project_preview.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("project_preview_datasets_match_ssim_threshold");
-        let update_baseline =
-            std::env::var("AURASTITCH_UPDATE_BASELINE").is_ok_and(|v| v == "1" || v == "true");
-        let args = Args {
-            dataset: None,
-            update_baseline,
-            min_ssim: 0.995,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-
-        for name in project_preview {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(ds.pipeline, datasets::DatasetPipeline::ProjectPreview);
-            run_dataset_project_preview(&args, &ds).unwrap();
-        }
-    }
-
-    /// SEAM_EDITING E3: the seam-constraints golden datasets render
-    /// baseline-stable and every committed pin is respected through the
-    /// render path (see datasets/seam-constraints-2/README.md).
-    #[test]
-    #[cfg(feature = "mock")]
-    fn seam_constraints_datasets_match_baseline_and_respect_pins() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let seam: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("seam-constraints-"))
-            .collect();
-        assert!(!seam.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("seam_constraints_datasets_match_baseline_and_respect_pins");
-        let update_baseline =
-            std::env::var("AURASTITCH_UPDATE_BASELINE").is_ok_and(|v| v == "1" || v == "true");
-        let args = Args {
-            dataset: None,
-            update_baseline,
-            min_ssim: 0.995,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-
-        for name in seam {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(ds.pipeline, datasets::DatasetPipeline::SeamConstraints);
-            run_dataset_seam_constraints(&args, &ds).unwrap();
-        }
-    }
-
-    #[test]
-    #[cfg(feature = "mock")]
-    fn sequence_pack_datasets_match_pixel_and_drift_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let seq: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("sequence-"))
-            .collect();
-        assert!(!seq.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("sequence_pack_datasets_match_pixel_and_drift_baselines");
-        let update_baseline =
-            std::env::var("AURASTITCH_UPDATE_BASELINE").is_ok_and(|v| v == "1" || v == "true");
-        let args = Args {
-            dataset: None,
-            update_baseline,
-            min_ssim: 0.999,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-
-        for name in seq {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(ds.pipeline, datasets::DatasetPipeline::SequencePack);
-            run_dataset_sequence_pack(&args, &ds).unwrap();
-        }
-    }
-
-    /// The synthetic-photo (real-detector) datasets — including the
-    /// multi-row fixture — run under the dataset env gate against the single
-    /// canonical baselines (`panorama.png`).
-    #[test]
-    #[cfg(feature = "mock")]
-    fn synthetic_photo_datasets_match_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let synthetic: Vec<String> = names
-            .into_iter()
-            .filter(|n| n.starts_with("synthetic-photo-"))
-            .filter(|n| {
-                datasets::load_dataset(n)
-                    .is_ok_and(|d| d.pipeline == datasets::DatasetPipeline::RealPhotoStitch)
-            })
-            .collect();
-        assert!(!synthetic.is_empty());
-
-        let (artifacts_dir, _tmp) = test_artifacts_dir("synthetic_photo_datasets_match_baselines");
-        let args = Args {
-            dataset: None,
-            update_baseline: false,
-            min_ssim: 0.995,
-            max_mean_reprojection: Some(10.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-        for name in synthetic {
-            let ds = datasets::load_dataset(&name).unwrap();
-            assert_eq!(ds.pipeline, datasets::DatasetPipeline::RealPhotoStitch);
-            quality_lab::run_real_photo(&args, &ds).unwrap();
-        }
-    }
-
-    /// Fisheye/ultra-wide gate: sub-pixel solve through the
-    /// equidistant model over the committed fixture.
-    #[test]
-    #[cfg(feature = "mock")]
-    fn fisheye_solve_datasets_match_metric_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let fisheye: Vec<String> = names
-            .into_iter()
-            .filter(|n| {
-                datasets::load_dataset(n)
-                    .is_ok_and(|d| d.pipeline == datasets::DatasetPipeline::FisheyeSolve)
-            })
-            .collect();
-        assert!(!fisheye.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("fisheye_solve_datasets_match_metric_baselines");
-        let args = Args {
-            dataset: None,
-            update_baseline: false,
-            min_ssim: 0.0,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-        for name in fisheye {
-            run_dataset(&args, &name).unwrap();
-        }
-    }
-
-    /// Dual-fisheye gate: byte-exact split + masks + conventions.
-    #[test]
-    #[cfg(feature = "mock")]
-    fn dual_fisheye_datasets_match_split_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let dual: Vec<String> = names
-            .into_iter()
-            .filter(|n| {
-                datasets::load_dataset(n)
-                    .is_ok_and(|d| d.pipeline == datasets::DatasetPipeline::DualFisheyeSplit)
-            })
-            .collect();
-        assert!(!dual.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("dual_fisheye_datasets_match_split_baselines");
-        let args = Args {
-            dataset: None,
-            update_baseline: false,
-            min_ssim: 0.0,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-        for name in dual {
-            run_dataset(&args, &name).unwrap();
-        }
-    }
-
-    /// Huge/out-of-core gate: byte-identical output across the
-    /// in-memory and disk-backed tiled-output paths.
-    #[test]
-    #[cfg(feature = "mock")]
-    fn out_of_core_datasets_match_spill_baselines() {
-        if !dataset_tests_enabled() {
-            return;
-        }
-        let names = datasets::list_datasets().unwrap();
-        let ooc: Vec<String> = names
-            .into_iter()
-            .filter(|n| {
-                datasets::load_dataset(n)
-                    .is_ok_and(|d| d.pipeline == datasets::DatasetPipeline::OutOfCoreRender)
-            })
-            .collect();
-        assert!(!ooc.is_empty());
-
-        let (artifacts_dir, _tmp) =
-            test_artifacts_dir("out_of_core_datasets_match_spill_baselines");
-        let args = Args {
-            dataset: None,
-            update_baseline: false,
-            min_ssim: 0.995,
-            max_mean_reprojection: Some(999.0),
-            artifacts_dir,
-            force: true,
-            generate_synthetic_photo: None,
-            add_real_dataset: None,
-            dataset_dir: None,
-            threshold: 10.0,
-        };
-        for name in ooc {
-            run_dataset(&args, &name).unwrap();
         }
     }
 }

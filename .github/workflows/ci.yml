@@ -435,8 +435,8 @@ jobs:
     # Dataset/baseline suites are too slow for every push; run them manually
     # (workflow_dispatch) or in the weekly cron. This is the only place the
     # gated suites (final-quality, planar-mosaic, sequence, calibration,
-    # project-preview) and the default-build (pure-Rust ORB) real-photo gates
-    # execute — keep baselines honest after any render-default change.
+    # project-preview, every real-photo set) execute — keep baselines honest
+    # after any render-default change.
     name: baseline suites (gated datasets + ORB real-photo gates) / ubuntu-latest
     runs-on: ubuntu-latest
     needs: plan
@@ -452,19 +452,11 @@ jobs:
           key: test-photos-${{ hashFiles('crates/aurastitch-tests/datasets/*/photos.json') }}
       - name: Fetch test photos
         run: cargo run -p aurastitch-tests --release --bin fetch-photos
-      - name: Gated dataset suites (default build)
-        run: AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release
-      - name: Real-photo regression gates (default build / pure-Rust ORB)
-        run: |
-          cargo run -p aurastitch-tests --release -- --dataset real-boat
-          cargo run -p aurastitch-tests --release -- --dataset real-lookout
-          cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
-          cargo run -p aurastitch-tests --release -- --dataset real-library
-          # Synthetic real-detector gates: handheld parallax
-          # (foreground depth separation + lateral baseline) and rolling-shutter
-          # capture (per-row readout yaw sweep).
-          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-parallax
-          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-rolling-shutter
+      - name: Gated dataset suites, real photos included
+        env:
+          AURASTITCH_RUN_DATASETS: "1"
+          AURASTITCH_TEST_ARTIFACTS_DIR: ${{ github.workspace }}/target/quality-lab
+        run: cargo test -p aurastitch-tests --release
       - name: Upload baseline diff artifacts (if any)
         if: always()
         uses: actions/upload-artifact@v4

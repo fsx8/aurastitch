@@ -56,7 +56,9 @@ struct QualityLabCaseV1 {
     min_matched_pairs: Option<u32>,
     /// Keep the reviewed baseline, and compare, at most this many pixels on
     /// the long side. Geometry, seams and exposure still show at that size,
-    /// and the repository does not have to carry a full panorama.
+    /// and the repository does not have to carry a full panorama. What does
+    /// not show, blur and doubled edges a few pixels wide, is held against the
+    /// [`NativeDetail`] stored next to it.
     #[serde(default)]
     baseline_max_dim: Option<u32>,
     /// Render with the settings a new capture gets from `stitch` and the
@@ -64,6 +66,11 @@ struct QualityLabCaseV1 {
     /// balance) instead of the bare project defaults.
     #[serde(default)]
     new_capture_settings: bool,
+    /// Also store the solved cameras in the project, as `align` does, and
+    /// check that a render uses them as they are, and that it no longer does
+    /// once a control point has changed.
+    #[serde(default)]
+    check_solution_reuse: bool,
     /// Floor on the horizontal field of view the framing keeps, in degrees.
     #[serde(default)]
     min_content_hfov_deg: Option<f64>,
@@ -124,7 +131,7 @@ struct QualityLabBandStripV1 {
 }
 
 fn default_min_opaque_fraction() -> f64 {
-    0.01
+    0.5
 }
 
 fn default_max_mean_reprojection_px() -> f64 {
@@ -162,12 +169,16 @@ struct QualityLabReport<'a> {
     reference_ssim: Option<f64>,
     diagnostic_variants: Vec<DiagnosticRenderReport>,
     band_strips: Vec<BandStripReport>,
+    /// Mean SSIM of the render from stored cameras against the panorama.
+    solution_reuse_ssim: Option<f64>,
     elapsed_ms: u64,
 }
 
 #[derive(Debug, serde::Serialize)]
 struct DiagnosticRenderReport {
     name: String,
+    /// Mean SSIM against the panorama with the product defaults.
+    ssim_to_default: f64,
     opaque_pixels: u64,
     opaque_fraction: f64,
     non_black_opaque_pixels: u64,
@@ -452,21 +463,27 @@ pub(super) fn run_real_photo(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
             .into_image_rgba8()
             .map_err(|e| anyhow::anyhow!("materialize {variant} diagnostic: {e}"))?;
         let coverage = render_coverage(&diagnostic);
-        if coverage.non_black_opaque_pixels == 0 {
-            tracing::warn!(
-                dataset = %ds.name,
-                variant,
-                "quality-lab diagnostic rendered no non-black opaque pixels"
-            );
-        }
         diagnostic.save(artifact_dir.join(format!("panorama.{variant}.png")))?;
+        // Another blend or seam moves details in the overlaps. It shows the
+        // same picture on the same area.
+        let ssim_to_default = same_picture(&rendered, &diagnostic)
+            .with_context(|| format!("{}: variant {variant}", ds.name))?;
         diagnostic_render_reports.push(DiagnosticRenderReport {
             name: variant.clone(),
+            ssim_to_default,
             opaque_pixels: coverage.opaque_pixels,
             opaque_fraction: coverage.opaque_fraction,
             non_black_opaque_pixels: coverage.non_black_opaque_pixels,
         });
     }
+
+    let solution_reuse_ssim = if case.check_solution_reuse {
+        let score = check_solution_reuse(&artifact_dir, &project, &alignment.cameras, &rendered)
+            .with_context(|| format!("{}: stored camera solution", ds.name))?;
+        Some(score)
+    } else {
+        None
+    };
 
     let coverage = render_coverage(&rendered);
     if coverage.opaque_fraction < case.min_opaque_fraction || coverage.non_black_opaque_pixels == 0
@@ -507,9 +524,22 @@ pub(super) fn run_real_photo(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
         }
         _ => rendered_dynamic.clone(),
     };
+    let reduced = comparable.width() != rendered.width();
+    let native_detail_path = ds.baseline.with_file_name("native_detail.json");
+    if reduced && !args.update_baseline {
+        let bytes = std::fs::read(&native_detail_path)
+            .with_context(|| format!("read {}", native_detail_path.display()))?;
+        serde_json::from_slice::<NativeDetail>(&bytes)?
+            .check(&rendered)
+            .with_context(|| format!("{}: full-size panorama", ds.name))?;
+    }
     let baseline_ssim = if args.update_baseline {
         datasets::ensure_parent(&ds.baseline)?;
         comparable.save(&ds.baseline)?;
+        if reduced {
+            let detail = NativeDetail::measure(&rendered);
+            std::fs::write(&native_detail_path, serde_json::to_vec(&detail)?)?;
+        }
         tracing::info!(
             "updated quality-lab baseline for {} at {}",
             ds.name,
@@ -609,6 +639,7 @@ pub(super) fn run_real_photo(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
         reference_ssim,
         diagnostic_variants: diagnostic_render_reports,
         band_strips: band_reports,
+        solution_reuse_ssim,
         elapsed_ms: started.elapsed().as_millis() as u64,
     };
     std::fs::write(
@@ -629,7 +660,7 @@ pub(super) fn run_real_photo(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
     Ok(())
 }
 
-/// Mean-tile SSIM for the second-opinion cross-baseline comparison.
+/// Mean-tile SSIM of two renders from different camera solves.
 ///
 /// Deliberately NOT the strict [`crate::ssim::ssim`] gate: the reference
 /// render comes from a different camera solve, so its auto-framing crop can
@@ -670,6 +701,252 @@ fn cross_reference_ssim(a: &image::DynamicImage, b: &image::DynamicImage) -> any
     let b_down = b_cropped.resize_exact(bw2, bh2, image::imageops::FilterType::Triangle);
     let (mean, _min) = crate::ssim::ssim_tiled_stats(&a_down, &b_down)?;
     Ok(mean)
+}
+
+/// How much fine detail the full-size panorama has in each block of about
+/// [`DETAIL_BLOCK`] pixels: the mean luma step between neighboring pixels.
+/// Blur lowers it and misplaced frames change it, while both vanish in a
+/// baseline image reduced to a few megapixels.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct NativeDetail {
+    width: u32,
+    height: u32,
+    columns: u32,
+    rows: u32,
+    /// Row by row; 0 where less than half of the block is covered.
+    blocks: Vec<f64>,
+}
+
+const DETAIL_BLOCK: u32 = 256;
+/// Largest relative change of the mean over all blocks.
+const MAX_DETAIL_CHANGE: f64 = 0.03;
+/// Largest relative change of one block.
+const MAX_BLOCK_DETAIL_CHANGE: f64 = 0.2;
+/// Largest relative change of the width or height: a slightly different
+/// solve frames the panorama a few pixels larger or smaller.
+const MAX_SIZE_CHANGE: f64 = 0.005;
+/// Blocks with less detail than this (clear sky) hold only noise and rounding.
+const MIN_BLOCK_DETAIL: f64 = 1.0;
+
+impl NativeDetail {
+    fn measure(image: &image::RgbaImage) -> Self {
+        let (width, height) = image.dimensions();
+        Self::on_grid(
+            image,
+            width.div_ceil(DETAIL_BLOCK),
+            height.div_ceil(DETAIL_BLOCK),
+        )
+    }
+
+    fn on_grid(image: &image::RgbaImage, columns: u32, rows: u32) -> Self {
+        let (width, height) = image.dimensions();
+        let luma = |x: u32, y: u32| {
+            let p = image.get_pixel(x, y).0;
+            (p[3] == 255).then(|| {
+                0.2126 * f64::from(p[0]) + 0.7152 * f64::from(p[1]) + 0.0722 * f64::from(p[2])
+            })
+        };
+        let mut blocks = Vec::new();
+        for row in 0..rows {
+            let y0 = row * (height - 1) / rows;
+            let y1 = (row + 1) * (height - 1) / rows;
+            for column in 0..columns {
+                let x0 = column * (width - 1) / columns;
+                let x1 = (column + 1) * (width - 1) / columns;
+                let (mut sum, mut n) = (0.0f64, 0u32);
+                for y in y0..y1 {
+                    for x in x0..x1 {
+                        if let (Some(here), Some(right), Some(below)) =
+                            (luma(x, y), luma(x + 1, y), luma(x, y + 1))
+                        {
+                            sum += (right - here).abs() + (below - here).abs();
+                            n += 1;
+                        }
+                    }
+                }
+                let covered = n > 0 && n * 2 >= (x1 - x0) * (y1 - y0);
+                let mean = if covered { sum / f64::from(2 * n) } else { 0.0 };
+                blocks.push((mean * 1000.0).round() / 1000.0);
+            }
+        }
+        Self {
+            width,
+            height,
+            columns,
+            rows,
+            blocks,
+        }
+    }
+
+    /// Compares `image` with this baseline.
+    fn check(&self, image: &image::RgbaImage) -> anyhow::Result<()> {
+        let (width, height) = image.dimensions();
+        let same_size =
+            |a: u32, b: u32| (f64::from(a) / f64::from(b) - 1.0).abs() <= MAX_SIZE_CHANGE;
+        anyhow::ensure!(
+            same_size(width, self.width) && same_size(height, self.height),
+            "is {width}x{height}, the baseline {}x{}",
+            self.width,
+            self.height
+        );
+        let now = Self::on_grid(image, self.columns, self.rows);
+        let sum = |d: &Self| d.blocks.iter().sum::<f64>();
+        let change = sum(&now) / sum(self).max(1e-9) - 1.0;
+        let columns = self.columns as usize;
+        let (worst, block_change) = now
+            .blocks
+            .iter()
+            .zip(&self.blocks)
+            .map(|(a, b)| a.max(MIN_BLOCK_DETAIL) / b.max(MIN_BLOCK_DETAIL) - 1.0)
+            .enumerate()
+            .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+            .unwrap_or((0, 0.0));
+        let (x, y) = (worst % columns, worst / columns);
+        tracing::info!(
+            "full-size detail: {:+.2}% overall, {:+.2}% in block ({x}, {y})",
+            change * 100.0,
+            block_change * 100.0
+        );
+        anyhow::ensure!(
+            change.abs() <= MAX_DETAIL_CHANGE,
+            "fine detail changed by {:+.1}% (allowed {:.0}%)",
+            change * 100.0,
+            MAX_DETAIL_CHANGE * 100.0
+        );
+        anyhow::ensure!(
+            block_change.abs() <= MAX_BLOCK_DETAIL_CHANGE,
+            "fine detail changed by {:+.1}% in the {DETAIL_BLOCK} px block ({x}, {y}) (allowed {:.0}%)",
+            block_change * 100.0,
+            MAX_BLOCK_DETAIL_CHANGE * 100.0
+        );
+        Ok(())
+    }
+}
+
+/// Checks that a render with another blend or seam covers the same area as the
+/// panorama and shows the same picture, and returns the mean SSIM.
+fn same_picture(panorama: &image::RgbaImage, other: &image::RgbaImage) -> anyhow::Result<f64> {
+    /// Measured on `real-boat`: 0.927 (feather) and up.
+    const MIN_SSIM: f64 = 0.85;
+    same_coverage(panorama, other, 0.002)?;
+    let (mean, _min) = crate::ssim::ssim_tiled_stats(
+        &image::DynamicImage::ImageRgba8(panorama.clone()),
+        &image::DynamicImage::ImageRgba8(other.clone()),
+    )?;
+    anyhow::ensure!(
+        mean >= MIN_SSIM,
+        "mean SSIM {mean:.4} against the panorama is below {MIN_SSIM}"
+    );
+    Ok(mean)
+}
+
+fn same_coverage(
+    panorama: &image::RgbaImage,
+    other: &image::RgbaImage,
+    tolerance: f64,
+) -> anyhow::Result<()> {
+    let (a, b) = (render_coverage(panorama), render_coverage(other));
+    anyhow::ensure!(
+        (a.opaque_fraction - b.opaque_fraction).abs() <= tolerance,
+        "covers {:.2}% of the canvas, the panorama {:.2}%",
+        b.opaque_fraction * 100.0,
+        a.opaque_fraction * 100.0
+    );
+    Ok(())
+}
+
+/// Stores `cameras` in the project the way `align` does and renders it again.
+fn check_solution_reuse(
+    artifact_dir: &std::path::Path,
+    project: &aurastitch_project::AuraProjectV1,
+    cameras: &[aurastitch_core::types::CameraPose],
+    rendered: &image::RgbaImage,
+) -> anyhow::Result<f64> {
+    use aurastitch_core::ba_backend::BaBackend;
+
+    let mut project = project.clone();
+    // Content hashes first: the fingerprint of the solution covers them.
+    for img in &mut project.images {
+        let meta = std::fs::metadata(&img.image.path)?;
+        let mtime = meta
+            .modified()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| aurastitch_project::image_mtime_key(&d))?;
+        let hash = aurastitch_project::compute_image_hash_v2(&img.image.path)?;
+        aurastitch_project::record_image_hash_v2(
+            &mut img.image,
+            hash,
+            Some(mtime),
+            Some(meta.len()),
+        );
+    }
+    project.camera_solution =
+        aurastitch_project::build_camera_solution(&project, cameras, "align", 0.0);
+    anyhow::ensure!(project.camera_solution.is_some(), "nothing was stored");
+    let project_path = artifact_dir.join("solved.aurastitch.json");
+    project.save_json(&project_path)?;
+    // Read back what was saved, as a later export does.
+    let project = aurastitch_project::AuraProjectV1::load_json(&project_path)?;
+
+    // A cache of its own: the first render has left a solve in the other one.
+    let mut pipeline =
+        aurastitch_pipeline::Pipeline::new(artifact_dir.join(".aurastitch-cache-solved"));
+    pipeline.set_gpu_enabled(false);
+    let mut output = aurastitch_core::render::InMemoryTiledOutput::default();
+    let (_metrics, used, ..) = pipeline.render_final_to_output(
+        &project_path,
+        &project,
+        BaBackend::InProcess,
+        &mut output,
+    )?;
+    anyhow::ensure!(
+        cameras_equal(&used, cameras),
+        "the render solved the cameras again"
+    );
+    let reused = output
+        .into_image_rgba8()
+        .map_err(|e| anyhow::anyhow!("materialize the render: {e}"))?;
+    reused.save(artifact_dir.join("panorama.solved.png"))?;
+    // The panorama comes from a second solve of the same control points, which
+    // ends close by but not on the same cameras (measured on `real-boat`: 0.8%
+    // more of the canvas covered, SSIM 0.980).
+    const MIN_SSIM: f64 = 0.9;
+    same_coverage(rendered, &reused, 0.02)?;
+    let score = cross_reference_ssim(
+        &image::DynamicImage::ImageRgba8(rendered.clone()),
+        &image::DynamicImage::ImageRgba8(reused),
+    )?;
+    anyhow::ensure!(
+        score >= MIN_SSIM,
+        "SSIM {score:.4} against the panorama is below {MIN_SSIM}"
+    );
+
+    let mut edited = project;
+    match &mut edited.control_points {
+        Some(aurastitch_core::control_points::ControlPoints::V1(points)) => {
+            points.points[0].enabled = Some(false);
+        }
+        other => anyhow::bail!("unexpected control points {other:?}"),
+    }
+    let artifacts =
+        pipeline.compute_alignment_artifacts(&project_path, &edited, BaBackend::InProcess)?;
+    anyhow::ensure!(
+        !cameras_equal(&artifacts.cameras, cameras),
+        "the stored cameras outlived an edit of the control points"
+    );
+    Ok(score)
+}
+
+fn cameras_equal(
+    a: &[aurastitch_core::types::CameraPose],
+    b: &[aurastitch_core::types::CameraPose],
+) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| {
+            let rotation = a.rotation.iter().flatten().zip(b.rotation.iter().flatten());
+            (a.focal_length_px - b.focal_length_px).abs() < 1e-9 * b.focal_length_px
+                && rotation.into_iter().all(|(a, b)| (a - b).abs() < 1e-12)
+        })
 }
 
 fn render_coverage(image: &image::RgbaImage) -> RenderCoverage {
@@ -1063,5 +1340,42 @@ mod band_strip_tests {
             !r.passed,
             "the band signature must fail the production gate"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn noise(width: u32, height: u32) -> image::RgbaImage {
+        image::RgbaImage::from_fn(width, height, |x, y| {
+            let h = (x * 7919 + y * 104_729).wrapping_mul(0x9E37_79B9);
+            let v = (h >> 24) as u8;
+            image::Rgba([v, v, v, 255])
+        })
+    }
+
+    #[test]
+    fn native_detail_shows_blur_and_accepts_a_few_pixels_in_size() {
+        let picture = noise(1200, 600);
+        let baseline = NativeDetail::measure(&picture);
+        baseline.check(&picture).unwrap();
+        baseline.check(&noise(1203, 599)).unwrap();
+        assert!(baseline.check(&noise(1220, 600)).is_err());
+
+        let blurred = image::imageops::blur(&picture, 0.4);
+        let e = baseline.check(&blurred).unwrap_err().to_string();
+        assert!(e.contains("fine detail changed"), "{e}");
+
+        // Only a corner of the picture.
+        let blurred = image::imageops::blur(&picture, 0.8);
+        let mut corner = picture.clone();
+        for y in 0..200 {
+            for x in 0..200 {
+                corner.put_pixel(x, y, *blurred.get_pixel(x, y));
+            }
+        }
+        let e = baseline.check(&corner).unwrap_err().to_string();
+        assert!(e.contains("fine detail changed"), "{e}");
     }
 }
