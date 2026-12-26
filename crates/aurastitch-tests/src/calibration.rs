@@ -23,6 +23,8 @@ struct CalibrationDatasetConfig {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 struct CalibrationTolerance {
+    /// Focal length and distortion are held against the lens the samples were
+    /// made with, the rest against the baseline.
     #[serde(default = "default_fx_abs")]
     fx_abs: f64,
     #[serde(default = "default_k_abs")]
@@ -34,13 +36,13 @@ struct CalibrationTolerance {
 }
 
 fn default_fx_abs() -> f64 {
-    50.0
+    5.0
 }
 fn default_k_abs() -> f64 {
-    0.15
+    0.01
 }
 fn default_mean_err_abs() -> f64 {
-    0.2
+    0.05
 }
 fn default_cov_abs() -> f64 {
     0.05
@@ -281,12 +283,14 @@ pub fn run_calibration_fit_dataset(args: &crate::Args, ds: &DatasetPaths) -> any
         anyhow::bail!("unsupported baseline version {}", baseline.version);
     }
 
-    // Compare with tolerances.
+    // Not against the baseline: a fit that is wrong in the same way as the
+    // recorded one would pass.
     let tol = cfg.tolerance.clone();
-    let fx_diff = (out.lens_params.fx - baseline.lens_params.fx).abs();
-    let fy_diff = (out.lens_params.fy - baseline.lens_params.fy).abs();
-    let k1_diff = (out.lens_params.k1 - baseline.lens_params.k1).abs();
-    let k2_diff = (out.lens_params.k2 - baseline.lens_params.k2).abs();
+    let truth = &cfg.lens_truth;
+    let fx_diff = (out.lens_params.fx - truth.fx).abs();
+    let fy_diff = (out.lens_params.fy - truth.fy).abs();
+    let k1_diff = (out.lens_params.k1 - truth.k1).abs();
+    let k2_diff = (out.lens_params.k2 - truth.k2).abs();
     let mean_diff = (out.mean_reprojection_error_px - baseline.mean_reprojection_error_px).abs();
     let cov_diff = (out.coverage_min - baseline.coverage_min).abs();
 
@@ -304,7 +308,7 @@ pub fn run_calibration_fit_dataset(args: &crate::Args, ds: &DatasetPaths) -> any
         ensure_parent(&artifact_path)?;
         std::fs::write(&artifact_path, serde_json::to_string_pretty(&out)?)?;
         anyhow::bail!(
-            "calibration drift for {}: fx_diff={:.3} fy_diff={:.3} k1_diff={:.4} k2_diff={:.4} mean_diff={:.4} cov_diff={:.4} (artifact at {})",
+            "calibration of {} is off: fx_diff={:.3} fy_diff={:.3} k1_diff={:.4} k2_diff={:.4} mean_diff={:.4} cov_diff={:.4} (artifact at {})",
             ds.name,
             fx_diff,
             fy_diff,

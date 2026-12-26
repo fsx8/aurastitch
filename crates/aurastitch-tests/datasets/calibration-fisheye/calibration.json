@@ -30,9 +30,9 @@
   "tracks": 240,
   "preset": "accurate",
   "tolerance": {
-    "fx_abs": 60.0,
-    "k_abs": 0.20,
-    "mean_err_abs": 0.20,
+    "fx_abs": 1.0,
+    "k_abs": 0.002,
+    "mean_err_abs": 0.03,
     "cov_abs": 0.06
   }
 }

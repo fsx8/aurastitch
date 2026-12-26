@@ -534,91 +534,161 @@ fn objective_tracks_fixed_poses_priced(
     p: &LensParams,
     dropped_sample_cost_px: f64,
 ) -> Result<f64, crate::Error> {
-    // Huber-ish robust loss on per-observation residuals.
-    const HUBER_DELTA: f64 = 3.0;
-    let huber = |r: f64| -> f64 {
-        if !(r.is_finite() && r >= 0.0) {
-            return 1.0e12;
-        }
-        if r <= HUBER_DELTA {
-            r * r
-        } else {
-            2.0 * HUBER_DELTA * r - HUBER_DELTA * HUBER_DELTA
-        }
-    };
+    let mut sum = 0.0f64;
+    let mut wsum = 0.0f64;
+    for (w, residual) in residuals_fixed_poses(obs, rotations, image_mask, p) {
+        let err = residual.map_or(dropped_sample_cost_px, |[dx, dy]| {
+            (dx * dx + dy * dy).sqrt()
+        });
+        sum += w * huber(err);
+        wsum += w;
+    }
+    Ok(if wsum > 0.0 { sum / wsum } else { 0.0 })
+}
 
+/// Residuals beyond this many pixels count linearly.
+const HUBER_DELTA: f64 = 3.0;
+
+/// Huber loss of one residual length.
+fn huber(r: f64) -> f64 {
+    if !(r.is_finite() && r >= 0.0) {
+        return 1.0e12;
+    }
+    if r <= HUBER_DELTA {
+        r * r
+    } else {
+        2.0 * HUBER_DELTA * r - HUBER_DELTA * HUBER_DELTA
+    }
+}
+
+/// Weight and reprojection residual of every observation after the first one
+/// of its track, in an order that does not depend on `p`. `None` marks a
+/// sample that left the invertible domain of `p`.
+fn residuals_fixed_poses(
+    obs: &obs_schema::ObservationsV2,
+    rotations: &[nalgebra::Matrix3<f64>],
+    image_mask: &[bool],
+    p: &LensParams,
+) -> Vec<(f64, Option<[f64; 2]>)> {
     let mut by_track: std::collections::BTreeMap<u32, Vec<&obs_schema::ObservationV1>> =
         std::collections::BTreeMap::new();
     for o in &obs.observations {
-        by_track.entry(o.point_idx).or_default().push(o);
+        let i = o.image_idx as usize;
+        if o.enabled && i < rotations.len() && image_mask.get(i).copied().unwrap_or(false) {
+            by_track.entry(o.point_idx).or_default().push(o);
+        }
     }
-    for v in by_track.values_mut() {
-        v.sort_by(|a, b| {
+    let mut out = Vec::with_capacity(obs.observations.len());
+    for (_track_id, mut track) in by_track {
+        track.sort_by(|a, b| {
             (a.image_idx)
                 .cmp(&b.image_idx)
                 .then_with(|| a.x_px.total_cmp(&b.x_px))
                 .then_with(|| a.y_px.total_cmp(&b.y_px))
         });
+        let (ref_o, others) = (track[0], &track[1..]);
+        // Plane assumption: intersect with Z=1.
+        let world_pos = crate::lens::bearing_from_pixel(p, ref_o.x_px, ref_o.y_px)
+            .map(|b0| rotations[ref_o.image_idx as usize] * b0)
+            .filter(|wdir| wdir.z > 1e-9)
+            .map(|wdir| wdir * (1.0 / wdir.z));
+        for o in others {
+            let residual = world_pos.and_then(|world_pos| {
+                let b_pred = rotations[o.image_idx as usize].transpose() * world_pos;
+                let (u, v) = crate::lens::project_bearing_to_pixel(p, b_pred)?;
+                Some([u - o.x_px, v - o.y_px])
+            });
+            out.push((o.weight.max(1e-6), residual));
+        }
     }
+    out
+}
 
-    let mut sum = 0.0f64;
-    let mut wsum = 0.0f64;
-    for (_track_id, v) in by_track {
-        let enabled: Vec<_> = v
-            .into_iter()
-            .filter(|o| o.enabled)
-            .filter(|o| {
-                (o.image_idx as usize) < image_mask.len() && image_mask[o.image_idx as usize]
+/// Refines focal length, `k1` and `k2` together (Levenberg-Marquardt).
+///
+/// The three trade off against each other: along the valley a shorter focal
+/// length needs a different curve, so a search that moves the focal length and
+/// the curve in turn stops wherever neither helps alone. A step is only taken
+/// when it lowers the objective of [`objective_tracks_fixed_poses`].
+fn refine_fixed_poses(
+    obs: &obs_schema::ObservationsV2,
+    rotations: &[nalgebra::Matrix3<f64>],
+    image_mask: &[bool],
+    clamps: crate::lens::LensClamps,
+    start: LensParams,
+) -> Result<LensParams, crate::Error> {
+    // Curve units per unit of the parameter vector: 1 % of focal length moves
+    // the frame edge about as far as 0.01 of `k1`.
+    let focal_scale = start.fx.abs().max(1.0);
+    let moved = |p: &LensParams, d: &nalgebra::Vector3<f64>| {
+        let mut q = *p;
+        q.fx = (q.fx + d[0] * focal_scale).max(1.0);
+        q.fy = (q.fy + d[0] * focal_scale).max(1.0);
+        q.k1 += d[1];
+        q.k2 += d[2];
+        crate::lens::clamp_lens_params(q, clamps)
+    };
+    let objective = |p: &LensParams| objective_tracks_fixed_poses(obs, rotations, image_mask, p);
+
+    let mut p = start;
+    let mut best = objective(&p)?;
+    let mut damping = 1e-3f64;
+    for _ in 0..60 {
+        let base = residuals_fixed_poses(obs, rotations, image_mask, &p);
+        const STEP: f64 = 1e-5;
+        let probes: Vec<_> = (0..3)
+            .map(|k| {
+                let mut d = nalgebra::Vector3::zeros();
+                d[k] = STEP;
+                let at = |d| residuals_fixed_poses(obs, rotations, image_mask, &moved(&p, &d));
+                (at(d), at(-d))
             })
             .collect();
-        if enabled.len() < 2 {
-            continue;
-        }
-        let ref_o = enabled[0];
-        let ref_idx = ref_o.image_idx as usize;
-        if ref_idx >= rotations.len() {
-            continue;
-        }
-        // Weight base for pricing p-dependent drops of this track.
-        let track_w: f64 = enabled[1..].iter().map(|o| o.weight.max(1e-6)).sum();
-        let Some(b0) = crate::lens::bearing_from_pixel(p, ref_o.x_px, ref_o.y_px) else {
-            // p-dependent: the reference sample left the invertible domain.
-            sum += track_w * huber(dropped_sample_cost_px);
-            wsum += track_w;
-            continue;
-        };
-        let wdir = rotations[ref_idx] * b0;
-        if wdir.z <= 1e-9 {
-            // p-dependent through b0 (rotations are fixed here).
-            sum += track_w * huber(dropped_sample_cost_px);
-            wsum += track_w;
-            continue;
-        }
-        // Plane assumption: intersect with Z=1.
-        let world_pos = wdir * (1.0 / wdir.z);
-
-        for o in enabled.iter().skip(1) {
-            let j = o.image_idx as usize;
-            if j >= rotations.len() {
-                continue;
-            }
-            let w = o.weight.max(1e-6);
-            let b_pred = rotations[j].transpose() * world_pos;
-            let Some((u, v)) = crate::lens::project_bearing_to_pixel(p, b_pred) else {
-                // p-dependent: this sample left the invertible domain under
-                // the candidate lens — pay, don't skip.
-                sum += w * huber(dropped_sample_cost_px);
-                wsum += w;
-                continue;
+        let mut jtj = nalgebra::Matrix3::<f64>::zeros();
+        let mut jtr = nalgebra::Vector3::<f64>::zeros();
+        for (i, (w, residual)) in base.iter().enumerate() {
+            let Some(r) = residual else { continue };
+            // Huber as a weight on the squared residual.
+            let len = (r[0] * r[0] + r[1] * r[1]).sqrt();
+            let w = w * if len > HUBER_DELTA {
+                HUBER_DELTA / len
+            } else {
+                1.0
             };
-            let dx = u - o.x_px;
-            let dy = v - o.y_px;
-            let err = (dx * dx + dy * dy).sqrt();
-            sum += w * huber(err);
-            wsum += w;
+            for axis in 0..2 {
+                let mut row = nalgebra::Vector3::zeros();
+                for (k, (plus, minus)) in probes.iter().enumerate() {
+                    if let (Some(a), Some(b)) = (plus[i].1, minus[i].1) {
+                        row[k] = (a[axis] - b[axis]) / (2.0 * STEP);
+                    }
+                }
+                jtj += w * row * row.transpose();
+                jtr += w * row * r[axis];
+            }
+        }
+        let mut improved = false;
+        while damping < 1e9 {
+            let mut a = jtj;
+            for k in 0..3 {
+                a[(k, k)] += damping * jtj[(k, k)].max(1e-12);
+            }
+            let trial = a.cholesky().map(|c| moved(&p, &-c.solve(&jtr)));
+            if let Some(trial) = trial {
+                let obj = objective(&trial)?;
+                if obj < best {
+                    improved = best - obj > 1e-12 * best;
+                    (p, best) = (trial, obj);
+                    damping = (damping * 0.1).max(1e-9);
+                    break;
+                }
+            }
+            damping *= 10.0;
+        }
+        if !improved {
+            break;
         }
     }
-    Ok(if wsum > 0.0 { sum / wsum } else { 0.0 })
+    Ok(p)
 }
 
 /// Doc-hidden diagnostics hook: evaluate the fixed-poses calibration
@@ -768,6 +838,11 @@ pub fn fit_lens_group_fixed_poses(
                 break;
             }
         }
+    }
+
+    if preset == CalibrationPreset::Accurate {
+        p = refine_fixed_poses(obs, &rotations, &image_mask, clamps, p)
+            .map_err(anyhow::Error::new)?;
     }
 
     // Build a synthetic BA container to reuse analysis.
@@ -1198,9 +1273,10 @@ mod tests {
         let cams = obs.initial_cameras.clone();
         let (p, analysis) =
             fit_lens_group_fixed_poses(&obs, &cams, "g0", CalibrationPreset::Accurate).unwrap();
-        assert!((p.fx - truth.fx).abs() < 40.0);
-        assert!((p.k1 - truth.k1).abs() < 0.08);
-        assert!(analysis.metrics.mean_reprojection_error_px < 1.6);
+        assert!((p.fx - truth.fx).abs() < 3.0, "{p:?}");
+        assert!((p.k1 - truth.k1).abs() < 0.005, "{p:?}");
+        assert!((p.k2 - truth.k2).abs() < 0.005, "{p:?}");
+        assert!(analysis.metrics.mean_reprojection_error_px < 0.5);
     }
 
     #[test]
@@ -1391,29 +1467,16 @@ mod tests {
         }
     }
 
-    /// The optimizer-stall probe from the P5 sweep: strong-barrel truths
-    /// reached from a 15%-LOW focal start can stall far from the truth
-    /// (measured: converged fx 1067 / k1 -0.17 / k2 -0.025 at objective
-    /// 39.09 while the truth lens prices 0.09 on the same fixed poses —
-    /// the stalled point even flips k2's sign and sheds outer-field
-    /// samples through the practical-frame guard, paying the 100 px drop
-    /// price). The OBJECTIVE is not the culprit: it ranks the truth lens
-    /// strictly above the stalled solve. This test pins that ordering —
-    /// if a future objective change ever makes a stalled/shedding point
-    /// price below the truth lens, the calibration objective itself has
-    /// started rewarding degradation and must be retuned. The optimizer
-    /// stall itself is a recorded risk (fixing the descent's step
-    /// schedule would shift the committed dataset baselines, which must
-    /// keep passing unchanged).
+    /// Starting 15% short on focal length and without distortion, the fit must
+    /// end at the lens the samples were made with. A search that moves focal
+    /// length and curve in turn stopped far away on these four (for the first
+    /// at fx 1067, k1 -0.17, k2 -0.025 and an objective of 39 against 0.09).
     #[test]
-    fn objective_ranks_truth_above_stalled_solve() {
-        // The P5 sweep's five radtan stall fixtures (strong distortion or
-        // wide FOV reached from a 15%-low focal start): every converged
-        // solve must price ABOVE the truth lens on the same fixed poses.
+    fn fit_reaches_the_true_lens_from_a_short_focal_length() {
         let w = 1600;
         let h = 1200;
-        type P5Fixture = (&'static str, f64, f64, f64, f64, Vec<f64>);
-        let fixtures: [P5Fixture; 4] = [
+        type Fixture = (&'static str, f64, f64, f64, f64, Vec<f64>);
+        let fixtures: [Fixture; 4] = [
             (
                 "strength-k1-0.45",
                 1100.0,
@@ -1468,21 +1531,21 @@ mod tests {
             };
             let obs = gen_synthetic_obs(101, w, h, &yaws, truth, initial, 0.15);
             let cams = obs.initial_cameras.clone();
-            let (p, _analysis) =
+            let (p, analysis) =
                 fit_lens_group_fixed_poses(&obs, &cams, "g0", CalibrationPreset::Accurate).unwrap();
-            let obj_solved = objective_at(&obs, p);
-            let obj_truth = objective_at(&obs, truth);
             println!(
-                "P5CALSTALL {name}: solved fx={:.1} k1={:.4} k2={:.4} obj={obj_solved:.4} | \
-                 truth obj={obj_truth:.4}",
-                p.fx, p.k1, p.k2
+                "{name}: fx={:.2} k1={:.4} k2={:.4} mean={:.3}px",
+                p.fx, p.k1, p.k2, analysis.metrics.mean_reprojection_error_px
             );
+            // No worse than the true lens, which leaves only the noise.
             assert!(
-                obj_truth < obj_solved,
-                "{name}: the objective must rank the truth lens above the converged solve \
-                 (obj(truth)={obj_truth:.4} >= obj(solved)={obj_solved:.4}) — the objective \
-                 would be rewarding the stalled/shedding point"
+                objective_at(&obs, p) <= objective_at(&obs, truth),
+                "{name}: the fit stopped early at {p:?}"
             );
+            assert!((p.fx / fx - 1.0).abs() < 0.003, "{name}: fx {}", p.fx);
+            assert!((p.k1 - k1).abs() < 0.005, "{name}: k1 {}", p.k1);
+            assert!((p.k2 - k2).abs() < 0.005, "{name}: k2 {}", p.k2);
+            assert!(analysis.metrics.mean_reprojection_error_px < 0.5, "{name}");
         }
     }
 }

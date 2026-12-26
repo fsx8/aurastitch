@@ -28,13 +28,10 @@
 //!    case shows the ordering breaking there (none does).
 //!
 //! Verdicts: `fail` = objective ordering or preimage-shed violation; `stall` =
-//! the coordinate-descent optimizer stopped short of the truth basin while the
-//! objective itself still ranks truth strictly above the converged point (a
-//! MEASURED optimizer boundary — recorded, with its parameter/reprojection
-//! numbers, not an objective defect; fixing the descent's step schedule would
-//! shift the committed dataset baselines, which must keep passing unchanged —
-//! see the `objective_ranks_truth_above_stalled_solve` unit test in
-//! `aurastitch-core/src/calibration.rs`); `pass` = all gates met.
+//! the optimizer stopped short of the truth basin while the objective itself
+//! still ranks truth strictly above the converged point (an optimizer
+//! problem, recorded with its parameter/reprojection numbers, not an
+//! objective defect); `pass` = all gates met.
 //!
 //! The committed `calibration-wide` / `calibration-fisheye` datasets and
 //! their baselines are untouched; this harness generates everything
@@ -552,7 +549,7 @@ fn check(
     }
 
     // Accuracy gates (fx/profile/mean reproj): a violation with the
-    // objective + preimage gates CLEAN is an optimizer stall — the descent
+    // objective + preimage gates CLEAN is an optimizer stall — the search
     // stopped short of the truth basin while the objective itself still
     // ranks truth strictly above the converged point. Recorded as a
     // measured boundary (`stall`), not a gate failure.
