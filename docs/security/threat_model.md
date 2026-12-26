@@ -7,7 +7,10 @@ closed (updater gate now pinned by tests), O5 closed (crash backtraces
 path-redacted in bundles; `--redact-paths` project redaction extended to
 seam-constraint refs + GPS; residual `project.json` exposure documented in the
 pre-share checklist), and the bundle-redaction helpers were hoisted out of the
-CLI into the shared `aurastitch-diagnostics::redact` module (see §5.1). It says what the enforcement defends against and what it does not. Every mechanism below is anchored to the
+CLI into the shared `aurastitch-diagnostics::redact` module (see §5.1).
+2026-12-26: project folders can no longer choose which adapter program runs, or
+run hooks because the user enabled their own (F7, F8); received files, export
+folders and C ABI handles are covered (§3.11, §3.12, F9 to F13). It says what the enforcement defends against and what it does not. Every mechanism below is anchored to the
 code as of this revision; anchors are `file:line` and were verified against the
 source at writing time. Line numbers will drift — re-verify against the named
 symbol when an anchor looks stale.
@@ -64,8 +67,14 @@ external-editor fingerprint check, §3.7) the difference is called out.
   strips the environment and confines its working directory (§3.4).
 - **App ↔ project directories.** A project folder can carry
   `.aurastitch/hooks.json` and `.aurastitch/adapters.json`. These are
-  *untrusted input*: opening a hostile project must not by itself enable
-  execution or unpinned adapters (§3.4, §3.6).
+  *untrusted input*: opening or rendering a hostile project must neither
+  choose a program to run nor weaken a check on one (§3.4, §3.6).
+- **App ↔ received files.** Photographs, RAW files, ICC profiles, OCIO
+  configurations and export folders with their manifests may come from anyone.
+  Every size, offset and path in them is untrusted (§3.11, §5.3).
+- **Library ↔ host program.** A program that embeds the C ABI is trusted like
+  any native caller, but its likeliest mistakes, a stale handle or a double
+  free, must be errors (§3.12).
 - **Machine-level config.** `managed_defaults.json` under the global config
   dir (`/etc/aurastitch`, `%PROGRAMDATA%\AuraStitch`,
   `/Library/Application Support/AuraStitch`, or `$AURASTITCH_GLOBAL_CONFIG_DIR`)
@@ -93,12 +102,16 @@ In scope:
 - **T2 Accidental data destruction** by our own code (cache pruning, scratch
   cleanup reaching user files). Defense: compile-time deletion policy (§3.2).
 - **T3 Malicious/hand-edited project directory** trying to get code executed
-  on open (project-scoped `hooks.json`, unpinned `adapters.json`).
+  on open or render (project-scoped `hooks.json` and `adapters.json`), or to
+  copy the user's other files into the project (export manifests).
 - **T4 Supply-chain swap** of an approved external editor or adapter tool
   between approval and use.
 - **T5 Silent network egress / forced update** — updater must not phone home
   or install without explicit opt-in.
 - **T6 Unintended disclosure** when the user shares diagnostics.
+- **T7 Malformed or hostile media files** that crash the app or exhaust its
+  memory. Damage limitation: sizes are checked before memory is reserved, but
+  decoding happens inside the app's own process (§3.11, §4.2).
 
 Explicitly out of scope (§4): malware already running at user privilege,
 kernel/native RCE in dependencies, social engineering the human into clicking
@@ -145,9 +158,10 @@ nonexistent policy) fails CI.
   statement in each command body, not a wrapper. The scanner tests detect a
   *missing* call, but cannot detect an `authorize` call that is not first, or
   a body that performs the sensitive action before authorizing.
-- `requires_user_path` is advisory. Nothing at runtime verifies that a path
-  argument actually came from a native dialog; the `user_picked_*` intake
-  helpers (§3.3) validate shape, not provenance.
+- `requires_user_path` is enforced only for the commands that return file
+  contents (Finding F2). For the others nothing at runtime verifies that a path
+  argument came from a native dialog; the `user_picked_*` intake helpers (§3.3)
+  validate shape, not provenance.
 - The `cache_check` policy has no runtime `authorize` call by design
   (carve-out list at `ipc.rs:1599`).
 
@@ -294,7 +308,13 @@ intent. See Finding F2 for the closure scope.
    unless `EngineHookSettings.enabled` (`engine/hooks.rs:245-247`;
    `engine/lib.rs:102-129`).
 
-Because both are required, *opening a hostile project* that ships
+A project's own `hooks.json` needs a third one, `hooks.allow_project_config`,
+which is off by default and which managed defaults cannot turn on: a user who
+enabled hooks for their own scripts has not agreed to those of every project
+opened later. The create job says so in its log when it leaves out a project's
+`hooks.json`.
+
+Because these are required, *opening a hostile project* that ships
 `.aurastitch/hooks.json` executes nothing by itself (test:
 `hooks_are_disabled_by_default_even_if_config_is_enabled`,
 `crates/aurastitch-engine/tests/hooks_integration.rs:369`). The desktop
@@ -320,8 +340,8 @@ The IPC surface for hooks (`hooks_validate_config`, `hooks_preview_test`,
 `ExternalAutomation` risk — grant-gated.
 
 **Threat addressed.** T3 primarily: a malicious project directory cannot get
-code executed without the user having previously enabled hooks in
-*preferences* *and* the config file being marked enabled. The structured
+code executed without the user having previously enabled hooks, and project
+hooks separately, in *preferences* *and* the config file being marked enabled. The structured
 diagnostics make "what executed" auditable after the fact (support bundles
 include the events, §5.1).
 
@@ -330,15 +350,16 @@ include the events, §5.1).
   is no per-hook approval, no hash pinning of hook executables, and no
   signature. A malicious *user-scope* config (`hooks.json` in the user config
   dir) is fully trusted the moment the user opted in.
-- The `acknowledged_risks` flag is stored in `settings.json`, and managed
-  defaults can pre-set it (Finding F6).
+- The switches are stored in `settings.json`, which anything running as the
+  user can write. Managed defaults cannot pre-set them (Finding F6).
 - The IPC `Hooks` capability protects the *desktop* toggles; the CLI/engine
   have their own flag plumbing with no acknowledgment concept — a scripted
   `aurastitch-engine` run enables hooks purely by flags. That is consistent
   with CLI automation trust (same user), but the "double opt-in" property is
   a desktop-app property, not a product-wide one.
-- `allow_user_config`/`allow_project_config` default to `true`
-  (`settings.rs:216-218`): enabling hooks enables *both* scopes at once.
+- On the command line, `--hooks` covers the user's and the project's file at
+  once. It is a choice for that run, so the project's file should be read first
+  when the project came from someone else (`docs/automation_hooks.md`).
 
 ### 3.5 Desktop Create in-memory envelope guard
 
@@ -364,40 +385,43 @@ swap by a render under the cap.
 
 ### 3.6 Adapter pins (`adapters.json`)
 
-**Files:** `crates/aurastitch-project/src/adapters.rs` (schema),
-`crates/aurastitch-plugins/src/lib.rs` (enforcement),
-`commands/integrations.rs:517-572` (desktop load/merge),
-`commands/integrations.rs:890-917` (project-config save).
+**Files:** `crates/aurastitch-project/src/adapters.rs` (schema and
+`load_effective_adapters`, the only place where the two files are combined),
+`crates/aurastitch-plugins/src/lib.rs` (`query_tool_version`,
+`verify_tool_pin`), `crates/aurastitch-pipeline/src/lib.rs`
+(`load_adapters_config`), `commands/integrations.rs` (desktop status, inventory
+and the editor of the user's file).
 
-**Mechanism.** Adapter configs (user scope `adapters.json`, project scope
-`<project>/.aurastitch/adapters.json`) pin external tools as
-`ToolPinV1 { executable, pinned_version, version_args }`
-(`adapters.rs:25-31`). Invalid config is an **error**, never silently
-ignored: `load_json` fails on parse/version/validate
-(`adapters.rs:73-82`), and the desktop merge propagates the error
-(`integrations.rs:530-545`). At run time, before an adapter spawns its tool
-it queries the tool's version (`plugins/lib.rs:929`) and refuses unless the
-reported version contains `pinned_version`; without a pin — or with
-`allow_nondeterministic: false` (the default, `adapters.rs:54`) — the
-adapter **refuses to run** (`plugins/lib.rs:932-952` for blend,
-`:1107-1121` for CP generators). Enabling `allow_nondeterministic` is
-documented as an explicit confirmation (`adapters.rs:38-41`).
+**Mechanism.** The user's `adapters.json` sets a tool up as
+`ToolPinV1 { executable, pinned_version, version_args }`. The project's
+`<project>/.aurastitch/adapters.json` can only tighten that:
 
-**Threat addressed.** T4 (supply chain, partial): outputs stay reproducible
-only while the pinned tool identity holds; an *unknown* tool version cannot
-enter the render path silently. Project-scoped configs cannot silently
-weaken a user pin — the merge layer only *adds/overrides pins* and copies
-`allow_nondeterministic` from the project file
-(`integrations.rs:541-545`), so a hostile project can loosen determinism
-only by flipping that one flag in its own file, which the inventory surfaces
-(`adapters_status`, `integrations.rs:869`) and which requires the same
-project to be opened.
+- it may require a version of a tool the user has set up, on top of the user's
+  own pin;
+- it may set `allow_nondeterministic: false`;
+- everything else in it, an executable, version arguments, a tool the user has
+  not set up or `allow_nondeterministic: true`, is ignored and reported: in the
+  Plugins & adapters panel on the desktop, as a warning in the log otherwise. A
+  render that needs a tool which only the project names fails and says so.
 
-**Limitations.** The pin is a *version string containment check*, not a
-hash: a replaced binary reporting the same version string passes. The
-checked version string is attacker-controlled by the very binary being
-checked. This is a determinism gate first; as a security gate it is weaker
-than the editor fingerprint (§3.7).
+An invalid file is an **error**, never silently ignored. Before an adapter
+starts its tool, it asks the tool for its version (with a time limit and a
+reduced environment) and refuses to run unless that matches the user's pin and
+the project's requirement, compared as version numbers: a pin of `4.2` accepts
+`4.2.1`, not `14.2` or `4.20`. Without a user pin the adapter refuses too.
+Only the user's `allow_nondeterministic: true` lifts that. The inventory uses
+the same query and the same comparison as a run, and needs the `ExternalTools`
+capability because it starts the configured programs.
+
+**Threat addressed.** T3: no field of a project reaches a process launch or
+relaxes a check. T4 (partial): an unknown tool version cannot enter the render
+path silently.
+
+**Limitations.** The version is what the program itself reports, not a hash: a
+replaced binary that reports the same version passes. This is a determinism
+gate first; as a security gate it is weaker than the editor fingerprint (§3.7).
+The desktop panel edits the user's file, so a compromised renderer that holds
+the `ExternalTools` grant could name a program there (§4.1).
 
 ### 3.7 External editors — approval + SHA-256 fingerprint
 
@@ -517,16 +541,11 @@ as the *base* preference layer under user overrides
 trust boundary it must be read the other way: **whoever can write the global
 config dir owns preference defaults for every local user.**
 
-**Limitations / FINDING F6 (low-medium).** Managed defaults can set
-*security-relevant* preferences, including `preferences.hooks.enabled` and
-`preferences.hooks.acknowledged_risks` — the merge happens before the
-`hooks_runtime_enabled` gate reads them. A machine-level writer can thus
-pre-acknowledge hook risks without any user action. The second opt-in
-(`hooks.json` `enabled: true` with concrete executables) still applies, so
-this *simplifies* but does not by itself enable execution. Suggested
-hardening: never let managed defaults provide `acknowledged_risks` (or any
-`security`-class preference), or surface "managed" provenance in the hooks
-panel.
+**Limitations / Finding F6 (closed).** Managed defaults cannot set the
+*security-relevant* preferences: `hooks.enabled`, `hooks.acknowledged_risks`,
+`hooks.allow_project_config` and `updates.auto_check` are removed from the
+managed JSON before the merge, so only the user can turn them on. Every other
+preference can still be given a default by whoever can write the directory.
 
 Related config-scope notes: individual config files have their own env
 overrides (`AURASTITCH_HOOKS_CONFIG` `project/hooks.rs:9`,
@@ -535,6 +554,48 @@ overrides (`AURASTITCH_HOOKS_CONFIG` `project/hooks.rs:9`,
 `AURASTITCH_CONFIG_DIR`/`AURASTITCH_CACHE_DIR`
 `src-tauri/src/paths.rs:44-72`). All are environment-scoped — they inherit
 the trust of the process environment, which is user-owned on desktop.
+
+### 3.11 Received files: sizes, offsets and file kinds
+
+**Files:** `crates/aurastitch-core/src/input_guard.rs` and its callers in
+`input.rs`, `raw/dng.rs`, `dng_opcodes.rs`, `export/metadata.rs`,
+`export/formats/jp2.rs`, `color/`, and `crates/aurastitch-project/src/lib.rs`.
+
+**Mechanism.**
+- Whole-file reads accept ordinary files only, so a link to a pipe or a device
+  can neither hang the app nor fill the memory. Project files, templates, hook
+  and adapter configurations, ICC profiles and OCIO configurations are read up
+  to 1 GiB.
+- The size a JPEG 2000 or JPEG XL header announces is compared with the length
+  of the file before decoding. Images up to 2^28 samples (89 megapixels of RGB)
+  always pass; larger ones need a byte per 8192 samples, far less than any
+  photograph takes, up to 2^33 samples. The JPEG XL decoder also gets a memory
+  limit that fits the announced size, because its frames can be larger than the
+  image.
+- DNG sensor data is checked against the file before the buffer is allocated:
+  the exact length for uncompressed data, one bit per sample for lossless JPEG.
+- The other raster formats keep the 512 MiB limit of the `image` crate.
+- Offsets and lengths from a file are added with overflow checks
+  (`input_guard::slice_at`).
+
+**Limitations.** RAW formats other than DNG are sized by the `rawloader` crate,
+which checks dimensions but not against the file. Compressed metadata boxes in a
+JPEG XL file are expanded by the decoder without a limit of ours. Decoding runs
+in the app's process, without a sandbox.
+
+### 3.12 C ABI handles
+
+**Files:** `crates/aurastitch-cabi/src/lib.rs`.
+
+**Mechanism.** The slot behind an `as_project_t` handle is never freed.
+`as_project_free` takes the project out of it under a lock, and every other call
+clones a reference under the same lock. Using a freed handle, or freeing it
+twice, even from several threads at once, is therefore an error instead of
+undefined behavior. The cost is a few dozen bytes per opened project until the
+process ends.
+
+**Limitations.** A pointer that never came from the library, and a string freed
+twice with `as_string_free`, remain undefined behavior, as the header says.
 
 ---
 
@@ -596,10 +657,23 @@ recommended one-time follow-up — see register F3).
   and the cache. We do not defend against peer processes; OS-level
   protections (notarization, Gatekeeper, file permissions) are the layer for
   that.
-- **Native memory corruption** in the Rust core or dependencies (image
-  decoders, etc.). Out of scope for this document; unlike the policy layer,
-  `unsafe` usage in the workspace is minimal (the hook process-group kill is
-  one of the few `unsafe` blocks, `engine/hooks.rs:554-560`).
+- **Native memory corruption** in the Rust core or its dependencies. Out of
+  scope for this document. Ten crates forbid `unsafe`. Our own `unsafe` code is
+  in:
+  - the C ABI (`aurastitch-cabi`, §3.12);
+  - calls into C and system libraries: the JPEG 2000 encoder
+    (`export/formats/jp2.rs`), HEIF decoding on macOS (`input_heif_macos.rs`),
+    the free-space query (`pipeline/preflight.rs`), and on the desktop
+    `macos_terminate.rs`, `monitor_preview.rs`, `sleep_inhibit.rs` and
+    `services/session_runtime.rs`;
+  - signals and process groups: `engine/hooks.rs`, `engine/daemon.rs`,
+    `engine/sleep_inhibit.rs` and `plugins/lib.rs`;
+  - memory-mapped scratch files (`render/tiled_output.rs`,
+    `export/deepzoom.rs`): both map files the app writes itself, never a file
+    the user picked;
+  - plain-data casts for shader parameters in `aurastitch-gpu`.
+
+  Decoders written in C (OpenJPEG) see hostile input directly.
 - **Crate/npm supply chain.** `cargo deny` checks advisories, licences and sources, and the toolchain is pinned, but the dependencies themselves are trusted, not reviewed.
 - **Social engineering the human.** Every consent gate here (hooks
   acknowledgment, editor approval, capability grants) is a dialog away from
@@ -752,11 +826,15 @@ editor; re-import (`roundtrip_reimport_*`) pulls files back from
 `assets/roundtrip/` after the third-party process has written to them. Two
 consequences: (1) once handed off, file *content* is under the editor's
 control — the re-import path treats returning data as untrusted project
-input, not as our own render; (2) the editor sees the user's working
+input, not as our own render, and a manifest only leads to files of its own
+folder: layer, mask and bridge paths must be relative, without `..`, and a link
+out of the folder is refused; the final output may lie elsewhere only when the
+user names that file as the edited one; (2) the editor sees the user's working
 directory layout. The desktop bridge command
 (`roundtrip_layers_bridge_photoshop`, `integrations.rs:1302`) only
 *generates* a JSX bridge file from the manifest — it does not execute
-Photoshop itself; the human runs it.
+Photoshop itself; the human runs it. Names from the manifest are escaped as
+string literals in that script.
 
 ---
 
@@ -774,7 +852,11 @@ Photoshop itself; the human runs it.
 | Hooks double opt-in | `crates/aurastitch-engine/tests/hooks_integration.rs` → `hooks_are_disabled_by_default_even_if_config_is_enabled` (:370); desktop acknowledgment gate: `crates/aurastitch-tauri/src-tauri/src/services/hooks.rs` → `hooks_runtime_enabled_requires_risk_acknowledgement` (:26) |
 | Hook runner hardening | `engine/src/hooks.rs` → `hook_version_query_times_out_and_env_is_minimal` (:580, env allowlist asserted), `hook_work_dir_rejects_project_escape` (:669), `hook_version_query_drains_large_stdout_without_deadlock` (:643); event recording: `hooks_integration.rs` → `hooks_run_pre_and_post_and_record_events` (:160), `hook_spawn_failures_are_recorded_in_events` (:417), `hook_events_capture_reported_version` (:477); output purity: `hooks_do_not_change_output_hash_when_they_only_log` (:245) |
 | External editor fingerprint (all launch paths; F1 closed) | CLI: `crates/aurastitch-cli/src/main.rs` → `external_editor_approval_rejects_unapproved_and_changed_fingerprint` (:16401); shared invariant: `crates/aurastitch-project/src/external_tools.rs` → `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint` (:388); desktop launch: `commands/integrations.rs` → `validate_external_editor_launch_refuses_swapped_binary` (:1363) |
-| Adapter pin gate | `crates/aurastitch-project/src/adapters.rs` → schema roundtrip/validate tests (:97, :118); enforcement exercised via `crates/aurastitch-plugins/src/lib.rs` inventory tests and the desktop `adapters_status` surface (`commands/integrations.rs:869`) |
+| Project hooks need their own switch | `src-tauri/src/settings.rs` → `managed_defaults_cannot_pre_set_security_class_preferences` and the default asserted there; `crates/aurastitch-engine/tests/hooks_integration.rs` for the scopes |
+| Adapter files: the project only constrains | `crates/aurastitch-project/src/adapters.rs` → `a_project_cannot_choose_programs_arguments_or_allow_unverified_tools`, `a_project_can_forbid_unverified_tools_and_leave_the_choice_open`; end to end: `crates/aurastitch-pipeline/src/tests.rs` → `project_adapters_config_cannot_run_programs`; version comparison: `crates/aurastitch-plugins/src/lib.rs` → `version_pin_verification_is_token_safe_and_query_gated` |
+| Received files | `crates/aurastitch-core/src/input_guard.rs` tests; `input.rs` → `jpeg2000_sizes_the_file_cannot_hold_are_refused`, `jpeg_xl_sizes_the_file_cannot_hold_are_refused`, `jpeg2000_box_lengths_cannot_overflow`, `a_device_is_not_an_image`; `raw/dng.rs` → `sizes_the_file_cannot_hold_are_refused_up_front`; `dng_opcodes.rs` → `offsets_near_the_end_of_the_address_space_are_errors` |
+| Export manifests stay in their folder | `crates/aurastitch-roundtrip/src/manifest_paths.rs` tests; `crates/aurastitch-cli/tests/external_editor_roundtrip_cli_tests.rs` → `manifests_cannot_name_files_outside_their_folder` |
+| C ABI handles | `crates/aurastitch-cabi/src/lib.rs` → `a_handle_can_be_used_and_freed_from_several_threads`, `freed_project_handle_fails_cleanly_and_last_error_clears_on_read` |
 | Config-scope URL/scheme validation | `crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs` → `external_url_validation_allows_only_safe_schemes` (:320; URL-shaped intake rejection is also asserted inside the F2 read tests below) |
 | Dialog-picked read enforcement (F2 closed) | `crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs` → `read_text_file_refuses_paths_not_picked_in_a_dialog` (:349), `read_text_file_accepts_dialog_picked_paths` (:370), `read_text_file_accepts_paths_stamped_by_the_save_dialog` (:404); registry: `src-tauri/src/dialog_picks.rs`; batch side: `commands/batch.rs` (`batch_builder_manifest_read` refuses unstamped paths, :879) |
 | Crash report handling | `crates/aurastitch-diagnostics/src/crash.rs` → `write_read_prune_and_bundle_roundtrip` (:180, includes traversal-safe read assertions :206) |
@@ -802,9 +884,16 @@ Known gaps, in order of severity.
 | **F3** | **Low-Medium — CLOSED 2026-10-15** | `app.security.csp` (+ devCsp for Vite HMR) is configured per Tauri v2 guidance; the production dist bundle verified to mount with zero `securitypolicyviolation` events under the exact CSP string in Chromium. NOT yet verified in the native WKWebView shell (nonce-injected IPC bootstrap, `asset:` loads) — one-time `npm run tauri dev` smoke check recommended. |
 | **F4** | **Low — CLOSED 2026-10-17 (narrowed + accepted)** | Asset-protocol scope was `$HOME/**` + seven redundant standard-dir variables, plus runtime widening to any viewer target's *parent* recursively. **Closed:** static scope narrowed to the behavior-preserving set (`$HOME/**` + `$TEMP/**` — every dropped variable is a `$HOME` subtree on all three platforms); widening made target-shape-derived and strictly tighter (dir targets: the dir itself; JSON manifests: file + parent recursive; raster: file only), pinned by `viewer_asset_scope_grant_policy`. Full verdict in §4.3: the static scope cannot shrink to nothing because in-window drag-drop/recent-file opens depend on it; the residual "renderer reads `$HOME` without IPC" exposure is an accepted product cost of the in-window viewer. |
 | **F5** | **Low — CLOSED** | Dependencies were not checked. `deny.toml` + `cargo deny check` now cover advisories, licences and sources, and `rust-toolchain.toml` pins the toolchain. |
-| **F6** | **Low-Medium — CLOSED 2026-10-15** | Security-class keys (`hooks.enabled`, `hooks.acknowledged_risks`, `updates.auto_check`) are stripped from the managed JSON at the single load choke point — they can no longer be pre-set by a machine-level writer, never persist as user-override ghosts, and UI provenance shows `default`. Non-security managed defaults still merge; grants/approvals were never in the merge surface. Tests: `managed_defaults_cannot_pre_set_security_class_preferences`. |
+| **F6** | **Low-Medium — CLOSED 2026-10-15** | Security-class keys (`hooks.enabled`, `hooks.acknowledged_risks`, `updates.auto_check`, and since 2026-12-26 `hooks.allow_project_config`) are stripped from the managed JSON at the single load choke point — they can no longer be pre-set by a machine-level writer, never persist as user-override ghosts, and UI provenance shows `default`. Non-security managed defaults still merge; grants/approvals were never in the merge surface. Tests: `managed_defaults_cannot_pre_set_security_class_preferences`. |
+| **F7** | **High — CLOSED 2026-12-26** | A project's `adapters.json` replaced the user's: it could name the program that a render or the plugin inventory starts and allow unverified versions. It now only constrains (§3.6). |
+| **F8** | **Medium — CLOSED 2026-12-26** | Enabling hooks also ran those of every project opened. Project hooks now have their own switch, off by default (§3.4). |
+| **F9** | **Medium — CLOSED 2026-12-26** | `as_project_free` rebuilt a `Box` from the handle and wrote to it without synchronisation, which is undefined behavior next to a running operation (§3.12). |
+| **F10** | **Medium — CLOSED 2026-12-26** | JPEG 2000 and JPEG XL files were decoded at whatever size their header announced, and DNG buffers were allocated before the file was found too short (§3.11). |
+| **F11** | **Low — CLOSED 2026-12-26** | A 64-bit box length in a JPEG 2000 file could overflow and panic; so could a DNG directory offset in builds with overflow checks (§3.11). |
+| **F12** | **Medium — CLOSED 2026-12-26** | The paths in a layers or handoff manifest could lead to any file, which the reimport copied into the project (§5.3). |
+| **F13** | **Low — CLOSED 2026-12-26** | The JPEG 2000 encoder's error log was freed before the codec that pointed to it. No message was seen to arrive in between; the log now lives longer than the codec. |
 | **O1** | Note | Grant elevation (`grants_grant`) is not itself protected by the grant store (`ProjectMutation` risk never consults it, `ipc.rs:142-147`); the per-window model is accident-resistance, not renderer-containment. Documented as such in §3.1.2; the fix direction (grant elevation requiring an interactive confirmation outside IPC reach) is future work per `grants.rs:42-43`. |
-| **O2** | Note | `requires_user_path` is advisory metadata with no runtime check anywhere (§3.1). Either enforce (plumb dialog provenance) or document as intent-only. |
-| **O3** | Note | Adapter pins are version-*string* containment, not hashes (§3.6) — weaker than the editor fingerprint model; a hash pin option would close the gap. |
+| **O2** | Note | `requires_user_path` is enforced at runtime only for the commands that return file contents (F2). For the others it documents intent, and their own path checks apply (§3.1, §3.3). |
+| **O3** | Note | Adapter pins compare the version a program reports, not a hash (§3.6) — weaker than the editor fingerprint model; a hash pin option would close the gap. |
 | **O4** | Note — CLOSED 2026-10-17 | The updater's "refuse when disabled" branch had no dedicated test. Closed: the gate is extracted as `updates_check_gate` (`updater.rs`) and pinned by `updates_check_gate_refuses_when_disabled` (also asserts the shipped `auto_check` default is off) and `updates_check_gate_opens_when_enabled`; the module doc now carries the full updater-surface inventory (one command, one plugin registration, config-pinned endpoint/pubkey, no JS-side or background path). |
 | **O5** | Note — CLOSED 2026-10-17 | Support-bundle redaction covered hook records only. Closed (layered): crash backtraces are path-redacted unconditionally in both bundle builders (token-wise, code locations kept, `crash_report_paths_are_token_redacted_in_bundle_entries`); `--redact-paths` project redaction now also basenames seam-constraint refs and drops `metadata.gps`; the failure-path minimal bundle keeps `project.json` verbatim by documented design (reproducibility) with the pre-share checklist as the compensating control (§5.1). Residual: captured CLI logs and render/report JSONs remain unredacted — checklist item (2). Post-close follow-through (2026-10-17): the redaction helper cluster was hoisted out of the CLI into the shared `crates/aurastitch-diagnostics/src/redact.rs` module (one implementation for hook/crash/project redaction; §5.1); remaining ad-hoc call sites (CLI args) are still open. |
