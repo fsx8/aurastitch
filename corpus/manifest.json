@@ -5,8 +5,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014428Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203300Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 1.5943266153335571
@@ -14,7 +14,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4419,
-        "sha256": "8777b1f845009fb9d52035d95d3a4ff9f40f07f1a81bce757a30a5f7598684c9",
+        "sha256": "d6d155f1b6cb63b1242c0055fc2039b7dafd9feeba524a68d428de03e8304f2d",
         "width": 8346
       },
       "id": "Brava",
@@ -71,8 +71,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014430Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203302Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 0.8116384148597717
@@ -80,7 +80,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 542,
-        "sha256": "b9320b0ecbb7febe85b621c28a9fbd55ae32d6eda3041f5eabc9a63ffb540fb1",
+        "sha256": "623ac873e9e97beb6c277cf58f6467658398da03e0f3f72cc16c91468df7cd7c",
         "width": 2149
       },
       "id": "Boat",
@@ -155,8 +155,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014436Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203308Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.8942325115203857
@@ -164,11 +164,14 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 6381,
-        "sha256": "9ef5bb68c82ab45025eeaac8e56e8592bbe392cdd9b038b1193480250f549d69",
+        "sha256": "61123791756f8d0b0cb42bdc2016e15d568bf65bbd025588d103383ce3e495c4",
         "width": 5761
       },
       "id": "Dachterasse",
       "images": 11,
+      "known_flaws": [
+        "gap in the thin mast against the sky"
+      ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
       "project": "project.aurastitch.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
@@ -270,8 +273,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261211T190523Z",
-        "accepted_commit": "dc231a8",
+        "accepted_at": "20261226T203313Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 4.425144672393799
@@ -279,7 +282,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3549,
-        "sha256": "9f42f1336c763a3b5cddfcb23fe1e99b3fc6e73157191ad4fd7e0641777526b5",
+        "sha256": "75aebf185788f9ec35174dbbfd4199b3b29d577b9b2c3ecc053fd6bff3fe13f6",
         "width": 5100
       },
       "id": "Malaga",
@@ -338,8 +341,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014446Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203324Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 2.4309945106506348
@@ -347,7 +350,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 7128,
-        "sha256": "353d82caa04eefa920aa6c1e98cadf906324561b5f469d421ad81b82ed61631e",
+        "sha256": "49cbb3253e8303c2442b84b1bc3b3e7ce4f8c7bbabb56cd11ba473bc99c0da2a",
         "width": 7209
       },
       "id": "Slovenia",
@@ -677,8 +680,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261225T160337Z",
-        "accepted_commit": "cc33a49",
+        "accepted_at": "20261226T203335Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 8.421276092529297
@@ -686,7 +689,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3781,
-        "sha256": "11285c04828684d127109822257c96ba85689d7253f80792d2167f13f0fad8dc",
+        "sha256": "9b39fb2feb4182e8e7876deadf346ad8161cd8015dffafaad309513730b713ea",
         "width": 6088
       },
       "id": "VV-004",
@@ -875,8 +878,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261211T190740Z",
-        "accepted_commit": "dc231a8",
+        "accepted_at": "20261226T203342Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.2324576377868652
@@ -884,7 +887,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4893,
-        "sha256": "9abc7a851a219a6d649c3dcb4f27bc4be78e846543d46d83c2af5238d6193d2d",
+        "sha256": "d05d8782d8188b570854ab1f87d4c5d23e210cc9000fa96904e321d689262ad3",
         "width": 9112
       },
       "id": "VV-006",
@@ -974,8 +977,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014457Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203348Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 4.04344367980957
@@ -983,7 +986,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4881,
-        "sha256": "ccfb39da99a94ef73ac9b4959b37c95d58d98713782ed21f05602f01c28977bf",
+        "sha256": "b14dc3f950e523931ac8561c5a2f3ad8db8be476624e7bf512be504d8c6549f6",
         "width": 7723
       },
       "id": "VV-008",
@@ -1071,8 +1074,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014503Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203355Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 8.238380432128906
@@ -1080,7 +1083,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4847,
-        "sha256": "b97929a624db6faba0e40388afa3db6f300df06fb4e0f2b463dd4dc5ae14a6bb",
+        "sha256": "f02e99788e8bd22ee99c44fba2e1becbfb216e98b88ae985283d4c4aa48f2ccd",
         "width": 7321
       },
       "id": "VV-012",
@@ -1190,8 +1193,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014508Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203401Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 2.7933173179626465
@@ -1199,7 +1202,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3978,
-        "sha256": "7d85fb48567e309f641ebd66ba57199393130b9c1e00d8823fdeb806d3915813",
+        "sha256": "fb6e8ee6405d0dfc0f1d8b96a6e69c34b56e7cc8fabb0f330574cfaf293a8895",
         "width": 10467
       },
       "id": "VV-013",
@@ -1277,8 +1280,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014519Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203412Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.99776554107666
@@ -1286,7 +1289,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 6665,
-        "sha256": "2a827bc05c13898d04f9cd923412a793f9a9676d36d1157a0be6dea12d38e138",
+        "sha256": "17890503ad9662f73a4ae9e3087b77e8be429d3bf9922690ef6e55ea1b545715",
         "width": 8197
       },
       "id": "VV-015",
@@ -1406,8 +1409,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014530Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203426Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 7.760254859924316
@@ -1415,7 +1418,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 6463,
-        "sha256": "746c34e2012ce5e1ee5ebf6973e567d622a595d652f724c1ddf1f2480559856e",
+        "sha256": "2c55bfd32c27e9c4dddac68438de5f278c0053e3f431d8c022a1bbe1f26b1c8c",
         "width": 6902
       },
       "id": "VV-017",
@@ -1438,6 +1441,10 @@
           "reason": "align levels the horizon ~2.7 deg off PTGui and fits worse (residual p50/p90 6.1/10.4 vs 4.0/9.0 px); the golden keeps the reviewed geometry (history/project.head-dc231a8-align.json has the newer solve)"
         }
       },
+      "known_flaws": [
+        "palm trunk with a step where two frames meet",
+        "one passer-by without legs"
+      ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
       "project": "project.aurastitch.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
@@ -1555,8 +1562,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261211T191426Z",
-        "accepted_commit": "dc231a8",
+        "accepted_at": "20261226T203437Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 2.0473647117614746
@@ -1564,7 +1571,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4260,
-        "sha256": "e0482246ed2ccb09e1b1ad1d013977fcd0f1578d0319d248eae8b72ef331392b",
+        "sha256": "a2a97098d091b9ea1da84253185814da32e8f05c8fb961919612a18283ab9b96",
         "width": 9560
       },
       "id": "VV-024",
@@ -1669,8 +1676,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261211T191452Z",
-        "accepted_commit": "dc231a8",
+        "accepted_at": "20261226T203444Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 1.96981942653656
@@ -1678,7 +1685,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3277,
-        "sha256": "6b048e1b1768e1f57e8aa7d20488022f061b4ad9720d1d1a7a07c7b3ac00b0d3",
+        "sha256": "9f03d09e3acf1b7b92ced10af1b3f655fe48e953f1037d17b7ae5d599769640d",
         "width": 9220
       },
       "id": "VV-035",
@@ -1758,8 +1765,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261211T191512Z",
-        "accepted_commit": "dc231a8",
+        "accepted_at": "20261226T203449Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 2.556363821029663
@@ -1767,7 +1774,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3276,
-        "sha256": "3470cd87c3767d6937457f049d858fbea0a38b2105ef7978622bffeb069ebb53",
+        "sha256": "cc491fecd9bdf9c3fcf198403bed82df5aa56b1c3fc1d2bee96e1ecda07b150c",
         "width": 7338
       },
       "id": "VV-037",
@@ -1829,8 +1836,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261225T094851Z",
-        "accepted_commit": "1f26b1f",
+        "accepted_at": "20261226T203454Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.545863389968872
@@ -1838,7 +1845,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3655,
-        "sha256": "aed05a940305eb954904d39fc2bf6ee031d355eccffec424cefbefa7dd407f55",
+        "sha256": "696bdfa6e13b03c037b36ae12b94ec1a08aeb46dc35dbca1aba475d008ac7868",
         "width": 7757
       },
       "id": "Waves-Calpe-01",
@@ -1882,8 +1889,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261225T094903Z",
-        "accepted_commit": "1f26b1f",
+        "accepted_at": "20261226T203503Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.168539047241211
@@ -1891,7 +1898,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 3816,
-        "sha256": "b52cdc51e94e9b1cefe4c309a9dd7e72b5a1971f407c204b22e2da13af6248d8",
+        "sha256": "0e921647cd8a598aa27cd2fe48b703b2b26d369034626f545ab4f0e03361597c",
         "width": 10090
       },
       "id": "Waves-Peniscola-01",
@@ -1963,8 +1970,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014537Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203512Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.264995813369751
@@ -1972,7 +1979,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4824,
-        "sha256": "801c27492f50653a6b3bbb064c6124b3bd700c04b8656c2381c85b11eb21a69d",
+        "sha256": "d3dfdea9be65102ecfd384c1c97ba4de6ca7804a9bb5e6d866762cb7e9e881fb",
         "width": 7749
       },
       "id": "Waves-Alicante-01",
@@ -2082,8 +2089,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261225T094947Z",
-        "accepted_commit": "1f26b1f",
+        "accepted_at": "20261226T203528Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 3.092719793319702
@@ -2091,7 +2098,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 5689,
-        "sha256": "d9ee46990488f92a13e7265d12abf4f62bcaa5b02309f9a094010911e0cad0b0",
+        "sha256": "4cccb3edaab1e5b7817c8581e00f72b145f9e60a79ca889d65480250b60d5e94",
         "width": 10749
       },
       "id": "Waves-RockyCove-01",
@@ -2226,8 +2233,8 @@
         "--level-from-lines"
       ],
       "golden": {
-        "accepted_at": "20261226T014542Z",
-        "accepted_commit": "9fa5814",
+        "accepted_at": "20261226T203533Z",
+        "accepted_commit": "d84cb13",
         "accepted_tree_dirty": true,
         "align": {
           "mean_reprojection_px": 5.423308849334717
@@ -2235,7 +2242,7 @@
         "camera_solution_reused_at_render": true,
         "file": "golden/aurastitch.png",
         "height": 4281,
-        "sha256": "c54b4f5766bea29f51d48540e05adbfc7dd31bf70ff3a068c72d201b3cd1e76e",
+        "sha256": "668a5d6641034c400eb8c3688404f855bca4c999c977e4e97fa1cb5158edeb81",
         "width": 6308
       },
       "id": "Waves-CoastSun-01",
