@@ -19,6 +19,8 @@ export type SceneImage = {
   imgH: number;
   /** Solved per-image gain (linear light); §5.2 read, fallback 1. */
   gainRgb: [number, number, number];
+  /** What clipped white becomes in the panorama (`photometric/clip.rs`). */
+  whiteRgb: [number, number, number];
   /** Viewpoint correction translation, if solved. */
   translation: [number, number, number] | null;
   /** Viewpoint plane axis (project `optimize.viewpoint_plane_axis`). */

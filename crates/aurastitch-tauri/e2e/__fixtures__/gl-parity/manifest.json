@@ -1539,6 +1539,46 @@
       "project": "project-rectilinear-fisheye.aurastitch.json",
       "projection": "rectilinear",
       "width": 512
+    },
+    {
+      "case": "rectilinear-pinhole-clipped",
+      "engine": "engine/rectilinear-pinhole-clipped.png",
+      "engineWarpedRef": "engine/rectilinear-pinhole-clipped-solo0.png",
+      "gains": {
+        "0": [
+          1.0,
+          0.9923385381698608,
+          0.9577229022979736
+        ],
+        "1": [
+          0.6000000238418579,
+          0.5954031348228455,
+          0.574633777141571
+        ],
+        "2": [
+          0.800000011920929,
+          0.7442538738250732,
+          0.6704060435295105
+        ]
+      },
+      "height": 256,
+      "images": [
+        "images/gl-parity-clipped-0.png",
+        "images/gl-parity-clipped-1.png",
+        "images/gl-parity-clipped-2.png"
+      ],
+      "lens": "pinhole",
+      "meanRgb": {
+        "blended": 155.19,
+        "warpedRef": 62.524
+      },
+      "modes": [
+        "warped",
+        "blended"
+      ],
+      "project": "project-rectilinear-pinhole-clipped.aurastitch.json",
+      "projection": "rectilinear",
+      "width": 512
     }
   ],
   "focal_px": 500.0,

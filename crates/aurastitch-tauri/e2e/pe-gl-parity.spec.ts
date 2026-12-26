@@ -37,6 +37,8 @@ type FixtureCase = {
   width: number;
   height: number;
   gains: Record<string, [number, number, number]>;
+  /** Source images of this case, when it does not use the shared three. */
+  images?: string[];
 };
 
 const FIXTURE_DIR = path.resolve("e2e/__fixtures__/gl-parity");
@@ -103,14 +105,14 @@ const SOURCE_SIZE = (() => {
   return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) };
 })();
 
-const sourceImages = [0, 1, 2].map((id) => ({
-  id,
-  pngBase64: fs
-    .readFileSync(path.join(FIXTURE_DIR, `images/gl-parity-${id}.png`))
-    .toString("base64"),
-  width: SOURCE_SIZE.width,
-  height: SOURCE_SIZE.height,
-}));
+const sourceImages = (files: string[]) =>
+  files.map((file, id) => ({
+    id,
+    pngBase64: fs.readFileSync(path.join(FIXTURE_DIR, file)).toString("base64"),
+    width: SOURCE_SIZE.width,
+    height: SOURCE_SIZE.height,
+  }));
+const SHARED_IMAGES = [0, 1, 2].map((id) => `images/gl-parity-${id}.png`);
 
 for (const fixtureCase of manifest.cases) {
   test(`gl parity: ${fixtureCase.case}`, async ({ page }) => {
@@ -124,7 +126,7 @@ for (const fixtureCase of manifest.cases) {
       {
         caseName: fixtureCase.case,
         project: projectJson,
-        images: sourceImages,
+        images: sourceImages(fixtureCase.images ?? SHARED_IMAGES),
         gains: fixtureCase.gains,
       },
     );

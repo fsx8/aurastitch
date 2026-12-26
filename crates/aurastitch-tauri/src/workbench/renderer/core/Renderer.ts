@@ -305,6 +305,7 @@ export class Renderer {
     gl.uniform1f(program.loc("u_gain_r"), image.gainRgb[0]);
     gl.uniform1f(program.loc("u_gain_g"), image.gainRgb[1]);
     gl.uniform1f(program.loc("u_gain_b"), image.gainRgb[2]);
+    gl.uniform3f(program.loc("u_white"), ...image.whiteRgb);
   }
 
   /**

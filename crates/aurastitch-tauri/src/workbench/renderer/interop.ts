@@ -128,6 +128,17 @@ export function syncSceneFromProject(
   applyProjectToScene(scene, project, extras, hiddenImageIds);
 }
 
+/** Mirrors `white_level` in `photometric/clip.rs`: the brightest gain of the
+ * enabled images in each channel, at most one. */
+export function whiteLevel(
+  images: Pick<SceneImage, "enabled" | "gainRgb">[],
+): [number, number, number] {
+  const gains = images.filter((image) => image.enabled).map((image) => image.gainRgb);
+  if (gains.length === 0) return [1, 1, 1];
+  const channel = (c: 0 | 1 | 2) => Math.min(1, Math.max(...gains.map((gain) => gain[c])));
+  return [channel(0), channel(1), channel(2)];
+}
+
 export function applyProjectToScene(
   scene: Scene,
   project: AuraProjectV1,
@@ -152,6 +163,7 @@ export function applyProjectToScene(
       imgW: size[0],
       imgH: size[1],
       gainRgb: [gainRgb[0], gainRgb[1], gainRgb[2]],
+      whiteRgb: [1, 1, 1],
       translation: pose?.translation ?? null,
       planeAxis,
       visible: !(hiddenImageIds?.has(image.id) ?? false),
@@ -160,6 +172,8 @@ export function applyProjectToScene(
     };
     return sceneImage;
   });
+  const white = whiteLevel(scene.images);
+  for (const image of scene.images) image.whiteRgb = white;
 
   scene.view = {
     projection: normalizeProjectionId(editor.projection),

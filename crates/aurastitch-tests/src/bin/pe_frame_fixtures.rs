@@ -7,10 +7,11 @@
 //! - 3 shared synthetic source images (512×256 PNG: smooth horizontal
 //!   gradient + per-image tint + high-contrast marker columns so warp
 //!   direction and sampling shifts are visible),
-//! - 44 project variants: 39 base cases (13 projections × 3 lens kinds) +
+//! - 45 project variants: 39 base cases (13 projections × 3 lens kinds) +
 //!   2 view-offset variants + 3 fisheye-INPUT cases (ADR-0022: the
 //!   equidistant lens on the poses — the renderer's model-dispatch parity
-//!   target), with hand-built identity-roll camera solutions (yaw
+//!   target) + 1 case with overexposed sources and per-image gains (clipped
+//!   white under gains below one), with hand-built identity-roll camera solutions (yaw
 //!   −30°/0°/+30°) whose `inputs_hash` matches the project, so the preview
 //!   render honors the stored poses and skips BA
 //!   (`mean_reprojection_error_px` sentinel asserts that),
@@ -220,9 +221,52 @@ fn synthetic_image_bytes(index: usize) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// The same photo much brighter, with a blown-out band along the top:
+/// clipped white, a ramp toward it, and tinted areas with one or two clipped
+/// channels.
+fn overexposed_image_bytes(index: usize) -> Result<Vec<u8>> {
+    let mut img = image::load_from_memory(&synthetic_image_bytes(index)?)
+        .context("decode fixture image")?
+        .to_rgb8();
+    for (x, y, p) in img.enumerate_pixels_mut() {
+        if y < IMG_H * 3 / 8 {
+            // Clips from two thirds of the width on.
+            let v = 170.0 + 85.0 * (f64::from(x) / f64::from(IMG_W) * 1.5);
+            *p = image::Rgb([v.min(255.0).round() as u8; 3]);
+        } else {
+            *p = image::Rgb(p.0.map(|v| (f64::from(v) * 1.5).min(255.0).round() as u8));
+        }
+    }
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut bytes, image::ImageFormat::Png)
+        .context("encode fixture image")?;
+    Ok(bytes.into_inner())
+}
+
 fn image_file_name(index: usize) -> String {
     format!("images/gl-parity-{index}.png")
 }
+
+fn overexposed_file_name(index: usize) -> String {
+    format!("images/gl-parity-clipped-{index}.png")
+}
+
+/// Every source image: path under the fixtures root and content.
+fn source_images() -> Result<Vec<(String, Vec<u8>)>> {
+    let mut out = Vec::new();
+    for index in 0..YAW_DEG.len() {
+        out.push((image_file_name(index), synthetic_image_bytes(index)?));
+        out.push((
+            overexposed_file_name(index),
+            overexposed_image_bytes(index)?,
+        ));
+    }
+    Ok(out)
+}
+
+/// Per-image gains of the clipped-white case. Image 0 stays at one, so its
+/// solo reference has the same white as the three-image frame.
+const CLIPPED_CASE_GAINS: [[f32; 3]; 3] = [[1.0; 3], [0.6; 3], [0.8, 0.75, 0.7]];
 
 /// Neutral photometric/post-process project: the engine preview must be a pure
 /// feather blend of the warped images (what the live renderer's blended mode
@@ -233,9 +277,15 @@ fn fixture_project(
     lens_kind: &str,
     images_dir: &Path,
     keep: &[usize],
+    clipped: bool,
 ) -> Result<AuraProjectV1> {
     let mut project = blank_fixture_project();
     project.editor.projection = projection;
+    if clipped {
+        // Per-image gains only count with compensation on. Every image has
+        // one, so nothing is solved.
+        project.photometric.exposure_comp = "on".to_string();
+    }
     project.editor.output_width = OUT_W;
     project.editor.output_height = OUT_H;
     // Per-projection sensible FoV: rectilinear 60° keeps the ±30° cameras on
@@ -248,7 +298,11 @@ fn fixture_project(
     });
 
     for index in keep {
-        let rel = image_file_name(*index);
+        let rel = if clipped {
+            overexposed_file_name(*index)
+        } else {
+            image_file_name(*index)
+        };
         let abs = images_dir.join(&rel);
         // v2 full-content identity: the persisted solution's
         // inputs hash must survive the pipeline's hash refresh unchanged.
@@ -263,6 +317,7 @@ fn fixture_project(
                 hash_mtime: None,
                 hash_size: None,
             },
+            exposure_gain_rgb: clipped.then(|| CLIPPED_CASE_GAINS[*index]),
             ..default_image_fields()
         });
     }
@@ -435,6 +490,11 @@ fn case_name(projection: Projection, lens: &str) -> String {
     format!("{}-{}", projection_id(projection), lens)
 }
 
+/// `true` for the case with overexposed sources and per-image gains.
+fn is_clipped_case(name: &str) -> bool {
+    name.ends_with("-clipped")
+}
+
 /// The hand-built solution must be honored (no re-solve): the sentinel
 /// mean-reprojection error is echoed verbatim only on the skip path.
 fn assert_solution_honored(res: &aurastitch_pipeline::PreviewResult, name: &str) -> Result<()> {
@@ -509,14 +569,20 @@ fn build_artifacts(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
             .into_iter()
             .map(|(p, l)| (case_name(p, l), p, l)),
     );
+    all.push((
+        format!("{}-clipped", case_name(Projection::Rectilinear, "pinhole")),
+        Projection::Rectilinear,
+        "pinhole",
+    ));
     for (name, projection, lens_kind) in all {
         // Offset variants shift the view window: u0 + uOff crosses 1 on the
         // right half of the canvas, exercising the wrap rule the base grid
         // never reaches (see all_offset_cases).
         let view_offset_u = if is_offset_case(&name) { 0.25 } else { 0.0 };
+        let clipped = is_clipped_case(&name);
 
         // Blended-mode reference: the full three-image project.
-        let mut project = fixture_project(projection, lens_kind, images_dir, &[0, 1, 2])?;
+        let mut project = fixture_project(projection, lens_kind, images_dir, &[0, 1, 2], clipped)?;
         project.editor.view_offset_u = view_offset_u;
         let project_rel = format!("project-{name}.aurastitch.json");
         let project_json = serde_json::to_vec_pretty(&project).context("serialize project")?;
@@ -536,7 +602,7 @@ fn build_artifacts(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
 
         // Warped-mode reference: the same case with images 1..2 removed —
         // a sole contributor renders the exact warp (feather normalizes).
-        let mut solo = fixture_project(projection, lens_kind, images_dir, &[0])?;
+        let mut solo = fixture_project(projection, lens_kind, images_dir, &[0], clipped)?;
         solo.editor.view_offset_u = view_offset_u;
         let solo_name = format!("{name}-solo0");
         let res_solo = pipeline
@@ -551,7 +617,7 @@ fn build_artifacts(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
         assert_rendered_content(mean_solo, &solo_name)?;
 
         // Solved gains per image id (exposure comp off → the near-neutral
-        // 6500 K white-balance fold only). The mock serves these through the
+        // 6500 K white-balance fold only, but for the clipped case). The mock serves these through the
         // production `editor_get_render_extras` shape so the live renderer
         // applies exactly what the engine applied.
         let mut gains = serde_json::Map::new();
@@ -569,7 +635,7 @@ fn build_artifacts(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
             );
         }
 
-        manifest_cases.push(json!({
+        let mut case = json!({
             "case": name,
             "projection": projection_id(projection),
             "lens": lens_kind,
@@ -581,7 +647,12 @@ fn build_artifacts(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
             "modes": ["warped", "blended"],
             "meanRgb": { "blended": mean_full, "warpedRef": (mean_solo * 1000.0).round() / 1000.0 },
             "gains": gains,
-        }));
+        });
+        if clipped {
+            let images: Vec<String> = (0..YAW_DEG.len()).map(overexposed_file_name).collect();
+            case["images"] = json!(images);
+        }
+        manifest_cases.push(case);
 
         files.insert(project_rel, project_json);
         files.insert(format!("engine/{name}.png"), res.preview_png);
@@ -632,9 +703,8 @@ fn main() -> Result<()> {
     let images_dir = root.join("images");
     std::fs::create_dir_all(&images_dir)
         .with_context(|| format!("mkdir {}", images_dir.display()))?;
-    for index in 0..YAW_DEG.len() {
-        let bytes = synthetic_image_bytes(index)?;
-        let path = root.join(image_file_name(index));
+    for (rel, bytes) in source_images()? {
+        let path = root.join(rel);
         if !std::fs::read(&path).is_ok_and(|committed| committed == bytes) {
             std::fs::write(&path, bytes).with_context(|| format!("write {}", path.display()))?;
         }
@@ -684,15 +754,14 @@ mod tests {
         // content hashes into the project JSONs), so a tampered committed
         // source image would re-render self-consistently and slip past the
         // output comparison below. They are pure generator output.
-        for index in 0..YAW_DEG.len() {
-            let expected = synthetic_image_bytes(index).expect("synthetic image");
-            match std::fs::read(root.join(image_file_name(index))) {
+        for (rel, expected) in source_images().expect("source images") {
+            match std::fs::read(root.join(&rel)) {
                 Ok(committed) => {
                     if committed != expected {
-                        stale.push(image_file_name(index));
+                        stale.push(rel);
                     }
                 }
-                Err(_) => missing.push(image_file_name(index)),
+                Err(_) => missing.push(rel),
             }
         }
         let fresh = build_artifacts(&root).expect("fixtures rebuild");

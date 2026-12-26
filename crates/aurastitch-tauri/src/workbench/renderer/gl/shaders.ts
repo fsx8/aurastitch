@@ -70,6 +70,7 @@ uniform float u_fov_theta_max;   // fisheye: max angle from the optical axis (ra
 uniform float u_gain_r;          // per-image solved gain (linear light)
 uniform float u_gain_g;
 uniform float u_gain_b;
+uniform vec3 u_white;             // what clipped white becomes (photometric/clip.rs)
 uniform float u_mode;            // 0 = warped (opaque), 1 = blended (weighted)
 uniform float u_exposure_scale;  // view exposure (warped applies it here; the
                                  // blended path applies it in the display pass)
@@ -355,6 +356,25 @@ vec3 linearToSrgb(vec3 c) {
   return mix(lo, hi, step(vec3(0.0031308), c));
 }
 
+// Mirrors apply_gain in photometric/clip.rs: a sample near the clip level
+// moves from its gain toward the panorama's white. The textures are always
+// 8-bit, so they clip whatever the source format is.
+const float FADE_SLOPE = 2.0;
+vec3 applyGain(vec3 source, vec3 gain) {
+  vec3 scaled = source * gain;
+  float level = min(min(source.r, source.g), source.b);
+  if (level <= (FADE_SLOPE - 1.0) / FADE_SLOPE || min(min(u_white.r, u_white.g), u_white.b) <= 0.0) {
+    return scaled;
+  }
+  vec3 lifted = source * u_white;
+  vec3 ratios = scaled / lifted;
+  float ratio = min(min(ratios.r, ratios.g), ratios.b);
+  if (ratio >= 1.0) return scaled;
+  float start = (FADE_SLOPE - 1.0) / (FADE_SLOPE - ratio);
+  if (start >= 1.0) return scaled;  // rounding, for a ratio just below one
+  return scaled + max(lifted - scaled, vec3(0.0)) * smoothstep(start, 1.0, level);
+}
+
 void main() {
   // Canvas uv -> base pixel window. The view-local zoom scales the visible
   // uv window around the canvas center (0.5, 0.5); pan shifts it.
@@ -471,7 +491,7 @@ void main() {
     // a half-texel phase shift that is invisible on smooth gradients but
     // full-amplitude at sharp edges (found by the GL-parity fixtures).
     color = texture(u_texture, (spx + 0.5) / u_img_size, u_lod_bias).rgb;
-    color *= vec3(u_gain_r, u_gain_g, u_gain_b);
+    color = applyGain(color, vec3(u_gain_r, u_gain_g, u_gain_b));
     if (u_mode > 0.5) {
       // Preview blend weight: distance-to-edge feather (warp.rs:836-848).
       float dxr = min(spx.x, u_img_size.x - 1.0 - spx.x);

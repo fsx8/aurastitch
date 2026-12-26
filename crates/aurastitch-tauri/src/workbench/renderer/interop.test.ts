@@ -70,6 +70,18 @@ describe("§5.2 read mapping (extras → Scene)", () => {
     expect(scene.getImage(2)?.gainRgb).toEqual([1, 1, 1]);
   });
 
+  it("clipped white follows the brightest gain of the enabled images, at most one", () => {
+    const white = (gains: RenderExtras["gains"]) =>
+      sceneWith({ gains, seam: null }).getImage(0)?.whiteRgb;
+    expect(white({ "0": [0.6, 0.6, 0.6], "1": [1.2, 1, 0.9] })).toEqual([1, 1, 0.9]);
+    // One common white balance stays on white.
+    expect(white({ "0": [1, 0.93, 0.87], "1": [1, 0.93, 0.87] })).toEqual([1, 0.93, 0.87]);
+    // Image 2 is disabled and does not count.
+    expect(white({ "0": [0.6, 0.6, 0.6], "1": [0.6, 0.6, 0.6], "2": [1, 1, 1] })).toEqual([
+      0.6, 0.6, 0.6,
+    ]);
+  });
+
   it("extras.seam (backend RenderExtrasSnapshot.seam) lands on the scene", () => {
     const seam = { width: 4, height: 2, labels: [1, 1, 2, 2, 1, 1, 2, 2] };
     const scene = sceneWith({ gains: null, seam });
