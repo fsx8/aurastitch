@@ -442,8 +442,14 @@ pub(crate) struct AdaptersStatusResponse {
     version: u32,
     user_config_path: String,
     project_config_path: Option<String>,
-    project_config: aurastitch_project::adapters::AdaptersConfigV1,
-    effective_config: aurastitch_project::adapters::AdaptersConfigV1,
+    /// The user's own settings, which the panel edits.
+    user_config: aurastitch_project::adapters::AdaptersConfigV1,
+    /// Versions the project requires on top of the user's pins.
+    project_versions: std::collections::BTreeMap<String, String>,
+    /// Whether unverified tools may run; the project can turn this off.
+    allow_nondeterministic: bool,
+    /// What the project's file asks for and does not get.
+    ignored_project_settings: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -453,122 +459,11 @@ pub(crate) struct ExternalToolsConfigResponse {
     data: aurastitch_project::external_tools::ExternalToolsConfigV1,
 }
 
-fn query_tool_version_best_effort(
-    executable: &Path,
-    version_args: &[String],
-) -> Result<String, String> {
-    let args = if version_args.is_empty() {
-        vec!["--version".to_string()]
-    } else {
-        version_args.to_vec()
-    };
-    // Run with a hard timeout: a hung external tool must never freeze the app.
-    let mut child = match std::process::Command::new(executable)
-        .args(&args)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-    {
-        Ok(c) => c,
-        Err(e) => return Err(e.to_string()),
-    };
-    const VERSION_QUERY_TIMEOUT_MS: u64 = 5_000;
-    let deadline =
-        std::time::Instant::now() + std::time::Duration::from_millis(VERSION_QUERY_TIMEOUT_MS);
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Some(status),
-            Ok(None) => {
-                if std::time::Instant::now() >= deadline {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(format!(
-                        "version query timed out after {VERSION_QUERY_TIMEOUT_MS}ms"
-                    ));
-                }
-                std::thread::sleep(std::time::Duration::from_millis(25));
-            }
-            Err(e) => return Err(e.to_string()),
-        }
-    };
-    let _ = status;
-    let mut stdout_buf = Vec::new();
-    let mut stderr_buf = Vec::new();
-    if let Some(mut o) = child.stdout.take() {
-        let _ = std::io::Read::read_to_end(&mut o, &mut stdout_buf);
-    }
-    if let Some(mut e) = child.stderr.take() {
-        let _ = std::io::Read::read_to_end(&mut e, &mut stderr_buf);
-    }
-    let success = child.wait().map(|s| s.success()).unwrap_or(false);
-    if !success {
-        return Err(String::from_utf8_lossy(&stderr_buf).trim().to_string());
-    }
-    let stdout = String::from_utf8_lossy(&stdout_buf).trim().to_string();
-    let stderr = String::from_utf8_lossy(&stderr_buf).trim().to_string();
-    let text = if stdout.is_empty() { stderr } else { stdout };
-    if text.is_empty() {
-        Err("version query returned no output".to_string())
-    } else {
-        Ok(text)
-    }
-}
-
-fn load_effective_adapters_config(
+fn load_effective_adapters(
     project_path: Option<&Path>,
-) -> Result<
-    (
-        aurastitch_project::adapters::AdaptersConfigV1,
-        PathBuf,
-        Option<PathBuf>,
-    ),
-    String,
-> {
-    let user_path = aurastitch_project::adapters::default_adapters_config_path_user()
-        .map_err(|e| e.to_string())?;
-    let mut cfg = aurastitch_project::adapters::AdaptersConfigV1::default();
-    if user_path.is_file() {
-        cfg = aurastitch_project::adapters::AdaptersConfigV1::load_json(&user_path)
-            .map_err(|e| format!("load {}: {e:#}", user_path.display()))?;
-    }
-    let project_cfg_path =
-        project_path.map(aurastitch_project::adapters::default_adapters_config_path_project);
-    if let Some(project_cfg_path) = project_cfg_path.as_ref() {
-        if project_cfg_path.is_file() {
-            let project_cfg =
-                aurastitch_project::adapters::AdaptersConfigV1::load_json(project_cfg_path)
-                    .map_err(|e| format!("load {}: {e:#}", project_cfg_path.display()))?;
-            cfg.allow_nondeterministic = project_cfg.allow_nondeterministic;
-            for (tool_id, pin) in project_cfg.tools {
-                cfg.tools.insert(tool_id, pin);
-            }
-        }
-    }
-    Ok((cfg, user_path, project_cfg_path))
-}
-
-fn load_project_adapters_config(
-    project_path: Option<&Path>,
-) -> Result<
-    (
-        aurastitch_project::adapters::AdaptersConfigV1,
-        Option<PathBuf>,
-    ),
-    String,
-> {
-    let project_cfg_path =
-        project_path.map(aurastitch_project::adapters::default_adapters_config_path_project);
-    let cfg = if let Some(project_cfg_path) = project_cfg_path.as_ref() {
-        if project_cfg_path.is_file() {
-            aurastitch_project::adapters::AdaptersConfigV1::load_json(project_cfg_path)
-                .map_err(|e| format!("load {}: {e:#}", project_cfg_path.display()))?
-        } else {
-            aurastitch_project::adapters::AdaptersConfigV1::default()
-        }
-    } else {
-        aurastitch_project::adapters::AdaptersConfigV1::default()
-    };
-    Ok((cfg, project_cfg_path))
+) -> Result<aurastitch_project::adapters::EffectiveAdapters, String> {
+    aurastitch_project::adapters::load_effective_adapters(project_path)
+        .map_err(|e| format!("{e:#}"))
 }
 
 fn plugin_selected_by_project(
@@ -589,12 +484,12 @@ fn plugin_selected_by_project(
 
 fn plugin_tool_statuses(
     tool_ids: &[String],
-    effective_adapters: &aurastitch_project::adapters::AdaptersConfigV1,
+    effective_adapters: &aurastitch_project::adapters::EffectiveAdapters,
 ) -> Vec<PluginInventoryToolStatusResponse> {
     tool_ids
         .iter()
         .map(|tool_id| {
-            let Some(pin) = effective_adapters.tools.get(tool_id) else {
+            let Some(pin) = effective_adapters.config.tools.get(tool_id) else {
                 return PluginInventoryToolStatusResponse {
                     tool_id: tool_id.clone(),
                     configured: false,
@@ -604,47 +499,40 @@ fn plugin_tool_statuses(
                     version_args: Vec::new(),
                     reported_version: None,
                     verified: false,
-                    message: Some("tool pin is not configured".to_string()),
+                    message: Some(
+                        effective_adapters
+                            .missing_tool_message(tool_id)
+                            .unwrap_or_else(|| "tool pin is not configured".to_string()),
+                    ),
                 };
             };
             let executable_exists = pin.executable.is_file();
-            let version_args = pin.version_args.clone();
             let version_result = if executable_exists {
-                query_tool_version_best_effort(&pin.executable, &version_args)
+                aurastitch_plugins::query_tool_version(&pin.executable, &pin.version_args)
             } else {
-                Err("configured executable does not exist".to_string())
+                Err(anyhow::anyhow!("configured executable does not exist"))
             };
-            let (reported_version, message) = match version_result {
-                Ok(version) => (Some(version), None),
-                Err(message) => (None, Some(message)),
-            };
-            let verified = pin
-                .pinned_version
-                .as_deref()
-                .zip(reported_version.as_deref())
-                .is_some_and(|(pinned, reported)| {
-                    !pinned.trim().is_empty() && reported.contains(pinned.trim())
-                });
-            let message = if message.is_some() {
-                message
-            } else if pin
-                .pinned_version
-                .as_deref()
-                .is_none_or(|v| v.trim().is_empty())
-            {
-                Some("tool version is not pinned".to_string())
-            } else if !verified {
-                Some("reported version does not match pinned_version".to_string())
-            } else {
-                None
-            };
+            let query_error = version_result.as_ref().err().map(|e| format!("{e:#}"));
+            // The same check as before a run.
+            let (reported, unverified) = aurastitch_plugins::verify_tool_pin(
+                version_result,
+                &aurastitch_plugins::ToolPinV1 {
+                    executable: pin.executable.clone(),
+                    pinned_version: pin.pinned_version.clone(),
+                    project_version: effective_adapters.project_versions.get(tool_id).cloned(),
+                    version_args: pin.version_args.clone(),
+                },
+            );
+            let reported_version = query_error.is_none().then_some(reported);
+            let verified = unverified.is_none();
+            let message = query_error.or(unverified);
             PluginInventoryToolStatusResponse {
                 tool_id: tool_id.clone(),
                 configured: true,
                 executable: Some(pin.executable.display().to_string()),
                 executable_exists,
                 pinned_version: pin.pinned_version.clone(),
-                version_args,
+                version_args: pin.version_args.clone(),
                 reported_version,
                 verified,
                 message,
@@ -664,7 +552,7 @@ fn inventory_item_from_descriptor(
     capabilities: Vec<String>,
     tool_ids: Vec<String>,
     selected_by_project: bool,
-    effective_adapters: &aurastitch_project::adapters::AdaptersConfigV1,
+    effective_adapters: &aurastitch_project::adapters::EffectiveAdapters,
     resolution_error: Option<String>,
 ) -> PluginInventoryItemResponse {
     let tool_statuses = plugin_tool_statuses(&tool_ids, effective_adapters);
@@ -712,7 +600,14 @@ fn inventory_item_from_descriptor(
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) async fn plugins_inventory(
     state: tauri::State<'_, AppState>,
+    window: tauri::Window,
 ) -> Result<PluginInventoryResponse, String> {
+    // Asks every configured tool for its version, so it starts processes.
+    ipc::authorize_in_window(
+        "plugins_inventory",
+        ipc::CommandCapability::ExternalTools,
+        window.label(),
+    )?;
     plugins_inventory_impl(&state)
 }
 
@@ -724,8 +619,7 @@ fn plugins_inventory_impl(state: &AppState) -> Result<PluginInventoryResponse, S
             .map_err(|_| "session lock poisoned".to_string())?;
         (session.project_path.clone(), Some(session.project.clone()))
     };
-    let (effective_adapters, _, _) =
-        load_effective_adapters_config(project_path.as_deref()).map_err(|e| e.to_string())?;
+    let effective_adapters = load_effective_adapters(project_path.as_deref())?;
     // Registry reads only, but the UI path must not park on a job-held
     // pipeline mutex — try_lock reports the busy error instead.
     let pipeline = state
@@ -877,41 +771,40 @@ pub(crate) fn adapters_status(
         .map_err(|_| "session lock poisoned".to_string())?
         .project_path
         .clone();
-    let (effective_config, user_config_path, project_config_path) =
-        load_effective_adapters_config(project_path.as_deref())?;
-    let (project_config, _) = load_project_adapters_config(project_path.as_deref())?;
+    let effective = load_effective_adapters(project_path.as_deref())?;
+    let user_config = if effective.user_path.is_file() {
+        aurastitch_project::adapters::AdaptersConfigV1::load_json(&effective.user_path)
+            .map_err(|e| format!("{e:#}"))?
+    } else {
+        aurastitch_project::adapters::AdaptersConfigV1::default()
+    };
     Ok(AdaptersStatusResponse {
         version: 1,
-        user_config_path: user_config_path.display().to_string(),
-        project_config_path: project_config_path.map(|path| path.display().to_string()),
-        project_config,
-        effective_config,
+        user_config_path: effective.user_path.display().to_string(),
+        project_config_path: effective.project_path.map(|p| p.display().to_string()),
+        user_config,
+        project_versions: effective.project_versions,
+        allow_nondeterministic: effective.config.allow_nondeterministic,
+        ignored_project_settings: effective.ignored_project_settings,
     })
 }
 
+/// Saves the user's adapter settings. Programs are only ever configured here,
+/// never in the project, whose folder can come from anyone.
 #[tauri::command(rename_all = "snake_case")]
-pub(crate) fn adapters_save_project_config(
+pub(crate) fn adapters_save_user_config(
     state: tauri::State<'_, AppState>,
     window: tauri::Window,
     config: aurastitch_project::adapters::AdaptersConfigV1,
 ) -> Result<AdaptersStatusResponse, String> {
     ipc::authorize_in_window(
-        "adapters_save_project_config",
-        ipc::CommandCapability::FilesystemExport,
+        "adapters_save_user_config",
+        ipc::CommandCapability::ExternalTools,
         window.label(),
     )?;
-    let project_path = state
-        .session
-        .lock()
-        .map_err(|_| "session lock poisoned".to_string())?
-        .project_path
-        .clone()
-        .ok_or_else(|| {
-            "project must be saved before writing project adapters config".to_string()
-        })?;
     config.validate().map_err(|e| format!("{e:#}"))?;
-    let out_path =
-        aurastitch_project::adapters::default_adapters_config_path_project(&project_path);
+    let out_path = aurastitch_project::adapters::default_adapters_config_path_user()
+        .map_err(|e| format!("{e:#}"))?;
     config
         .save_json(&out_path)
         .map_err(|e| format!("write {}: {e:#}", out_path.display()))?;
@@ -949,7 +842,8 @@ fn refresh_external_editor_approval_metadata(
         editor.executable_sha256 =
             aurastitch_project::external_tools::compute_executable_sha256_hex(&editor.executable)
                 .ok();
-        editor.last_verified_version = query_tool_version_best_effort(&editor.executable, &[]).ok();
+        editor.last_verified_version =
+            aurastitch_plugins::query_tool_version(&editor.executable, &[]).ok();
     }
 }
 

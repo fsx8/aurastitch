@@ -68,8 +68,7 @@ describe("PluginsAdaptersPanel", () => {
         return Promise.resolve({
           user_config_path: "/tmp/adapters.user.json",
           project_config_path: "/tmp/project/.aurastitch/adapters.json",
-          project_config: { version: 1, allow_nondeterministic: false, tools: {} },
-          effective_config: {
+          user_config: {
             version: 1,
             allow_nondeterministic: false,
             tools: {
@@ -80,14 +79,19 @@ describe("PluginsAdaptersPanel", () => {
               },
             },
           },
+          project_versions: { "cpgen-json": "1.2.4" },
+          allow_nondeterministic: false,
+          ignored_project_settings: ["tool 'enblend': a project cannot choose which program runs"],
         });
       }
-      if (cmd === "adapters_save_project_config") {
+      if (cmd === "adapters_save_user_config") {
         return Promise.resolve({
           user_config_path: "/tmp/adapters.user.json",
           project_config_path: "/tmp/project/.aurastitch/adapters.json",
-          project_config: args?.config,
-          effective_config: args?.config,
+          user_config: args?.config,
+          project_versions: {},
+          allow_nondeterministic: args?.config.allow_nondeterministic,
+          ignored_project_settings: [],
         });
       }
       if (cmd === "project_set_control_point_assistant") {
@@ -131,7 +135,7 @@ describe("PluginsAdaptersPanel", () => {
     expect(onUpdateState).toHaveBeenCalled();
   });
 
-  it("saves only the project-level adapter draft instead of the merged effective config", async () => {
+  it("saves the settings of the user and shows what the project may not set", async () => {
     renderWithI18n(
       <PluginsAdaptersPanel
         project={selection()}
@@ -141,11 +145,25 @@ describe("PluginsAdaptersPanel", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Save adapter pins" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "tool 'enblend': a project cannot choose which program runs",
+    );
+    expect(screen.getByText("This project requires version 1.2.4")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save adapter pins" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("adapters_save_project_config", {
-        config: { version: 1, allow_nondeterministic: false, tools: {} },
+      expect(invoke).toHaveBeenCalledWith("adapters_save_user_config", {
+        config: {
+          version: 1,
+          allow_nondeterministic: false,
+          tools: {
+            "cpgen-json": {
+              executable: "/usr/local/bin/cpgen-json",
+              pinned_version: "1.2.3",
+              version_args: ["--version"],
+            },
+          },
+        },
       });
     });
   });

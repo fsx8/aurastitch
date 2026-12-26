@@ -124,7 +124,7 @@ The desktop app exposes the external-editor, hook, and adapter workflows directl
 
 - `external_tools.json`: editor definitions + handoff presets for final-output and layered round-trips
 - `hooks.json`: opt-in pre/post automation hooks with runtime acknowledgement and test/preview support
-- `adapters.json`: external tool pins for blend and control-point generator adapters, including determinism checks
+- `adapters.json`: the programs, version arguments and pinned versions of blend and control-point generator adapters. Programs come from your own file only; the one in a project folder (`.aurastitch/adapters.json`) can require a version of a tool you have set up, or forbid unverified tools
 
 Round-trip reimport stays strict by design:
 
@@ -391,7 +391,7 @@ Notes:
 - `validate` writes a stable `ValidationReportV1` JSON report and also inspects TIFF/DNG container structure for strip/tile and BigTIFF issues.
 - `.pto` / `.pts` interop is intentionally strict: AuraStitch preserves panorama size, filenames, control points, and basic pose, but does not yet round-trip full per-image lens geometry.
 - Managed fleet defaults can be provided via `AURASTITCH_GLOBAL_CONFIG_DIR`; see `docs/managed_configuration.md`.
-- External adapters are pinned in `adapters.json`; built-in adapter IDs include `blend:enblend-v1`
+- External adapters are set up and pinned in your `adapters.json`; built-in adapter IDs include `blend:enblend-v1`
   and `cpgen:external-json-v1`.
 - Detailed docs: `docs/output_formats.md`, `docs/interop_layers_roundtrip.md`,
   `docs/automation_hooks.md`, `docs/compatibility/compatibility_matrix.md`,

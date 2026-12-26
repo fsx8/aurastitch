@@ -40,8 +40,12 @@ export type PluginInventoryItem = {
 export type AdaptersStatusResponse = {
   user_config_path: string;
   project_config_path?: string | null;
-  project_config: AdaptersConfig;
-  effective_config: AdaptersConfig;
+  user_config: AdaptersConfig;
+  /** Versions the project requires on top of the user's pins, by tool. */
+  project_versions: Record<string, string>;
+  allow_nondeterministic: boolean;
+  /** What the project's adapters.json asks for and does not get. */
+  ignored_project_settings: string[];
 };
 
 export type ProjectSelection = Pick<AuraProjectV1, "photometric" | "control_point_assistant">;

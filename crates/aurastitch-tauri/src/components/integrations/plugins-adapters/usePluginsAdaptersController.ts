@@ -43,7 +43,7 @@ export function usePluginsAdaptersController(args: {
     if (!result) return;
     setInventory(Array.isArray(result.plugins.items) ? result.plugins.items : []);
     setAdapterStatus(result.adapters);
-    setDraftConfig(JSON.parse(JSON.stringify(result.adapters.project_config)) as AdaptersConfig);
+    setDraftConfig(JSON.parse(JSON.stringify(result.adapters.user_config)) as AdaptersConfig);
   }, [runAsync]);
 
   React.useEffect(() => {
@@ -84,14 +84,14 @@ export function usePluginsAdaptersController(args: {
     try {
       const next = await runAsync(
         () =>
-          appInvoke<AdaptersStatusResponse>("adapters_save_project_config", {
+          appInvoke<AdaptersStatusResponse>("adapters_save_user_config", {
             config: draftConfig,
           }),
         { clear: false },
       );
       if (!next) return;
       setAdapterStatus(next);
-      setDraftConfig(JSON.parse(JSON.stringify(next.project_config)) as AdaptersConfig);
+      setDraftConfig(JSON.parse(JSON.stringify(next.user_config)) as AdaptersConfig);
       await refresh();
     } finally {
       setBusy(null);

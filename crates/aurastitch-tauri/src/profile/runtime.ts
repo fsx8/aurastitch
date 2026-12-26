@@ -2939,11 +2939,11 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
             ],
           };
         case "adapters_status":
-        case "adapters_save_project_config":
+        case "adapters_save_user_config":
           return {
             user_config_path: "/profile/config/adapters.json",
             project_config_path: "/profile/project/adapters.json",
-            project_config: clone(
+            user_config: clone(
               (args.config as Record<string, unknown>) ?? {
                 version: 1,
                 allow_nondeterministic: false,
@@ -2961,24 +2961,9 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
                 },
               },
             ),
-            effective_config: clone(
-              (args.config as Record<string, unknown>) ?? {
-                version: 1,
-                allow_nondeterministic: false,
-                tools: {
-                  smartblend: {
-                    executable: "/usr/local/bin/smartblend",
-                    pinned_version: "1.2.0",
-                    version_args: ["--version"],
-                  },
-                  "cpgen-cli": {
-                    executable: "/usr/local/bin/cpgen-cli",
-                    pinned_version: "0.9.4",
-                    version_args: ["--version"],
-                  },
-                },
-              },
-            ),
+            project_versions: {},
+            allow_nondeterministic: false,
+            ignored_project_settings: [],
           };
         case "plugins_export_inventory_snapshot":
           return {

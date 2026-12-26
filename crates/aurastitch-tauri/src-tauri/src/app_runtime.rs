@@ -648,7 +648,7 @@ pub fn run() {
             crate::commands::integrations::plugins_inventory,
             crate::commands::integrations::plugins_export_inventory_snapshot,
             crate::commands::integrations::adapters_status,
-            crate::commands::integrations::adapters_save_project_config,
+            crate::commands::integrations::adapters_save_user_config,
             crate::commands::integrations::external_tools_get_config,
             crate::commands::integrations::external_tools_save_config,
             crate::commands::integrations::external_tools_open_path,

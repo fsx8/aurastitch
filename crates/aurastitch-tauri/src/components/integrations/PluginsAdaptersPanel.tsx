@@ -76,12 +76,27 @@ export function PluginsAdaptersPanel(props: {
           />
           {tr("Allow non-deterministic external adapters")}
         </label>
+        <div className="text-base-content/70 text-xs">
+          {tr(
+            "These settings are yours and apply to every project. A project can require a tool version, but it cannot choose which program runs.",
+          )}
+        </div>
         <div className="text-base-content/60 text-[10px]">
           {controller.adapterStatus?.user_config_path}
         </div>
         {controller.adapterStatus?.project_config_path ? (
           <div className="text-base-content/60 text-[10px]">
             {controller.adapterStatus.project_config_path}
+          </div>
+        ) : null}
+        {controller.adapterStatus?.ignored_project_settings?.length ? (
+          <div role="status" className="text-warning grid gap-0.5 text-xs">
+            <div className="font-semibold">
+              {tr("Settings of this project that are not applied")}
+            </div>
+            {controller.adapterStatus.ignored_project_settings.map((message) => (
+              <div key={message}>{message}</div>
+            ))}
           </div>
         ) : null}
         <div className="flex flex-wrap gap-2">
@@ -149,6 +164,13 @@ export function PluginsAdaptersPanel(props: {
                 placeholder="--version"
                 className="input input-bordered input-xs"
               />
+              {controller.adapterStatus?.project_versions?.[toolId] ? (
+                <div className="text-base-content/70 text-[10px]">
+                  {tr("This project requires version {version}", {
+                    version: controller.adapterStatus.project_versions[toolId],
+                  })}
+                </div>
+              ) : null}
             </div>
           );
         })}

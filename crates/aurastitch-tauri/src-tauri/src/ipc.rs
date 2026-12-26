@@ -157,13 +157,20 @@ pub const POLICIES: &[CommandPolicy] = &[
         risk: CommandRisk::ProjectMutation,
         requires_user_path: false,
     },
-    CommandPolicy {
-        command: "adapters_save_project_config",
-        capability: CommandCapability::FilesystemExport,
-        risk: CommandRisk::FilesystemMutation,
-        requires_user_path: true,
-    },
     // ---- External tools / roundtrip ----
+    CommandPolicy {
+        command: "adapters_save_user_config",
+        capability: CommandCapability::ExternalTools,
+        risk: CommandRisk::FilesystemMutation,
+        requires_user_path: false,
+    },
+    // Runs the version query of every configured adapter tool.
+    CommandPolicy {
+        command: "plugins_inventory",
+        capability: CommandCapability::ExternalTools,
+        risk: CommandRisk::ProcessLaunch,
+        requires_user_path: false,
+    },
     CommandPolicy {
         command: "external_tools_save_config",
         capability: CommandCapability::ExternalTools,
@@ -856,7 +863,6 @@ pub const SAFE_NO_POLICY_COMMANDS: &[&str] = &[
     "settings_get_gpu_render_diagnostics",
     "settings_get_monitor_preview_status",
     "hooks_status",
-    "plugins_inventory",
     "adapters_status",
     "external_tools_get_config",
     "cache_stats",

@@ -1135,7 +1135,7 @@ impl Pipeline {
             .descriptor
             .cache_signature(resolved.negotiated_api_major);
 
-        let adapters_cfg = load_adapters_config(project_path)?;
+        let adapters_cfg = load_adapters_config(project_path, resolved.descriptor.tool_ids)?;
         let tool_pins = tool_pins_from_adapters_cfg(&adapters_cfg);
 
         #[derive(serde::Serialize)]
@@ -1146,13 +1146,8 @@ impl Pipeline {
             pinned_tool_versions: BTreeMap<String, Option<String>>,
         }
 
-        let mut pinned_tool_versions: BTreeMap<String, Option<String>> = BTreeMap::new();
-        for &tool_id in resolved.descriptor.tool_ids {
-            let pinned = tool_pins
-                .get(tool_id)
-                .and_then(|p| p.pinned_version.as_ref().map(|s| s.to_string()));
-            pinned_tool_versions.insert(tool_id.to_string(), pinned);
-        }
+        let pinned_tool_versions =
+            crate::pinned_tool_versions(&tool_pins, resolved.descriptor.tool_ids);
 
         let image_sigs = image_sig_for_key(project, &images)?;
 
@@ -1201,7 +1196,7 @@ impl Pipeline {
             requested_pairs,
             scratch_dir: scratch_dir.as_path(),
             tool_pins: &tool_pins,
-            allow_nondeterministic: adapters_cfg.allow_nondeterministic,
+            allow_nondeterministic: adapters_cfg.config.allow_nondeterministic,
         };
         // Adapter run-lifetime ownership:
         // exclusive acquisition is REQUIRED — the error fails the adapter

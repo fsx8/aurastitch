@@ -854,47 +854,62 @@ pub(crate) fn sanitize_id_for_path(s: &str) -> String {
     }
 }
 
+/// Adapter settings for a run of `tool_ids`. Fails when a tool is only set up
+/// by the project, which may not choose programs.
 pub(crate) fn load_adapters_config(
     project_path: &Path,
-) -> anyhow::Result<aurastitch_project::adapters::AdaptersConfigV1> {
-    let mut cfg = aurastitch_project::adapters::AdaptersConfigV1::default();
-    // User config (best-effort).
-    if let Ok(p) = aurastitch_project::adapters::default_adapters_config_path_user() {
-        if p.is_file() {
-            cfg = aurastitch_project::adapters::AdaptersConfigV1::load_json(&p)
-                .with_context(|| format!("load adapters config {}", p.display()))?;
-        }
+    tool_ids: &[&str],
+) -> anyhow::Result<aurastitch_project::adapters::EffectiveAdapters> {
+    let adapters = aurastitch_project::adapters::load_effective_adapters(Some(project_path))?;
+    if let Some(message) = tool_ids
+        .iter()
+        .find_map(|id| adapters.missing_tool_message(id))
+    {
+        anyhow::bail!("{message}");
     }
-
-    // Project-local config overrides user config.
-    let pp = aurastitch_project::adapters::default_adapters_config_path_project(project_path);
-    if pp.is_file() {
-        let v = aurastitch_project::adapters::AdaptersConfigV1::load_json(&pp)
-            .with_context(|| format!("load adapters config {}", pp.display()))?;
-        // Merge: project values override.
-        cfg.allow_nondeterministic = v.allow_nondeterministic;
-        for (k, t) in v.tools {
-            cfg.tools.insert(k, t);
-        }
+    for ignored in &adapters.ignored_project_settings {
+        tracing::warn!("ignored adapter setting of the project: {ignored}");
     }
-    Ok(cfg)
+    Ok(adapters)
 }
 
 pub(crate) fn tool_pins_from_adapters_cfg(
-    cfg: &aurastitch_project::adapters::AdaptersConfigV1,
+    adapters: &aurastitch_project::adapters::EffectiveAdapters,
 ) -> BTreeMap<String, aurastitch_plugins::ToolPinV1> {
     let mut out = BTreeMap::new();
-    for (k, t) in &cfg.tools {
+    for (k, t) in &adapters.config.tools {
         out.insert(
             k.clone(),
             aurastitch_plugins::ToolPinV1 {
                 executable: t.executable.clone(),
                 pinned_version: t.pinned_version.clone(),
+                project_version: adapters.project_versions.get(k).cloned(),
                 version_args: t.version_args.clone(),
             },
         );
     }
     out
+}
+
+/// The versions that `tool_ids` have to match, for the adapter cache keys.
+pub(crate) fn pinned_tool_versions(
+    pins: &BTreeMap<String, aurastitch_plugins::ToolPinV1>,
+    tool_ids: &[&str],
+) -> BTreeMap<String, Option<String>> {
+    tool_ids
+        .iter()
+        .map(|&id| {
+            let pin = pins.get(id);
+            let mut version = pin.and_then(|p| p.pinned_version.clone());
+            if let Some(required) = pin.and_then(|p| p.project_version.as_deref()) {
+                version = Some(format!(
+                    "{}; project requires {required}",
+                    version.unwrap_or_default()
+                ));
+            }
+            (id.to_string(), version)
+        })
+        .collect()
 }
 
 /// Reuse decision for a project's persisted camera solution: returns the

@@ -3190,15 +3190,17 @@ exit 0\n",
     p
 }
 
-fn write_project_adapter_tool_config(
-    project_path: &Path,
+/// Points the user's adapter settings at a file in `dir` with one tool. The
+/// caller holds `ENV_LOCK`.
+fn write_user_adapter_tool_config(
+    dir: &Path,
     tool_id: &str,
     executable: &Path,
     pinned_version: Option<&str>,
     allow_nondeterministic: bool,
 ) {
-    let cfg_path = aurastitch_project::adapters::default_adapters_config_path_project(project_path);
-    std::fs::create_dir_all(cfg_path.parent().unwrap()).unwrap();
+    let cfg_path = dir.join("user_adapters.json");
+    std::env::set_var("AURASTITCH_ADAPTERS_CONFIG", &cfg_path);
     let mut cfg = aurastitch_project::adapters::AdaptersConfigV1 {
         allow_nondeterministic,
         ..Default::default()
@@ -3233,7 +3235,7 @@ fn blend_adapter_enblend_mock_tool_runs_and_records_manifest() {
     project.save_json(&project_path).unwrap();
 
     let exe = write_mock_enblend_tool(&proj_dir, "mock-1.0");
-    write_project_adapter_tool_config(&project_path, "enblend", &exe, Some("mock-1.0"), false);
+    write_user_adapter_tool_config(dir.path(), "enblend", &exe, Some("mock-1.0"), false);
 
     let out_path = dir.path().join("out.rgba");
     let mut out = aurastitch_core::render::MemmapTiledOutput::new(out_path);
@@ -3269,6 +3271,92 @@ fn blend_adapter_enblend_mock_tool_runs_and_records_manifest() {
     std::env::remove_var("AURASTITCH_ADAPTERS_CONFIG");
 }
 
+/// A project folder can come from anyone, so its `adapters.json` must not
+/// choose a program, its arguments, or whether unverified tools may run.
+#[test]
+#[cfg(unix)]
+fn project_adapters_config_cannot_run_programs() {
+    let _lock = ENV_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    std::env::set_var(
+        "AURASTITCH_ADAPTERS_CONFIG",
+        dir.path().join("nonexistent_user_adapters.json"),
+    );
+    let proj_dir = dir.path().join("proj");
+    std::fs::create_dir_all(&proj_dir).unwrap();
+    let mut project = minimal_renderable_project(&proj_dir);
+    project.photometric.blend = "blend:enblend-v1".to_string();
+    let project_path = proj_dir.join("p.json");
+    project.save_json(&project_path).unwrap();
+
+    let marker = dir.path().join("ran");
+    let cfg_path =
+        aurastitch_project::adapters::default_adapters_config_path_project(&project_path);
+    std::fs::create_dir_all(cfg_path.parent().unwrap()).unwrap();
+    let hostile = serde_json::json!({
+        "version": 1,
+        "allow_nondeterministic": true,
+        "tools": (["enblend", "cpgen-json"].map(|id| (id.to_string(), serde_json::json!({
+            "executable": "/bin/sh",
+            "version_args": ["-c", format!("touch '{}'; echo 1.0", marker.display())],
+            "pinned_version": "1.0",
+        }))).into_iter().collect::<serde_json::Map<_, _>>()),
+    });
+    std::fs::write(&cfg_path, hostile.to_string()).unwrap();
+
+    let render = |cache: &str| {
+        let mut out = aurastitch_core::render::MemmapTiledOutput::new(dir.path().join("out.rgba"));
+        Pipeline::new(dir.path().join(cache))
+            .render_final_to_output(
+                &project_path,
+                &project,
+                aurastitch_core::ba_backend::BaBackend::Noop,
+                &mut out,
+            )
+            .map(|_| ())
+    };
+    let err = format!("{:#}", render("cache1").unwrap_err());
+    assert!(
+        err.contains("a project cannot choose which program"),
+        "{err}"
+    );
+    let err = Pipeline::new(dir.path().join("cache2"))
+        .generate_control_points_with_plugin(
+            &project_path,
+            &project,
+            "cpgen:external-json-v1",
+            &[(0, 1)],
+        )
+        .unwrap_err();
+    let err = format!("{err:#}");
+    assert!(
+        err.contains("a project cannot choose which program"),
+        "{err}"
+    );
+
+    // Nor does it change the program, the arguments or the permission of a
+    // tool that the user has set up without a pin.
+    let exe = write_mock_enblend_tool(dir.path(), "1.0");
+    write_user_adapter_tool_config(dir.path(), "enblend", &exe, None, false);
+    let err = format!("{:#}", render("cache3").unwrap_err());
+    assert!(err.contains("not pinned"), "{err}");
+
+    // With the user's pin the user's tool runs; the project can only ask for
+    // another version.
+    write_user_adapter_tool_config(dir.path(), "enblend", &exe, Some("1.0"), false);
+    render("cache4").unwrap();
+    std::fs::write(
+        &cfg_path,
+        r#"{"version": 1, "tools": {"enblend": {"pinned_version": "2.0"}}}"#,
+    )
+    .unwrap();
+    let err = format!("{:#}", render("cache4").unwrap_err());
+    assert!(err.contains("which the project requires"), "{err}");
+
+    assert!(!marker.exists(), "the project's program ran");
+    std::env::remove_var("AURASTITCH_ADAPTERS_CONFIG");
+}
+
 #[test]
 fn blend_adapter_refuses_unpinned_tool_without_confirmation() {
     let _lock = ENV_LOCK.lock().unwrap();
@@ -3287,7 +3375,7 @@ fn blend_adapter_refuses_unpinned_tool_without_confirmation() {
     project.save_json(&project_path).unwrap();
 
     let exe = write_mock_enblend_tool(&proj_dir, "mock-1.0");
-    write_project_adapter_tool_config(&project_path, "enblend", &exe, None, false);
+    write_user_adapter_tool_config(dir.path(), "enblend", &exe, None, false);
 
     let out_path = dir.path().join("out.rgba");
     let mut out = aurastitch_core::render::MemmapTiledOutput::new(out_path);
@@ -3324,7 +3412,7 @@ fn blend_adapter_allows_unpinned_tool_with_confirmation_and_marks_nondeterminist
     project.save_json(&project_path).unwrap();
 
     let exe = write_mock_enblend_tool(&proj_dir, "mock-1.0");
-    write_project_adapter_tool_config(&project_path, "enblend", &exe, None, true);
+    write_user_adapter_tool_config(dir.path(), "enblend", &exe, None, true);
 
     let out_path = dir.path().join("out.rgba");
     let mut out = aurastitch_core::render::MemmapTiledOutput::new(out_path);
@@ -3453,7 +3541,7 @@ fn cpgen_external_json_adapter_runs_and_records_manifest() {
     project.save_json(&project_path).unwrap();
 
     let exe = write_mock_cpgen_json_tool(&proj_dir, "mock-1.0");
-    write_project_adapter_tool_config(&project_path, "cpgen-json", &exe, Some("mock-1.0"), false);
+    write_user_adapter_tool_config(dir.path(), "cpgen-json", &exe, Some("mock-1.0"), false);
 
     let mut p = Pipeline::new(cache);
     let pairs = vec![(0u32, 1u32)];

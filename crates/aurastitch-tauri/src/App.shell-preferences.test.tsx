@@ -225,8 +225,10 @@ describe("App (shell / preferences + batch)", () => {
         return Promise.resolve({
           user_config_path: "/tmp/adapters.user.json",
           project_config_path: "/tmp/adapters.project.json",
-          project_config: { version: 1, allow_nondeterministic: false, tools: {} },
-          effective_config: { version: 1, allow_nondeterministic: false, tools: {} },
+          user_config: { version: 1, allow_nondeterministic: false, tools: {} },
+          project_versions: {},
+          allow_nondeterministic: false,
+          ignored_project_settings: [],
         });
       }
       if (cmd === "project_set_photometric") {

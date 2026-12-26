@@ -229,7 +229,10 @@ pub struct SemanticMaskContext<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolPinV1 {
     pub executable: PathBuf,
+    /// The version the user pinned. Without one the tool is never verified.
     pub pinned_version: Option<String>,
+    /// A version the project requires on top of the user's pin.
+    pub project_version: Option<String>,
     /// Arguments used to query the tool version.
     ///
     /// If empty, callers should treat it as `["--version"]`.
@@ -807,29 +810,6 @@ impl EnblendBlendAdapterPlugin {
             .with_context(|| format!("missing external tool pin for tool_id='{tool_id}'"))
     }
 
-    fn query_tool_version(exe: &Path, version_args: &[String]) -> anyhow::Result<String> {
-        let args: Vec<String> = if version_args.is_empty() {
-            vec!["--version".to_string()]
-        } else {
-            version_args.to_vec()
-        };
-        let mut cmd = Command::new(exe);
-        cmd.args(&args);
-        let out = run_command_output_timeout(&mut cmd, VERSION_QUERY_TIMEOUT)
-            .with_context(|| format!("run {} {:?}", exe.display(), args))?;
-        if !out.status.success() {
-            anyhow::bail!(
-                "{} {:?} failed (status={}): {}",
-                exe.display(),
-                args,
-                out.status,
-                String::from_utf8_lossy(&out.stderr)
-            );
-        }
-        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        Ok(s)
-    }
-
     fn render_warped_layer_rgba8(
         img: &image::DynamicImage,
         cam: &aurastitch_core::types::CameraPose,
@@ -937,18 +917,9 @@ impl BlendAdapterPlugin for EnblendBlendAdapterPlugin {
         // Query tool version. A failed query is recorded for the run record but
         // can never satisfy the determinism pin (see verify_tool_pin).
         let pinned = pin.pinned_version.clone();
-        let (reported_version, verified) = verify_tool_pin(
-            Self::query_tool_version(exe, &pin.version_args),
-            pinned.as_deref(),
-        );
-        let deterministic = verified;
-        let non_det_reason = if deterministic {
-            None
-        } else if pinned.as_deref().is_none_or(|s| s.trim().is_empty()) {
-            Some("tool version is not pinned".to_string())
-        } else {
-            Some("tool version does not match pinned_version".to_string())
-        };
+        let (reported_version, non_det_reason) =
+            verify_tool_pin(query_tool_version(exe, &pin.version_args), pin);
+        let deterministic = non_det_reason.is_none();
         if !deterministic && !ctx.allow_nondeterministic {
             anyhow::bail!(
                 "refuse to run non-deterministic blend adapter ({}): {}; pin the tool version in adapters.json or enable allow_nondeterministic",
@@ -1033,7 +1004,7 @@ impl BlendAdapterPlugin for EnblendBlendAdapterPlugin {
                 executable: Some(exe.display().to_string()),
                 reported_version: Some(reported_version),
                 pinned_version: pinned,
-                verified,
+                verified: deterministic,
             });
         rec.args = args_for_manifest;
         rec.deterministic = deterministic;
@@ -1110,18 +1081,9 @@ impl ControlPointGeneratorPlugin for ExternalJsonControlPointGeneratorPlugin {
             .with_context(|| format!("create {}", ctx.scratch_dir.display()))?;
 
         let pinned = pin.pinned_version.clone();
-        let (reported_version, verified) = verify_tool_pin(
-            EnblendBlendAdapterPlugin::query_tool_version(exe, &pin.version_args),
-            pinned.as_deref(),
-        );
-        let deterministic = verified;
-        let non_det_reason = if deterministic {
-            None
-        } else if pinned.as_deref().is_none_or(|s| s.trim().is_empty()) {
-            Some("tool version is not pinned".to_string())
-        } else {
-            Some("tool version does not match pinned_version".to_string())
-        };
+        let (reported_version, non_det_reason) =
+            verify_tool_pin(query_tool_version(exe, &pin.version_args), pin);
+        let deterministic = non_det_reason.is_none();
         if !deterministic && !ctx.allow_nondeterministic {
             anyhow::bail!(
                 "refuse to run non-deterministic control-point adapter ({}): {}; pin the tool version in adapters.json or enable allow_nondeterministic",
@@ -1217,7 +1179,7 @@ impl ControlPointGeneratorPlugin for ExternalJsonControlPointGeneratorPlugin {
                 executable: Some(exe.display().to_string()),
                 reported_version: Some(reported_version),
                 pinned_version: pinned,
-                verified,
+                verified: deterministic,
             });
         rec.args = args_for_manifest;
         rec.deterministic = deterministic;
@@ -1299,19 +1261,63 @@ fn version_pin_matches(reported: &str, pin: &str) -> bool {
     reported_parts.len() >= pin_parts.len() && reported_parts[..pin_parts.len()] == pin_parts[..]
 }
 
-/// Shared determinism-pin gate for external tool adapters: a FAILED version
-/// query is recorded (with its "<unavailable: …>" text) but can never verify a
-/// pin — the fallback text can contain pin-like numbers via the install path.
-/// A successful query verifies through numeric-component matching.
-fn verify_tool_pin(query: anyhow::Result<String>, pinned_version: Option<&str>) -> (String, bool) {
+/// Shared determinism-pin gate for external tool adapters. Returns the
+/// reported version and, unless the tool is verified, the reason why not. A
+/// FAILED version query is recorded (with its "<unavailable: …>" text) but can
+/// never verify a pin — the fallback text can contain pin-like numbers via the
+/// install path. A successful query verifies through numeric-component
+/// matching, against the user's pin and the version the project requires.
+pub fn verify_tool_pin(query: anyhow::Result<String>, pin: &ToolPinV1) -> (String, Option<String>) {
     let (reported, query_ok) = match query {
         Ok(v) => (v, true),
         Err(e) => (format!("<unavailable: {e:#}>"), false),
     };
-    let verified = query_ok
-        && pinned_version
-            .is_some_and(|p| !p.trim().is_empty() && version_pin_matches(&reported, p.trim()));
-    (reported, verified)
+    let matches = |version: &str| query_ok && version_pin_matches(&reported, version.trim());
+    let pinned = pin.pinned_version.as_deref().unwrap_or("");
+    let reason = if pinned.trim().is_empty() {
+        Some("tool version is not pinned".to_string())
+    } else if !matches(pinned) {
+        Some("tool version does not match pinned_version".to_string())
+    } else {
+        pin.project_version
+            .as_deref()
+            .filter(|version| !matches(version))
+            .map(|version| {
+                format!("tool version does not match '{version}', which the project requires")
+            })
+    };
+    (reported, reason)
+}
+
+/// Asks a tool for its version, with a time limit and the reduced environment
+/// of the adapter runs. Reads standard error when standard output is empty.
+pub fn query_tool_version(exe: &Path, version_args: &[String]) -> anyhow::Result<String> {
+    let args: Vec<String> = if version_args.is_empty() {
+        vec!["--version".to_string()]
+    } else {
+        version_args.to_vec()
+    };
+    let mut cmd = Command::new(exe);
+    cmd.args(&args);
+    let out = run_command_output_timeout(&mut cmd, VERSION_QUERY_TIMEOUT)
+        .with_context(|| format!("run {} {:?}", exe.display(), args))?;
+    if !out.status.success() {
+        anyhow::bail!(
+            "{} {:?} failed (status={}): {}",
+            exe.display(),
+            args,
+            out.status,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let version = if stdout.is_empty() {
+        String::from_utf8_lossy(&out.stderr).trim().to_string()
+    } else {
+        stdout
+    };
+    anyhow::ensure!(!version.is_empty(), "version query returned no output");
+    Ok(version)
 }
 
 #[cfg(test)]
@@ -1324,9 +1330,22 @@ mod tests {
     /// fallback text could satisfy the pin via its install path.
     #[test]
     fn version_pin_verification_is_token_safe_and_query_gated() {
-        assert!(verify_tool_pin(Ok("enblend 4.2".into()), Some("4.2")).1);
-        assert!(verify_tool_pin(Ok("4.2.1 (HEAD)".into()), Some("4.2")).1);
-        assert!(verify_tool_pin(Ok("4.2.0-rc1".into()), Some("4.2")).1);
+        fn verified(
+            query: anyhow::Result<String>,
+            pin: Option<&str>,
+            project: Option<&str>,
+        ) -> bool {
+            let pin = ToolPinV1 {
+                executable: PathBuf::from("tool"),
+                pinned_version: pin.map(str::to_string),
+                project_version: project.map(str::to_string),
+                version_args: Vec::new(),
+            };
+            verify_tool_pin(query, &pin).1.is_none()
+        }
+        assert!(verified(Ok("enblend 4.2".into()), Some("4.2"), None));
+        assert!(verified(Ok("4.2.1 (HEAD)".into()), Some("4.2"), None));
+        assert!(verified(Ok("4.2.0-rc1".into()), Some("4.2"), None));
         assert!(!version_pin_matches("4.21", "4.2"));
         assert!(!version_pin_matches("14.2.0", "4.2"));
         assert!(!version_pin_matches("4", "4.2"));
@@ -1336,13 +1355,18 @@ mod tests {
             "run /opt/enblend-4.2/bin/enblend [\"--version\"]: boom"
         ));
         assert!(
-            !verify_tool_pin(err, Some("4.2")).1,
+            !verified(err, Some("4.2"), None),
             "unavailable query with a pin-bearing path must not verify"
         );
         // Empty / non-numeric pins never verify.
-        assert!(!verify_tool_pin(Ok("4.2".into()), Some("")).1);
-        assert!(!verify_tool_pin(Ok("4.2".into()), Some("latest")).1);
-        assert!(!verify_tool_pin(Ok("4.2".into()), None).1);
+        assert!(!verified(Ok("4.2".into()), Some(""), None));
+        assert!(!verified(Ok("4.2".into()), Some("latest"), None));
+        assert!(!verified(Ok("4.2".into()), None, None));
+        // The project adds a requirement; it never stands in for the user's pin.
+        assert!(verified(Ok("4.2.1".into()), Some("4.2"), Some("4.2.1")));
+        assert!(!verified(Ok("4.2.0".into()), Some("4.2"), Some("4.2.1")));
+        assert!(!verified(Ok("4.2.1".into()), Some("4.1"), Some("4.2.1")));
+        assert!(!verified(Ok("4.2.1".into()), None, Some("4.2.1")));
     }
 
     #[test]
