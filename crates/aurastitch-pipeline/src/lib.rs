@@ -1336,3 +1336,6 @@ fn acquisition_reuses_the_persistent_inode_without_truncating() {
 // `preview_honors_the_area_limit_like_final` fails without that staging.
 #[cfg(test)]
 mod hole_fill_preview_tests;
+
+#[cfg(test)]
+mod cache_key_tests;

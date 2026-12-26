@@ -928,6 +928,17 @@ impl Pipeline {
         }
         new_project.masks = remapped_masks;
 
+        // So are per-image response curves; a bracket's members already carry
+        // theirs in the merged content hash, and its first image wins here.
+        new_project.image_response_curves = groups
+            .iter()
+            .enumerate()
+            .filter_map(|(merged_idx, group)| {
+                let selection = project.image_response_curves.get(&(group[0] as u32))?;
+                Some((merged_idx as u32, selection.clone()))
+            })
+            .collect();
+
         // Remap patch image sources if present.
         for patch in &mut new_project.patches {
             if let aurastitch_core::patch::PatchSource::Image { image_id, .. } = &mut patch.source {

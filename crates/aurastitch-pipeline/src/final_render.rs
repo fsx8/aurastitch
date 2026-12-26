@@ -595,6 +595,11 @@ impl Pipeline {
                 new_images.push(img);
             }
             p.images = new_images;
+            p.image_response_curves = p
+                .image_response_curves
+                .iter()
+                .filter_map(|(id, curve)| Some((*old_to_new.get(id)?, curve.clone())))
+                .collect();
             p.editor.global_yaw_deg += yaw_delta_deg;
 
             // Filter observations schema for CA/vignetting keys.
@@ -713,6 +718,7 @@ impl Pipeline {
                     by,
                     input_decode,
                 );
+                mark_images_changed(&mut ctx.project, "ca", &stable_json_sha256_hex(by)?);
             }
 
             let localwarp = pipe
@@ -1442,7 +1448,7 @@ impl Pipeline {
         // inputs and replaces the exposure/vignetting results when the
         // project sets photometric.response="emor"; a no-op otherwise.
         let mut stats = PipelineRunStats::default();
-        let (exposure, vignetting_from_fit) = self.apply_response_fit_stage(
+        let (exposure, vignetting_from_fit, bake_sig) = self.apply_response_fit_stage(
             &project_adjusted,
             &mut images,
             &cameras,
@@ -1455,10 +1461,15 @@ impl Pipeline {
             None,
             &mut stats,
         )?;
+        // Later stages are keyed on the pixels they receive, not on the file.
+        let mut stage_project = project_adjusted.clone();
+        if let Some(sig) = &bake_sig {
+            mark_images_changed(&mut stage_project, "response", sig);
+        }
         let vignetting = match vignetting_from_fit {
             Some(v) => Some(v),
             None => self.compute_vignetting(
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -1474,7 +1485,7 @@ impl Pipeline {
         // any consumer passing `vignetting` as a param) apply it twice.
 
         let chromatic_aberration = self.compute_chromatic_aberration(
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &obs_schema,
@@ -1486,11 +1497,12 @@ impl Pipeline {
                 _ => aurastitch_core::color::InputDecodePolicy::AssumeSRGB,
             };
             images = apply_ca_to_images(&images, &cameras, &obs_schema, by, input_decode);
+            mark_images_changed(&mut stage_project, "ca", &stable_json_sha256_hex(by)?);
         }
 
         let mut localwarp_stats = PipelineRunStats::default();
         let localwarp = self.compute_localwarp_mesh(
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,
@@ -1498,7 +1510,7 @@ impl Pipeline {
             &mut localwarp_stats,
         )?;
         let deghost = self.compute_deghost_bias(
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,
@@ -1508,7 +1520,7 @@ impl Pipeline {
         )?;
         let seam = self.compute_seam(
             &project_dir,
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,

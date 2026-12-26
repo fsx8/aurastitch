@@ -291,9 +291,52 @@ pub(crate) fn image_sig_for_key(
             sig.push('|');
             sig.push_str(version);
         }
+        if let Some(curve) = response_curve_sig(project, idx)? {
+            sig.push('|');
+            sig.push_str(&curve);
+        }
         out.push((info.id, sig));
     }
     Ok(out)
+}
+
+/// The response curve a merge workflow decodes an unbracketed image through,
+/// with the input transfer it reads the samples by. A merged bracket names
+/// its members' curves in its synthetic content hash instead.
+fn response_curve_sig(
+    project: &aurastitch_project::AuraProjectV1,
+    index: usize,
+) -> anyhow::Result<Option<String>> {
+    if project.photometric.hdr_workflow == aurastitch_core::hdr::HdrWorkflow::None
+        || project.images[index].image.hash_algorithm == "synthetic-bracket"
+    {
+        return Ok(None);
+    }
+    project
+        .effective_response_curve_asset_for_image(index as u32)
+        .map(|curve| {
+            Ok(format!(
+                "curve:{}:{}",
+                curve.payload_hash()?,
+                project.output.input_assume
+            ))
+        })
+        .transpose()
+}
+
+/// Record that the decoded images were changed in place, so every later key
+/// follows the pixels the stage really receives and not just the file.
+/// Images without a content hash are keyed on those pixels anyway.
+pub(crate) fn mark_images_changed(
+    project: &mut aurastitch_project::AuraProjectV1,
+    step: &str,
+    sig: &str,
+) {
+    for image in &mut project.images {
+        if let Some(hash) = &mut image.image.content_hash {
+            hash.push_str(&format!("|{step}:{sig}"));
+        }
+    }
 }
 
 pub(crate) fn key_with_prefix(prefix: &str, version: &str, payload: &[u8]) -> CacheKey {
@@ -714,6 +757,8 @@ pub(crate) fn key_for_seam(
         localwarp_key: Option<&'a str>,
         deghost_key: Option<&'a str>,
         seam_plugin: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        input_assume: Option<&'a str>,
     }
     #[derive(serde::Serialize)]
     struct ConstrainedInputs<'a> {
@@ -728,6 +773,8 @@ pub(crate) fn key_for_seam(
         localwarp_key: Option<&'a str>,
         deghost_key: Option<&'a str>,
         seam_plugin: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        input_assume: Option<&'a str>,
         /// Canvas dims + sidecar content hash of the constraint layer.
         seam_constraints: SeamConstraintKeyV1<'a>,
     }
@@ -754,6 +801,12 @@ pub(crate) fn key_for_seam(
             .unwrap_or_else(|| img.image.content_hash.clone().unwrap_or_default());
         image_sigs.push((img.id, sig, img.priority));
     }
+    // The decode version in the image signatures tells sRGB from linear
+    // input, except in EMoR mode, where the samples stay encoded and the
+    // seam costs read them through this setting if the fit falls back.
+    let input_assume = (Pipeline::response_mode_is_emor(project)
+        && project.output.input_assume == "linear")
+        .then_some("linear");
     let payload = match seam_constraints {
         None => stable_json_bytes(&Inputs {
             editor: &project.editor,
@@ -767,6 +820,7 @@ pub(crate) fn key_for_seam(
             localwarp_key: localwarp_key.map(|k| k.0.as_str()),
             deghost_key: deghost_key.map(|k| k.0.as_str()),
             seam_plugin: seam_plugin_sig,
+            input_assume,
         })?,
         Some(sc) => {
             let content_hash = sc.layer.content_hash.as_deref().unwrap_or_default();
@@ -782,6 +836,7 @@ pub(crate) fn key_for_seam(
                 localwarp_key: localwarp_key.map(|k| k.0.as_str()),
                 deghost_key: deghost_key.map(|k| k.0.as_str()),
                 seam_plugin: seam_plugin_sig,
+                input_assume,
                 seam_constraints: SeamConstraintKeyV1 {
                     canvas_width: sc.canvas_width,
                     canvas_height: sc.canvas_height,
@@ -987,6 +1042,58 @@ pub(crate) fn deghost_key_with_passes(
     Ok(key_with_prefix("deghost", version, &payload))
 }
 
+/// A file the preview reads by path: its size and modification time stand
+/// for the content, as in the source-image refresh. Hashing a large layer on
+/// every preview would cost more than the check is worth.
+#[derive(serde::Serialize)]
+pub(crate) struct ExternalFileStamp {
+    path: PathBuf,
+    /// `(size, mtime)`; `None` when the file cannot be read.
+    stat: Option<(u64, u64)>,
+}
+
+/// The files outside the source images that [`key_for_preview`] has to
+/// follow: external patch layers and the OCIO config. Seam constraints are
+/// not among them, because their loader checks the recorded content hash.
+pub(crate) fn external_file_stamps(
+    project_dir: &Path,
+    project: &aurastitch_project::AuraProjectV1,
+) -> Vec<ExternalFileStamp> {
+    let mut paths: Vec<&Path> = Vec::new();
+    for patch in project.patches.iter().filter(|patch| patch.enabled) {
+        if let aurastitch_core::patch::PatchSource::ExternalLayer {
+            rgb_path,
+            alpha_path,
+            ..
+        } = &patch.source
+        {
+            paths.push(rgb_path);
+            paths.extend(alpha_path.as_deref());
+        }
+    }
+    let color = &project.color_management;
+    if color.enabled {
+        let config = color.ocio_config.as_deref().map(str::trim);
+        paths.extend(config.filter(|c| !c.is_empty()).map(Path::new));
+    }
+    paths
+        .into_iter()
+        .map(|path| ExternalFileStamp {
+            path: path.to_path_buf(),
+            stat: std::fs::metadata(resolve_project_path(project_dir, path))
+                .ok()
+                .map(|meta| {
+                    let mtime = meta
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |d| aurastitch_project::image_mtime_key(&d));
+                    (meta.len(), mtime)
+                }),
+        })
+        .collect()
+}
+
 // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn key_for_preview(
@@ -999,6 +1106,7 @@ pub(crate) fn key_for_preview(
     vignetting_sig: Option<&str>,
     ca_sig: Option<&str>,
     gpu: bool,
+    external_files: &[ExternalFileStamp],
 ) -> anyhow::Result<CacheKey> {
     #[derive(serde::Serialize)]
     struct Inputs<'a> {
@@ -1024,6 +1132,8 @@ pub(crate) fn key_for_preview(
         // envelope, and desktop (gpu prefer) and CLI (gpu off) share one
         // project cache — key the mode or each is served the other's pixels.
         gpu: bool,
+        #[serde(skip_serializing_if = "<[_]>::is_empty")]
+        external_files: &'a [ExternalFileStamp],
     }
     let mut mask_hashes = Vec::new();
     for (id, m) in masks {
@@ -1051,6 +1161,7 @@ pub(crate) fn key_for_preview(
         color_management: &project.color_management,
         editor_ui_preview_mode: &project.editor_ui.post_process.preview_mode,
         gpu,
+        external_files,
     })?;
     Ok(key_with_prefix("preview", RENDER_PREVIEW_V1, &payload))
 }
@@ -1086,6 +1197,10 @@ pub(crate) fn key_for_semantic_masks(
         if let Some(version) = image_decode_version(project, idx) {
             image_sig.push('|');
             image_sig.push_str(version);
+        }
+        if let Some(curve) = response_curve_sig(project, idx)? {
+            image_sig.push('|');
+            image_sig.push_str(&curve);
         }
         image_sigs.push((i.id, image_sig, embedded_sig));
     }

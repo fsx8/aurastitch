@@ -772,6 +772,7 @@ impl Pipeline {
         #[derive(serde::Serialize)]
         struct Inputs<'a> {
             response_mode: &'a str,
+            projection: aurastitch_core::types::Projection,
             emor_coefficients: usize,
             fit_white_balance: bool,
             fit_flare: bool,
@@ -822,6 +823,7 @@ impl Pipeline {
             .collect();
         let payload = stable_json_bytes(&Inputs {
             response_mode: project.photometric.response.as_str(),
+            projection: project.editor.projection,
             emor_coefficients: 3,
             fit_white_balance: false,
             fit_flare: false,
@@ -896,6 +898,11 @@ impl Pipeline {
     /// `bake_render_space_image` for the bake): the returned gains are identity
     /// and a jointly fitted vignetting result comes back disabled, because both
     /// already live in the pixels.
+    ///
+    /// The third value is a digest of the bake, `None` when the images are
+    /// untouched. The gains no longer tell the later stages what happened to
+    /// their inputs, so callers add it to those stages' keys
+    /// ([`mark_images_changed`]).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn apply_response_fit_stage(
         &mut self,
@@ -911,8 +918,9 @@ impl Pipeline {
     ) -> anyhow::Result<(
         ExposureResult,
         Option<aurastitch_core::photometric::vignetting::VignettingResult>,
+        Option<String>,
     )> {
-        let (mut exposure, vignetting, forward) = match self.response_fit_corrections(
+        let (mut exposure, vignetting, forward, bake_sig) = match self.response_fit_corrections(
             project,
             images,
             cameras,
@@ -923,12 +931,13 @@ impl Pipeline {
             cancel,
             stats,
         )? {
-            ResponseFitOutcome::Unchanged(exposure) => return Ok((exposure, None)),
+            ResponseFitOutcome::Unchanged(exposure) => return Ok((exposure, None, None)),
             ResponseFitOutcome::Fitted {
                 exposure,
                 vignetting,
                 forward,
-            } => (exposure, vignetting, forward),
+                bake_sig,
+            } => (exposure, vignetting, forward, bake_sig),
         };
 
         // Output side: bake the gains and the jointly fitted
@@ -963,7 +972,7 @@ impl Pipeline {
             }
             v
         });
-        Ok((exposure, vignetting))
+        Ok((exposure, vignetting, Some(bake_sig)))
     }
 
     /// The EMoR fit's effective corrections before the bake: linearizes
@@ -1092,10 +1101,19 @@ impl Pipeline {
         let forward = aurastitch_core::photometric::response_fit::ForwardResponseLut::from_curve(
             &fit.response_curve_asset_for_image(ref_idx, &excluded),
         );
+        let bake_sig = stable_json_sha256_hex(&(
+            &fit,
+            &new_exposure.gains,
+            &vignetting,
+            &excluded,
+            ref_idx,
+            &project.output.input_assume,
+        ))?;
         Ok(ResponseFitOutcome::Fitted {
             exposure: new_exposure,
             vignetting,
             forward,
+            bake_sig,
         })
     }
 
@@ -1683,6 +1701,8 @@ pub(crate) enum ResponseFitOutcome {
         exposure: ExposureResult,
         vignetting: Option<aurastitch_core::photometric::vignetting::VignettingResult>,
         forward: aurastitch_core::photometric::response_fit::ForwardResponseLut,
+        /// Digest of everything the bake writes into the pixels.
+        bake_sig: String,
     },
 }
 

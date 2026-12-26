@@ -530,18 +530,51 @@ fn cache_keys_follow_priority_gains_decode_axis_and_camera_solution() {
 
     let exp = key_for_exposure(&project, &images, cameras, &masks, &[]).unwrap();
     let preview0 = key_for_preview(
-        &project, cameras, &masks, &exp, None, None, None, None, false,
+        &project,
+        cameras,
+        &masks,
+        &exp,
+        None,
+        None,
+        None,
+        None,
+        false,
+        &[],
     )
     .unwrap();
     project.images[0].blend_priority += 1;
     assert_ne!(
         preview0,
-        key_for_preview(&project, cameras, &masks, &exp, None, None, None, None, false).unwrap(),
+        key_for_preview(
+            &project,
+            cameras,
+            &masks,
+            &exp,
+            None,
+            None,
+            None,
+            None,
+            false,
+            &[]
+        )
+        .unwrap(),
         "seam-off preview also uses blend priority"
     );
     assert_ne!(
         preview0,
-        key_for_preview(&project, cameras, &masks, &exp, None, None, None, None, true).unwrap(),
+        key_for_preview(
+            &project,
+            cameras,
+            &masks,
+            &exp,
+            None,
+            None,
+            None,
+            None,
+            true,
+            &[]
+        )
+        .unwrap(),
         "preview key separates GPU and CPU render modes"
     );
     project
@@ -1506,7 +1539,7 @@ fn emor_stage_bakes_corrections_into_pixels() {
     let exposure = p
         .compute_exposure(&project, &images, &cameras, &masks, &[], &mut stats)
         .unwrap();
-    let (res, _v) = p
+    let (res, _v, _) = p
         .apply_response_fit_stage(
             &project,
             &mut images,

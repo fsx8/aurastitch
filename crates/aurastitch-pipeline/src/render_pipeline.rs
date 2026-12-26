@@ -25,11 +25,11 @@ use aurastitch_core::{
 use crate::{
     apply_ca_to_images, automatic_blend_mode, build_run_report, collect_planar_correspondences,
     encode_seam_map, estimate_memory_bytes, export_post_process_report, hole_fill_from_project,
-    image_sig_for_key, load_adapters_config, now_rfc3339_utc, planar_mosaic_ransac_config,
-    planar_stub_metrics, render_time_straighten_constraints, resolve_external_patch_assets,
-    sanitize_id_for_path, sha256_hex_bytes, stable_json_sha256_hex, tonemap_from_project,
-    tool_pins_from_adapters_cfg, view_transform_from_project, wrap_stage_error, FinalRenderResult,
-    Pipeline, PipelineRunStats,
+    image_sig_for_key, load_adapters_config, mark_images_changed, now_rfc3339_utc,
+    planar_mosaic_ransac_config, planar_stub_metrics, render_time_straighten_constraints,
+    resolve_external_patch_assets, sanitize_id_for_path, sha256_hex_bytes, stable_json_sha256_hex,
+    tonemap_from_project, tool_pins_from_adapters_cfg, view_transform_from_project,
+    wrap_stage_error, FinalRenderResult, Pipeline, PipelineRunStats,
 };
 
 /// Pipeline configuration snapshot the orchestration reads from `Pipeline`.
@@ -1285,7 +1285,7 @@ pub(crate) fn run_final_render_stages(
     // Opt-in EMoR response fit: linearizes the inputs
     // and replaces the exposure/vignetting results when the project sets
     // photometric.response="emor"; a no-op otherwise.
-    let (exposure, vignetting_from_fit) = pipeline
+    let (exposure, vignetting_from_fit, bake_sig) = pipeline
         .apply_response_fit_stage(
             &project_adjusted,
             &mut images,
@@ -1298,6 +1298,11 @@ pub(crate) fn run_final_render_stages(
             &mut stats,
         )
         .map_err(|e| wrap_stage_error("response_fit", e))?;
+    // Later stages are keyed on the pixels they receive, not on the file.
+    let mut stage_project = project_adjusted.clone();
+    if let Some(sig) = &bake_sig {
+        mark_images_changed(&mut stage_project, "response", sig);
+    }
     timings.set("exposure_ms", t.elapsed().as_millis() as u64);
     stage_done += 1;
 
@@ -1306,7 +1311,7 @@ pub(crate) fn run_final_render_stages(
     let vignetting = match vignetting_from_fit {
         Some(v) => Some(v),
         None => pipeline.compute_vignetting(
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,
@@ -1326,7 +1331,7 @@ pub(crate) fn run_final_render_stages(
         total_stages,
     );
     if let Some(by) = pipeline.compute_chromatic_aberration(
-        &project_adjusted,
+        &stage_project,
         &images,
         &cameras,
         &obs_schema,
@@ -1337,6 +1342,7 @@ pub(crate) fn run_final_render_stages(
             _ => aurastitch_core::color::InputDecodePolicy::AssumeSRGB,
         };
         images = apply_ca_to_images(&images, &cameras, &obs_schema, &by, input_decode);
+        mark_images_changed(&mut stage_project, "ca", &stable_json_sha256_hex(&by)?);
     }
     stage_done += 1;
 
@@ -1344,7 +1350,7 @@ pub(crate) fn run_final_render_stages(
     progress(&mut on_progress, "localwarp", stage_done, total_stages);
     let t = Instant::now();
     let localwarp = pipeline.compute_localwarp_mesh(
-        &project_adjusted,
+        &stage_project,
         &images,
         &cameras,
         &masks,
@@ -1358,7 +1364,7 @@ pub(crate) fn run_final_render_stages(
     progress(&mut on_progress, "deghost", stage_done, total_stages);
     let t = Instant::now();
     let deghost = pipeline.compute_deghost_bias(
-        &project_adjusted,
+        &stage_project,
         &images,
         &cameras,
         &masks,
@@ -1374,7 +1380,7 @@ pub(crate) fn run_final_render_stages(
     let t = Instant::now();
     let seam = pipeline.compute_seam(
         &project_dir,
-        &project_adjusted,
+        &stage_project,
         &images,
         &cameras,
         &masks,
@@ -1541,7 +1547,7 @@ pub(crate) fn run_final_render_stages(
             hooks,
             project_path,
             &project_dir,
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,

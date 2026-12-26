@@ -649,7 +649,7 @@ impl Pipeline {
         // Opt-in EMoR response fit: linearizes the
         // inputs and replaces the exposure/vignetting results when the
         // project sets photometric.response="emor"; a no-op otherwise.
-        let (exposure, vignetting_from_fit) = self
+        let (exposure, vignetting_from_fit, bake_sig) = self
             .apply_response_fit_stage(
                 &project_adjusted,
                 &mut images,
@@ -662,6 +662,11 @@ impl Pipeline {
                 &mut stats,
             )
             .map_err(|e| wrap_stage_error("response_fit", e))?;
+        // Later stages are keyed on the pixels they receive, not on the file.
+        let mut stage_project = project_adjusted.clone();
+        if let Some(sig) = &bake_sig {
+            mark_images_changed(&mut stage_project, "response", sig);
+        }
         timings.set("exposure_ms", t.elapsed().as_millis() as u64);
         stage_done += 1;
 
@@ -671,7 +676,7 @@ impl Pipeline {
             Some(v) => Some(v),
             None => self
                 .compute_vignetting(
-                    &project_adjusted,
+                    &stage_project,
                     &images,
                     &cameras,
                     &masks,
@@ -694,7 +699,7 @@ impl Pipeline {
         let mut ca_sig: Option<String> = None;
         if let Some(by) = self
             .compute_chromatic_aberration(
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &obs_schema,
@@ -702,7 +707,9 @@ impl Pipeline {
             )
             .map_err(|e| wrap_stage_error("chromatic_aberration", e))?
         {
-            ca_sig = Some(stable_json_sha256_hex(&by)?);
+            let sig = stable_json_sha256_hex(&by)?;
+            mark_images_changed(&mut stage_project, "ca", &sig);
+            ca_sig = Some(sig);
             let input_decode = match project_adjusted.output.input_assume.as_str() {
                 "linear" => aurastitch_core::color::InputDecodePolicy::AssumeLinear,
                 _ => aurastitch_core::color::InputDecodePolicy::AssumeSRGB,
@@ -716,7 +723,7 @@ impl Pipeline {
         let t = Instant::now();
         let localwarp = self
             .compute_localwarp_mesh(
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -732,7 +739,7 @@ impl Pipeline {
         let t = Instant::now();
         let deghost = self
             .compute_deghost_bias(
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -750,7 +757,7 @@ impl Pipeline {
         let seam = self
             .compute_seam(
                 &project_dir,
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -788,7 +795,7 @@ impl Pipeline {
         let (preview, budget_decision, preview_diag) = self
             .compute_preview_render(
                 &project_dir,
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -948,6 +955,7 @@ impl Pipeline {
             )
             .map_err(|e| wrap_stage_error("vignetting", e))?;
 
+        let mut stage_project = project_adjusted.clone();
         if let Some(by) = self
             .compute_chromatic_aberration(
                 &project_adjusted,
@@ -963,9 +971,10 @@ impl Pipeline {
                 _ => aurastitch_core::color::InputDecodePolicy::AssumeSRGB,
             };
             images = apply_ca_to_images(&images, &cameras, &obs_schema, &by, input_decode);
+            mark_images_changed(&mut stage_project, "ca", &stable_json_sha256_hex(&by)?);
         }
         let localwarp = self.compute_localwarp_mesh(
-            &project_adjusted,
+            &stage_project,
             &images,
             &cameras,
             &masks,
@@ -974,7 +983,7 @@ impl Pipeline {
         )?;
         let deghost = self
             .compute_deghost_bias(
-                &project_adjusted,
+                &stage_project,
                 &images,
                 &cameras,
                 &masks,
@@ -1344,6 +1353,7 @@ impl Pipeline {
             vignetting_sig.as_deref(),
             ca_sig,
             self.gpu_enabled,
+            &external_file_stamps(project_dir, project),
         )?;
         if let Some(bytes) = self.cache.get_bytes("preview", &key, "png")? {
             stats.reused(RENDER_PREVIEW_V1);
