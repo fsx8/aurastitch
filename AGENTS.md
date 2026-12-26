@@ -19,7 +19,7 @@ internals of a closed program.
 
 ## Workspace layout
 
-- `crates/aurastitch-core/`: core stitching logic (CPU reference; default mock backend) + render pipeline, photometric, seam/blend, warp, deghost, lens, color.
+- `crates/aurastitch-core/`: core stitching logic (CPU reference) + render pipeline, photometric, seam/blend, warp, deghost, lens, color.
 - `crates/aurastitch-pipeline/`: cached pipeline orchestration (preview + final render), invalidation, checkpoints/resume. `lib.rs` holds the `Pipeline` type and cache version constants; stages live in `inputs.rs`, `alignment_stage.rs`, `photometric_stage.rs` (incl. seam), `preview.rs`, `final_render.rs`, keys in `cache_keys.rs`.
 - `crates/aurastitch-project/`: project schema + helpers (migrations, templates, review/support bundle schemas).
 - `crates/aurastitch-cache/`: on-disk cache store + stats/pruning.

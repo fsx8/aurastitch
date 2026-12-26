@@ -8,14 +8,8 @@ This repository ships a minimal container build suitable for running headless st
 docker build -f docker/headless/Dockerfile -t aurastitch-headless .
 ```
 
-To pin the Rust toolchain image for reproducibility:
-
-```bash
-docker build \
-  -f docker/headless/Dockerfile \
-  --build-arg RUST_IMAGE=rust:1.85.0-bookworm \
-  -t aurastitch-headless .
-```
+`rust-toolchain.toml` pins the compiler. `--build-arg RUST_IMAGE=…` changes the
+base image.
 
 ## Run
 

@@ -4,7 +4,10 @@ target/
 **/target/
 .git/
 .github/
-crates/aurastitch-tauri/
+# The desktop crate is a workspace member, so Cargo needs its manifest.
+crates/aurastitch-tauri/*
+!crates/aurastitch-tauri/src-tauri/
+crates/aurastitch-tauri/src-tauri/gen/
 
 node_modules/
 npm-debug.log

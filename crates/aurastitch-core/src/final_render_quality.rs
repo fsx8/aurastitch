@@ -6842,9 +6842,10 @@ fn render_quality_to_output_inner(
         }
         // The gradient-seam post-pass runs inside the driver block so the
         // shared-output/staging borrows stay scoped; the staging mutex is
-        // released before the staging is taken back.
-        drop(gradient_mux);
-        drop(hole_mux);
+        // released before the staging is taken back. (`map`, not `drop`: the
+        // Linux mutex has no destructor and clippy rejects the drop there.)
+        let _ = gradient_mux.map(std::sync::Mutex::into_inner);
+        let _ = hole_mux.map(std::sync::Mutex::into_inner);
         if let Some(mut staging) = gradient_staging.take() {
             let staged = gradient_staged
                 .as_deref()

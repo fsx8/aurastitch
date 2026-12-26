@@ -3,8 +3,8 @@
 # Minimal headless build for AuraStitch (engine + CLI).
 #
 # Notes:
-# - Builds default features (mock) for portability.
-# - For a pinned toolchain, set RUST_IMAGE to a specific tag (e.g. rust:1.85.0-bookworm).
+# - Builds the default features (no GPU) for portability.
+# - rust-toolchain.toml pins the compiler; RUST_IMAGE only sets the base image.
 
 ARG RUST_IMAGE=rust:stable-bookworm
 
@@ -15,7 +15,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates pkg-config \
   && rm -rf /var/lib/apt/lists/*
 
-COPY Cargo.toml Cargo.lock ./
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates ./crates
 
 RUN cargo build --release -p aurastitch-cli -p aurastitch-engine

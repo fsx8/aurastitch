@@ -37,8 +37,8 @@ cargo run -p aurastitch-tests --release                          # all datasets 
 cargo run -p aurastitch-tests --release -- --dataset real-boat   # one real-photo set
 ```
 
-Calling the CLI without a subcommand runs a simple side-by-side stitcher (the
-"mock" backend). It exists for deterministic regression tests, not for photos.
+Without a subcommand the CLI also aligns and renders in one step, with explicit
+output size and stage options (see [Final render](#final-render-cli)).
 
 ### Final render from control points
 
@@ -133,7 +133,7 @@ Round-trip reimport stays strict by design:
 
 Control points are JSON (`ControlPoints`) and support two shapes:
 
-**v1 (pairwise points; used by the mock backend translation-only alignment):**
+**v1 (pairwise points):**
 
 ```json
 {
@@ -149,7 +149,7 @@ Control points are JSON (`ControlPoints`) and support two shapes:
 }
 ```
 
-**v2 (linked graph; used by the observations/tracks graph in the final render pipeline):**
+**v2 (linked points, so that one feature can span several images):**
 
 ```json
 {
@@ -169,10 +169,6 @@ cargo run -p aurastitch-cli -- \
   --output out.png \
   --control-points cps.json
 ```
-
-Notes:
-
-- The mock backend uses a deterministic translation-only alignment from control points (enough to exercise the manual CP + BA boundaries).
 
 ## Final render (CLI)
 
