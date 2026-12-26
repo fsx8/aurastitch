@@ -1,0 +1,15 @@
+/* AuraStitch Viewer theme overrides.
+ *
+ * This file is optional and intentionally minimal.
+ *
+ * You can theme the viewer in two ways:
+ * 1) Edit this CSS and override the variables under :root.
+ * 2) Set theme variables in tour.json / config.json (viewer applies them at runtime).
+ */
+
+:root {
+  /* Example:
+   * --as-accent: rgba(92, 217, 255, 0.95);
+   * --as-hotspot: rgba(92, 217, 255, 0.95);
+   */
+}

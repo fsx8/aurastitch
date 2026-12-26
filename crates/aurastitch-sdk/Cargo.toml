@@ -1,0 +1,22 @@
+[package]
+name = "aurastitch-sdk"
+publish = false
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+aurastitch-core = { path = "../aurastitch-core" }
+aurastitch-engine = { path = "../aurastitch-engine" }
+aurastitch-pipeline = { path = "../aurastitch-pipeline" }
+aurastitch-project = { path = "../aurastitch-project" }
+
+[dev-dependencies]
+tempfile = "3"
+image.workspace = true

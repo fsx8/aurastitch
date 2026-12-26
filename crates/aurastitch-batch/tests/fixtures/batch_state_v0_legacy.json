@@ -1,0 +1,12 @@
+{
+  "jobs": [
+    {
+      "job": {
+        "project_path": "job/project.json",
+        "output_dir": "out/job"
+      },
+      "status": "Pending",
+      "attempts": 0
+    }
+  ]
+}

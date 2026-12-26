@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "job": {
+        "id": "jid",
+        "name": "demo",
+        "project_path": "job/project.json",
+        "output_dir": "out/job",
+        "template_path": "templates/default.json",
+        "inputs": [
+          "in/a.jpg",
+          "in/b.jpg"
+        ],
+        "output_name": "pano"
+      },
+      "status": "Pending",
+      "attempts": 0
+    }
+  ]
+}
