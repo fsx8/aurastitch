@@ -1,13 +1,13 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
 import type {
   AuraProjectV1,
   PhotometricSettingsV1,
   ProjectOptimizeV1,
   ProjectStateResponse,
 } from "../../app/types";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
 import { PtButton } from "../widgets/PtButton";
 import { PtDropdown } from "../widgets/PtDropdown";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
@@ -45,19 +45,28 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
   // on OK — `excluded` holds the ids currently held out of the solve.
   const excluded = React.useMemo(
     () => new Set(draft.excluded_images ?? []),
-    [draft.excluded_images]
+    [draft.excluded_images],
   );
 
-  const brightness = draft.exposure_comp === "strong" ? "always" : draft.exposure_comp === "off" ? "off" : "if_necessary";
+  const brightness =
+    draft.exposure_comp === "strong"
+      ? "always"
+      : draft.exposure_comp === "off"
+        ? "off"
+        : "if_necessary";
   const whiteBalance = draft.exposure_mode === "rgb" ? "rgb" : "scalar";
   const vignetting = optimizeDraft.vignetting ?? "auto";
   const lensGroupId = props.project.lens_groups[0]?.id ?? null;
   const curveSelection = lensGroupId
-    ? props.project.lens_group_response_curves?.[lensGroupId] ?? null
+    ? (props.project.lens_group_response_curves?.[lensGroupId] ?? null)
     : null;
   const storedCurve = props.project.response_curves?.[0] ?? null;
   const curveMode =
-    curveSelection === "linear" ? "linear" : curveSelection && curveSelection !== "auto" ? "explicit" : "auto";
+    curveSelection === "linear"
+      ? "linear"
+      : curveSelection && curveSelection !== "auto"
+        ? "explicit"
+        : "auto";
 
   /** Applies the first lens group's curve selection immediately (the same
    * command the Exposure panel's icons drive). "Stored curve" assigns the
@@ -69,7 +78,7 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
       const state = await appInvoke<ProjectStateResponse>("project_set_lens_group_response_curve", {
         lens_group_id: lensGroupId,
         selection_mode: mode,
-        asset_id: mode === "explicit" ? storedCurve?.id ?? null : null,
+        asset_id: mode === "explicit" ? (storedCurve?.id ?? null) : null,
       });
       applyProjectState(state);
     } catch (error) {
@@ -127,7 +136,7 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
                   }))
                 }
                 title={tr(
-                  "Brighter/darker images are balanced automatically. 'Only if necessary' leaves well-exposed images untouched; the exposure time of your images is known and brightness will not be re-exposed."
+                  "Brighter/darker images are balanced automatically. 'Only if necessary' leaves well-exposed images untouched; the exposure time of your images is known and brightness will not be re-exposed.",
                 )}
               />
             </div>
@@ -139,11 +148,9 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
                   { value: "scalar", label: tr("Disabled") },
                   { value: "rgb", label: tr("Per channel") },
                 ]}
-                onChange={(value) =>
-                  setDraft((current) => ({ ...current, exposure_mode: value }))
-                }
+                onChange={(value) => setDraft((current) => ({ ...current, exposure_mode: value }))}
                 title={tr(
-                  "Per-channel gain optimization corrects color casts between images (the engine's rgb exposure mode)."
+                  "Per-channel gain optimization corrects color casts between images (the engine's rgb exposure mode).",
                 )}
               />
             </div>
@@ -152,9 +159,7 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
               <PtDropdown
                 value="disabled"
                 disabled
-                title={tr(
-                  "The engine has no lens flare model yet, so this control is disabled."
-                )}
+                title={tr("The engine has no lens flare model yet, so this control is disabled.")}
                 options={[{ value: "disabled", label: tr("Disabled") }]}
                 onChange={() => {}}
               />
@@ -176,7 +181,7 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
                       title={
                         image.enabled
                           ? tr(
-                              "Checked: this image participates in the exposure solve. Uncheck to hold it out — it keeps an identity exposure gain (global white balance and any explicit per-image gain still apply) and cannot influence the other images' solved gains."
+                              "Checked: this image participates in the exposure solve. Uncheck to hold it out — it keeps an identity exposure gain (global white balance and any explicit per-image gain still apply) and cannot influence the other images' solved gains.",
                             )
                           : tr("Disabled images do not participate in the exposure solve.")
                       }
@@ -235,7 +240,7 @@ export function ExposureSettingsDialog(props: { project: AuraProjectV1; onClose:
             title={
               lensGroupId
                 ? tr(
-                    "Assigns the first lens group's camera response curve: Automatic estimates per bracket set, Linear skips the curve, Stored curve uses the asset estimated/stored from the Exposure panel."
+                    "Assigns the first lens group's camera response curve: Automatic estimates per bracket set, Linear skips the curve, Stored curve uses the asset estimated/stored from the Exposure panel.",
                   )
                 : tr("No lens group in this project — the curve selection needs a lens group.")
             }

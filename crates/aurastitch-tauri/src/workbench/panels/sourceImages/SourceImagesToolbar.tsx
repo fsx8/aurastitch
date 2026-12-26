@@ -1,6 +1,6 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
 import type { ProjectImageV1 } from "../../../app/types";
+import type { I18nVars } from "../../../i18n";
 
 /**
  * `<details>/<summary>` exposes an AXDisclosureTriangle with
@@ -10,11 +10,7 @@ import type { ProjectImageV1 } from "../../../app/types";
  * Escape is pressed. Visuals match the daisyUI `<details class="dropdown">`
  * this replaces.
  */
-function ToolbarDropdown(props: {
-  label: string;
-  end?: boolean;
-  children: React.ReactNode;
-}) {
+function ToolbarDropdown(props: { label: string; end?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
@@ -45,7 +41,7 @@ function ToolbarDropdown(props: {
       </button>
       {open ? (
         <div
-          className="menu dropdown-content z-[10] mt-2 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl"
+          className="menu dropdown-content rounded-box border-base-300 bg-base-100 z-[10] mt-2 w-72 border p-2 shadow-xl"
           onClick={() => setOpen(false)}
         >
           {props.children}
@@ -89,19 +85,39 @@ export function SourceImagesToolbar(props: {
   return (
     <div className="as-workspace-body-header">
       <div className="as-action-group">
-        <button className="btn btn-sm" disabled={props.selectedCount === 0} onClick={props.onRemove}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedCount === 0}
+          onClick={props.onRemove}
+        >
           {props.tr("Remove")}
         </button>
-        <button className="btn btn-ghost btn-sm" disabled={props.selectedCount !== 1} onClick={props.onMoveUp}>
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={props.selectedCount !== 1}
+          onClick={props.onMoveUp}
+        >
           {props.tr("Move up")}
         </button>
-        <button className="btn btn-ghost btn-sm" disabled={props.selectedCount !== 1} onClick={props.onMoveDown}>
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={props.selectedCount !== 1}
+          onClick={props.onMoveDown}
+        >
           {props.tr("Move down")}
         </button>
-        <button className="btn btn-ghost btn-sm" disabled={props.images.length < 2} onClick={props.onSort}>
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={props.images.length < 2}
+          onClick={props.onSort}
+        >
           {props.tr("Sort A-Z")}
         </button>
-        <button className="btn btn-ghost btn-sm" disabled={!props.singleImage} onClick={props.onOpenFile}>
+        <button
+          className="btn btn-ghost btn-sm"
+          disabled={!props.singleImage}
+          onClick={props.onOpenFile}
+        >
           {props.tr("Open file")}
         </button>
       </div>
@@ -110,41 +126,81 @@ export function SourceImagesToolbar(props: {
         {!props.simpleMode ? (
           <>
             <ToolbarDropdown label={props.tr("Adjust selected")}>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onLinkExposure}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onLinkExposure}
+              >
                 {props.tr("Link Exposure")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onUnlinkExposure}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onUnlinkExposure}
+              >
                 {props.tr("Unlink Exposure")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onLinkWb}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onLinkWb}
+              >
                 {props.tr("Link WB")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onUnlinkWb}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onUnlinkWb}
+              >
                 {props.tr("Unlink WB")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onSetWbOffset}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onSetWbOffset}
+              >
                 {props.tr("Set WB Offset")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onResetWbOffset}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onResetWbOffset}
+              >
                 {props.tr("Reset WB Offset")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onToggleViewpoint}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onToggleViewpoint}
+              >
                 {props.tr("Toggle Viewpoint")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.selectedCount === 0} onClick={props.onSetImageOverride}>
-                {props.selectedCount > 1 ? props.tr("Selected overrides...") : props.tr("Image override...")}
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.selectedCount === 0}
+                onClick={props.onSetImageOverride}
+              >
+                {props.selectedCount > 1
+                  ? props.tr("Selected overrides...")
+                  : props.tr("Image override...")}
               </button>
               <button
                 className="btn btn-ghost btn-sm justify-start"
                 disabled={props.selectedCount === 0 || !props.anySelectedImageOverride}
                 onClick={props.onClearImageOverride}
               >
-                {props.selectedCount > 1 ? props.tr("Clear selected overrides") : props.tr("Clear image override")}
+                {props.selectedCount > 1
+                  ? props.tr("Clear selected overrides")
+                  : props.tr("Clear image override")}
               </button>
             </ToolbarDropdown>
 
             <ToolbarDropdown label={props.tr("Lens & metadata")} end>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={!props.selectedLensGroupId} onClick={props.onSetLensGroupOverride}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={!props.selectedLensGroupId}
+                onClick={props.onSetLensGroupOverride}
+              >
                 {props.tr("Lens group override...")}
               </button>
               <button
@@ -154,10 +210,18 @@ export function SourceImagesToolbar(props: {
               >
                 {props.tr("Clear lens group override")}
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={!props.selectedLensGroupId} onClick={props.onAutoMatchLensDb}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={!props.selectedLensGroupId}
+                onClick={props.onAutoMatchLensDb}
+              >
                 Lens DB auto-match…
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={!props.selectedLensGroupId} onClick={props.onSaveLensGroupToLensDb}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={!props.selectedLensGroupId}
+                onClick={props.onSaveLensGroupToLensDb}
+              >
                 Save lens DB entry…
               </button>
               <button
@@ -167,7 +231,11 @@ export function SourceImagesToolbar(props: {
               >
                 Clear lens DB decision
               </button>
-              <button className="btn btn-ghost btn-sm justify-start" disabled={props.images.length === 0} onClick={props.onReapplyCameraMetadata}>
+              <button
+                className="btn btn-ghost btn-sm justify-start"
+                disabled={props.images.length === 0}
+                onClick={props.onReapplyCameraMetadata}
+              >
                 Re-apply camera DB
               </button>
             </ToolbarDropdown>

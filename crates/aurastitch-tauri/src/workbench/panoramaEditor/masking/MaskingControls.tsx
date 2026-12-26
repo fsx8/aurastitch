@@ -50,7 +50,7 @@ export function MaskingControls(props: {
     <>
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">Select Image</span>
+          <span className="label-text text-base-content/70 text-xs">Select Image</span>
           <select
             className="select select-bordered mt-1"
             value={props.selectedId ?? ""}
@@ -75,7 +75,9 @@ export function MaskingControls(props: {
             Exclude (Red)
           </button>
           <button
-            className={props.brushChannel === 1 ? "btn btn-success btn-sm" : "btn btn-outline btn-sm"}
+            className={
+              props.brushChannel === 1 ? "btn btn-success btn-sm" : "btn btn-outline btn-sm"
+            }
             onClick={() => {
               props.setBrushChannel(1);
               props.setBrushValue(255);
@@ -88,7 +90,7 @@ export function MaskingControls(props: {
           </button>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-2 text-xs">
           <span>Size</span>
           <input
             type="range"
@@ -100,7 +102,7 @@ export function MaskingControls(props: {
           />
           <span>{props.brushSize}</span>
         </label>
-        <label className="flex items-center gap-2 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-2 text-xs">
           <span>Hardness</span>
           <input
             type="range"
@@ -112,7 +114,7 @@ export function MaskingControls(props: {
             onChange={(event) => props.setBrushHardness(Number(event.target.value))}
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-2 text-xs">
           <span>Overlay Opacity</span>
           <input
             type="range"
@@ -139,25 +141,25 @@ export function MaskingControls(props: {
                 })
               }
             />
-            <span className="label-text text-xs text-base-content/70">Exclude CPs in Red</span>
+            <span className="label-text text-base-content/70 text-xs">Exclude CPs in Red</span>
           </label>
 
-          <label className="flex items-center gap-2 text-xs text-base-content/70">
+          <label className="text-base-content/70 flex items-center gap-2 text-xs">
             <span>CP Red Threshold</span>
-          <input
-            type="range"
-            className="range range-warning range-sm w-28"
-            min="0"
-            max="255"
-            {...cpThresholdSlider.sliderProps}
-          />
-          <span>
-            {cpThresholdSlider.draft ?? (props.controlPointAssistant?.mask_red_threshold ?? 128)}
-          </span>
+            <input
+              type="range"
+              className="range range-warning range-sm w-28"
+              min="0"
+              max="255"
+              {...cpThresholdSlider.sliderProps}
+            />
+            <span>
+              {cpThresholdSlider.draft ?? props.controlPointAssistant?.mask_red_threshold ?? 128}
+            </span>
           </label>
 
           <label className="form-control">
-            <span className="label-text text-xs text-base-content/70">CP Sensitivity</span>
+            <span className="label-text text-base-content/70 text-xs">CP Sensitivity</span>
             <select
               className="select select-bordered select-sm mt-1"
               value={props.controlPointAssistant?.sensitivity_preset ?? "default"}
@@ -175,8 +177,9 @@ export function MaskingControls(props: {
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-base-content/60">
-              CP exclusion rects: {props.exclusionRects.length}. Hold Shift and drag on the image to add.
+            <span className="text-base-content/60 text-xs">
+              CP exclusion rects: {props.exclusionRects.length}. Hold Shift and drag on the image to
+              add.
             </span>
             <button
               className="btn btn-sm"
@@ -190,12 +193,12 @@ export function MaskingControls(props: {
       </div>
 
       {props.selectedImage && props.exclusionRects.length > 0 ? (
-        <div className="mb-3 rounded-box border border-base-300 bg-base-100 p-3 shadow-sm">
-          <div className="mb-2 text-sm font-semibold text-base-content">CP Exclusion Rects</div>
+        <div className="rounded-box border-base-300 bg-base-100 mb-3 border p-3 shadow-sm">
+          <div className="text-base-content mb-2 text-sm font-semibold">CP Exclusion Rects</div>
           <div className="flex flex-col gap-2">
             {props.exclusionRects.map((rect, index) => (
               <div key={index} className="flex items-center justify-between gap-2">
-                <div className="truncate font-mono text-xs text-base-content/70">
+                <div className="text-base-content/70 truncate font-mono text-xs">
                   #{index} x={rect.x} y={rect.y} w={rect.w} h={rect.h}
                 </div>
                 <button className="btn btn-xs" onClick={() => void props.onRemoveRect(index)}>
@@ -208,10 +211,18 @@ export function MaskingControls(props: {
       ) : null}
 
       <div className="mb-3 flex flex-wrap gap-2">
-        <button className="btn btn-sm" disabled={props.selectedId === null} onClick={() => void props.onClearMask()}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedId === null}
+          onClick={() => void props.onClearMask()}
+        >
           Clear mask
         </button>
-        <button className="btn btn-sm" disabled={props.selectedId === null} onClick={() => void props.onInvertExclude()}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedId === null}
+          onClick={() => void props.onInvertExclude()}
+        >
           Invert Exclude
         </button>
       </div>

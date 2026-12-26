@@ -21,8 +21,8 @@ export type RgbaImage = {
   data: Uint8Array | Uint8ClampedArray;
 };
 
-const C1 = (0.01 * 255) * (0.01 * 255);
-const C2 = (0.03 * 255) * (0.03 * 255);
+const C1 = 0.01 * 255 * (0.01 * 255);
+const C2 = 0.03 * 255 * (0.03 * 255);
 
 /** BT.601 luma in [0, 255]. */
 export function toGrayscale(image: RgbaImage): Float64Array {
@@ -41,9 +41,7 @@ export function toGrayscale(image: RgbaImage): Float64Array {
  */
 export function ssimGrayscale(a: RgbaImage, b: RgbaImage, windowSize = 8): number {
   if (a.width !== b.width || a.height !== b.height) {
-    throw new Error(
-      `ssim: dimension mismatch (${a.width}x${a.height} vs ${b.width}x${b.height})`
-    );
+    throw new Error(`ssim: dimension mismatch (${a.width}x${a.height} vs ${b.width}x${b.height})`);
   }
   const ga = toGrayscale(a);
   const gb = toGrayscale(b);
@@ -109,7 +107,7 @@ export type ChannelDelta = {
 export function channelDelta(a: RgbaImage, b: RgbaImage, hotThreshold = 8): ChannelDelta {
   if (a.width !== b.width || a.height !== b.height) {
     throw new Error(
-      `channelDelta: dimension mismatch (${a.width}x${a.height} vs ${b.width}x${b.height})`
+      `channelDelta: dimension mismatch (${a.width}x${a.height} vs ${b.width}x${b.height})`,
     );
   }
   let max = 0;

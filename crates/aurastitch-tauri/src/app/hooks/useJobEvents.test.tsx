@@ -1,8 +1,8 @@
-import React from "react";
 import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { useJobEvents } from "./useJobEvents";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { JobEventPayload, JobSummary } from "../types";
+import { useJobEvents } from "./useJobEvents";
 
 /**
  * Regression test: on the real backend an

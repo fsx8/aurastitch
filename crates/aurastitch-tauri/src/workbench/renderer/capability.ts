@@ -14,7 +14,7 @@ let cached: RendererCapability | undefined;
 /** Probe (and memoize) the WebGL2 capability of this environment. */
 export function probeRendererCapability(
   canvasFactory: () => HTMLCanvasElement | null = () =>
-    typeof document === "undefined" ? null : document.createElement("canvas")
+    typeof document === "undefined" ? null : document.createElement("canvas"),
 ): RendererCapability {
   if (cached !== undefined) return cached;
   cached = probeUncached(canvasFactory);

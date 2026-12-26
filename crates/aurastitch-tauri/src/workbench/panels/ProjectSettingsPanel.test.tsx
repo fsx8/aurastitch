@@ -1,3 +1,4 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 /**
  * ProjectSettingsPanel wiring tests.
  *
@@ -8,12 +9,11 @@
  * the real backend rejects with "missing required key settings").
  */
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../i18n";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
-import { DialogsProvider } from "../../components/dialogs/useDialogs";
 import type { ProjectStateResponse } from "../../app/types";
+import { DialogsProvider } from "../../components/dialogs/useDialogs";
+import { I18nProvider } from "../../i18n";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 
 // The panel imports appInvoke from "../../runtime" (src/runtime/index.ts);
@@ -92,7 +92,7 @@ function renderPanel(projectState: ProjectStateResponse) {
           <ProjectSettingsPanel />
         </DialogsProvider>
       </AppStoreProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
 }
 
@@ -104,15 +104,18 @@ describe("ProjectSettingsPanel auto-level toggle (ADR-0017)", () => {
     mockedInvoke.mockResolvedValueOnce(projectStateFixture({ level_from_lines: true }));
     fireEvent.click(checkbox);
     await waitFor(() => expect(checkbox).toBeChecked());
-    expect(mockedInvoke).toHaveBeenCalledWith(
-      "project_set_metadata_placement_level_from_lines",
-      { enabled: true }
-    );
+    expect(mockedInvoke).toHaveBeenCalledWith("project_set_metadata_placement_level_from_lines", {
+      enabled: true,
+    });
 
-    mockedInvoke.mockResolvedValueOnce(projectStateFixture({ auto_level: false, level_from_lines: true }));
-    fireEvent.click(screen.getByRole("checkbox", {
-      name: "Level the horizon using orientation metadata (auto-level)",
-    }));
+    mockedInvoke.mockResolvedValueOnce(
+      projectStateFixture({ auto_level: false, level_from_lines: true }),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Level the horizon using orientation metadata (auto-level)",
+      }),
+    );
     await waitFor(() => expect(checkbox).toBeDisabled());
   });
 
@@ -146,7 +149,7 @@ describe("ProjectSettingsPanel auto-level toggle (ADR-0017)", () => {
       expect(
         screen.getByRole("checkbox", {
           name: "Level the horizon using orientation metadata (auto-level)",
-        })
+        }),
       ).not.toBeChecked();
     });
   });
@@ -187,7 +190,7 @@ describe("ProjectSettingsPanel IPC arg contract", () => {
     }) as typeof appInvoke);
 
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "Perform automatic exposure and color adjustment" })
+      screen.getByRole("checkbox", { name: "Perform automatic exposure and color adjustment" }),
     );
 
     await waitFor(() => {

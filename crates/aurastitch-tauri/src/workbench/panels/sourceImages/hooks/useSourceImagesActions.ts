@@ -1,13 +1,13 @@
-import type { I18nVars } from "../../../../i18n";
-import { appInvoke } from "../../../../app/runtime";
 import React from "react";
-import type { DialogApi } from "../../../../components/dialogs/useDialogs";
+import { appInvoke } from "../../../../app/runtime";
 import type {
   CameraMetadataOverrideV1,
   MetadataPlacementModeV1,
   ProjectImageV1,
   ProjectStateResponse,
 } from "../../../../app/types";
+import type { DialogApi } from "../../../../components/dialogs/useDialogs";
+import type { I18nVars } from "../../../../i18n";
 import { sameOverride } from "../metadataHelpers";
 
 type CameraOverrideDialogState =
@@ -31,7 +31,7 @@ export function useSourceImagesActions(args: {
 
   const selectedImageIdsList = React.useMemo(
     () => Array.from(args.selectedImageIds).sort((a, b) => a - b),
-    [args.selectedImageIds]
+    [args.selectedImageIds],
   );
 
   async function requestSingleField(opts: {
@@ -59,7 +59,7 @@ export function useSourceImagesActions(args: {
         },
       ],
     });
-    return values ? values.value ?? "" : null;
+    return values ? (values.value ?? "") : null;
   }
 
   async function linkExposure() {
@@ -184,7 +184,7 @@ export function useSourceImagesActions(args: {
       target: "image",
       image_ids: selectedImageIdsList,
       initial: sameOverride(
-        args.selectedImages.map((image) => image.camera_metadata_override ?? null)
+        args.selectedImages.map((image) => image.camera_metadata_override ?? null),
       ),
     });
   }
@@ -227,7 +227,7 @@ export function useSourceImagesActions(args: {
   async function setProjectMetadataPlacementEnabled(enabled: boolean) {
     const state = await appInvoke<ProjectStateResponse>(
       "project_set_metadata_placement_project_enabled",
-      { enabled }
+      { enabled },
     );
     args.onUpdateState(state);
   }
@@ -235,7 +235,7 @@ export function useSourceImagesActions(args: {
   async function setAlreadyPositionedMode(mode: MetadataPlacementModeV1) {
     const state = await appInvoke<ProjectStateResponse>(
       "project_set_metadata_placement_already_positioned_mode",
-      { mode }
+      { mode },
     );
     args.onUpdateState(state);
   }
@@ -247,7 +247,7 @@ export function useSourceImagesActions(args: {
       {
         image_ids: selectedImageIdsList,
         enabled,
-      }
+      },
     );
     args.onUpdateState(state);
   }

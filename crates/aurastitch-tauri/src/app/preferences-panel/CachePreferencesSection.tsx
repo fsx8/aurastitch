@@ -1,11 +1,7 @@
 import type { TranslateFn } from "../../i18n";
 import { appInvoke } from "../runtime";
 import type { CacheRepairResponse, CacheStatsResponse, PreferencesV1 } from "../types";
-import {
-  PreferenceSourceBadge,
-  type PreferenceSources,
-  type UpdatePreferences,
-} from "./shared";
+import { PreferenceSourceBadge, type PreferenceSources, type UpdatePreferences } from "./shared";
 
 export function CachePreferencesSection(props: {
   preferences: PreferencesV1;
@@ -22,7 +18,7 @@ export function CachePreferencesSection(props: {
 
   return (
     <>
-      <label className="text-xs text-base-content/70">
+      <label className="text-base-content/70 text-xs">
         {tr("Cache max (MB)")}
         <PreferenceSourceBadge source={props.preferenceSources.cache_max_mb} tr={tr} />
         <input
@@ -39,7 +35,7 @@ export function CachePreferencesSection(props: {
       </label>
 
       {props.cacheStats ? (
-        <div className="whitespace-pre-wrap text-[11px] text-base-content/60">
+        <div className="text-base-content/60 text-[11px] whitespace-pre-wrap">
           {tr("Cache: {mb} MB", {
             mb: (props.cacheStats.total_bytes / (1024 * 1024)).toFixed(1),
           })}
@@ -49,7 +45,7 @@ export function CachePreferencesSection(props: {
       ) : null}
 
       {props.cacheLastCheck ? (
-        <div className="text-[11px] text-base-content/60">
+        <div className="text-base-content/60 text-[11px]">
           {tr("Last check: corrupt={corrupt}, missing_meta={missing_meta}", {
             corrupt: props.cacheLastCheck.corrupt,
             missing_meta: props.cacheLastCheck.missing_meta,
@@ -73,7 +69,9 @@ export function CachePreferencesSection(props: {
           onClick={async () => {
             try {
               props.setCacheStats(
-                await appInvoke<CacheStatsResponse>("cache_prune", { max_mb: preferences.cache_max_mb })
+                await appInvoke<CacheStatsResponse>("cache_prune", {
+                  max_mb: preferences.cache_max_mb,
+                }),
               );
             } catch (error) {
               props.onError(String(error));

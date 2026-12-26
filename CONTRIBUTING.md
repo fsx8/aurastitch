@@ -13,7 +13,7 @@ By opening a pull request you confirm that:
 Before you open one:
 
 - `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and
-  `cargo test --workspace` pass; for the desktop app also `npm test` in
+  `cargo test --workspace` pass; for the desktop app also `pnpm run check` and `pnpm test` in
   `crates/aurastitch-tauri/`.
 - A change that moves pixels says why, and updates the affected baselines on
   purpose. `AGENTS.md` lists the suites.

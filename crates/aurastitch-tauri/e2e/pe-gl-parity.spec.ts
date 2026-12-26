@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
 import { channelDelta, ssimGrayscale, type RgbaImage } from "./gl-parity/ssim";
 
 /**
@@ -81,9 +81,10 @@ const PARITY_EXCEPTIONS: Record<
   "vedutismo-strongk1": { warpedSsim: 0.9935 },
 };
 
-const manifest = JSON.parse(
-  fs.readFileSync(path.join(FIXTURE_DIR, "manifest.json"), "utf8")
-) as { version: number; cases: FixtureCase[] };
+const manifest = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, "manifest.json"), "utf8")) as {
+  version: number;
+  cases: FixtureCase[];
+};
 
 // The mock boot can fire one app-initiated reload while a capture evaluate is
 // in flight (execution-context destroyed); pixel comparisons are
@@ -104,7 +105,9 @@ const SOURCE_SIZE = (() => {
 
 const sourceImages = [0, 1, 2].map((id) => ({
   id,
-  pngBase64: fs.readFileSync(path.join(FIXTURE_DIR, `images/gl-parity-${id}.png`)).toString("base64"),
+  pngBase64: fs
+    .readFileSync(path.join(FIXTURE_DIR, `images/gl-parity-${id}.png`))
+    .toString("base64"),
   width: SOURCE_SIZE.width,
   height: SOURCE_SIZE.height,
 }));
@@ -112,7 +115,7 @@ const sourceImages = [0, 1, 2].map((id) => ({
 for (const fixtureCase of manifest.cases) {
   test(`gl parity: ${fixtureCase.case}`, async ({ page }) => {
     const projectJson = JSON.parse(
-      fs.readFileSync(path.join(FIXTURE_DIR, fixtureCase.project), "utf8")
+      fs.readFileSync(path.join(FIXTURE_DIR, fixtureCase.project), "utf8"),
     );
     await page.addInitScript(
       (injected) => {
@@ -123,7 +126,7 @@ for (const fixtureCase of manifest.cases) {
         project: projectJson,
         images: sourceImages,
         gains: fixtureCase.gains,
-      }
+      },
     );
     await page.goto("/?mode=browser-mock&tab=source_images&fixture=gl-parity");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 15_000 });
@@ -150,7 +153,7 @@ for (const fixtureCase of manifest.cases) {
         );
       },
       undefined,
-      { timeout: 15_000 }
+      { timeout: 15_000 },
     );
 
     const engineB64 = fs
@@ -187,62 +190,74 @@ for (const fixtureCase of manifest.cases) {
           );
         },
         undefined,
-        { timeout: 15_000 }
+        { timeout: 15_000 },
       );
     };
     let captures: { warped: string; blended: string };
     for (let attempt = 0; ; attempt++) {
       try {
         captures = await page.evaluate(() => {
-      const engine = (
-        window as unknown as {
-          __peEngine?: {
-            scene: {
-              images: Array<{ id: number; visible: boolean }>;
-              view: { baseW: number; baseH: number };
-            };
-            viewModel: { reset(): void; isIdentity: boolean };
-            setDisplayMode(mode: "warped" | "blended"): void;
-            setExposureScale(scale: number): void;
-            canvasElement: HTMLCanvasElement | null;
-            renderer: { draw(): void } | null;
+          const engine = (
+            window as unknown as {
+              __peEngine?: {
+                scene: {
+                  images: Array<{ id: number; visible: boolean }>;
+                  view: { baseW: number; baseH: number };
+                };
+                viewModel: { reset(): void; isIdentity: boolean };
+                setDisplayMode(mode: "warped" | "blended"): void;
+                setExposureScale(scale: number): void;
+                canvasElement: HTMLCanvasElement | null;
+                renderer: { draw(): void } | null;
+              };
+            }
+          ).__peEngine;
+          if (!engine || !engine.renderer || !engine.canvasElement) {
+            throw new Error("pe engine/renderer not ready");
+          }
+          engine.viewModel.reset();
+          if (!engine.viewModel.isIdentity) throw new Error("view is not identity after reset");
+          engine.setExposureScale(1);
+          const canvas = engine.canvasElement;
+          // Renderer.draw() synchronizes the backing buffer to CSS size × DPR.
+          // Pin both sizes: changing only width/height is overwritten by the
+          // next draw and compares an arbitrary UI-sized frame with the fixture.
+          const dpr = window.devicePixelRatio || 1;
+          const cssW = `${engine.scene.view.baseW / dpr}px`;
+          const cssH = `${engine.scene.view.baseH / dpr}px`;
+          for (const [property, value] of Object.entries({
+            position: "fixed",
+            width: cssW,
+            height: cssH,
+            "min-width": cssW,
+            "max-width": cssW,
+            "min-height": cssH,
+            "max-height": cssH,
+            "box-sizing": "content-box",
+            border: "0",
+            padding: "0",
+          }))
+            canvas.style.setProperty(property, value, "important");
+          if (canvas.width !== engine.scene.view.baseW) canvas.width = engine.scene.view.baseW;
+          if (canvas.height !== engine.scene.view.baseH) canvas.height = engine.scene.view.baseH;
+          const capture = (): string => {
+            engine.renderer!.draw();
+            if (
+              canvas.width !== engine.scene.view.baseW ||
+              canvas.height !== engine.scene.view.baseH
+            ) {
+              throw new Error(
+                `fixture capture size ${canvas.width}x${canvas.height} does not match output`,
+              );
+            }
+            return canvas.toDataURL("image/png");
           };
-        }
-      ).__peEngine;
-      if (!engine || !engine.renderer || !engine.canvasElement) {
-        throw new Error("pe engine/renderer not ready");
-      }
-      engine.viewModel.reset();
-      if (!engine.viewModel.isIdentity) throw new Error("view is not identity after reset");
-      engine.setExposureScale(1);
-      const canvas = engine.canvasElement;
-      // Renderer.draw() synchronizes the backing buffer to CSS size × DPR.
-      // Pin both sizes: changing only width/height is overwritten by the
-      // next draw and compares an arbitrary UI-sized frame with the fixture.
-      const dpr = window.devicePixelRatio || 1;
-      const cssW = `${engine.scene.view.baseW / dpr}px`;
-      const cssH = `${engine.scene.view.baseH / dpr}px`;
-      for (const [property, value] of Object.entries({
-        position: "fixed", width: cssW, height: cssH,
-        "min-width": cssW, "max-width": cssW,
-        "min-height": cssH, "max-height": cssH,
-        "box-sizing": "content-box", border: "0", padding: "0",
-      })) canvas.style.setProperty(property, value, "important");
-      if (canvas.width !== engine.scene.view.baseW) canvas.width = engine.scene.view.baseW;
-      if (canvas.height !== engine.scene.view.baseH) canvas.height = engine.scene.view.baseH;
-      const capture = (): string => {
-        engine.renderer!.draw();
-        if (canvas.width !== engine.scene.view.baseW || canvas.height !== engine.scene.view.baseH) {
-          throw new Error(`fixture capture size ${canvas.width}x${canvas.height} does not match output`);
-        }
-        return canvas.toDataURL("image/png");
-      };
-      for (const image of engine.scene.images) image.visible = image.id === 0;
-      engine.setDisplayMode("warped");
-      const warped = capture();
-      for (const image of engine.scene.images) image.visible = true;
-      engine.setDisplayMode("blended");
-      const blended = capture();
+          for (const image of engine.scene.images) image.visible = image.id === 0;
+          engine.setDisplayMode("warped");
+          const warped = capture();
+          for (const image of engine.scene.images) image.visible = true;
+          engine.setDisplayMode("blended");
+          const blended = capture();
           return { warped, blended };
         });
         break;
@@ -301,7 +316,7 @@ for (const fixtureCase of manifest.cases) {
         blendedUrl: captures.blended,
         engineUrl: `data:image/png;base64,${engineB64}`,
         engineSoloUrl: `data:image/png;base64,${engineSoloB64}`,
-      }
+      },
     );
 
     const toRgba = (raw: { width: number; height: number; rgbaBase64: string }): RgbaImage => ({
@@ -355,8 +370,8 @@ for (const fixtureCase of manifest.cases) {
             warpedDelta.p999 <= p999Ceiling,
         },
         null,
-        2
-      )
+        2,
+      ),
     );
 
     const referenceUrls = {
@@ -378,20 +393,23 @@ for (const fixtureCase of manifest.cases) {
       fs.mkdirSync(dumpDir, { recursive: true });
       fs.writeFileSync(
         path.join(dumpDir, `gpu-warped-${fixtureCase.case}.png`),
-        Buffer.from(captures.warped.replace(/^data:image\/png;base64,/, ""), "base64")
+        Buffer.from(captures.warped.replace(/^data:image\/png;base64,/, ""), "base64"),
       );
       fs.writeFileSync(
         path.join(dumpDir, `engine-warped-${fixtureCase.case}.png`),
-        Buffer.from(engineSoloB64.replace(/^data:image\/png;base64,/, ""), "base64")
+        Buffer.from(engineSoloB64.replace(/^data:image\/png;base64,/, ""), "base64"),
       );
       if (referenceUrls.engineBlendedUrl) {
         fs.writeFileSync(
           path.join(dumpDir, `gpu-blended-${fixtureCase.case}.png`),
-          Buffer.from(captures.blended.replace(/^data:image\/png;base64,/, ""), "base64")
+          Buffer.from(captures.blended.replace(/^data:image\/png;base64,/, ""), "base64"),
         );
         fs.writeFileSync(
           path.join(dumpDir, `engine-blended-${fixtureCase.case}.png`),
-          Buffer.from(referenceUrls.engineBlendedUrl.replace(/^data:image\/png;base64,/, ""), "base64")
+          Buffer.from(
+            referenceUrls.engineBlendedUrl.replace(/^data:image\/png;base64,/, ""),
+            "base64",
+          ),
         );
       }
     }
@@ -406,19 +424,18 @@ for (const fixtureCase of manifest.cases) {
 
     expect(
       blendedSsim,
-      `${summary} — blended SSIM below ${blendedSsimFloor}`
+      `${summary} — blended SSIM below ${blendedSsimFloor}`,
     ).toBeGreaterThanOrEqual(blendedSsimFloor);
     expect(
       blendedDelta.p999,
-      `${summary} — blended p99.9 channel Δ above ${p999Ceiling}`
+      `${summary} — blended p99.9 channel Δ above ${p999Ceiling}`,
     ).toBeLessThanOrEqual(p999Ceiling);
-    expect(
-      warpedSsim,
-      `${summary} — warped SSIM below ${warpedSsimFloor}`
-    ).toBeGreaterThanOrEqual(warpedSsimFloor);
+    expect(warpedSsim, `${summary} — warped SSIM below ${warpedSsimFloor}`).toBeGreaterThanOrEqual(
+      warpedSsimFloor,
+    );
     expect(
       warpedDelta.p999,
-      `${summary} — warped p99.9 channel Δ above ${p999Ceiling}`
+      `${summary} — warped p99.9 channel Δ above ${p999Ceiling}`,
     ).toBeLessThanOrEqual(p999Ceiling);
   });
 }
@@ -434,7 +451,7 @@ async function saveDataUrlPng(page: Page, filePath: string, dataUrl: string): Pr
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(
     filePath,
-    Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ""), "base64")
+    Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ""), "base64"),
   );
 }
 
@@ -442,7 +459,7 @@ async function saveDataUrlPng(page: Page, filePath: string, dataUrl: string): Pr
 async function writeSideBySide(
   page: Page,
   caseName: string,
-  args: ReferenceUrls & { blendedSsim: number; warpedSsim: number }
+  args: ReferenceUrls & { blendedSsim: number; warpedSsim: number },
 ): Promise<void> {
   const dataUrl = await page.evaluate(async (args) => {
     const load = async (src: string): Promise<HTMLImageElement> => {
@@ -522,14 +539,8 @@ async function writeDiffMaps(page: Page, caseName: string, args: ReferenceUrls):
       for (let p = 0; p < a.width * a.height; p++) {
         const base = p * 4;
         amplified.data[base] = Math.min(255, Math.abs(a.data[base] - b.data[base]) * 8);
-        amplified.data[base + 1] = Math.min(
-          255,
-          Math.abs(a.data[base + 1] - b.data[base + 1]) * 8
-        );
-        amplified.data[base + 2] = Math.min(
-          255,
-          Math.abs(a.data[base + 2] - b.data[base + 2]) * 8
-        );
+        amplified.data[base + 1] = Math.min(255, Math.abs(a.data[base + 1] - b.data[base + 1]) * 8);
+        amplified.data[base + 2] = Math.min(255, Math.abs(a.data[base + 2] - b.data[base + 2]) * 8);
         amplified.data[base + 3] = 255;
       }
       mapCtx.putImageData(amplified, 0, 0);

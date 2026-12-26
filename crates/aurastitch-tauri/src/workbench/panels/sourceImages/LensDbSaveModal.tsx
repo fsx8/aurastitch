@@ -1,12 +1,12 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
-import { Modal } from "../../../components/dialogs/Modal";
-import { StructuredDiffView } from "../../../components/dialogs/StructuredDiffView";
 import type {
   LensDbSavePreviewResponse,
   LensDbSavePreviewV1,
   LensDbWriteResponse,
 } from "../../../app/types";
+import { Modal } from "../../../components/dialogs/Modal";
+import { StructuredDiffView } from "../../../components/dialogs/StructuredDiffView";
+import type { I18nVars } from "../../../i18n";
 
 export type LensDbSaveDraft = {
   entryId: string;
@@ -92,26 +92,22 @@ export function LensDbSaveModal(props: {
       }
     >
       {!draft || !context ? (
-        <div className="text-xs text-base-content/60">
-          {props.tr("No lens group selected.")}
-        </div>
+        <div className="text-base-content/60 text-xs">{props.tr("No lens group selected.")}</div>
       ) : (
         <>
-          <div className="text-xs text-base-content/70">
+          <div className="text-base-content/70 text-xs">
             Lens group: <span className="font-mono">{context.lens_group_id}</span>
           </div>
           <div className="mt-3 grid gap-2.5 md:grid-cols-2">
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Entry id
               <input
                 value={draft.entryId}
-                onChange={(event) =>
-                  props.onDraftChange({ ...draft, entryId: event.target.value })
-                }
+                onChange={(event) => props.onDraftChange({ ...draft, entryId: event.target.value })}
                 className="input input-bordered mt-1.5 w-full font-mono"
               />
             </label>
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Variant id
               <input
                 value={draft.variantId}
@@ -121,7 +117,7 @@ export function LensDbSaveModal(props: {
                 className="input input-bordered mt-1.5 w-full font-mono"
               />
             </label>
-            <label className="text-xs text-base-content/70 md:col-span-2">
+            <label className="text-base-content/70 text-xs md:col-span-2">
               Display name
               <input
                 value={draft.displayName}
@@ -132,7 +128,7 @@ export function LensDbSaveModal(props: {
                 className="input input-bordered mt-1.5 w-full"
               />
             </label>
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Focal length (mm)
               <input
                 value={draft.focalRaw}
@@ -143,7 +139,7 @@ export function LensDbSaveModal(props: {
                 className="input input-bordered mt-1.5 w-full"
               />
             </label>
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Orientation
               <input
                 value={draft.orientationRaw}
@@ -154,7 +150,7 @@ export function LensDbSaveModal(props: {
                 className="input input-bordered mt-1.5 w-full"
               />
             </label>
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Confidence score
               <input
                 value={draft.confidenceRaw}
@@ -165,7 +161,7 @@ export function LensDbSaveModal(props: {
                 className="input input-bordered mt-1.5 w-full"
               />
             </label>
-            <label className="text-xs text-base-content/70">
+            <label className="text-base-content/70 text-xs">
               Recommendation
               <input
                 value={draft.recommendation}
@@ -179,12 +175,12 @@ export function LensDbSaveModal(props: {
           </div>
 
           {!idsOk ? (
-            <div className="mt-2.5 text-xs text-error">
+            <div className="text-error mt-2.5 text-xs">
               {props.tr("Entry id and variant id are required.")}
             </div>
           ) : null}
           {!numericOk ? (
-            <div className="mt-2.5 text-xs text-error">
+            <div className="text-error mt-2.5 text-xs">
               {props.tr("Numeric fields must be valid numbers when provided.")}
             </div>
           ) : null}
@@ -201,16 +197,14 @@ export function LensDbSaveModal(props: {
                   focal,
                   orientation,
                   confidence,
-                  recommendation: draft.recommendation.trim()
-                    ? draft.recommendation.trim()
-                    : null,
+                  recommendation: draft.recommendation.trim() ? draft.recommendation.trim() : null,
                 })
               }
             >
               {props.busy ? props.tr("Previewing...") : props.tr("Preview changes")}
             </button>
             {props.preview ? (
-              <div className="my-auto text-xs text-base-content/60">
+              <div className="text-base-content/60 my-auto text-xs">
                 {props.tr("Diff fields: {n}", {
                   n: props.preview.preview.diffs.length,
                 })}{" "}
@@ -222,22 +216,18 @@ export function LensDbSaveModal(props: {
             ) : null}
           </div>
 
-          {props.error ? (
-            <div className="mt-2.5 text-xs text-error">{props.error}</div>
-          ) : null}
+          {props.error ? <div className="text-error mt-2.5 text-xs">{props.error}</div> : null}
 
           {props.preview ? (
-            <div className="mt-3.5 border-t border-base-300 pt-3">
+            <div className="border-base-300 mt-3.5 border-t pt-3">
               <StructuredDiffView
                 title={props.tr("Structured diff")}
                 emptyLabel={props.tr("(no changes)")}
                 diffs={props.preview.preview.diffs}
               />
 
-              <div className="mt-3.5 text-xs font-extrabold">
-                {props.tr("Compatibility")}
-              </div>
-              <div className="mt-2 text-xs text-base-content/70">
+              <div className="mt-3.5 text-xs font-extrabold">{props.tr("Compatibility")}</div>
+              <div className="text-base-content/70 mt-2 text-xs">
                 {props.tr("Projects: {n}", {
                   n: props.preview.preview.compatibility.matching_project_ids.length,
                 })}{" "}
@@ -250,14 +240,14 @@ export function LensDbSaveModal(props: {
                   n: props.preview.preview.compatibility.matching_image_ids.length,
                 })}
               </div>
-              <div className="mt-2 text-xs text-base-content/70">
+              <div className="text-base-content/70 mt-2 text-xs">
                 {props.preview.preview.will_create_backup
                   ? props.tr("Backup: {id}", {
                       id: props.preview.preview.backup_id ?? "(generated)",
                     })
                   : props.tr("Backup: none")}
               </div>
-              <div className="mt-2 text-[11px] text-base-content/55">
+              <div className="text-base-content/55 mt-2 text-[11px]">
                 DB path: <span className="font-mono">{props.preview.global_db_path}</span>
               </div>
             </div>
@@ -274,11 +264,11 @@ export function LensDbSaveAuditNotice(props: {
 }) {
   if (!props.audit) return null;
   return (
-    <div className="mt-3 rounded-box border border-success/30 bg-success/10 p-3">
-      <div className="text-xs font-extrabold text-success">
+    <div className="rounded-box border-success/30 bg-success/10 mt-3 border p-3">
+      <div className="text-success text-xs font-extrabold">
         {props.tr("Lens DB save committed")}
       </div>
-      <div className="mt-1.5 text-xs text-success/90">
+      <div className="text-success/90 mt-1.5 text-xs">
         {props.tr("Target: {entry}/{variant}", {
           entry:
             props.audit.preview.target.mode === "create_entry" ||
@@ -289,7 +279,7 @@ export function LensDbSaveAuditNotice(props: {
           variant: props.audit.preview.target.variant_stable_id,
         })}
       </div>
-      <div className="mt-1 text-xs text-success">
+      <div className="text-success mt-1 text-xs">
         {props.tr("Changed fields: {count}", {
           count: props.audit.preview.diffs.length,
         })}{" "}
@@ -298,14 +288,14 @@ export function LensDbSaveAuditNotice(props: {
           count: props.audit.preview.compatibility.matching_lens_group_ids.length,
         })}
       </div>
-      <div className="mt-1 text-xs text-success">
+      <div className="text-success mt-1 text-xs">
         {props.audit.preview.backup_id
           ? props.tr("Backup recorded in DB history as {id}", {
               id: props.audit.preview.backup_id,
             })
           : props.tr("No backup was required for this change")}
       </div>
-      <div className="mt-1 text-[11px] font-mono text-success/70">
+      <div className="text-success/70 mt-1 font-mono text-[11px]">
         {props.audit.response.global_db_path}
       </div>
     </div>

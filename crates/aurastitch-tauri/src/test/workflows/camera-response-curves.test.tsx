@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -164,10 +164,18 @@ describe("response curve workflow", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "editor_render_preview") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64, width: 100, height: 50, warnings: [] });
-      if (cmd === "vignetting_get_preview") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64 });
+      if (cmd === "editor_render_preview")
+        return Promise.resolve({
+          png_base64: ONE_BY_ONE_PNG_BASE64,
+          width: 100,
+          height: 50,
+          warnings: [],
+        });
+      if (cmd === "vignetting_get_preview")
+        return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64 });
       if (cmd === "project_set_lens_group_response_curve") {
         curState = {
           ...curState,
@@ -188,7 +196,13 @@ describe("response curve workflow", () => {
           image_ids: [0, 1],
           estimate: {
             asset: estimatedAsset,
-            metrics: { coverage: 0.82, residual_mean: 0.03, residual_p95: 0.05, sample_count: 128, warnings: [] },
+            metrics: {
+              coverage: 0.82,
+              residual_mean: 0.03,
+              residual_p95: 0.05,
+              sample_count: 128,
+              warnings: [],
+            },
           },
         });
       }
@@ -223,7 +237,7 @@ describe("response curve workflow", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     // The Exposure panel hosts the response-curve flow — the
     // "+" tool estimates from the bracket set, stores the asset, and assigns
@@ -237,10 +251,14 @@ describe("response curve workflow", () => {
     fireEvent.click(estimateButton);
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("project_estimate_response_curve", { bracket_id: "bracket-a" });
+      expect(invokeMock).toHaveBeenCalledWith("project_estimate_response_curve", {
+        bracket_id: "bracket-a",
+      });
     });
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("project_store_response_curve_asset", { asset: estimatedAsset });
+      expect(invokeMock).toHaveBeenCalledWith("project_store_response_curve_asset", {
+        asset: estimatedAsset,
+      });
     });
     // Exact-pinned to the backend contract (snake_case params of
     // `project_set_lens_group_response_curve` — a wrong key would be rejected

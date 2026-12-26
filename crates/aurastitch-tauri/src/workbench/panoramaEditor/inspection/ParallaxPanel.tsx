@@ -21,7 +21,7 @@ export function ParallaxPanel({
   if (simpleMode) return null;
 
   return (
-    <div className="mt-3 rounded-box border border-base-300 p-2.5">
+    <div className="rounded-box border-base-300 mt-3 border p-2.5">
       <div
         className="mb-1.5 text-sm font-bold"
         title="Optional depth-/plane-aware sampling to reduce parallax artifacts when camera translations are present."

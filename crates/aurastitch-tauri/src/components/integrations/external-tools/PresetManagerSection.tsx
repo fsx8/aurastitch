@@ -1,10 +1,5 @@
 import React from "react";
-import type {
-  ExternalEditor,
-  ExternalToolsConfig,
-  HandoffPreset,
-  TrFn,
-} from "./types";
+import type { ExternalEditor, ExternalToolsConfig, HandoffPreset, TrFn } from "./types";
 
 export const PresetManagerSection = React.memo(function PresetManagerSection(props: {
   tr: TrFn;
@@ -47,7 +42,7 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                           },
                         ],
                       }
-                    : prev
+                    : prev,
                 )
               }
             >
@@ -76,7 +71,7 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                           },
                         ],
                       }
-                    : prev
+                    : prev,
                 )
               }
             >
@@ -87,13 +82,13 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
             </button>
           </div>
         </div>
-        <div className="font-mono text-xs text-base-content/60">{props.configPath}</div>
+        <div className="text-base-content/60 font-mono text-xs">{props.configPath}</div>
         <button className="btn btn-sm btn-ghost w-fit" onClick={props.onOpenConfig}>
           {tr("Open config")}
         </button>
 
         {config?.editors.map((editor, idx) => (
-          <div key={editor.id} className="rounded-box border border-base-300 bg-base-200/50 p-3">
+          <div key={editor.id} className="rounded-box border-base-300 bg-base-200/50 border p-3">
             <div className="mb-3 flex justify-end">
               <button
                 className="btn btn-xs btn-ghost text-error"
@@ -104,7 +99,7 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                           ...prev,
                           editors: prev.editors.filter((_, i) => i !== idx),
                         }
-                      : prev
+                      : prev,
                   )
                 }
               >
@@ -125,17 +120,25 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                 placeholder={tr("Display name")}
               />
               <div className="flex gap-2">
-                <input className="input input-bordered input-sm w-full" value={editor.executable} readOnly placeholder="/path/to/editor" />
-                <button className="btn btn-outline btn-sm" onClick={() => props.onPickEditorExecutable(idx)}>{tr("Choose...")}</button>
+                <input
+                  className="input input-bordered input-sm w-full"
+                  value={editor.executable}
+                  readOnly
+                  placeholder="/path/to/editor"
+                />
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => props.onPickEditorExecutable(idx)}
+                >
+                  {tr("Choose...")}
+                </button>
               </div>
               <input
                 className="input input-bordered input-sm w-full"
                 value={(editor.args ?? []).join(" ")}
                 onChange={(e) =>
                   props.onUpdateEditor(idx, {
-                    args: e.target.value.trim()
-                      ? e.target.value.trim().split(/\s+/g)
-                      : [],
+                    args: e.target.value.trim() ? e.target.value.trim().split(/\s+/g) : [],
                   })
                 }
                 placeholder="--flag value"
@@ -145,23 +148,37 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                   className="checkbox checkbox-sm"
                   type="checkbox"
                   checked={!!editor.approved}
-                  onChange={(e) => props.onUpdateEditor(idx, { approved: e.target.checked, approved_at: e.target.checked ? new Date().toISOString() : null })}
+                  onChange={(e) =>
+                    props.onUpdateEditor(idx, {
+                      approved: e.target.checked,
+                      approved_at: e.target.checked ? new Date().toISOString() : null,
+                    })
+                  }
                 />
                 <span>{tr("Approve launching this editor executable")}</span>
               </label>
-              <div className="rounded-box border border-base-300 bg-base-100/60 p-3 text-xs text-base-content/65">
-                <div className="font-semibold text-base-content/80">{tr("Approval metadata")}</div>
-                <div className="mt-1 break-all">{tr("Executable")}: {editor.executable || tr("Not selected")}</div>
-                <div className="mt-1 break-all">{tr("Last verified version")}: {editor.last_verified_version || tr("Not verified yet")}</div>
-                <div className="mt-1 break-all">SHA-256: {editor.executable_sha256 || tr("Saved approval required")}</div>
-                <div className="mt-1">{tr("Approved at")}: {editor.approved_at || tr("Not approved")}</div>
+              <div className="rounded-box border-base-300 bg-base-100/60 text-base-content/65 border p-3 text-xs">
+                <div className="text-base-content/80 font-semibold">{tr("Approval metadata")}</div>
+                <div className="mt-1 break-all">
+                  {tr("Executable")}: {editor.executable || tr("Not selected")}
+                </div>
+                <div className="mt-1 break-all">
+                  {tr("Last verified version")}:{" "}
+                  {editor.last_verified_version || tr("Not verified yet")}
+                </div>
+                <div className="mt-1 break-all">
+                  SHA-256: {editor.executable_sha256 || tr("Saved approval required")}
+                </div>
+                <div className="mt-1">
+                  {tr("Approved at")}: {editor.approved_at || tr("Not approved")}
+                </div>
               </div>
             </div>
           </div>
         ))}
 
         {config?.presets.map((preset, idx) => (
-          <div key={preset.id} className="rounded-box border border-base-300 bg-base-200/50 p-3">
+          <div key={preset.id} className="rounded-box border-base-300 bg-base-200/50 border p-3">
             <div className="mb-3 flex justify-end">
               <button
                 className="btn btn-xs btn-ghost text-error"
@@ -172,7 +189,7 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                           ...prev,
                           presets: prev.presets.filter((_, i) => i !== idx),
                         }
-                      : prev
+                      : prev,
                   )
                 }
               >
@@ -193,8 +210,18 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
                 placeholder={tr("Preset name")}
               />
               <div className="flex gap-2">
-                <input className="input input-bordered input-sm w-full" value={preset.out_dir} readOnly placeholder="exports/name" />
-                <button className="btn btn-outline btn-sm" onClick={() => props.onPickPresetOutDir(idx)}>{tr("Choose...")}</button>
+                <input
+                  className="input input-bordered input-sm w-full"
+                  value={preset.out_dir}
+                  readOnly
+                  placeholder="exports/name"
+                />
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => props.onPickPresetOutDir(idx)}
+                >
+                  {tr("Choose...")}
+                </button>
               </div>
               <select
                 className="select select-bordered select-sm w-full"
@@ -261,9 +288,7 @@ export const PresetManagerSection = React.memo(function PresetManagerSection(pro
               <select
                 className="select select-bordered select-sm w-full"
                 value={preset.editor_id ?? ""}
-                onChange={(e) =>
-                  props.onUpdatePreset(idx, { editor_id: e.target.value || null })
-                }
+                onChange={(e) => props.onUpdatePreset(idx, { editor_id: e.target.value || null })}
               >
                 <option value="">{tr("System default app")}</option>
                 {config.editors.map((editor) => (

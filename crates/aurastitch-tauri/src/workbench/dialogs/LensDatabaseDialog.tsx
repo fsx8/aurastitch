@@ -154,7 +154,7 @@ export function LensDatabaseDialog(props: {
                 ? entries.find((entry) => entry.stable_id === selectedId)?.provenance === "factory"
                   ? tr("Factory entries are read-only; add a user entry to override them.")
                   : tr(
-                      "Delete the selected entry (a backup is kept; restore it with project_lens_db_restore_backup)."
+                      "Delete the selected entry (a backup is kept; restore it with project_lens_db_restore_backup).",
                     )
                 : tr("Select an entry to delete.")
             }

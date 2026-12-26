@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { GpuRenderDiagnostics, GpuRenderStageDiagnostics } from "./project";
 
 /**
@@ -79,11 +79,7 @@ describe("GpuRenderDiagnostics wire contract", () => {
     const stages: GpuRenderStageDiagnostics[] = GPU_RUN.stages;
     expect(stages.map((s) => s.stage)).toEqual(["blend", "fill", "fused"]);
     for (const entry of stages) {
-      expect(Object.keys(entry).sort()).toEqual([
-        "fallback_reason",
-        "stage",
-        "used",
-      ]);
+      expect(Object.keys(entry).sort()).toEqual(["fallback_reason", "stage", "used"]);
       expect(typeof entry.used).toBe("boolean");
     }
   });
@@ -95,19 +91,17 @@ describe("GpuRenderDiagnostics wire contract", () => {
     }
     // The tonemap/dither separable stages are part of the vocabulary even
     // when this render did not record them.
-    expect(STAGE_NAMES).toEqual(
-      expect.arrayContaining(["tonemap", "dither"])
-    );
+    expect(STAGE_NAMES).toEqual(expect.arrayContaining(["tonemap", "dither"]));
 
     // Compile-time teeth: a stage name outside the run report's vocabulary
-    // must not typecheck. (Checked by `npx tsc --noEmit`, not by vitest.)
+    // must not typecheck. (Checked by `pnpm run check`, not by the test run.)
     const bad: GpuRenderStageDiagnostics = {
       // @ts-expect-error "warp" is the warp_sampling slot, not a stage entry.
       stage: "warp",
       used: true,
       fallback_reason: null,
     };
-    void bad;
+    expect(bad.used).toBe(true);
   });
 
   it("stays open to every stage the report may record", () => {
@@ -125,12 +119,6 @@ describe("GpuRenderDiagnostics wire contract", () => {
       used: true,
       fallback_reason: null,
     }));
-    expect(all.map((s) => s.stage)).toEqual([
-      "blend",
-      "fill",
-      "tonemap",
-      "dither",
-      "fused",
-    ]);
+    expect(all.map((s) => s.stage)).toEqual(["blend", "fill", "tonemap", "dither", "fused"]);
   });
 });

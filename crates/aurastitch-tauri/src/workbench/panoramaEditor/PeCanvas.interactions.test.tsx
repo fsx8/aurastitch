@@ -8,19 +8,19 @@
  *   `project_set_image_pose` debounced (R-3).
  */
 
-import React from "react";
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
 
 // The harness owns the @tauri-apps mocks (declare them once — a second
 // vi.mock for the same module split-brains the mock instance).
 import { AppStoreProvider, useAppStore } from "../../app/store";
-import { PeCanvas } from "./PeCanvas";
 import { I18nProvider } from "../../i18n";
-import { PanoramaEditorWindow } from "./PanoramaEditorWindow";
+import { makeState, invokeMock, type ProjectStateResponse } from "../../test/appTestHarness";
 import { probeRendererCapability, resetRendererCapabilityCache } from "../renderer/capability";
 import type { PeEngine } from "../renderer/PeEngine";
-import { makeState, invokeMock, type ProjectStateResponse } from "../../test/appTestHarness";
+import { PanoramaEditorWindow } from "./PanoramaEditorWindow";
+import { PeCanvas } from "./PeCanvas";
 
 const ONE_BY_ONE_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO3Z8h8AAAAASUVORK5CYII=";
@@ -82,7 +82,7 @@ function renderPeCanvas(propsOverride: Partial<React.ComponentProps<typeof PeCan
           <Host />
         </StoreSeed>
       </AppStoreProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
   return { view, settled };
 }
@@ -209,8 +209,8 @@ describe("PE interaction discipline (R-2/R-3)", () => {
     engineRef!.onDoubleClick(80, 40);
     await vi.advanceTimersByTimeAsync(1200);
 
-    const mutating = invokeMock.mock.calls.filter(([cmd]) =>
-      String(cmd).startsWith("editor_set_") || String(cmd).startsWith("project_set_")
+    const mutating = invokeMock.mock.calls.filter(
+      ([cmd]) => String(cmd).startsWith("editor_set_") || String(cmd).startsWith("project_set_"),
     );
     expect(mutating).toEqual([]);
 
@@ -226,7 +226,10 @@ describe("PE interaction discipline (R-2/R-3)", () => {
     await vi.advanceTimersByTimeAsync(600);
 
     expect(poseCalls.length).toBe(1);
-    const [cmd, args] = poseCalls[0] as [string, { image_id: number; yaw_deg: number; pitch_deg: number }];
+    const [cmd, args] = poseCalls[0] as [
+      string,
+      { image_id: number; yaw_deg: number; pitch_deg: number },
+    ];
     expect(cmd).toBe("project_set_image_pose");
     expect(args.image_id).toBe(0);
     // The drag moved the pose by a non-trivial bearing delta.
@@ -260,13 +263,15 @@ describe("PE window integration (PE-05)", () => {
             <PanoramaEditorWindow />
           </StoreSeed>
         </AppStoreProvider>
-      </I18nProvider>
+      </I18nProvider>,
     );
     expect(view.getByTestId("panorama-editor-window")).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Pan" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Warped" })).toBeInTheDocument();
     // Sections collapse on demand.
-    expect(view.queryByTestId("pe-section-body-display") ?? view.queryByText("Exposure:")).toBeNull();
+    expect(
+      view.queryByTestId("pe-section-body-display") ?? view.queryByText("Exposure:"),
+    ).toBeNull();
     fireEvent.click(view.getByTestId("pe-section-display"));
     expect(view.getByText("Exposure:")).toBeInTheDocument();
     fireEvent.click(view.getByTestId("pe-section-projection"));

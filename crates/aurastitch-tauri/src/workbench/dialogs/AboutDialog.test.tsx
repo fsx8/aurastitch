@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../../app/runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../app/runtime")>();
@@ -35,7 +35,7 @@ function renderAbout() {
       onClose={() => {}}
       onMove={() => {}}
       onResize={() => {}}
-    />
+    />,
   );
 }
 
@@ -54,18 +54,12 @@ describe("AboutDialog crash report row", () => {
   it("shows a muted empty state when no crash reports exist", async () => {
     mockedInvoke.mockResolvedValue([]);
     const { queryByTestId, getByTestId } = renderAbout();
-    await waitFor(() =>
-      expect(mockedInvoke).toHaveBeenCalledWith("crash_reports_recent")
-    );
+    await waitFor(() => expect(mockedInvoke).toHaveBeenCalledWith("crash_reports_recent"));
     // The row stays visible with an explanatory empty state instead of
     // disappearing (the feature used to be undiscoverable).
     expect(getByTestId("crash-report-row")).toBeInTheDocument();
-    expect(getByTestId("crash-report-row").textContent).toContain(
-      "No crash reports recorded."
-    );
-    expect(queryByTestId("crash-report-row")?.textContent).not.toContain(
-      "Copy crash report"
-    );
+    expect(getByTestId("crash-report-row").textContent).toContain("No crash reports recorded.");
+    expect(queryByTestId("crash-report-row")?.textContent).not.toContain("Copy crash report");
     expect(writeText).not.toHaveBeenCalled();
   });
 
@@ -85,9 +79,7 @@ describe("AboutDialog crash report row", () => {
     expect(row).toHaveTextContent("The app recorded 1 local crash report(s).");
     expect(row).toHaveTextContent(LATEST.created_at);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Copy crash report" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy crash report" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(LATEST_JSON));
     expect(await screen.findByRole("status")).toHaveTextContent("Copied.");
   });
@@ -101,13 +93,9 @@ describe("AboutDialog crash report row", () => {
     renderAbout();
 
     await screen.findByTestId("crash-report-row");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Copy crash report" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy crash report" }));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "no such crash report"
-      )
+      expect(screen.getByRole("status")).toHaveTextContent("no such crash report"),
     );
     expect(writeText).not.toHaveBeenCalled();
   });

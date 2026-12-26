@@ -44,7 +44,7 @@ function applyTheme(theme: AppTheme) {
  * "system" follows the OS scheme.
  */
 export function resolveAppThemePreference(
-  preferred: AppThemePreference | null | undefined
+  preferred: AppThemePreference | null | undefined,
 ): AppThemePreference {
   if (preferred === "light" || preferred === "dark" || preferred === "system") {
     return preferred;

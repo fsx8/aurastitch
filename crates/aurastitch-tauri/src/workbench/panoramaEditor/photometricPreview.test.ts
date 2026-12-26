@@ -6,7 +6,7 @@
  * f32 printed at 1e-9) — the tolerances absorb the engine's f32 rounding.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ENGINE_TONEMAP_DEFAULTS,
   ENGINE_WB_NEUTRAL,
@@ -190,7 +190,13 @@ describe("sanitizeTonemap (port of ToneMapParams::sanitized, hdr.rs:641)", () =>
     // The engine clamps contrast to [0.1, 4]: the B1 display-shape 0 reads as
     // 0.1 (verified against the engine: contrast 0 + gamma 1 on 0.5 linear
     // prints 0.199064553, which is classic(0.5) shaped by 0.1 then ^2.2).
-    const s = sanitizeTonemap({ exposure: -99, contrast: 0, saturation: 99, gamma: 0.1, white_point: 9999 });
+    const s = sanitizeTonemap({
+      exposure: -99,
+      contrast: 0,
+      saturation: 99,
+      gamma: 0.1,
+      white_point: 9999,
+    });
     expect(s.exposure).toBe(-10);
     expect(s.contrast).toBe(0.1);
     expect(s.saturation).toBe(4);
@@ -199,7 +205,12 @@ describe("sanitizeTonemap (port of ToneMapParams::sanitized, hdr.rs:641)", () =>
   });
 
   it("replaces non-finite values with defaults", () => {
-    const s = sanitizeTonemap({ exposure: Number.NaN, contrast: Number.POSITIVE_INFINITY, saturation: 1, gamma: 2.2 });
+    const s = sanitizeTonemap({
+      exposure: Number.NaN,
+      contrast: Number.POSITIVE_INFINITY,
+      saturation: 1,
+      gamma: 2.2,
+    });
     expect(s.exposure).toBe(0);
     expect(s.contrast).toBe(1);
   });
@@ -208,12 +219,22 @@ describe("sanitizeTonemap (port of ToneMapParams::sanitized, hdr.rs:641)", () =>
 describe("effectiveTonemap (engine preview policy mirror)", () => {
   it("is null outside merge_to_hdr (tonemap_from_project, pipeline lib.rs:6478)", () => {
     expect(effectiveTonemap("none", undefined, undefined)).toBeNull();
-    expect(effectiveTonemap("exposure_fusion", { exposure: 1, contrast: 1, saturation: 1, gamma: 2.2 }, undefined)).toBeNull();
+    expect(
+      effectiveTonemap(
+        "exposure_fusion",
+        { exposure: 1, contrast: 1, saturation: 1, gamma: 2.2 },
+        undefined,
+      ),
+    ).toBeNull();
     expect(effectiveTonemap(undefined, undefined, undefined)).toBeNull();
   });
 
   it("is the full sanitized stack under display-referred preview", () => {
-    const tm = effectiveTonemap("merge_to_hdr", { exposure: 0.5, contrast: 1.2, saturation: 1, gamma: 2.2 }, undefined);
+    const tm = effectiveTonemap(
+      "merge_to_hdr",
+      { exposure: 0.5, contrast: 1.2, saturation: 1, gamma: 2.2 },
+      undefined,
+    );
     expect(tm).toEqual({
       mode: "full",
       exposure: 0.5,
@@ -229,7 +250,7 @@ describe("effectiveTonemap (engine preview policy mirror)", () => {
     const tm = effectiveTonemap(
       "merge_to_hdr",
       { exposure: 1.5, contrast: 2, saturation: 0.5, gamma: 1, operator: "filmic_hable" },
-      "true_hdr"
+      "true_hdr",
     );
     // hdr.rs:1097 — ExposureOnly stops after the exposure stage.
     expect(tm).toEqual({ mode: "exposure_only", exposure: 1.5 });
@@ -245,12 +266,18 @@ describe("stageStateFromProject / stageStateIsActive", () => {
   });
 
   it("the legacy 0/0 as-shot encoding counts as neutral/inactive", () => {
-    expect(stageStateIsActive(stageStateFromProject({ wb_kelvin: 0, wb_tint: 0 }, undefined))).toBe(false);
+    expect(stageStateIsActive(stageStateFromProject({ wb_kelvin: 0, wb_tint: 0 }, undefined))).toBe(
+      false,
+    );
   });
 
   it("manual WB and merge_to_hdr activate the stages", () => {
-    expect(stageStateIsActive(stageStateFromProject({ wb_kelvin: 3000, wb_tint: 0 }, undefined))).toBe(true);
-    expect(stageStateIsActive(stageStateFromProject({ hdr_workflow: "merge_to_hdr" }, undefined))).toBe(true);
+    expect(
+      stageStateIsActive(stageStateFromProject({ wb_kelvin: 3000, wb_tint: 0 }, undefined)),
+    ).toBe(true);
+    expect(
+      stageStateIsActive(stageStateFromProject({ hdr_workflow: "merge_to_hdr" }, undefined)),
+    ).toBe(true);
     const state = stageStateFromProject({ hdr_workflow: "merge_to_hdr" }, "true_hdr");
     expect(state.tm).toEqual({ mode: "exposure_only", exposure: 0 });
   });
@@ -294,9 +321,18 @@ describe("computeStageSpec (delta construction)", () => {
   });
 
   it("flags the degraded forward-only path for a saturation-0 base", () => {
-    const baseTm = sanitizeTonemap({ exposure: 0, contrast: 1, saturation: 0, gamma: 2.2, operator: "classic" });
+    const baseTm = sanitizeTonemap({
+      exposure: 0,
+      contrast: 1,
+      saturation: 0,
+      gamma: 2.2,
+      operator: "classic",
+    });
     const base: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: baseTm };
-    const cur: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: sanitizeTonemap({ exposure: 1, contrast: 1, saturation: 1, gamma: 2.2 }) };
+    const cur: StageState = {
+      wb: { kelvin: 5500, tint: 0 },
+      tm: sanitizeTonemap({ exposure: 1, contrast: 1, saturation: 1, gamma: 2.2 }),
+    };
     const spec = computeStageSpec(cur, base, 1);
     expect(spec!.degraded).toBe(true);
   });
@@ -312,7 +348,10 @@ describe("computeStageSpec (delta construction)", () => {
 // ---------------------------------------------------------------------------
 
 /** 1x1 helper: apply and return the u8 triple. */
-function apply1(src: [number, number, number], spec: NonNullable<ReturnType<typeof computeStageSpec>>): [number, number, number] {
+function apply1(
+  src: [number, number, number],
+  spec: NonNullable<ReturnType<typeof computeStageSpec>>,
+): [number, number, number] {
   const s = new Uint8ClampedArray([src[0], src[1], src[2], 255]);
   const d = new Uint8ClampedArray(4);
   applyPhotometricStages(s, d, 1, 1, spec);
@@ -323,7 +362,7 @@ function wbSpec(curK: number, curT: number, baseK: number, baseT: number, displa
   return computeStageSpec(
     { wb: { kelvin: curK, tint: curT }, tm: null },
     { wb: { kelvin: baseK, tint: baseT }, tm: null },
-    display
+    display,
   )!;
 }
 
@@ -354,12 +393,25 @@ describe("applyPhotometricStages (synthetic pixels)", () => {
   it("is identity when only the unchanged state repeats (caller skips via null)", () => {
     // A same-WB delta is identity by construction — computeStageSpec returns
     // null and the canvas leaves the raw frame untouched (tested above).
-    expect(computeStageSpec({ wb: { kelvin: 6500, tint: 0.05 }, tm: null }, { wb: { kelvin: 6500, tint: 0.05 }, tm: null }, 1)).toBeNull();
+    expect(
+      computeStageSpec(
+        { wb: { kelvin: 6500, tint: 0.05 }, tm: null },
+        { wb: { kelvin: 6500, tint: 0.05 }, tm: null },
+        1,
+      ),
+    ).toBeNull();
   });
 
   it("round-trips a full tonemap chain (inverse then forward restores the frame)", () => {
     const tm = (overrides: Partial<TonemapSettings>) =>
-      sanitizeTonemap({ exposure: 0, contrast: 1.3, saturation: 1.2, gamma: 1.8, operator: "classic", ...overrides });
+      sanitizeTonemap({
+        exposure: 0,
+        contrast: 1.3,
+        saturation: 1.2,
+        gamma: 1.8,
+        operator: "classic",
+        ...overrides,
+      });
     const withTm: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: tm({}) };
     const noTm: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: null };
     // Three RGBA pixels; channels stay off the 8-bit floor (a baked channel
@@ -381,7 +433,14 @@ describe("applyPhotometricStages (synthetic pixels)", () => {
     for (const operator of ["extended_reinhard", "filmic_hable"] as const) {
       const withTm: StageState = {
         wb: { kelvin: 5500, tint: 0 },
-        tm: sanitizeTonemap({ exposure: 0.5, contrast: 1.5, saturation: 1.1, gamma: 2, operator, white_point: 4 }),
+        tm: sanitizeTonemap({
+          exposure: 0.5,
+          contrast: 1.5,
+          saturation: 1.1,
+          gamma: 2,
+          operator,
+          white_point: 4,
+        }),
       };
       const noTm: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: null };
       const src = new Uint8ClampedArray([80, 128, 176, 255]);
@@ -396,8 +455,14 @@ describe("applyPhotometricStages (synthetic pixels)", () => {
   });
 
   it("exposure-only stages (true-HDR preview) fold linearly", () => {
-    const base: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: { mode: "exposure_only", exposure: 1 } };
-    const cur: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: { mode: "exposure_only", exposure: 2 } };
+    const base: StageState = {
+      wb: { kelvin: 5500, tint: 0 },
+      tm: { mode: "exposure_only", exposure: 1 },
+    };
+    const cur: StageState = {
+      wb: { kelvin: 5500, tint: 0 },
+      tm: { mode: "exposure_only", exposure: 2 },
+    };
     // 2^1 baked, pending 2^2 → net linear ×2 — identical to the pure-WB path
     // shape; gray 100 must brighten.
     const [r, g, b] = apply1([100, 100, 100], computeStageSpec(cur, base, 1)!);
@@ -409,9 +474,18 @@ describe("applyPhotometricStages (synthetic pixels)", () => {
   });
 
   it("degrades to the forward-only approximation when the base saturation is 0", () => {
-    const baseTm = sanitizeTonemap({ exposure: 0.5, contrast: 1, saturation: 0, gamma: 2.2, operator: "classic" });
+    const baseTm = sanitizeTonemap({
+      exposure: 0.5,
+      contrast: 1,
+      saturation: 0,
+      gamma: 2.2,
+      operator: "classic",
+    });
     const base: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: baseTm };
-    const cur: StageState = { wb: { kelvin: 5500, tint: 0 }, tm: { mode: "exposure_only", exposure: 0 } };
+    const cur: StageState = {
+      wb: { kelvin: 5500, tint: 0 },
+      tm: { mode: "exposure_only", exposure: 0 },
+    };
     const spec = computeStageSpec(cur, base, 1)!;
     expect(spec.degraded).toBe(true);
     // Degraded output = the current exposure_only stage over the raw frame.
@@ -432,10 +506,10 @@ describe("applyPhotometricStages (synthetic pixels)", () => {
     const gb = kelvinToRgbGains(6500, 0);
     const withDisplay = apply1([128, 128, 128], wbSpec(6500, 0.01, 6500, 0, 2));
     expect(withDisplay[0]).toBe(
-      Math.round(linearToSrgb(Math.min(1, lin * 2 * (gc[0] / gb[0]))) * 255)
+      Math.round(linearToSrgb(Math.min(1, lin * 2 * (gc[0] / gb[0]))) * 255),
     );
     expect(withDisplay[1]).toBe(
-      Math.round(linearToSrgb(Math.min(1, lin * 2 * (gc[1] / gb[1]))) * 255)
+      Math.round(linearToSrgb(Math.min(1, lin * 2 * (gc[1] / gb[1]))) * 255),
     );
   });
 });

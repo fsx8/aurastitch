@@ -1,7 +1,8 @@
-# Playwright e2e artifacts (npm run e2e)
+# Playwright e2e artifacts (pnpm run e2e)
 test-results/
 playwright-report/
 blob-report/
 playwright/.cache
+.vitest/
 # Updater signing keys — NEVER commit; the private key is a CI secret + local backup
 .updater-key/

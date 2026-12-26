@@ -8,7 +8,7 @@ workflow; see `crates/aurastitch-tauri/docs/release/RELEASE_RUNBOOK.md`.
 
 ## macOS
 
-Prereqs: Node (npm ci), Rust, and the usual Tauri macOS toolchain (Xcode CLT).
+Prereqs: Node 26 and pnpm 12 (`pnpm install`), Rust, and the usual Tauri macOS toolchain (Xcode CLT).
 
 Two shapes:
 
@@ -16,8 +16,8 @@ Two shapes:
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run build            # frontend → dist (embedded via tauri.conf frontendDist)
+pnpm install
+pnpm run build            # frontend → dist (embedded via tauri.conf frontendDist)
 cargo build --release -p aurastitch-tauri
 ```
 
@@ -28,9 +28,9 @@ directly — it serves the embedded frontend assets.
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run build
-npx tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+pnpm install
+pnpm run build
+pnpm tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
 cd ../..
 app=target/release/bundle/macos/AuraStitch.app
@@ -60,7 +60,7 @@ Artifacts:
   needs.
 - Updater artifacts (ignore locally): `target/release/bundle/macos/AuraStitch.app.tar.gz*`
 
-Note: `npx tauri build` only bundles when `bundle.active` is `true` in
+Note: `pnpm tauri build` only bundles when `bundle.active` is `true` in
 `tauri.conf.json` (Tauri 2 defaults it off — without it the
 build stops at the bare binary in `target/release/aurastitch-tauri`).
 
@@ -89,9 +89,9 @@ the full set; see `crates/aurastitch-tauri/OS_INTEGRATION.md` and its distributi
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run build
-npx tauri build --bundles deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+pnpm install
+pnpm run build
+pnpm tauri build --bundles deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
 - `target/release/bundle/deb/aurastitch_0.1.0_amd64.deb` → `sudo dpkg -i <deb>`
@@ -101,20 +101,20 @@ npx tauri build --bundles deb,rpm --config '{"bundle":{"createUpdaterArtifacts":
 The binary lands as `aurastitch-tauri` on PATH via the package; config dir is
 `~/.config/dev.aurastitch.desktop/` (same `AURASTITCH_CONFIG_DIR` override).
 
-**Bare binary** works too (`npm ci && npm run build && cargo build --release
+**Bare binary** works too (`pnpm install && pnpm run build && cargo build --release
 -p aurastitch-tauri`), provided the WebKitGTK libs are installed.
 
 ## Windows
 
-After `npm ci` and `npm run build`, build the NSIS installer with
-`npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
+After `pnpm install` and `pnpm run build`, build the NSIS installer with
+`pnpm tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
 `target/release/bundle/nsis/AuraStitch_0.1.0_x64-setup.exe`. Unsigned local
 builds trigger a SmartScreen "more info → run anyway" step; that is the
 documented exception from the runbook appendix.
 
 ## Version bumping (local releases)
 
-Edit `src-tauri/tauri.conf.json` `version`, then `npm run sync-version` (from
+Edit `src-tauri/tauri.conf.json` `version`, then `pnpm run sync-version` (from
 `crates/aurastitch-tauri/`) to keep `package.json` in lockstep. Tag-push
 releases are not part of the local flow.
 

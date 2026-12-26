@@ -1,15 +1,16 @@
 import React from "react";
-import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { HelpId } from "../help/registry";
 import { loadWorkspaceLayout, type WorkspaceLayoutV2 } from "../layout/workspaceLayout";
-import { AURA_DIALOG_IDS, type AuraDialogId } from "../workbench/shell/auraDialogs";
 import {
   emptyKeymapOverrides,
   loadKeymapOverrides,
   type KeymapOverridesV1,
 } from "../shortcuts/keymap";
-import type { HelpId } from "../help/registry";
 import type { UiModeTabId } from "../uiMode";
+import { AURA_DIALOG_IDS, type AuraDialogId } from "../workbench/shell/auraDialogs";
+import { normalizePreferences } from "./preferences";
 import type {
   BatchListDetailResponse,
   CacheStatsResponse,
@@ -25,7 +26,6 @@ import type {
   RecoveryPointResponse,
   RecipeSummary,
 } from "./types";
-import { normalizePreferences } from "./preferences";
 
 export type EditorDetailApi = null | {
   isActive: () => boolean;
@@ -166,7 +166,9 @@ export type AppStoreActions = {
   setSelectedImageIds: (value: Updater<Set<number>>) => void;
   setExportOutPath: (value: string) => void;
   setExportLegacyQtvr: (value: Updater<boolean>) => void;
-  setExportFormat: (format: "png" | "png16" | "jpeg" | "tiff" | "exr" | "jxl" | "jxl16" | "jp2" | "psd" | "psb") => void;
+  setExportFormat: (
+    format: "png" | "png16" | "jpeg" | "tiff" | "exr" | "jxl" | "jxl16" | "jp2" | "psd" | "psb",
+  ) => void;
   setExportIndividualLayers: (value: boolean) => void;
   setExportFormatOptions: (value: {
     jpegQuality: number;
@@ -230,7 +232,13 @@ function createAppStore() {
     exportLegacyQtvr: false,
     exportFormat: "png",
     exportIndividualLayers: false,
-    exportFormatOptions: { jpegQuality: 95, jpegChroma: "444", tiffBitDepth: 8, tiffCompression: "zip", dither: "default" },
+    exportFormatOptions: {
+      jpegQuality: 95,
+      jpegChroma: "444",
+      tiffBitDepth: 8,
+      tiffCompression: "zip",
+      dither: "default",
+    },
     sourceImagesView: "list",
     metadataFixPath: "",
     metadataFixPreview: null,
@@ -261,9 +269,13 @@ function createAppStore() {
     cameraDatabaseOpen: false,
     batchBuilderWizardOpen: false,
     recipesOpen: false,
-    auraDialogsOpen: Object.fromEntries(AURA_DIALOG_IDS.map((id) => [id, false])) as Record<AuraDialogId, boolean>,
+    auraDialogsOpen: Object.fromEntries(AURA_DIALOG_IDS.map((id) => [id, false])) as Record<
+      AuraDialogId,
+      boolean
+    >,
 
-    setProjectState: (value) => set((store) => ({ projectState: resolveUpdater(value, store.projectState) })),
+    setProjectState: (value) =>
+      set((store) => ({ projectState: resolveUpdater(value, store.projectState) })),
     applyProjectState: (projectState) =>
       set((store) => {
         // Image ids are positional and get renumbered by remove/reorder
@@ -318,17 +330,21 @@ function createAppStore() {
       set((store) => ({ auraDialogsOpen: { ...store.auraDialogsOpen, [id]: open } })),
     setTab: (tab) => set({ tab }),
     setPathsText: (pathsText) => set({ pathsText }),
-    setSelectedImageIds: (value) => set((store) => ({ selectedImageIds: resolveUpdater(value, store.selectedImageIds) })),
+    setSelectedImageIds: (value) =>
+      set((store) => ({ selectedImageIds: resolveUpdater(value, store.selectedImageIds) })),
     setExportOutPath: (exportOutPath) => set({ exportOutPath }),
-    setExportLegacyQtvr: (value) => set((store) => ({ exportLegacyQtvr: resolveUpdater(value, store.exportLegacyQtvr) })),
+    setExportLegacyQtvr: (value) =>
+      set((store) => ({ exportLegacyQtvr: resolveUpdater(value, store.exportLegacyQtvr) })),
     setExportFormat: (exportFormat) => set({ exportFormat }),
     setExportIndividualLayers: (exportIndividualLayers) => set({ exportIndividualLayers }),
     setExportFormatOptions: (exportFormatOptions) => set({ exportFormatOptions }),
     setSourceImagesView: (sourceImagesView) => set({ sourceImagesView }),
-    setMetadataFixPath: (value) => set((store) => ({ metadataFixPath: resolveUpdater(value, store.metadataFixPath) })),
+    setMetadataFixPath: (value) =>
+      set((store) => ({ metadataFixPath: resolveUpdater(value, store.metadataFixPath) })),
     setMetadataFixPreview: (metadataFixPreview) => set({ metadataFixPreview }),
     setSaveAsPath: (saveAsPath) => set({ saveAsPath }),
-    setPrefsDraft: (value) => set((store) => ({ prefsDraft: resolveUpdater(value, store.prefsDraft) })),
+    setPrefsDraft: (value) =>
+      set((store) => ({ prefsDraft: resolveUpdater(value, store.prefsDraft) })),
     setMonitorPreviewStatus: (monitorPreviewStatus) => set({ monitorPreviewStatus }),
     setBatchListDetails: (batchListDetails) => set({ batchListDetails }),
     setSessionRestoreEnabled: (sessionRestoreEnabled) => set({ sessionRestoreEnabled }),
@@ -336,15 +352,19 @@ function createAppStore() {
     setGpuDevicesError: (gpuDevicesError) => set({ gpuDevicesError }),
     setGpuDevicesLoaded: (gpuDevicesLoaded) => set({ gpuDevicesLoaded }),
     setDropActive: (dropActive) => set({ dropActive }),
-    setDualFisheye: (value) => set((store) => ({ dualFisheye: resolveUpdater(value, store.dualFisheye) })),
+    setDualFisheye: (value) =>
+      set((store) => ({ dualFisheye: resolveUpdater(value, store.dualFisheye) })),
     setFisheyeModel: (fisheyeModel) => set({ fisheyeModel }),
     setCpAssistReport: (cpAssistReport) => set({ cpAssistReport }),
     setCpAssistBusy: (cpAssistBusy) => set({ cpAssistBusy }),
-    setPaletteOpen: (value) => set((store) => ({ paletteOpen: resolveUpdater(value, store.paletteOpen) })),
-    setShortcutsOpen: (value) => set((store) => ({ shortcutsOpen: resolveUpdater(value, store.shortcutsOpen) })),
+    setPaletteOpen: (value) =>
+      set((store) => ({ paletteOpen: resolveUpdater(value, store.paletteOpen) })),
+    setShortcutsOpen: (value) =>
+      set((store) => ({ shortcutsOpen: resolveUpdater(value, store.shortcutsOpen) })),
     setHelpOpen: (helpOpen) => set({ helpOpen }),
     setHelpId: (helpId) => set({ helpId }),
-    setKeymapOverrides: (value) => set((store) => ({ keymapOverrides: resolveUpdater(value, store.keymapOverrides) })),
+    setKeymapOverrides: (value) =>
+      set((store) => ({ keymapOverrides: resolveUpdater(value, store.keymapOverrides) })),
     setLayout: (value) => set((store) => ({ layout: resolveUpdater(value, store.layout) })),
     setEditorDetailApi: (editorDetailApi) => set({ editorDetailApi }),
     setRecentOpen: (recentOpen) => set({ recentOpen }),

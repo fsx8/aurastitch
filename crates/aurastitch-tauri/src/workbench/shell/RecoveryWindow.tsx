@@ -1,8 +1,8 @@
+import type { RecoveryPointResponse } from "../../app/types";
 import type { I18nVars } from "../../i18n";
 import { useTr } from "../../i18n";
-import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 import { PtButton } from "../widgets/PtButton";
-import type { RecoveryPointResponse } from "../../app/types";
+import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 
 /**
  * Recovery point window: the removed recovery banner rehosted under
@@ -41,7 +41,7 @@ export function RecoveryWindow(props: {
         {props.restoreUntitled ? (
           <div className="pt-recovery-note" data-testid="recovery-untitled-note">
             {props.tr(
-              "An autosave from a previous unsaved session was found. Restore it? The currently open project stays untouched on disk."
+              "An autosave from a previous unsaved session was found. Restore it? The currently open project stays untouched on disk.",
             )}
           </div>
         ) : null}
@@ -56,13 +56,18 @@ export function RecoveryWindow(props: {
           <div className="flex flex-col gap-2">
             <div className="pt-field-label">{props.tr("Recent recovery points")}</div>
             {props.recoveryPoints.slice(0, 6).map((point) => (
-              <div key={point.snapshot_path} className="flex flex-wrap items-center gap-2 rounded border border-[var(--pt-separator)] p-2">
+              <div
+                key={point.snapshot_path}
+                className="flex flex-wrap items-center gap-2 rounded border border-[var(--pt-separator)] p-2"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="truncate">
                     [{point.kind}] {point.created_at ?? props.fileName(point.snapshot_path)}
                   </div>
                   <div className="truncate text-xs opacity-60">
-                    {point.diff_vs_current.length > 0 ? `Diff: ${point.diff_vs_current.join(", ")}` : "Diff: (none)"}
+                    {point.diff_vs_current.length > 0
+                      ? `Diff: ${point.diff_vs_current.join(", ")}`
+                      : "Diff: (none)"}
                   </div>
                 </div>
                 <PtButton onClick={() => props.onRestorePoint(point.snapshot_path)}>

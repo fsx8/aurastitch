@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildLensProfilesViewState } from "./viewState";
 
 describe("lens profiles view state", () => {
@@ -20,7 +20,10 @@ describe("lens profiles view state", () => {
     });
 
     expect(viewState.filteredProfiles.map((profile) => profile.id)).toEqual(["profile-a"]);
-    expect(viewState.sortedProfiles.map((profile) => profile.id)).toEqual(["profile-a", "profile-b"]);
+    expect(viewState.sortedProfiles.map((profile) => profile.id)).toEqual([
+      "profile-a",
+      "profile-b",
+    ]);
     expect(viewState.selectedProfile?.id).toBe("profile-a");
     expect(viewState.availableLensGroupIds).toEqual(["group-1", "group-2"]);
   });
@@ -36,7 +39,14 @@ describe("lens profiles view state", () => {
       } as any,
       status: {
         profiles: [{ id: "profile-a", source: "manual", bindings_count: 1 }],
-        lens_groups: [{ lens_group_id: "group-1", status: "out_of_sync", profile_id: "profile-a", source: "manual" }],
+        lens_groups: [
+          {
+            lens_group_id: "group-1",
+            status: "out_of_sync",
+            profile_id: "profile-a",
+            source: "manual",
+          },
+        ],
       } as any,
       filter: "",
       selectedId: "profile-a",

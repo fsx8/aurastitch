@@ -31,7 +31,7 @@ test("shortcuts dialog search filters the command table", async ({ page }) => {
   await expect(
     paletteRow.getByRole("button", {
       name: `Unbind ${formatMod("Mod+K")} from Command Palette`,
-    })
+    }),
   ).toBeVisible();
 
   await page.getByRole("textbox", { name: "Shortcuts search" }).fill("definitely-nothing");

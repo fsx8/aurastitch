@@ -1,7 +1,7 @@
 import React from "react";
+import type { PlanarSuggestion } from "../../app/types";
 import { useTr } from "../../i18n";
 import { PtButton } from "../widgets/PtButton";
-import type { PlanarSuggestion } from "../../app/types";
 
 /**
  * Non-blocking suggestion banner: raised

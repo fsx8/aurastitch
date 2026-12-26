@@ -1,21 +1,30 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 describe("App shell chassis", () => {
   it("boots into the static sidebar and disables image panels without images", async () => {
     invokeMock.mockImplementation((cmd: string) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
       if (cmd === "app_plan_open_paths") {
-        return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       }
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
@@ -43,7 +52,7 @@ describe("App shell chassis", () => {
       "Create Panorama",
     ];
     const rendered = Array.from(nav.querySelectorAll("button.pt-sidebar-item")).map(
-      (button) => button.textContent
+      (button) => button.textContent,
     );
     expect(rendered).toEqual(labels);
 
@@ -62,12 +71,21 @@ describe("App shell chassis", () => {
 
   it("marks the OS window title dirty while the project has unsaved changes", async () => {
     invokeMock.mockImplementation((cmd: string) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([{ path: "/abs/a.png" }], true));
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }], true));
       if (cmd === "app_plan_open_paths") {
-        return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       }
       if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }], true));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);

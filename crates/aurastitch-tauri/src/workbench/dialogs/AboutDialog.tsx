@@ -1,7 +1,7 @@
 import React from "react";
-import { useTr } from "../../i18n";
-import { appInvoke } from "../../app/runtime";
 import appIconUrl from "../../../src-tauri/icons/icon.svg";
+import { appInvoke } from "../../app/runtime";
+import { useTr } from "../../i18n";
 import { PtButton } from "../widgets/PtButton";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 
@@ -91,14 +91,12 @@ function CrashReportRow() {
   return (
     <div className="pt-about-crash" data-testid="crash-report-row">
       <span className="pt-about-ack-label">
-        {tr(
-          "The app recorded {count} local crash report(s). The newest is from {created}:",
-          { count: String(reports.length), created: latest.created_at }
-        )}
+        {tr("The app recorded {count} local crash report(s). The newest is from {created}:", {
+          count: String(reports.length),
+          created: latest.created_at,
+        })}
       </span>{" "}
-      <PtButton onClick={() => void copyLatest()}>
-        {tr("Copy crash report")}
-      </PtButton>
+      <PtButton onClick={() => void copyLatest()}>{tr("Copy crash report")}</PtButton>
       {status ? (
         <span className="pt-about-copy" role="status">
           {status}
@@ -135,19 +133,22 @@ export function AboutDialog(props: {
           <img className="pt-about-icon" src={appIconUrl} alt="" aria-hidden="true" />
           <div>
             <div className="pt-about-headline">AuraStitch</div>
-            <div className="pt-about-version">
-              {tr("Version {version}", { version })}
-            </div>
+            <div className="pt-about-version">{tr("Version {version}", { version })}</div>
           </div>
         </div>
         <div className="pt-about-copy">
           {tr(
-            "Copyright © 2024 - 2026 the AuraStitch project. Free software under the GNU GPL, version 3 or later."
+            "Copyright © 2024 - 2026 the AuraStitch project. Free software under the GNU GPL, version 3 or later.",
           )}
         </div>
         <div className="pt-about-links">
           <span>{tr("Documentation & support:")}</span>{" "}
-          <a className="pt-link" href="https://github.com/fsx8/aurastitch" target="_blank" rel="noreferrer">
+          <a
+            className="pt-link"
+            href="https://github.com/fsx8/aurastitch"
+            target="_blank"
+            rel="noreferrer"
+          >
             github.com/fsx8/aurastitch
           </a>
         </div>
@@ -155,7 +156,12 @@ export function AboutDialog(props: {
         <div className="pt-about-ack-label">
           {tr("Acknowledgements and third party license information:")}
         </div>
-        <div className="pt-about-ack" role="region" aria-label={tr("Acknowledgements")} tabIndex={0}>
+        <div
+          className="pt-about-ack"
+          role="region"
+          aria-label={tr("Acknowledgements")}
+          tabIndex={0}
+        >
           {ACKNOWLEDGMENTS.map((entry) => (
             <p key={entry.name}>
               <strong>{entry.name}</strong>

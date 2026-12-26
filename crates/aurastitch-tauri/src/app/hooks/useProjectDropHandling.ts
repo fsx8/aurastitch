@@ -1,11 +1,7 @@
-import { appInvoke, appOnCurrentWindowDragDrop, hasDesktopRuntime } from "../runtime";
 import React from "react";
 import type { DialogApi } from "../../components/dialogs/useDialogs";
-import type {
-  BatchListDetailResponse,
-  OpenPathPlanResponse,
-  ProjectStateResponse,
-} from "../types";
+import { appInvoke, appOnCurrentWindowDragDrop, hasDesktopRuntime } from "../runtime";
+import type { BatchListDetailResponse, OpenPathPlanResponse, ProjectStateResponse } from "../types";
 
 type DropHandlingDialogs = Pick<DialogApi, "confirm">;
 
@@ -60,7 +56,7 @@ export function useProjectDropHandling({
             ? await dialogs.confirm({
                 title: tr("Keep existing alignment?"),
                 message: tr(
-                  "This locks current images so newly imported images are aligned on top without moving the existing panorama."
+                  "This locks current images so newly imported images are aligned on top without moving the existing panorama.",
                 ),
                 confirmText: tr("Keep alignment"),
                 cancelText: tr("Re-align all"),
@@ -80,7 +76,16 @@ export function useProjectDropHandling({
         setError(String(error));
       }
     },
-    [applyProjectState, dialogs, setBatchListDetails, setError, setSelectedImageIds, setTab, stateRef, tr]
+    [
+      applyProjectState,
+      dialogs,
+      setBatchListDetails,
+      setError,
+      setSelectedImageIds,
+      setTab,
+      stateRef,
+      tr,
+    ],
   );
 
   const handleDroppedPaths = React.useCallback(
@@ -89,15 +94,23 @@ export function useProjectDropHandling({
       const issues: string[] = [];
 
       if (plan.project_paths.length > 0) {
-        await Promise.all(plan.project_paths.map((path) => appInvoke("app_open_path_in_new_window", { path })));
+        await Promise.all(
+          plan.project_paths.map((path) => appInvoke("app_open_path_in_new_window", { path })),
+        );
       }
       if (plan.viewer_paths.length > 0) {
-        await Promise.all(plan.viewer_paths.map((path) => appInvoke("app_open_path_in_new_window", { path })));
+        await Promise.all(
+          plan.viewer_paths.map((path) => appInvoke("app_open_path_in_new_window", { path })),
+        );
       }
       if (plan.batch_lists.length > 0) {
-        const { failures } = await loadBatchListDetails(plan.batch_lists.map((entry) => entry.path));
+        const { failures } = await loadBatchListDetails(
+          plan.batch_lists.map((entry) => entry.path),
+        );
         if (failures.length > 0) {
-          setError(failures.map(({ path, result }) => `${path}: ${String(result.reason)}`).join("\n"));
+          setError(
+            failures.map(({ path, result }) => `${path}: ${String(result.reason)}`).join("\n"),
+          );
         }
         setTab("batch_stitcher");
       }
@@ -115,7 +128,7 @@ export function useProjectDropHandling({
         setError(issues.join("\n"));
       }
     },
-    [addPathsToProject, loadBatchListDetails, pathsText, setError, setPathsText, setTab]
+    [addPathsToProject, loadBatchListDetails, pathsText, setError, setPathsText, setTab],
   );
 
   const onDrop = React.useCallback(
@@ -129,17 +142,21 @@ export function useProjectDropHandling({
         .filter((value): value is string => !!value);
 
       if (paths.length === 0) {
-        setError("No file paths received from drop. (This works in the Tauri app, not a regular browser.)");
+        setError(
+          "No file paths received from drop. (This works in the Tauri app, not a regular browser.)",
+        );
         return;
       }
 
       void handleDroppedPaths(paths).catch((error) => setError(String(error)));
     },
-    [handleDroppedPaths, setDropActive, setError]
+    [handleDroppedPaths, setDropActive, setError],
   );
 
   const dropHandlerRef = React.useRef(handleDroppedPaths);
-  React.useEffect(() => { dropHandlerRef.current = handleDroppedPaths; }, [handleDroppedPaths]);
+  React.useEffect(() => {
+    dropHandlerRef.current = handleDroppedPaths;
+  }, [handleDroppedPaths]);
   React.useEffect(() => {
     if (!hasDesktopRuntime()) return;
     let disposed = false;
@@ -151,11 +168,18 @@ export function useProjectDropHandling({
         setError(null);
         void dropHandlerRef.current(payload.paths).catch((error) => setError(String(error)));
       }
-    }).then((stop) => {
-      if (disposed) stop();
-      else unlisten = stop;
-    }).catch((error) => { if (!disposed) setError(String(error)); });
-    return () => { disposed = true; unlisten?.(); };
+    })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch((error) => {
+        if (!disposed) setError(String(error));
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
   }, [setDropActive, setError]);
 
   const onDragEnter = React.useCallback(() => {
@@ -167,7 +191,7 @@ export function useProjectDropHandling({
       event.preventDefault();
       setDropActive(true);
     },
-    [setDropActive]
+    [setDropActive],
   );
 
   const onDragLeave = React.useCallback(() => {

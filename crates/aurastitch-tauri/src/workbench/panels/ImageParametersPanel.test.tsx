@@ -1,9 +1,10 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../i18n";
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
+import { I18nProvider } from "../../i18n";
+import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
 import {
   formatExposureTime,
   formatIpNumber,
@@ -13,7 +14,6 @@ import {
   normalizeBlendPriority,
   poseAngles,
 } from "./ImageParametersPanel";
-import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
 
 vi.mock("../../runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../runtime")>();
@@ -77,7 +77,7 @@ function makeState(overrides: Partial<ProjectStateResponse["project"]> = {}): Pr
               rotation: rotationMatrixFromYawPitchRollDeg(-44.7375 + id * 10, 1.4, -1.5),
               focal_length_px: 1810,
             },
-          ])
+          ]),
         ),
         inputs_hash: "test-hash",
         mean_reprojection_error_px: 1.1,
@@ -114,7 +114,7 @@ function renderPanel(state: ProjectStateResponse) {
           <ImageParametersPanel />
         </StoreSeed>
       </I18nProvider>
-    </AppStoreProvider>
+    </AppStoreProvider>,
   );
 }
 
@@ -124,8 +124,10 @@ afterEach(() => {
 
 describe("Image Parameters helpers", () => {
   it("formats numbers with 3 significant digits at rest, full precision in the editor", () => {
-    const rest = (v: number) => new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(v);
-    const full = (v: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 12 }).format(v);
+    const rest = (v: number) =>
+      new Intl.NumberFormat(undefined, { maximumSignificantDigits: 3 }).format(v);
+    const full = (v: number) =>
+      new Intl.NumberFormat(undefined, { maximumFractionDigits: 12 }).format(v);
     expect(formatIpNumber(-44.7375)).toBe(rest(-44.7375));
     // Resting look: "-44,7" style rounding incl. "0,02" / "0".
     expect(formatIpNumber(0.02)).toBe(rest(0.02));
@@ -171,7 +173,22 @@ describe("ImageParametersPanel", () => {
     // "Blend Priority" carries the ⓘ tooltip in its th, so its accessible
     // name is the header text plus the tooltip string (same shape as the
     // fixed-images Yaw ⓘ) — match by prefix.
-    for (const header of ["Image", "Warped", "Yaw", "Pitch", "Roll", "Exposure", "Aperture", "ISO", "EV", "Exp. offset", "White balance", /^Blend Priority/, "Flare", "Camera Curve"]) {
+    for (const header of [
+      "Image",
+      "Warped",
+      "Yaw",
+      "Pitch",
+      "Roll",
+      "Exposure",
+      "Aperture",
+      "ISO",
+      "EV",
+      "Exp. offset",
+      "White balance",
+      /^Blend Priority/,
+      "Flare",
+      "Camera Curve",
+    ]) {
       expect(screen.getByRole("columnheader", { name: header })).toBeInTheDocument();
     }
     const firstRow = document.querySelector('tr[data-image-id="0"]')!;
@@ -189,7 +206,12 @@ describe("ImageParametersPanel", () => {
       // 3 rows x (source + warped) previews.
       expect(mockedPreview).toHaveBeenCalledTimes(6);
     });
-    expect(mockedPreview.mock.calls.some(([cmd, args]) => cmd === "image_render_warped_thumb" && (args as { image_id: number }).image_id === 0)).toBe(true);
+    expect(
+      mockedPreview.mock.calls.some(
+        ([cmd, args]) =>
+          cmd === "image_render_warped_thumb" && (args as { image_id: number }).image_id === 0,
+      ),
+    ).toBe(true);
     expect(mockedPreview.mock.calls.some(([cmd]) => cmd === "load_image_preview_by_id")).toBe(true);
   });
 
@@ -213,11 +235,13 @@ describe("ImageParametersPanel", () => {
     const state = makeState();
     mockedInvoke.mockResolvedValue(state as never);
     renderPanel(state);
-    const yawCell = document.querySelector('tr[data-image-id="0"] td:nth-child(4) .pt-ip-cell-text')!;
+    const yawCell = document.querySelector(
+      'tr[data-image-id="0"] td:nth-child(4) .pt-ip-cell-text',
+    )!;
     fireEvent.doubleClick(yawCell);
     const editor = await screen.findByRole("textbox", { name: /Yaw — boat1/ });
     expect((editor as HTMLInputElement).value).toBe(
-      new Intl.NumberFormat(undefined, { maximumFractionDigits: 12 }).format(-44.7375)
+      new Intl.NumberFormat(undefined, { maximumFractionDigits: 12 }).format(-44.7375),
     );
     fireEvent.change(editor, { target: { value: "-30.75" } });
     fireEvent.keyDown(editor, { key: "Enter" });
@@ -259,7 +283,9 @@ describe("ImageParametersPanel", () => {
     const state = makeState();
     mockedInvoke.mockResolvedValue(state as never);
     renderPanel(state);
-    const curve = screen.getByRole("combobox", { name: /Camera Curve — boat2/ }) as HTMLSelectElement;
+    const curve = screen.getByRole("combobox", {
+      name: /Camera Curve — boat2/,
+    }) as HTMLSelectElement;
     expect(curve.value).toBe("explicit:curve-1");
     fireEvent.change(curve, { target: { value: "linear" } });
     await waitFor(() => {
@@ -268,7 +294,7 @@ describe("ImageParametersPanel", () => {
         expect.objectContaining({
           image_ids: [1],
           response_curve_mode: "linear",
-        })
+        }),
       );
     });
   });
@@ -287,9 +313,7 @@ describe("ImageParametersPanel", () => {
     renderPanel(makeState());
     // Older projects carry no blend_priority: the display shows the
     // neutral default and the ⓘ header tooltip explains the seam-off gating.
-    expect(
-      screen.getByRole("img", { name: /Relative overlap share weight/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Relative overlap share weight/ })).toBeInTheDocument();
   });
 
   it("commits a Blend Priority edit through project_set_image_photometric", async () => {
@@ -312,7 +336,7 @@ describe("ImageParametersPanel", () => {
         expect.objectContaining({
           image_ids: [0],
           blend_priority: 81,
-        })
+        }),
       );
     });
   });

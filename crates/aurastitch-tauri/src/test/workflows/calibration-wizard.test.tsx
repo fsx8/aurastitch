@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -127,9 +127,11 @@ describe("App (calibration assistant)", () => {
       if (cmd === "project_get") return Promise.resolve(makeState());
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "lens_profiles_get_status") return Promise.resolve({ profiles: [], lens_groups: [] });
+      if (cmd === "lens_profiles_get_status")
+        return Promise.resolve({ profiles: [], lens_groups: [] });
       if (cmd === "calibration_solve_lens_group") {
         return Promise.resolve({
           lens_group_id: "g1",
@@ -161,7 +163,7 @@ describe("App (calibration assistant)", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Lens Settings panel" }));
     await openAuraStitchExtras();
@@ -183,9 +185,11 @@ describe("App (calibration assistant)", () => {
       if (cmd === "project_get") return Promise.resolve(makeState());
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "lens_profiles_get_status") return Promise.resolve({ profiles: [], lens_groups: [] });
+      if (cmd === "lens_profiles_get_status")
+        return Promise.resolve({ profiles: [], lens_groups: [] });
       if (cmd === "calibration_solve_lens_group") {
         return Promise.resolve({
           lens_group_id: "g1",
@@ -231,7 +235,7 @@ describe("App (calibration assistant)", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Lens Settings panel" }));
     await openAuraStitchExtras();
@@ -247,6 +251,8 @@ describe("App (calibration assistant)", () => {
       expect(invokeMock.mock.calls.some((c) => c[0] === "calibration_save_profile")).toBe(true);
     });
     expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_profile_add")).toBe(false);
-    expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_profile_apply_to_lens_group")).toBe(false);
+    expect(
+      invokeMock.mock.calls.some((c) => c[0] === "project_lens_profile_apply_to_lens_group"),
+    ).toBe(false);
   });
 });

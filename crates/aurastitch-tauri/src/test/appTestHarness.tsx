@@ -1,6 +1,6 @@
-import React from "react";
 import { render } from "@testing-library/react";
-import { beforeEach, vi, type Mock } from "vitest";
+import React from "react";
+import { beforeEach, vi, type Mock } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -21,9 +21,9 @@ vi.mock("@tauri-apps/api/window", () => ({
   })),
 }));
 
+import { invoke } from "@tauri-apps/api/core";
 import App from "../App";
 import { I18nProvider } from "../i18n";
-import { invoke } from "@tauri-apps/api/core";
 
 export type ProjectStateResponse = any;
 export const invokeMock = invoke as unknown as Mock<(...args: any[]) => any>;
@@ -37,13 +37,13 @@ export function renderApp() {
   return render(
     <I18nProvider>
       <App />
-    </I18nProvider>
+    </I18nProvider>,
   );
 }
 
 export function makeState(
   images: { path: string; enabled?: boolean }[] = [],
-  dirty = false
+  dirty = false,
 ): ProjectStateResponse {
   const projectImages = images.map((img, idx) => ({
     id: idx,
@@ -91,7 +91,11 @@ export function makeState(
           {
             id: "left",
             label: "Left",
-            rotation_rig_from_cam: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+            rotation_rig_from_cam: [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
             translation_rig: null,
             lock_rotation: true,
             lock_translation: true,
@@ -99,7 +103,11 @@ export function makeState(
           {
             id: "right",
             label: "Right",
-            rotation_rig_from_cam: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+            rotation_rig_from_cam: [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
             translation_rig: null,
             lock_rotation: true,
             lock_translation: true,

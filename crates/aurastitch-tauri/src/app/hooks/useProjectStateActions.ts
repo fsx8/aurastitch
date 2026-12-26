@@ -33,12 +33,14 @@ export function useProjectStateActions() {
       setMonitorPreviewStatus: store.setMonitorPreviewStatus,
       setBatchListDetails: store.setBatchListDetails,
       setError: store.setError,
-    }))
+    })),
   );
 
   const refreshMonitorPreviewStatus = React.useCallback(async () => {
     try {
-      const status = await appInvoke<MonitorPreviewStatusResponse>("settings_get_monitor_preview_status");
+      const status = await appInvoke<MonitorPreviewStatusResponse>(
+        "settings_get_monitor_preview_status",
+      );
       setMonitorPreviewStatus(status);
     } catch {
       setMonitorPreviewStatus(null);
@@ -70,7 +72,13 @@ export function useProjectStateActions() {
     } catch {
       setCacheStats(null);
     }
-  }, [applyProjectState, refreshMonitorPreviewStatus, setBuiltinRecipes, setCacheStats, setRecoveryPoints]);
+  }, [
+    applyProjectState,
+    refreshMonitorPreviewStatus,
+    setBuiltinRecipes,
+    setCacheStats,
+    setRecoveryPoints,
+  ]);
 
   const savePreferencesDraft = React.useCallback(async () => {
     if (!prefsDraft) return;
@@ -84,11 +92,18 @@ export function useProjectStateActions() {
     applyProjectState(refreshed);
     // Errors must surface: swallowing them loses the user's edits silently.
     await appInvoke("settings_set_preferences", { preferences: draft }).catch((error) =>
-      setError(String(error))
+      setError(String(error)),
     );
     await refreshProject();
     await refreshMonitorPreviewStatus();
-  }, [applyProjectState, prefsDraft, refreshMonitorPreviewStatus, refreshProject, sessionRestoreEnabled, setError]);
+  }, [
+    applyProjectState,
+    prefsDraft,
+    refreshMonitorPreviewStatus,
+    refreshProject,
+    sessionRestoreEnabled,
+    setError,
+  ]);
 
   const loadBatchListDetail = React.useCallback(
     async (path: string) => {
@@ -96,25 +111,31 @@ export function useProjectStateActions() {
       setBatchListDetails([detail]);
       return detail;
     },
-    [setBatchListDetails]
+    [setBatchListDetails],
   );
 
   const loadBatchListDetails = React.useCallback(
     async (paths: string[]) => {
       const uniquePaths = Array.from(new Set(paths));
       const settled = await Promise.allSettled(
-        uniquePaths.map((path) => appInvoke<BatchListDetailResponse>("batch_list_get", { path }))
+        uniquePaths.map((path) => appInvoke<BatchListDetailResponse>("batch_list_get", { path })),
       );
       const details = settled
-        .filter((result): result is PromiseFulfilledResult<BatchListDetailResponse> => result.status === "fulfilled")
+        .filter(
+          (result): result is PromiseFulfilledResult<BatchListDetailResponse> =>
+            result.status === "fulfilled",
+        )
         .map((result) => result.value);
       const failures = settled
         .map((result, index) => ({ result, path: uniquePaths[index] }))
-        .filter((entry): entry is { result: PromiseRejectedResult; path: string } => entry.result.status === "rejected");
+        .filter(
+          (entry): entry is { result: PromiseRejectedResult; path: string } =>
+            entry.result.status === "rejected",
+        );
       setBatchListDetails(details);
       return { details, failures };
     },
-    [setBatchListDetails]
+    [setBatchListDetails],
   );
 
   return {

@@ -1,13 +1,13 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import type { CommandActions } from "../../commands/types";
 import type { AuraProjectV1 } from "../../app/types";
-import { togglePtWindow } from "../shell/windowsSlice";
+import type { CommandActions } from "../../commands/types";
+import { useTr } from "../../i18n";
+import { GridAssistantDialog } from "../dialogs/GridAssistantDialog";
 import { RefreshIcon, ReloadFilesIcon } from "../icons";
+import { togglePtWindow } from "../shell/windowsSlice";
 import { PtButton } from "../widgets/PtButton";
 import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
-import { GridAssistantDialog } from "../dialogs/GridAssistantDialog";
 
 /**
  * Project Assistant: the landing panel in three steps — (1) the numbered
@@ -95,7 +95,7 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
             <PtButton
               ariaLabel={tr("Grid assistant…")}
               title={tr(
-                "Plan a multi-row capture, inspect the detected capture grid and snap the aligned poses onto it (missing positions highlighted)."
+                "Plan a multi-row capture, inspect the detected capture grid and snap the aligned poses onto it (missing positions highlighted).",
               )}
               onClick={() => setGridAssistantOpen(true)}
             >
@@ -103,7 +103,9 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
             </PtButton>
             <PtButton
               ariaLabel={tr("Reload images from disk")}
-              title={tr("Re-read the source image files from disk (picks up re-shot or replaced photos; keeps all settings).")}
+              title={tr(
+                "Re-read the source image files from disk (picks up re-shot or replaced photos; keeps all settings).",
+              )}
               onClick={() => props.commandActions?.reload_images_from_disk()}
             >
               <ReloadFilesIcon size={14} />
@@ -112,16 +114,12 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
               type="button"
               className="pt-link"
               onClick={() => {
-                props.commandActions?.images_add_dialog();
+                void props.commandActions?.images_add_dialog();
               }}
             >
               {tr("Add photos")}
             </button>
-            <button
-              type="button"
-              className="pt-link"
-              onClick={() => setTab("source_images")}
-            >
+            <button type="button" className="pt-link" onClick={() => setTab("source_images")}>
               {tr("Sort or remove photos")}
             </button>
           </div>
@@ -132,7 +130,7 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
             type="button"
             className="pt-link"
             onClick={() => {
-              props.commandActions?.images_add_dialog();
+              void props.commandActions?.images_add_dialog();
             }}
           >
             {tr("Add your photos")}
@@ -162,9 +160,7 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
               type="button"
               className="pt-link"
               onClick={openPanoramaEditor}
-              title={tr(
-                "Opens the Panorama Editor window."
-              )}
+              title={tr("Opens the Panorama Editor window.")}
             >
               {tr("Panorama Editor")}
             </button>
@@ -176,10 +172,14 @@ export function ProjectAssistantPanel(props: { commandActions?: CommandActions }
       <div className="pt-assistant-step">
         <div className="pt-assistant-step-badge">3</div>
         <div className="pt-assistant-create">
-          <PtButton variant="primary" onClick={() => setTab("create_panorama")}>{tr("Create panorama…")}</PtButton>
+          <PtButton variant="primary" onClick={() => setTab("create_panorama")}>
+            {tr("Create panorama…")}
+          </PtButton>
         </div>
       </div>
-      {gridAssistantOpen ? <GridAssistantDialog onClose={() => setGridAssistantOpen(false)} /> : null}
+      {gridAssistantOpen ? (
+        <GridAssistantDialog onClose={() => setGridAssistantOpen(false)} />
+      ) : null}
     </div>
   );
 }

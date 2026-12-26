@@ -20,10 +20,13 @@ function parseHexColor(hex: string): { r: number; g: number; b: number } {
 function parseRgbColor(input: string): { r: number; g: number; b: number } {
   const match = input
     .trim()
-    .match(/^rgba?\(\s*([0-9]*\.?[0-9]+)\s*[,\s]\s*([0-9]*\.?[0-9]+)\s*[,\s]\s*([0-9]*\.?[0-9]+)(?:\s*[/,]\s*[0-9]*\.?[0-9]+)?\s*\)$/i);
+    .match(
+      /^rgba?\(\s*([0-9]*\.?[0-9]+)\s*[,\s]\s*([0-9]*\.?[0-9]+)\s*[,\s]\s*([0-9]*\.?[0-9]+)(?:\s*[/,]\s*[0-9]*\.?[0-9]+)?\s*\)$/i,
+    );
   if (!match) throw new Error(`invalid rgb color: ${input}`);
   const [r, g, b] = [match[1], match[2], match[3]].map((value) => Number(value));
-  if ([r, g, b].some((value) => !Number.isFinite(value))) throw new Error(`invalid rgb color: ${input}`);
+  if ([r, g, b].some((value) => !Number.isFinite(value)))
+    throw new Error(`invalid rgb color: ${input}`);
   return {
     r: Math.max(0, Math.min(255, Math.round(r))),
     g: Math.max(0, Math.min(255, Math.round(g))),
@@ -51,7 +54,8 @@ function parseOklchColor(input: string): { r: number; g: number; b: number } {
   const l = lRaw.endsWith("%") ? Number(lRaw.slice(0, -1)) / 100 : Number(lRaw);
   const c = Number(cRaw);
   const h = Number(hRaw);
-  if (![l, c, h].every((value) => Number.isFinite(value))) throw new Error(`invalid oklch color: ${input}`);
+  if (![l, c, h].every((value) => Number.isFinite(value)))
+    throw new Error(`invalid oklch color: ${input}`);
 
   const hr = (h * Math.PI) / 180;
   const a = c * Math.cos(hr);

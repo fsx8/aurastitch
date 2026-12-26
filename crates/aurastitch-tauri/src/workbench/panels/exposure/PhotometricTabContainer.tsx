@@ -1,17 +1,13 @@
-import { appInvoke } from "../../../app/runtime";
 import React from "react";
-import { PhotometricTab } from "./PhotometricTab";
-import {
-  clampRollingShutter,
-  defaultOptimizeDraft,
-  errorMessage,
-} from "./photometric/utils";
+import { appInvoke } from "../../../app/runtime";
 import type {
   AuraProjectV1,
   PhotometricSettingsV1,
   ProjectOptimizeV1,
   ProjectStateResponse,
 } from "../../../app/types";
+import { clampRollingShutter, defaultOptimizeDraft, errorMessage } from "./photometric/utils";
+import { PhotometricTab } from "./PhotometricTab";
 import { useProjectTabBindings } from "./useProjectTabBindings";
 
 export function PhotometricTabContainer(props: { embedded?: boolean; hideTitle?: boolean }) {
@@ -54,14 +50,12 @@ export function PhotometricTabContainer(props: { embedded?: boolean; hideTitle?:
   if (!state || !draft || !optDraft) return null;
 
   return (
-      <PhotometricTab
-        embedded={props.embedded}
-        hideTitle={props.hideTitle}
-        project={state.project as AuraProjectV1}
+    <PhotometricTab
+      embedded={props.embedded}
+      hideTitle={props.hideTitle}
+      project={state.project as AuraProjectV1}
       draft={draft}
-      setDraft={(value) =>
-        setDraft((prev) => (typeof value === "function" ? value(prev!) : value))
-      }
+      setDraft={(value) => setDraft((prev) => (typeof value === "function" ? value(prev!) : value))}
       optDraft={optDraft}
       setOptDraft={(value) =>
         setOptDraft((prev) => (typeof value === "function" ? value(prev!) : value))

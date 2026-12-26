@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
+import type { LensGroupStatusV1, LensGroupV1, LensProfileV1 } from "../../../app/types";
 import {
   buildLensProfileStatusKey,
   filterProfilesByNameOrId,
   lensProfileSourceLabel,
   outOfSyncLensGroupIds,
 } from "./lensProfilesUtils";
-import type { LensGroupStatusV1, LensGroupV1, LensProfileV1 } from "../../../app/types";
 
 describe("lensProfilesUtils", () => {
   it("maps source labels", () => {

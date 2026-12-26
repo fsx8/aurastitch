@@ -29,7 +29,7 @@ test("CP cleanup non-adjacent: dialog, run, and the removed-count readout", asyn
   // The result lands on the shell's status line (removed/before/after from
   // the mocked cp_cleanup_non_adjacent run).
   await expect(page.locator(".pt-prose-error")).toContainText(
-    /Cleanup removed \d+ control points \(\d+ → \d+\)\./
+    /Cleanup removed \d+ control points \(\d+ → \d+\)\./,
   );
 });
 

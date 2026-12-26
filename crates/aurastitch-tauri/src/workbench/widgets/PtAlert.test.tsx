@@ -1,10 +1,10 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { PtAlert } from "./PtAlert";
-import { useAppStore, AppStoreProvider } from "../../app/store";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { useWarningAck } from "../../app/hooks/useWarningAck";
+import { useAppStore, AppStoreProvider } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
+import { PtAlert } from "./PtAlert";
 
 describe("PtAlert", () => {
   const baseProps = {
@@ -17,7 +17,9 @@ describe("PtAlert", () => {
 
   it("renders the alert pattern with badge, message and buttons", () => {
     render(<PtAlert {...baseProps} />);
-    expect(screen.getByRole("alertdialog", { name: "Control points were edited" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog", { name: "Control points were edited" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/re-solve from the edited/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "OK" })).toBeInTheDocument();
   });
@@ -29,19 +31,19 @@ describe("PtAlert", () => {
 
   it("shows the do-not-show-again row and reports toggles", () => {
     const onChange = vi.fn();
-    render(<PtAlert {...baseProps} dontShowAgain={{ checked: false, onChange, label: "Do not show again" }} />);
+    render(
+      <PtAlert
+        {...baseProps}
+        dontShowAgain={{ checked: false, onChange, label: "Do not show again" }}
+      />,
+    );
     fireEvent.click(screen.getByRole("checkbox", { name: "Do not show again" }));
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
   it("closes from a backdrop click but not from clicks inside the alert", () => {
     const onClose = vi.fn();
-    render(
-      <PtAlert
-        {...baseProps}
-        onClose={onClose}
-      />
-    );
+    render(<PtAlert {...baseProps} onClose={onClose} />);
     const backdrop = document.querySelector(".pt-alert-backdrop") as HTMLElement;
     fireEvent.mouseDown(backdrop, { target: backdrop });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -90,7 +92,9 @@ function AckProbeInner(props: {
   return (
     <div>
       <div data-testid="acked">{String(acknowledged)}</div>
-      <button onClick={() => void acknowledge("fp-1").then(() => props.onAcknowledge("fp-1"))}>ack</button>
+      <button onClick={() => void acknowledge("fp-1").then(() => props.onAcknowledge("fp-1"))}>
+        ack
+      </button>
     </div>
   );
 }
@@ -110,7 +114,14 @@ describe("useWarningAck", () => {
 
   it("reports unacknowledged by default and acknowledges with a fingerprint", async () => {
     const onAcknowledge = vi.fn();
-    render(<AckProbe warningId="cp_modified_warning" prefsDraft={null} state={makeState({})} onAcknowledge={onAcknowledge} />);
+    render(
+      <AckProbe
+        warningId="cp_modified_warning"
+        prefsDraft={null}
+        state={makeState({})}
+        onAcknowledge={onAcknowledge}
+      />,
+    );
 
     expect(screen.getByTestId("acked").textContent).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "ack" }));
@@ -127,7 +138,7 @@ describe("useWarningAck", () => {
         prefsDraft={null}
         state={makeState({ cp_modified_warning: "fp-1" })}
         onAcknowledge={() => {}}
-      />
+      />,
     );
     // The stored acknowledgement arrives through the store mirror (effect).
     expect(await screen.findByTestId("acked")).toHaveTextContent("true");

@@ -1,8 +1,5 @@
-import type { I18nVars } from "../../../i18n";
-import { appInvoke } from "../../../app/runtime";
 import React from "react";
-import type { DialogApi } from "../../../components/dialogs/useDialogs";
-import { clamp01 } from "../../../lib/tabShared";
+import { appInvoke } from "../../../app/runtime";
 import type {
   AnnotationDocumentV1,
   AnnotationLayerV1,
@@ -10,6 +7,9 @@ import type {
   ProjectStateResponse,
   RectF32V1,
 } from "../../../app/types";
+import type { DialogApi } from "../../../components/dialogs/useDialogs";
+import type { I18nVars } from "../../../i18n";
+import { clamp01 } from "../../../lib/tabShared";
 import { ensureDefaultLayer, normalizeDoc, uniqStrings } from "./annotationDoc";
 import { requestTextBlock } from "./requestTextBlock";
 
@@ -19,11 +19,10 @@ export function useAnnotationActions(args: {
   annotations: AnnotationDocumentV1;
   onUpdateState: (state: ProjectStateResponse) => void;
 }) {
-  const [activeAnnotationLayerId, setActiveAnnotationLayerId] =
-    React.useState<string>("layer0");
+  const [activeAnnotationLayerId, setActiveAnnotationLayerId] = React.useState<string>("layer0");
   const annotationDoc = React.useMemo(
     () => ensureDefaultLayer(normalizeDoc(args.annotations)),
-    [args.annotations]
+    [args.annotations],
   );
 
   async function setAnnotations(next: AnnotationDocumentV1) {
@@ -61,7 +60,7 @@ export function useAnnotationActions(args: {
     const next: AnnotationDocumentV1 = {
       ...doc,
       layers: doc.layers.map((l) =>
-        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l
+        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l,
       ),
     };
     await setAnnotations(next);
@@ -95,7 +94,7 @@ export function useAnnotationActions(args: {
     const next: AnnotationDocumentV1 = {
       ...doc,
       layers: doc.layers.map((l) =>
-        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l
+        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l,
       ),
     };
     await setAnnotations(next);
@@ -115,7 +114,7 @@ export function useAnnotationActions(args: {
     const next: AnnotationDocumentV1 = {
       ...doc,
       layers: doc.layers.map((l) =>
-        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l
+        l.id === layer.id ? { ...l, annotations: [...l.annotations, annotation] } : l,
       ),
     };
     await setAnnotations(next);
@@ -139,10 +138,7 @@ export function useAnnotationActions(args: {
     const id = `layer_${crypto.randomUUID()}`;
     const next: AnnotationDocumentV1 = {
       ...doc,
-      layers: [
-        ...doc.layers,
-        { id, name: "Layer", visible: true, locked: false, annotations: [] },
-      ],
+      layers: [...doc.layers, { id, name: "Layer", visible: true, locked: false, annotations: [] }],
     };
     await setAnnotations(next);
     setActiveAnnotationLayerId(id);
@@ -152,9 +148,7 @@ export function useAnnotationActions(args: {
     const doc = ensureDefaultLayer(normalizeDoc(args.annotations));
     const next: AnnotationDocumentV1 = {
       ...doc,
-      layers: doc.layers.map((layer) =>
-        layer.id === layerId ? { ...layer, ...patch } : layer
-      ),
+      layers: doc.layers.map((layer) => (layer.id === layerId ? { ...layer, ...patch } : layer)),
     };
     await setAnnotations(next);
   }
@@ -203,7 +197,7 @@ export function useAnnotationActions(args: {
                 ...annotation,
                 geometry: { ...annotation.geometry, text: nextText.trim() },
               }
-            : annotation
+            : annotation,
         ),
       })),
     };

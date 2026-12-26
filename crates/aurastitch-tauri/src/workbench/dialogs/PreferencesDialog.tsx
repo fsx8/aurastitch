@@ -1,9 +1,17 @@
 import React from "react";
-import { k, useTr, type TranslateFn } from "../../i18n";
-import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../app/runtime";
-import { normalizePreferences } from "../../app/preferences";
+import {
+  setCpEditorPreferences,
+  useCpEditorPreferences,
+  type CpEditorPreferencesV1,
+} from "../../app/cpEditorPreferences";
 import { useProjectStateActions } from "../../app/hooks/useProjectStateActions";
+import { normalizePreferences } from "../../app/preferences";
+import { CachePreferencesSection } from "../../app/preferences-panel/CachePreferencesSection";
+import { ManagedPreferencesNotice } from "../../app/preferences-panel/ManagedPreferencesNotice";
+import { MonitorColorPreferencesSection } from "../../app/preferences-panel/MonitorColorPreferencesSection";
+import type { PreferenceSources, UpdatePreferences } from "../../app/preferences-panel/shared";
+import { appInvoke } from "../../app/runtime";
+import { useAppStore } from "../../app/store";
 import type {
   CacheStatsResponse,
   GpuDeviceInfo,
@@ -12,15 +20,7 @@ import type {
   PreferencesV1,
   ProjectStateResponse,
 } from "../../app/types";
-import { MonitorColorPreferencesSection } from "../../app/preferences-panel/MonitorColorPreferencesSection";
-import { CachePreferencesSection } from "../../app/preferences-panel/CachePreferencesSection";
-import { ManagedPreferencesNotice } from "../../app/preferences-panel/ManagedPreferencesNotice";
-import type { PreferenceSources, UpdatePreferences } from "../../app/preferences-panel/shared";
-import {
-  setCpEditorPreferences,
-  useCpEditorPreferences,
-  type CpEditorPreferencesV1,
-} from "../../app/cpEditorPreferences";
+import { k, useTr, type TranslateFn } from "../../i18n";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -85,8 +85,11 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
   const gpuDevices = useAppStore((store) => store.gpuDevices);
   const gpuDevicesError = useAppStore((store) => store.gpuDevicesError);
   const gpuDevicesLoaded = useAppStore((store) => store.gpuDevicesLoaded);
-  const { refreshProject, refreshMonitorPreviewStatus, savePreferencesDraft: _savePreferencesDraft } =
-    useProjectStateActions();
+  const {
+    refreshProject,
+    refreshMonitorPreviewStatus,
+    savePreferencesDraft: _savePreferencesDraft,
+  } = useProjectStateActions();
   const cpEditorPrefs = useCpEditorPreferences();
 
   // Local draft (OK/Cancel semantics); OK writes it into the store
@@ -133,7 +136,7 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
     const applied = liveAppliedRef.current;
     if (applied) {
       setPrefsDraft((current) =>
-        current ? normalizePreferences({ ...current, ...applied }) : current
+        current ? normalizePreferences({ ...current, ...applied }) : current,
       );
     }
     props.onClose();
@@ -187,7 +190,9 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                className={activeTab === tab.id ? "pt-prefs-tab pt-prefs-tab-active" : "pt-prefs-tab"}
+                className={
+                  activeTab === tab.id ? "pt-prefs-tab pt-prefs-tab-active" : "pt-prefs-tab"
+                }
                 onClick={() => setActiveTab(tab.id)}
                 data-testid={`prefs-tab-${tab.id}`}
               >
@@ -214,7 +219,7 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
                   }
                   update((current) => ({ ...current, ...patch }));
                   setPrefsDraft((current) =>
-                    current ? normalizePreferences({ ...current, ...patch }) : current
+                    current ? normalizePreferences({ ...current, ...patch }) : current,
                   );
                 }}
               />
@@ -223,25 +228,25 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
               <div className="pt-prefs-help">
                 <p>
                   {tr(
-                    "Default settings for new projects come from the managed defaults deployed to this machine (global config dir), or from a template applied through File ▸ Apply Template."
+                    "Default settings for new projects come from the managed defaults deployed to this machine (global config dir), or from a template applied through File ▸ Apply Template.",
                   )}
                 </p>
-                <p>
-                  {tr("There is currently no “make these settings the default” action.")}
-                </p>
+                <p>{tr("There is currently no “make these settings the default” action.")}</p>
               </div>
             ) : null}
-            {activeTab === "folders_files" ? <FoldersFilesTab draft={draft} update={update} /> : null}
+            {activeTab === "folders_files" ? (
+              <FoldersFilesTab draft={draft} update={update} />
+            ) : null}
             {activeTab === "viewers" ? (
               <div className="pt-prefs-help">
                 <p>
                   {tr(
-                    "Panorama outputs open with the operating system's default application for their file type (the “View...” button in the Create Panorama panel)."
+                    "Panorama outputs open with the operating system's default application for their file type (the “View...” button in the Create Panorama panel).",
                   )}
                 </p>
                 <p>
                   {tr(
-                    "External editor handoff targets are managed under Tools ▸ AuraStitch ▸ External Tools — they are round-trip editors, not viewers."
+                    "External editor handoff targets are managed under Tools ▸ AuraStitch ▸ External Tools — they are round-trip editors, not viewers.",
                   )}
                 </p>
               </div>
@@ -262,9 +267,9 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
                 cacheLastCheck={cacheLastCheck}
                 setCacheLastCheck={setCacheLastCheck}
                 preferenceSources={(projectState?.preferences_sources ?? {}) as PreferenceSources}
-                anyManagedPreference={Object.values(
-                  projectState?.preferences_sources ?? {}
-                ).some((value) => value === "managed")}
+                anyManagedPreference={Object.values(projectState?.preferences_sources ?? {}).some(
+                  (value) => value === "managed",
+                )}
                 managedDefaultsPath={projectState?.managed_defaults_path ?? null}
                 managedDefaultsWarnings={projectState?.managed_defaults_warnings ?? []}
                 monitorPreviewStatus={monitorPreviewStatus}
@@ -288,10 +293,7 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
 
 /** Self-updater controls: the opt-in gate plus an explicit
  * "check now" affordance. The command refuses to run while the gate is off. */
-function UpdaterPrefsRow(props: {
-  draft: PreferencesV1;
-  update: UpdatePreferences;
-}) {
+function UpdaterPrefsRow(props: { draft: PreferencesV1; update: UpdatePreferences }) {
   const tr = useTr();
   const [updateStatus, setUpdateStatus] = React.useState<string | null>(null);
   const [checking, setChecking] = React.useState(false);
@@ -316,7 +318,7 @@ function UpdaterPrefsRow(props: {
           setUpdateStatus(null);
         }}
         title={tr(
-          "Off by default — nothing contacts the update server unless you enable this and use “Check now”."
+          "Off by default — nothing contacts the update server unless you enable this and use “Check now”.",
         )}
       />
       <div className="pt-prefs-row">
@@ -372,7 +374,13 @@ function GeneralTab(props: {
       </div>
       <div className="pt-prefs-row">
         <span className="pt-prefs-label">{tr("Font & icon size:")}</span>
-        <input className="pt-input pt-prefs-narrow" value="100 %" readOnly disabled title={unbacked} />
+        <input
+          className="pt-input pt-prefs-narrow"
+          value="100 %"
+          readOnly
+          disabled
+          title={unbacked}
+        />
       </div>
       <div className="pt-prefs-row">
         <span className="pt-prefs-label">{tr("Show tooltips:")}</span>
@@ -388,7 +396,9 @@ function GeneralTab(props: {
       <div className="pt-prefs-row">
         <span data-testid="reset-warnings">
           <PtButton
-            onClick={() => props.update((current) => ({ ...current, warning_acknowledgements: {} }))}
+            onClick={() =>
+              props.update((current) => ({ ...current, warning_acknowledgements: {} }))
+            }
             title={tr("Brings back every question you chose to skip.")}
           >
             {tr("Reset all warning messages")}
@@ -396,7 +406,9 @@ function GeneralTab(props: {
         </span>
       </div>
       <div className="pt-prefs-row">
-        <span className="pt-prefs-label">{tr("After sending projects to the Batch Stitcher:")}</span>
+        <span className="pt-prefs-label">
+          {tr("After sending projects to the Batch Stitcher:")}
+        </span>
         <PtDropdown
           value={props.draft.close_batch_stitcher_when_done === true ? "close" : "leave_open"}
           options={[
@@ -409,7 +421,9 @@ function GeneralTab(props: {
               close_batch_stitcher_when_done: value === "close",
             }))
           }
-          title={tr("What happens in the main window after a project is queued in the Batch Stitcher.")}
+          title={tr(
+            "What happens in the main window after a project is queued in the Batch Stitcher.",
+          )}
         />
       </div>
       <div className="pt-prefs-row">
@@ -427,7 +441,9 @@ function GeneralTab(props: {
         checked={false}
         disabled
         onChange={() => {}}
-        title={tr("The Panorama Editor currently shows one section at a time, so this option is not available yet.")}
+        title={tr(
+          "The Panorama Editor currently shows one section at a time, so this option is not available yet.",
+        )}
       />
     </div>
   );
@@ -436,7 +452,12 @@ function GeneralTab(props: {
 function FoldersFilesTab(props: { draft: PreferencesV1; update: UpdatePreferences }) {
   const tr = useTr();
   const unbacked = tr("Not available in this build.");
-  const dirRow = (label: string, key: "cache_dir" | "scratch_dir", tooltip: string, placeholder: string) => (
+  const dirRow = (
+    label: string,
+    key: "cache_dir" | "scratch_dir",
+    tooltip: string,
+    placeholder: string,
+  ) => (
     <div className="pt-prefs-row" key={key}>
       <span className="pt-prefs-label">{label}</span>
       <input
@@ -473,15 +494,20 @@ function FoldersFilesTab(props: { draft: PreferencesV1; update: UpdatePreference
       </div>
       <p className="pt-prefs-note-text">
         {tr(
-          "AuraStitch uses two temporary-file locations: the tile cache for previews and renders, and the scratch space for large final renders."
+          "AuraStitch uses two temporary-file locations: the tile cache for previews and renders, and the scratch space for large final renders.",
         )}
       </p>
-      {dirRow(tr("Cache folder:"), "cache_dir", tr("Tile cache for previews and renders."), "(default app cache dir)")}
+      {dirRow(
+        tr("Cache folder:"),
+        "cache_dir",
+        tr("Tile cache for previews and renders."),
+        "(default app cache dir)",
+      )}
       {dirRow(
         tr("Scratch folder:"),
         "scratch_dir",
         tr("Scratch space for out-of-core final renders (large temporary tile files)."),
-        "(default app scratch dir)"
+        "(default app scratch dir)",
       )}
       <div className="pt-section-header">
         <h2>{tr("Default folders")}</h2>
@@ -625,14 +651,16 @@ function CpGeneratorTab() {
           step={1}
           onCommit={(value) => void persistCap(value)}
           title={tr(
-            "How many missing image pairs the control point assistant analyzes per run (missing_pairs_cap, stored with the project)."
+            "How many missing image pairs the control point assistant analyzes per run (missing_pairs_cap, stored with the project).",
           )}
         />
-        <span className="pt-prefs-label">{tr("missing image pairs when generating control points")}</span>
+        <span className="pt-prefs-label">
+          {tr("missing image pairs when generating control points")}
+        </span>
       </div>
       <p className="pt-prefs-note-text">
         {tr(
-          "The number of control points per pair is managed automatically; the adjustable limit is how many missing image pairs the assistant analyzes per run."
+          "The number of control points per pair is managed automatically; the adjustable limit is how many missing image pairs the assistant analyzes per run.",
         )}
       </p>
     </div>
@@ -732,8 +760,7 @@ function GpuDiagnosticsReadout() {
         {diag.stages.map((stage) => {
           // "this stage has nothing to do" is informational,
           // not a misconfiguration — render it muted instead of alarming red.
-          const idle =
-            !stage.used && stage.fallback_reason?.includes("tonemap params are not set");
+          const idle = !stage.used && stage.fallback_reason?.includes("tonemap params are not set");
           const chipClass = stage.used
             ? "pt-gpu-stage"
             : idle
@@ -795,7 +822,7 @@ function AdvancedTab(props: {
   const currentMonitorKey = props.monitorPreviewStatus?.current_monitor?.key ?? null;
   const currentMonitorOverridePath =
     currentMonitorKey != null
-      ? props.draft.monitor_color_preview.per_monitor_profiles[currentMonitorKey] ?? ""
+      ? (props.draft.monitor_color_preview.per_monitor_profiles[currentMonitorKey] ?? "")
       : "";
   return (
     <div className="pt-prefs-advanced">
@@ -826,7 +853,7 @@ function AdvancedTab(props: {
             }))
           }
           title={tr(
-            "Automatic (default) prefers the GPU with an automatic CPU fallback; Off forces the CPU reference path."
+            "Automatic (default) prefers the GPU with an automatic CPU fallback; Off forces the CPU reference path.",
           )}
         />
       </div>
@@ -857,9 +884,7 @@ function AdvancedTab(props: {
       ) : null}
       {props.gpuDevicesLoaded && props.gpuDevices.length === 0 && !props.gpuDevicesError ? (
         <p className="pt-prefs-note-text">
-          {tr(
-            "No GPU adapters were found — renders use the CPU path (the automatic fallback)."
-          )}
+          {tr("No GPU adapters were found — renders use the CPU path (the automatic fallback).")}
         </p>
       ) : null}
       {props.gpuDevicesError ? <div className="pt-prefs-error">{props.gpuDevicesError}</div> : null}
@@ -869,7 +894,9 @@ function AdvancedTab(props: {
         checked
         disabled
         onChange={() => {}}
-        title={tr("Always on — the Panorama Editor falls back to engine frames automatically when hardware rendering is unavailable.")}
+        title={tr(
+          "Always on — the Panorama Editor falls back to engine frames automatically when hardware rendering is unavailable.",
+        )}
       />
       <div className="pt-section-header">
         <h2>{tr("Memory & compute")}</h2>

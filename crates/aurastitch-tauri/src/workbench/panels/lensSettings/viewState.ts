@@ -30,7 +30,7 @@ export function buildLensProfilesViewState(options: {
   const filteredProfiles = filterProfilesByNameOrId(profiles, options.filter);
   const sortedProfiles = sortProfilesByName(profiles);
   const selectedProfile = options.selectedId
-    ? profiles.find((profile) => String(profile.id) === options.selectedId) ?? null
+    ? (profiles.find((profile) => String(profile.id) === options.selectedId) ?? null)
     : null;
   const statusProfiles = options.status?.profiles ?? EMPTY_LENS_PROFILE_STATUS;
   const statusLensGroups = options.status?.lens_groups ?? EMPTY_LENS_GROUP_STATUS;

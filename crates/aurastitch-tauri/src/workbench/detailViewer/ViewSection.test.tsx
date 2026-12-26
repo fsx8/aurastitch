@@ -5,12 +5,12 @@
  * planar-output state with the 360° tooltip.
  */
 
-import React from "react";
-import { describe, expect, it, vi, type Mock } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi, type Mock } from "vite-plus/test";
 import { I18nProvider } from "../../i18n";
-import { ViewSection } from "./ViewSection";
 import { DV_DEFAULT_VIEW, type DvViewState } from "./viewMath";
+import { ViewSection } from "./ViewSection";
 
 function renderSection(overrides?: {
   view?: DvViewState;
@@ -28,7 +28,7 @@ function renderSection(overrides?: {
         onViewChange={onViewChange}
         spherical={overrides?.spherical ?? true}
       />
-    </I18nProvider>
+    </I18nProvider>,
   );
   return { onViewChange };
 }

@@ -102,5 +102,5 @@ export type ExternalToolsConfigResponse = {
 
 export type TrFn = (
   s: string,
-  vars?: Record<string, string | number | boolean | null | undefined>
+  vars?: Record<string, string | number | boolean | null | undefined>,
 ) => string;

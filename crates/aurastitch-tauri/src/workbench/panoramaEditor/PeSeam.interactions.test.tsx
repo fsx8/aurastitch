@@ -12,17 +12,19 @@
 // @tauri-apps/api modules enter the registry before any app module evaluates
 // them (a split-brain mock otherwise makes getCurrentWindow hit the real
 // Tauri internals, which jsdom does not fake).
+// The blank line below keeps the import sorter from moving it.
 import { makeState, invokeMock, renderApp } from "../../test/appTestHarness";
-import type { ProjectStateResponse } from "../../app/types";
-import React from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+
 import { fireEvent, render, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
+import type { ProjectStateResponse } from "../../app/types";
 import { I18nProvider } from "../../i18n";
-import { PeCanvas } from "./PeCanvas";
-import { PanoramaEditorWindow } from "./PanoramaEditorWindow";
 import { resetRendererCapabilityCache } from "../renderer/capability";
 import type { PeEngine } from "../renderer/PeEngine";
+import { PanoramaEditorWindow } from "./PanoramaEditorWindow";
+import { PeCanvas } from "./PeCanvas";
 import type { SeamStroke } from "./seam/seamTool";
 
 const ONE_BY_ONE_PNG =
@@ -75,7 +77,7 @@ function renderWindow(state: ProjectStateResponse, props: Record<string, unknown
           <PanoramaEditorWindow {...props} />
         </StoreSeed>
       </AppStoreProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
 }
 
@@ -203,7 +205,7 @@ describe("PeCanvas seam gesture (E2)", () => {
             <Host />
           </StoreSeed>
         </AppStoreProvider>
-      </I18nProvider>
+      </I18nProvider>,
     );
   }
 });
@@ -221,7 +223,7 @@ import { PeOverlayRenderer } from "../renderer/PeOverlays";
 describe("PE window seam tool (E2/E3, app shell)", () => {
   function mockApp(
     state: ProjectStateResponse,
-    extra: Record<string, (args: Record<string, unknown>) => unknown> = {}
+    extra: Record<string, (args: Record<string, unknown>) => unknown> = {},
   ) {
     invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
       if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
@@ -230,7 +232,14 @@ describe("PE window seam tool (E2/E3, app shell)", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
       if (cmd === "app_plan_open_paths")
-        return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "editor_render_preview")
@@ -239,18 +248,33 @@ describe("PE window seam tool (E2/E3, app shell)", () => {
       if (cmd === "cp_list") return Promise.resolve({ points: [], solution_available: false });
       if (cmd === "grid_inspect") return Promise.resolve({ has_solution: false, rows: [] });
       if (cmd === "seam_constraint_get_overlay")
-        return Promise.resolve({ png_base64: ONE_BY_ONE_PNG, width: 2048, height: 1024, constraints_present: false });
+        return Promise.resolve({
+          png_base64: ONE_BY_ONE_PNG,
+          width: 2048,
+          height: 1024,
+          constraints_present: false,
+        });
       if (cmd === "mask_suggest_semantic_plugin_ids") return Promise.resolve([]);
       if (cmd === "load_image_preview")
-        return Promise.resolve({ png_base64: ONE_BY_ONE_PNG, original_width: 8, original_height: 8, preview_width: 8, preview_height: 8 });
-      if (cmd === "mask_get_overlay") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG, width: 8, height: 8 });
+        return Promise.resolve({
+          png_base64: ONE_BY_ONE_PNG,
+          original_width: 8,
+          original_height: 8,
+          preview_width: 8,
+          preview_height: 8,
+        });
+      if (cmd === "mask_get_overlay")
+        return Promise.resolve({ png_base64: ONE_BY_ONE_PNG, width: 8, height: 8 });
       const handler = extra[cmd];
       if (handler) return handler(args ?? {});
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
   }
 
-  async function openSeamTool(state: ProjectStateResponse, extra?: Record<string, (args: Record<string, unknown>) => unknown>) {
+  async function openSeamTool(
+    state: ProjectStateResponse,
+    extra?: Record<string, (args: Record<string, unknown>) => unknown>,
+  ) {
     mockApp(state, extra);
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Panorama Editor" }));
@@ -299,9 +323,7 @@ describe("PE window seam tool (E2/E3, app shell)", () => {
     // E3 re-solve visibility: the committed stroke requests a settle frame
     // (which carries the re-solved seam from the invalidated seam cache).
     await waitFor(() => {
-      expect(
-        invokeMock.mock.calls.some(([cmd]) => cmd === "editor_render_preview")
-      ).toBe(true);
+      expect(invokeMock.mock.calls.some(([cmd]) => cmd === "editor_render_preview")).toBe(true);
     });
   });
 
@@ -328,7 +350,7 @@ describe("PE window seam tool (E2/E3, app shell)", () => {
     const simpleState = peState({ photometric: { seam: "on", seam_mode: "simple" } as never });
     const peWindow = await openSeamTool(simpleState);
     expect(within(peWindow).getByTestId("pe-seam-guard").textContent).toContain(
-      "optimum seam mode"
+      "optimum seam mode",
     );
   });
 });
@@ -405,7 +427,11 @@ describe("PeOverlays constraint layer (E2)", () => {
       scene: { view: { baseW: 2048, baseH: 1024, projection: "spherical" } },
       worldToCanvasUvPublic: () => null,
       baseCanvasAffine: () => [0.390625, 0, 0, 0.390625, -300, 0] as const,
-      baseWrapCopyOffsets: () => [[0, 0], [800, 0]] as Array<[number, number]>,
+      baseWrapCopyOffsets: () =>
+        [
+          [0, 0],
+          [800, 0],
+        ] as Array<[number, number]>,
       cropRectToCanvas: () => null,
       getImage: () => null,
     };

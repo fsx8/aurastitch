@@ -1,11 +1,8 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
+import type { LensDbAutoMatchResponse, LensDbMatchCandidateV1 } from "../../../app/types";
 import { Modal } from "../../../components/dialogs/Modal";
+import type { I18nVars } from "../../../i18n";
 import { cn } from "../../../lib/ui";
-import type {
-  LensDbAutoMatchResponse,
-  LensDbMatchCandidateV1,
-} from "../../../app/types";
 
 type LensDbReviewState = { resp: LensDbAutoMatchResponse; selected_idx: number } | null;
 
@@ -27,7 +24,7 @@ export function LensDbReviewModal(props: {
     review: NonNullable<LensDbReviewState>,
     candidate: LensDbMatchCandidateV1,
     index: number,
-    selectable: boolean
+    selectable: boolean,
   ) {
     const selected = selectable && review.selected_idx === index;
     return (
@@ -39,7 +36,7 @@ export function LensDbReviewModal(props: {
             ? "cursor-pointer border-primary/30 bg-primary/10"
             : selectable
               ? "cursor-pointer border-base-300 bg-base-100"
-              : "border-base-300 bg-base-100"
+              : "border-base-300 bg-base-100",
         )}
       >
         <div className="flex flex-wrap items-center gap-2.5">
@@ -54,11 +51,11 @@ export function LensDbReviewModal(props: {
           <div className="font-mono text-xs font-extrabold">
             {candidate.entry_stable_id}/{candidate.variant_stable_id}
           </div>
-          <div className="text-xs text-base-content/60">
+          <div className="text-base-content/60 text-xs">
             score {candidate.score.total_score.toFixed(3)}
           </div>
         </div>
-        <div className="mt-2 grid gap-2 text-[11px] text-base-content/70 md:grid-cols-2">
+        <div className="text-base-content/70 mt-2 grid gap-2 text-[11px] md:grid-cols-2">
           <div>
             Camera: {candidate.query.camera_make ?? ""} {candidate.query.camera_model ?? ""}
             <div className="text-base-content/55">
@@ -85,7 +82,7 @@ export function LensDbReviewModal(props: {
           </div>
         </div>
         {candidate.score.reasons?.length ? (
-          <div className="mt-2 text-[11px] text-base-content/60">
+          <div className="text-base-content/60 mt-2 text-[11px]">
             Reasons: {candidate.score.reasons.join(" · ")}
           </div>
         ) : null}
@@ -121,7 +118,7 @@ export function LensDbReviewModal(props: {
     >
       {!d ? null : (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-base-content/70">
+          <div className="text-base-content/70 flex flex-wrap items-center gap-3 text-xs">
             <div>
               Lens group:{" "}
               <span className="font-mono">{String(props.selectedLensGroupId ?? "")}</span>
@@ -140,11 +137,9 @@ export function LensDbReviewModal(props: {
 
           {d.resp.outcome.status === "no_match" ? (
             <>
-              <div className="mt-3 text-xs text-base-content/80">
-                {d.resp.outcome.reason}
-              </div>
+              <div className="text-base-content/80 mt-3 text-xs">{d.resp.outcome.reason}</div>
               {d.resp.outcome.guidance?.length ? (
-                <ul className="mt-2.5 ml-4 list-disc pl-0 text-xs text-base-content/70">
+                <ul className="text-base-content/70 mt-2.5 ml-4 list-disc pl-0 text-xs">
                   {d.resp.outcome.guidance.map((guidance, index) => (
                     <li key={index}>{guidance}</li>
                   ))}
@@ -156,15 +151,13 @@ export function LensDbReviewModal(props: {
           {d.resp.outcome.status === "matched" ? (
             <>
               <div className="mt-3 text-xs font-bold">{props.tr("Matched")}</div>
-              <div className="mt-2">
-                {candidateRow(d, d.resp.outcome.candidate, 0, false)}
-              </div>
+              <div className="mt-2">{candidateRow(d, d.resp.outcome.candidate, 0, false)}</div>
               {d.resp.outcome.alternatives?.length ? (
                 <div className="mt-3">
                   <div className="text-xs font-bold">{props.tr("Alternatives")}</div>
                   <div className="mt-2 flex flex-col gap-2">
                     {d.resp.outcome.alternatives.map((candidate, index) =>
-                      candidateRow(d, candidate, index + 1, false)
+                      candidateRow(d, candidate, index + 1, false),
                     )}
                   </div>
                 </div>
@@ -174,13 +167,13 @@ export function LensDbReviewModal(props: {
 
           {d.resp.outcome.status === "ambiguous" ? (
             <>
-              <div className="mt-3 text-xs text-base-content/80">
+              <div className="text-base-content/80 mt-3 text-xs">
                 {props.tr(
-                  "Multiple compatible matches found. Pick one to apply, or persist a no-match decision."
+                  "Multiple compatible matches found. Pick one to apply, or persist a no-match decision.",
                 )}
               </div>
               {d.resp.outcome.guidance?.length ? (
-                <ul className="mt-2.5 ml-4 list-disc pl-0 text-xs text-base-content/70">
+                <ul className="text-base-content/70 mt-2.5 ml-4 list-disc pl-0 text-xs">
                   {d.resp.outcome.guidance.map((guidance, index) => (
                     <li key={index}>{guidance}</li>
                   ))}
@@ -188,7 +181,7 @@ export function LensDbReviewModal(props: {
               ) : null}
               <div className="mt-3 flex flex-col gap-2">
                 {d.resp.outcome.candidates.map((candidate, index) =>
-                  candidateRow(d, candidate, index, true)
+                  candidateRow(d, candidate, index, true),
                 )}
               </div>
             </>

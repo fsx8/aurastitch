@@ -1,11 +1,11 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../i18n";
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
-import { distortionPreset, applyDistortionPreset, OptimizerPanel } from "./OptimizerPanel";
 import type { ProjectOptimizeV1 } from "../../app/types/editor";
+import { I18nProvider } from "../../i18n";
+import { distortionPreset, applyDistortionPreset, OptimizerPanel } from "./OptimizerPanel";
 
 vi.mock("../../runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../runtime")>();
@@ -122,9 +122,14 @@ describe("OptimizerPanel", () => {
   it("maps ProjectOptimizeV1 to the distortion preset", () => {
     expect(distortionPreset(baseOptimize({ optimize_distortion: false }))).toBe("none");
     expect(distortionPreset(baseOptimize({ optimize_shift: false }))).toBe("light");
-    expect(distortionPreset(baseOptimize({ optimize_shift: false, optimize_principal_point: true }))).toBe("heavy");
+    expect(
+      distortionPreset(baseOptimize({ optimize_shift: false, optimize_principal_point: true })),
+    ).toBe("heavy");
     expect(distortionPreset(baseOptimize())).toBe("heavy_shift");
-    const applied = applyDistortionPreset(baseOptimize({ optimize_distortion: false, optimize_shift: false }), "light");
+    const applied = applyDistortionPreset(
+      baseOptimize({ optimize_distortion: false, optimize_shift: false }),
+      "light",
+    );
     expect(applied.optimize_distortion).toBe(true);
     expect(applied.optimize_principal_point).toBe(false);
     expect(applied.optimize_shift).toBe(false);
@@ -211,7 +216,7 @@ describe("OptimizerPanel", () => {
     render(
       <Harness
         state={makeState({ optimize: baseOptimize({ viewpoint_modes: { "2": "keep" } }) })}
-      />
+      />,
     );
     fireEvent.click(screen.getByText(/^Advanced/));
     const third = screen.getByLabelText("Viewpoint of image 3") as HTMLSelectElement;

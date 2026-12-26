@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithI18n } from "../../test/renderWithI18n";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider } from "../../app/store";
+import { renderWithI18n } from "../../test/renderWithI18n";
 
 vi.mock("../../runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../runtime")>();
@@ -41,7 +41,7 @@ describe("GridAssistantDialog", () => {
                     missing_yaw_deg: [30],
                   },
                 ],
-              }
+              },
         );
       }
       if (cmd === "project_snap_poses_to_grid") {
@@ -53,7 +53,7 @@ describe("GridAssistantDialog", () => {
     renderWithI18n(
       <AppStoreProvider>
         <GridAssistantDialog onClose={() => {}} />
-      </AppStoreProvider>
+      </AppStoreProvider>,
     );
 
     // Pre-solve: the align-first hint, no snap affordance.
@@ -90,7 +90,7 @@ describe("GridAssistantDialog", () => {
     renderWithI18n(
       <AppStoreProvider>
         <GridAssistantDialog onClose={() => {}} />
-      </AppStoreProvider>
+      </AppStoreProvider>,
     );
 
     await screen.findByTestId("grid-row-0");

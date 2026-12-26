@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Command } from "../commands/types";
-import { eventToKeyCombo, formatKeyCombo, type KeyCombo } from "../shortcuts/keys";
-import type { DefaultShortcutConflict } from "../shortcuts/keymap";
 import { useTr } from "../i18n";
+import type { DefaultShortcutConflict } from "../shortcuts/keymap";
+import { eventToKeyCombo, formatKeyCombo, type KeyCombo } from "../shortcuts/keys";
 
 function normalizeForSearch(s: string): string {
   return s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -40,7 +40,13 @@ export function ShortcutsDialog(props: {
       .map((c) => {
         const shortcuts = shortcutsByCommandId[c.id] ?? [];
         const search = normalizeForSearch(
-          [c.title, c.category, c.id, ...(c.keywords ?? []), ...shortcuts.map((s) => formatKeyCombo(s))].join(" ")
+          [
+            c.title,
+            c.category,
+            c.id,
+            ...(c.keywords ?? []),
+            ...shortcuts.map((s) => formatKeyCombo(s)),
+          ].join(" "),
         );
         return { c, shortcuts, search };
       })
@@ -95,7 +101,7 @@ export function ShortcutsDialog(props: {
       role="dialog"
       aria-modal="true"
       aria-label={tr("Keyboard shortcuts")}
-      className="fixed inset-0 z-[10000] flex items-start justify-center bg-neutral/60 px-3 pb-3 pt-[8vh] backdrop-blur-sm"
+      className="bg-neutral/60 fixed inset-0 z-[10000] flex items-start justify-center px-3 pt-[8vh] pb-3 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -107,27 +113,33 @@ export function ShortcutsDialog(props: {
         }
       }}
     >
-      <div
-        className="w-full max-w-[980px] overflow-hidden rounded-[1rem] border border-base-300 bg-base-100 shadow-2xl"
-      >
-        <div className="flex flex-wrap items-center gap-3 border-b border-base-300 p-3">
+      <div className="border-base-300 bg-base-100 w-full max-w-[980px] overflow-hidden rounded-[1rem] border shadow-2xl">
+        <div className="border-base-300 flex flex-wrap items-center gap-3 border-b p-3">
           <div className="text-sm font-semibold">{tr("Keyboard Shortcuts")}</div>
           <div className="flex-1" />
-          <button onClick={onResetAll} className="btn btn-ghost btn-sm" aria-label={tr("Reset all shortcuts")}>
+          <button
+            onClick={onResetAll}
+            className="btn btn-ghost btn-sm"
+            aria-label={tr("Reset all shortcuts")}
+          >
             {tr("Reset")}
           </button>
-          <button onClick={onClose} className="btn btn-ghost btn-sm" aria-label={tr("Close shortcuts dialog")}>
+          <button
+            onClick={onClose}
+            className="btn btn-ghost btn-sm"
+            aria-label={tr("Close shortcuts dialog")}
+          >
             {tr("Close")}
           </button>
         </div>
 
         {defaultConflicts.length > 0 && (
-          <div className="border-b border-base-300 bg-warning/10 p-3">
+          <div className="border-base-300 bg-warning/10 border-b p-3">
             <div className="text-sm font-semibold">{tr("Shortcut conflicts detected")}</div>
-            <div className="mt-1 text-xs text-base-content/60">
+            <div className="text-base-content/60 mt-1 text-xs">
               {tr("The following default shortcuts have conflicts. The first command listed wins:")}
             </div>
-            <ul className="mt-2 list-disc pl-5 text-xs text-warning-content">
+            <ul className="text-warning-content mt-2 list-disc pl-5 text-xs">
               {defaultConflicts.map((c) => (
                 <li key={c.combo}>
                   <span className="font-mono font-semibold">{formatKeyCombo(c.combo)}</span>:{" "}
@@ -143,7 +155,7 @@ export function ShortcutsDialog(props: {
           </div>
         )}
 
-        <div className="border-b border-base-300 p-3">
+        <div className="border-base-300 border-b p-3">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -152,16 +164,16 @@ export function ShortcutsDialog(props: {
             className="input input-bordered w-full"
           />
           {captureForCommandId && (
-            <div className="mt-2 text-sm text-base-content/60">
+            <div className="text-base-content/60 mt-2 text-sm">
               {tr("Press a key combination to bind... (Esc to cancel)")}
             </div>
           )}
         </div>
 
         <div className="max-h-[60vh] overflow-auto">
-          <table className="table table-zebra">
+          <table className="table-zebra table">
             <thead>
-              <tr className="text-xs text-base-content/60">
+              <tr className="text-base-content/60 text-xs">
                 <th>{tr("Command")}</th>
                 <th>{tr("Shortcuts")}</th>
                 <th className="w-[120px]" />
@@ -172,23 +184,26 @@ export function ShortcutsDialog(props: {
                 <tr key={c.id}>
                   <td>
                     <div className="text-sm font-semibold">{c.title}</div>
-                    <div className="text-xs text-base-content/60">{c.category}</div>
+                    <div className="text-base-content/60 text-xs">{c.category}</div>
                   </td>
                   <td>
                     <div className="flex flex-wrap gap-1.5">
                       {shortcuts.length === 0 ? (
-                        <span className="text-xs text-base-content/45">{tr("(none)")}</span>
+                        <span className="text-base-content/45 text-xs">{tr("(none)")}</span>
                       ) : (
                         shortcuts.map((sc) => (
                           <span
                             key={sc}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-1.5 py-1 font-mono text-[10px] text-base-content/60"
+                            className="border-base-300 bg-base-100 text-base-content/60 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-mono text-[10px]"
                           >
                             {formatKeyCombo(sc)}
                             <button
                               onClick={() => onUnbind(sc)}
-                              aria-label={tr("Unbind {combo} from {command}", { combo: formatKeyCombo(sc), command: c.title })}
-                              className="cursor-pointer border-0 bg-transparent p-0 text-sm leading-none text-error"
+                              aria-label={tr("Unbind {combo} from {command}", {
+                                combo: formatKeyCombo(sc),
+                                command: c.title,
+                              })}
+                              className="text-error cursor-pointer border-0 bg-transparent p-0 text-sm leading-none"
                             >
                               {tr("x")}
                             </button>

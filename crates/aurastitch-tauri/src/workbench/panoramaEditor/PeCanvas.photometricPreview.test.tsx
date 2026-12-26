@@ -10,14 +10,16 @@
 // appTestHarness FIRST: its vi.mock("@tauri-apps/api/core") must register
 // before anything loads the runtime module, or the compat fetch dies on the
 // real (unavailable) Tauri invoke and invokeMock never observes it.
+// The blank line below keeps the import sorter from moving it.
 import { makeState, invokeMock, type ProjectStateResponse } from "../../test/appTestHarness";
-import React from "react";
-import { describe, expect, it, beforeEach } from "vitest";
+
 import { render, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, beforeEach } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
-import { PeCanvas } from "./PeCanvas";
 import { I18nProvider } from "../../i18n";
 import { resetRendererCapabilityCache } from "../renderer/capability";
+import { PeCanvas } from "./PeCanvas";
 
 const ONE_BY_ONE_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO3Z8h8AAAAASUVORK5CYII=";
@@ -77,7 +79,7 @@ function renderPeCanvas(state: ProjectStateResponse, exposureScale = 1) {
           <Host />
         </StoreSeed>
       </AppStoreProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
 }
 
@@ -99,7 +101,9 @@ beforeEach(() => {
 describe("PE live photometric preview layer (B1 phase 2)", () => {
   it("hosts the processed-frame layer, hidden by default, in inert jsdom", async () => {
     primeInvoke();
-    const view = renderPeCanvas(stateWith({ hdr_workflow: "merge_to_hdr", wb_kelvin: 3000, wb_tint: 0.1 }));
+    const view = renderPeCanvas(
+      stateWith({ hdr_workflow: "merge_to_hdr", wb_kelvin: 3000, wb_tint: 0.1 }),
+    );
     const layer = view.getByTestId("pe-processed-frame") as HTMLCanvasElement;
     // Inert until a frame decodes (jsdom cannot): no opacity, no pixel size.
     expect(layer.style.opacity).toBe("0");
@@ -137,7 +141,9 @@ describe("PE live photometric preview layer (B1 phase 2)", () => {
     primeInvoke();
     renderPeCanvas(stateWith({ hdr_workflow: "merge_to_hdr" }));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const mutating = invokeMock.mock.calls.filter(([cmd]) => String(cmd).startsWith("project_set_"));
+    const mutating = invokeMock.mock.calls.filter(([cmd]) =>
+      String(cmd).startsWith("project_set_"),
+    );
     expect(mutating).toEqual([]);
   });
 });

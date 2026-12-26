@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -12,8 +12,8 @@ vi.mock("../../tauriDialogs", () => ({
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { ExternalToolsPanel } from "./ExternalToolsPanel";
 import { renderWithI18n } from "../../test/renderWithI18n";
+import { ExternalToolsPanel } from "./ExternalToolsPanel";
 
 describe("ExternalToolsPanel", () => {
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe("ExternalToolsPanel", () => {
         projectPath="/tmp/project/project.json"
         onError={() => {}}
         onProjectMutated={vi.fn(async () => {})}
-      />
+      />,
     );
 
     const applyButton = await screen.findByRole("button", { name: "Apply reimport" });
@@ -69,8 +69,8 @@ describe("ExternalToolsPanel", () => {
         expect.objectContaining({
           manifest_path: "/tmp/out.handoff.json",
           dry_run: true,
-        })
-      )
+        }),
+      ),
     );
     await waitFor(() => expect(applyButton).not.toBeDisabled());
 

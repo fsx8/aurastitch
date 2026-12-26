@@ -1,9 +1,12 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
+import { useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
-import { getPreviewRenderStatus, subscribePreviewRenderStatus } from "../panoramaEditor/previewRenderStatus";
+import {
+  getPreviewRenderStatus,
+  subscribePreviewRenderStatus,
+} from "../panoramaEditor/previewRenderStatus";
 import { togglePtWindow } from "../shell/windowsSlice";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
@@ -40,7 +43,7 @@ export function PreviewPanel() {
   const previewRenderStatus = React.useSyncExternalStore(
     subscribePreviewRenderStatus,
     getPreviewRenderStatus,
-    getPreviewRenderStatus
+    getPreviewRenderStatus,
   );
   const renderInFlight = previewRenderStatus.inFlight > 0;
 
@@ -92,7 +95,7 @@ export function PreviewPanel() {
           min={1}
           step={1}
           title={tr(
-            "Preview output size — writes the panorama output size and crop rect (no render-path framing)."
+            "Preview output size — writes the panorama output size and crop rect (no render-path framing).",
           )}
           onCommit={(value) => void commitSize(value, outH)}
         />
@@ -102,7 +105,7 @@ export function PreviewPanel() {
           min={1}
           step={1}
           title={tr(
-            "Preview output size — writes the panorama output size and crop rect (no render-path framing)."
+            "Preview output size — writes the panorama output size and crop rect (no render-path framing).",
           )}
           onCommit={(value) => void commitSize(outW, value)}
         />
@@ -111,9 +114,7 @@ export function PreviewPanel() {
           variant="primary"
           disabled={renderInFlight}
           onClick={openPanoramaEditor}
-          title={tr(
-            "Opens the Panorama Editor window."
-          )}
+          title={tr("Opens the Panorama Editor window.")}
         >
           {renderInFlight ? tr("Rendering…") : tr("Preview")}
         </PtButton>

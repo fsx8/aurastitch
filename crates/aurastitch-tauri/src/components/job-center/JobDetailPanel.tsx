@@ -1,11 +1,7 @@
 import React from "react";
 import { copyTextToClipboard } from "../../lib/clipboard";
 import { PluginRunsSummary } from "./PluginRunsSummary";
-import type {
-  JobDetail,
-  ParsedJobResult,
-  TrFn,
-} from "./types";
+import type { JobDetail, ParsedJobResult, TrFn } from "./types";
 
 function downloadTextFile(filename: string, text: string) {
   const blob = new Blob([text], { type: "application/json;charset=utf-8" });
@@ -38,9 +34,9 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
   const { detail, parsedResult, outputPath } = props;
 
   return (
-    <div className="mt-2.5 rounded-box border border-base-300 bg-base-100 p-3">
+    <div className="rounded-box border-base-300 bg-base-100 mt-2.5 border p-3">
       <div className="mb-1.5 text-sm font-semibold">{props.tr("Job detail")}</div>
-      <div className="mb-2 text-xs text-base-content/60">
+      <div className="text-base-content/60 mb-2 text-xs">
         {detail.job.kind} · {props.statusLabel(detail.job.status)}
       </div>
 
@@ -63,10 +59,7 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
           <button
             onClick={() => {
               if (!parsedResult.runReportJsonText) return;
-              downloadTextFile(
-                `${detail.job.id}-run-report.json`,
-                parsedResult.runReportJsonText
-              );
+              downloadTextFile(`${detail.job.id}-run-report.json`, parsedResult.runReportJsonText);
               props.setCopyStatus(props.tr("Downloaded run report JSON."));
             }}
             aria-label={props.tr("Export run report")}
@@ -74,16 +67,14 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
           >
             {props.tr("Export run report")}
           </button>
-          {props.copyStatus ? (
-            <div className="text-xs text-success">{props.copyStatus}</div>
-          ) : null}
+          {props.copyStatus ? <div className="text-success text-xs">{props.copyStatus}</div> : null}
         </div>
       ) : null}
 
       {detail.logs?.length ? (
         <pre
           aria-label="job-logs"
-          className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-md bg-neutral p-2 text-[10px] leading-[1.35] text-neutral-content"
+          className="bg-neutral text-neutral-content m-0 max-h-[180px] overflow-auto rounded-md p-2 text-[10px] leading-[1.35] whitespace-pre-wrap"
         >
           {detail.logs
             .slice(-200)
@@ -91,13 +82,13 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
             .join("\n")}
         </pre>
       ) : (
-        <div className="text-sm text-base-content/45">{props.tr("(no logs)")}</div>
+        <div className="text-base-content/45 text-sm">{props.tr("(no logs)")}</div>
       )}
 
       {parsedResult?.timingsStages ? (
         <div className="mt-2.5">
           <div className="text-sm font-semibold">{props.tr("Timings")}</div>
-          <div className="mt-1.5 grid gap-1 text-xs text-base-content/70">
+          <div className="text-base-content/70 mt-1.5 grid gap-1 text-xs">
             {Object.entries(parsedResult.timingsStages)
               .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
               .sort((a, b) => b[1] - a[1])
@@ -114,30 +105,26 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
       {parsedResult?.pipeline ? (
         <div className="mt-2.5">
           <div className="text-sm font-semibold">{props.tr("Pipeline choices")}</div>
-          <pre className="mt-1.5 max-h-[120px] overflow-auto whitespace-pre-wrap rounded-lg border border-base-300 bg-base-200 p-2 text-[10px]">
+          <pre className="border-base-300 bg-base-200 mt-1.5 max-h-[120px] overflow-auto rounded-lg border p-2 text-[10px] whitespace-pre-wrap">
             {JSON.stringify(parsedResult.pipeline, null, 2)}
           </pre>
         </div>
       ) : null}
 
       {parsedResult?.postProcess ? (
-        <div className="mt-2.5 grid gap-1 text-xs text-base-content/70">
-          <div className="text-sm font-semibold text-base-content">
-            {props.tr("Key settings")}
-          </div>
+        <div className="text-base-content/70 mt-2.5 grid gap-1 text-xs">
+          <div className="text-base-content text-sm font-semibold">{props.tr("Key settings")}</div>
           <div>
             {props.tr("HDR workflow")}: {String(parsedResult.postProcess.hdr_workflow ?? "")}
           </div>
           {parsedResult.postProcess.hdr_exposure_ev != null ? (
             <div>
-              {props.tr("HDR exposure EV")}:{" "}
-              {String(parsedResult.postProcess.hdr_exposure_ev)}
+              {props.tr("HDR exposure EV")}: {String(parsedResult.postProcess.hdr_exposure_ev)}
             </div>
           ) : null}
           {parsedResult.postProcess.tone_curve_strength != null ? (
             <div>
-              {props.tr("Tone curve")}:{" "}
-              {String(parsedResult.postProcess.tone_curve_strength)}
+              {props.tr("Tone curve")}: {String(parsedResult.postProcess.tone_curve_strength)}
             </div>
           ) : null}
           {parsedResult.postProcess.saturation != null ? (
@@ -149,7 +136,7 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
       ) : null}
 
       {parsedResult?.outputPath || parsedResult?.gpu ? (
-        <div className="mt-2 grid gap-1 text-xs text-base-content/70">
+        <div className="text-base-content/70 mt-2 grid gap-1 text-xs">
           {outputPath ? <div>{props.tr("Output: {path}", { path: outputPath })}</div> : null}
           {outputPath ? (
             <div className="flex flex-wrap gap-2">
@@ -203,9 +190,7 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
               {parsedResult.gpu.selected_device_name
                 ? ` · ${parsedResult.gpu.selected_device_name}`
                 : ""}
-              {parsedResult.gpu.selected_backend
-                ? ` (${parsedResult.gpu.selected_backend})`
-                : ""}
+              {parsedResult.gpu.selected_backend ? ` (${parsedResult.gpu.selected_backend})` : ""}
               {parsedResult.gpu.selected_device_id
                 ? ` · ${parsedResult.gpu.selected_device_id}`
                 : ""}
@@ -220,9 +205,11 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
       {parsedResult?.hooks ? (
         <div className="mt-2.5">
           <div className="text-sm font-semibold">{props.tr("Hooks")}</div>
-          <div className="mt-1.5 grid gap-1 text-xs text-base-content/70">
+          <div className="text-base-content/70 mt-1.5 grid gap-1 text-xs">
             {parsedResult.hooks.stage ? (
-              <div>{props.tr("Stage")}: {String(parsedResult.hooks.stage)}</div>
+              <div>
+                {props.tr("Stage")}: {String(parsedResult.hooks.stage)}
+              </div>
             ) : null}
             {parsedResult.hooks.output_sha256 ? (
               <div>
@@ -230,22 +217,22 @@ export const JobDetailPanel = React.memo(function JobDetailPanel(props: {
               </div>
             ) : null}
             {parsedResult.hooks.events ? (
-              <div>{props.tr("Events")}: {String(parsedResult.hooks.events)}</div>
+              <div>
+                {props.tr("Events")}: {String(parsedResult.hooks.events)}
+              </div>
             ) : null}
-            {Array.isArray(parsedResult.hooks.sources) &&
-            parsedResult.hooks.sources.length > 0 ? (
+            {Array.isArray(parsedResult.hooks.sources) && parsedResult.hooks.sources.length > 0 ? (
               <div>
                 {props.tr("Sources")}:{" "}
                 {parsedResult.hooks.sources
                   .map((source) =>
-                    typeof source === "string" ? source : String(source.path ?? source)
+                    typeof source === "string" ? source : String(source.path ?? source),
                   )
                   .join(", ")}
               </div>
             ) : null}
-            {Array.isArray(parsedResult.hooks.preview) &&
-            parsedResult.hooks.preview.length > 0 ? (
-              <pre className="m-0 max-h-[120px] overflow-auto whitespace-pre-wrap rounded-lg border border-base-300 bg-base-200 p-2 text-[10px]">
+            {Array.isArray(parsedResult.hooks.preview) && parsedResult.hooks.preview.length > 0 ? (
+              <pre className="border-base-300 bg-base-200 m-0 max-h-[120px] overflow-auto rounded-lg border p-2 text-[10px] whitespace-pre-wrap">
                 {JSON.stringify(parsedResult.hooks.preview, null, 2)}
               </pre>
             ) : null}

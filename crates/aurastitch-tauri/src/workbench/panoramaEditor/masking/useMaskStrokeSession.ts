@@ -100,7 +100,7 @@ export function useMaskStrokeSession(deps: {
     try {
       const nextState = await appInvoke<ProjectStateResponse>(
         "mask_draw_brush_stroke",
-        maskStrokePayload(stroke)
+        maskStrokePayload(stroke),
       );
       deps.onUpdateState(nextState);
       deps.refreshOverlay();

@@ -13,7 +13,7 @@ export function ParallaxConfigSection({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2.5">
-        <label className="text-xs text-base-content/70">
+        <label className="text-base-content/70 text-xs">
           Mode
           <select
             aria-label="parallax-mode"
@@ -27,7 +27,7 @@ export function ParallaxConfigSection({
           </select>
         </label>
 
-        <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
           <input
             aria-label="parallax-depth-hints-enabled"
             type="checkbox"
@@ -45,7 +45,7 @@ export function ParallaxConfigSection({
           Depth hints
         </label>
 
-        <label className="text-xs text-base-content/70">
+        <label className="text-base-content/70 text-xs">
           Seam stress weight
           <input
             aria-label="parallax-seam-stress-weight"
@@ -69,7 +69,7 @@ export function ParallaxConfigSection({
 
       {parallaxDraft.depth_hints?.enabled ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-          <label className="text-xs text-base-content/70">
+          <label className="text-base-content/70 text-xs">
             Hint res scale
             <input
               aria-label="parallax-depth-hints-res-scale"
@@ -90,7 +90,7 @@ export function ParallaxConfigSection({
               }
             />
           </label>
-          <label className="text-xs text-base-content/70">
+          <label className="text-base-content/70 text-xs">
             Conf min
             <input
               aria-label="parallax-depth-hints-conf-min"
@@ -111,7 +111,7 @@ export function ParallaxConfigSection({
               }
             />
           </label>
-          <label className="text-xs text-base-content/70">
+          <label className="text-base-content/70 text-xs">
             Max images
             <input
               aria-label="parallax-depth-hints-max-images"

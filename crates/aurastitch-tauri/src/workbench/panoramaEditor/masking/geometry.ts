@@ -2,7 +2,7 @@ import type { ExclusionRectV1 } from "../../../app/types";
 
 export function buildRectFromPoints(
   start: { x: number; y: number },
-  end: { x: number; y: number }
+  end: { x: number; y: number },
 ): ExclusionRectV1 {
   const x0 = Math.min(start.x, end.x);
   const y0 = Math.min(start.y, end.y);

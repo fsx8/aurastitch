@@ -1,9 +1,9 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
-import { appInvoke } from "../../runtime";
-import { pickSaveFile } from "../../../tauriDialogs";
-import { useAsyncErrorHandler } from "../../../lib/useAsyncErrorHandler";
 import type { ProjectStateResponse } from "../../../app/types";
+import type { I18nVars } from "../../../i18n";
+import { useAsyncErrorHandler } from "../../../lib/useAsyncErrorHandler";
+import { pickSaveFile } from "../../../tauriDialogs";
+import { appInvoke } from "../../runtime";
 import type {
   AdaptersConfig,
   AdaptersStatusResponse,
@@ -38,7 +38,7 @@ export function usePluginsAdaptersController(args: {
         ]);
         return { plugins, adapters };
       },
-      { clear: false }
+      { clear: false },
     );
     if (!result) return;
     setInventory(Array.isArray(result.plugins.items) ? result.plugins.items : []);
@@ -56,11 +56,11 @@ export function usePluginsAdaptersController(args: {
       "multiband",
       ...inventory.filter((item) => item.kind === "blend").map((item) => item.id),
     ],
-    [inventory]
+    [inventory],
   );
   const cpgenChoices = React.useMemo(
     () => ["", ...inventory.filter((item) => item.kind === "cpgen").map((item) => item.id)],
-    [inventory]
+    [inventory],
   );
   const allToolIds = React.useMemo(() => {
     const ids = new Set<string>(Object.keys(draftConfig?.tools ?? {}));
@@ -75,7 +75,7 @@ export function usePluginsAdaptersController(args: {
       if (!path) return;
       await runAsync(() => appInvoke("open_path", { path }), { clear: false });
     },
-    [runAsync]
+    [runAsync],
   );
 
   const saveAdaptersConfig = React.useCallback(async () => {
@@ -87,7 +87,7 @@ export function usePluginsAdaptersController(args: {
           appInvoke<AdaptersStatusResponse>("adapters_save_project_config", {
             config: draftConfig,
           }),
-        { clear: false }
+        { clear: false },
       );
       if (!next) return;
       setAdapterStatus(next);
@@ -107,7 +107,7 @@ export function usePluginsAdaptersController(args: {
     if (!path) return;
     const saved = await runAsync(
       () => appInvoke("plugins_export_inventory_snapshot", { out_path: path }),
-      { clear: false }
+      { clear: false },
     );
     if (saved !== null) {
       await openPath(path);
@@ -123,7 +123,7 @@ export function usePluginsAdaptersController(args: {
           : null;
       if (warning) {
         const confirmed = await onConfirm(
-          `${tr("Switching adapters changes render behavior and cache keys.")}\n\n${warning}`
+          `${tr("Switching adapters changes render behavior and cache keys.")}\n\n${warning}`,
         );
         if (!confirmed) return;
       }
@@ -132,11 +132,11 @@ export function usePluginsAdaptersController(args: {
           appInvoke<ProjectStateResponse>("project_set_photometric", {
             settings: { ...(project?.photometric ?? {}), blend: nextBlend },
           }),
-        { clear: false }
+        { clear: false },
       );
       if (nextState) onUpdateState(nextState);
     },
-    [inventory, onConfirm, onUpdateState, project, runAsync, tr]
+    [inventory, onConfirm, onUpdateState, project, runAsync, tr],
   );
 
   const changeCpgen = React.useCallback(
@@ -149,7 +149,7 @@ export function usePluginsAdaptersController(args: {
           : null;
       if (warning) {
         const confirmed = await onConfirm(
-          `${tr("Switching adapters changes regenerated control points.")}\n\n${warning}`
+          `${tr("Switching adapters changes regenerated control points.")}\n\n${warning}`,
         );
         if (!confirmed) return;
       }
@@ -162,11 +162,11 @@ export function usePluginsAdaptersController(args: {
             sensitivity_preset: null,
             generator_plugin: selected,
           }),
-        { clear: false }
+        { clear: false },
       );
       if (nextState) onUpdateState(nextState);
     },
-    [inventory, onConfirm, onUpdateState, runAsync, tr]
+    [inventory, onConfirm, onUpdateState, runAsync, tr],
   );
 
   const updateTool = React.useCallback((toolId: string, patch: Partial<ToolPin>) => {

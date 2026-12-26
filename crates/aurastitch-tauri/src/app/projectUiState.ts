@@ -30,7 +30,12 @@ export const DEFAULT_PROJECT_UI_STATE: ProjectUiStateV1 = {
   },
 };
 
-const VALID_REFINE_TOOLS = new Set<RefineToolId>(["preview", "control_points", "exposure", "image_parameters"]);
+const VALID_REFINE_TOOLS = new Set<RefineToolId>([
+  "preview",
+  "control_points",
+  "exposure",
+  "image_parameters",
+]);
 
 export function projectUiStateStorageKey(projectKey: string) {
   return `aurastitch.project_ui.${projectKey}`;
@@ -65,7 +70,10 @@ export function migrateProjectUiState(input: unknown): ProjectUiStateV1 {
   };
 }
 
-export function loadProjectUiState(storage: Pick<Storage, "getItem">, projectKey: string): ProjectUiStateV1 {
+export function loadProjectUiState(
+  storage: Pick<Storage, "getItem">,
+  projectKey: string,
+): ProjectUiStateV1 {
   try {
     const raw = storage.getItem(projectUiStateStorageKey(projectKey));
     if (!raw) {
@@ -80,7 +88,7 @@ export function loadProjectUiState(storage: Pick<Storage, "getItem">, projectKey
 export function saveProjectUiState(
   storage: Pick<Storage, "setItem">,
   projectKey: string,
-  state: ProjectUiStateV1
+  state: ProjectUiStateV1,
 ) {
   storage.setItem(projectUiStateStorageKey(projectKey), JSON.stringify(state));
 }

@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../../app/store";
 import { useProjectTabBindings } from "./useProjectTabBindings";
 
@@ -35,7 +35,7 @@ describe("useProjectTabBindings", () => {
     render(
       <AppStoreProvider>
         <Harness />
-      </AppStoreProvider>
+      </AppStoreProvider>,
     );
 
     expect(screen.getByLabelText("has-state")).toHaveTextContent("no");

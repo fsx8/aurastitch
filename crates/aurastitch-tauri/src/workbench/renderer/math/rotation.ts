@@ -6,7 +6,10 @@
 
 import type { Mat3 } from "./projections";
 
-export { rotationMatrixFromYawPitchRollDeg, yawPitchRollDegFromRotationMatrix } from "../../math/euler";
+export {
+  rotationMatrixFromYawPitchRollDeg,
+  yawPitchRollDegFromRotationMatrix,
+} from "../../math/euler";
 export type { RotationMatrix3 } from "../../math/euler";
 
 /** Matrix transpose. */

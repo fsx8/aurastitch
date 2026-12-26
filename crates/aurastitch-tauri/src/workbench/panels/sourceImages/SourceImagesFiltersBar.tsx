@@ -1,5 +1,5 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
+import type { I18nVars } from "../../../i18n";
 
 export function SourceImagesFiltersBar(props: {
   tr: (key: string, vars?: I18nVars) => string;
@@ -22,7 +22,7 @@ export function SourceImagesFiltersBar(props: {
         onChange={(event) => props.onTextChange(event.target.value)}
         placeholder={props.tr("Filter images (path, camera, lens, group)")}
       />
-      <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+      <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
         <input
           type="checkbox"
           checked={props.missing}
@@ -30,7 +30,7 @@ export function SourceImagesFiltersBar(props: {
         />
         {props.tr("Missing metadata")}
       </label>
-      <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+      <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
         <input
           type="checkbox"
           checked={props.overrides}
@@ -38,7 +38,7 @@ export function SourceImagesFiltersBar(props: {
         />
         {props.tr("Overridden")}
       </label>
-      <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+      <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
         <input
           type="checkbox"
           checked={props.dbMatched}
@@ -46,7 +46,7 @@ export function SourceImagesFiltersBar(props: {
         />
         {props.tr("DB matched")}
       </label>
-      <div className="text-xs text-base-content/60">
+      <div className="text-base-content/60 text-xs">
         {props.tr("Showing {n} / {total}", { n: props.shown, total: props.total })}
       </div>
     </div>

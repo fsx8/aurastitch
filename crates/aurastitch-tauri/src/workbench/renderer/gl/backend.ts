@@ -25,7 +25,10 @@ export class GlProgram {
   readonly program: WebGLProgram;
   private locations = new Map<string, WebGLUniformLocation | null>();
 
-  constructor(private gl: WebGL2, fragmentSource: string) {
+  constructor(
+    private gl: WebGL2,
+    fragmentSource: string,
+  ) {
     const vs = compile(gl, gl.VERTEX_SHADER, FULLSCREEN_VERTEX);
     const fs = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
     const program = gl.createProgram();
@@ -77,7 +80,7 @@ export const PROJECTION_ORDINAL: Record<string, number> = {
 export function uploadMat3Rot(
   gl: WebGL2,
   loc: WebGLUniformLocation | null,
-  rows: number[][]
+  rows: number[][],
 ): void {
   if (!loc) return;
   // Row-major R → column-major buffer of Rᵀ equals [R flattened row-major]
@@ -86,10 +89,16 @@ export function uploadMat3Rot(
     loc,
     false,
     new Float32Array([
-      rows[0][0], rows[0][1], rows[0][2],
-      rows[1][0], rows[1][1], rows[1][2],
-      rows[2][0], rows[2][1], rows[2][2],
-    ])
+      rows[0][0],
+      rows[0][1],
+      rows[0][2],
+      rows[1][0],
+      rows[1][1],
+      rows[1][2],
+      rows[2][0],
+      rows[2][1],
+      rows[2][2],
+    ]),
   );
 }
 

@@ -91,7 +91,8 @@ function useDialogController(): DialogController {
     setActive((prev) => {
       if (prev) {
         if (prev.kind === "confirm") prev.resolve(false);
-        else if (prev.kind === "confirm_remember") prev.resolve({ confirmed: false, dontShowAgain: false });
+        else if (prev.kind === "confirm_remember")
+          prev.resolve({ confirmed: false, dontShowAgain: false });
         else if (prev.kind === "prompt") prev.resolve(null);
         else if (prev.kind === "form") prev.resolve(null);
       }
@@ -105,7 +106,7 @@ function useDialogController(): DialogController {
         replaceActive({ kind: "confirm", ...opts, resolve });
       });
     },
-    [replaceActive]
+    [replaceActive],
   );
 
   const confirmDontShowAgain = useCallback(
@@ -114,7 +115,7 @@ function useDialogController(): DialogController {
         replaceActive({ kind: "confirm_remember", ...opts, resolve });
       });
     },
-    [replaceActive]
+    [replaceActive],
   );
 
   const prompt = useCallback(
@@ -123,7 +124,7 @@ function useDialogController(): DialogController {
         replaceActive({ kind: "prompt", ...opts, resolve });
       });
     },
-    [replaceActive]
+    [replaceActive],
   );
 
   const form = useCallback(
@@ -132,7 +133,7 @@ function useDialogController(): DialogController {
         replaceActive({ kind: "form", ...opts, resolve });
       });
     },
-    [replaceActive]
+    [replaceActive],
   );
 
   const clear = useCallback(() => {
@@ -148,7 +149,7 @@ function useDialogController(): DialogController {
       form,
       clear,
     }),
-    [active, clear, confirm, confirmDontShowAgain, form, prompt]
+    [active, clear, confirm, confirmDontShowAgain, form, prompt],
   );
 }
 
@@ -175,7 +176,13 @@ export function useDialogs(): DialogApi {
       form: controller.form,
       active: !!controller.active,
     }),
-    [controller.active, controller.confirm, controller.confirmDontShowAgain, controller.form, controller.prompt]
+    [
+      controller.active,
+      controller.confirm,
+      controller.confirmDontShowAgain,
+      controller.form,
+      controller.prompt,
+    ],
   );
 }
 

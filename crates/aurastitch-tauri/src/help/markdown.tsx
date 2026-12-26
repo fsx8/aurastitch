@@ -38,7 +38,11 @@ function tokenizeInline(input: string): InlineToken[] {
         const closeParen = input.indexOf(")", closeAlt + 2);
         if (closeParen !== -1) {
           pushText(input.slice(0, cursor));
-          out.push({ kind: "image", alt: input.slice(cursor + 2, closeAlt), src: input.slice(closeAlt + 2, closeParen) });
+          out.push({
+            kind: "image",
+            alt: input.slice(cursor + 2, closeAlt),
+            src: input.slice(closeAlt + 2, closeParen),
+          });
           input = input.slice(closeParen + 1);
           cursor = 0;
           continue;
@@ -53,7 +57,11 @@ function tokenizeInline(input: string): InlineToken[] {
         const closeParen = input.indexOf(")", closeText + 2);
         if (closeParen !== -1) {
           pushText(input.slice(0, cursor));
-          out.push({ kind: "link", text: input.slice(cursor + 1, closeText), href: input.slice(closeText + 2, closeParen) });
+          out.push({
+            kind: "link",
+            text: input.slice(cursor + 1, closeText),
+            href: input.slice(closeText + 2, closeParen),
+          });
           input = input.slice(closeParen + 1);
           cursor = 0;
           continue;
@@ -108,7 +116,7 @@ export function MarkdownView(props: MarkdownRenderProps) {
     elements.push(
       <p key={`p:${elements.length}`} className="my-2.5 leading-7">
         {renderInline(text)}
-      </p>
+      </p>,
     );
   }
 
@@ -123,7 +131,7 @@ export function MarkdownView(props: MarkdownRenderProps) {
             {renderInline(li)}
           </li>
         ))}
-      </ul>
+      </ul>,
     );
   }
 
@@ -133,9 +141,12 @@ export function MarkdownView(props: MarkdownRenderProps) {
     const lang = fenceLang;
     fenceLang = "";
     elements.push(
-      <pre key={`pre:${elements.length}`} className="my-3 overflow-x-auto rounded-box bg-neutral p-3 text-neutral-content">
+      <pre
+        key={`pre:${elements.length}`}
+        className="rounded-box bg-neutral text-neutral-content my-3 overflow-x-auto p-3"
+      >
         <code data-language={lang}>{code}</code>
-      </pre>
+      </pre>,
     );
   }
 
@@ -150,7 +161,12 @@ export function MarkdownView(props: MarkdownRenderProps) {
     const toks = tokenizeInline(text);
     return toks.map((t, idx) => {
       if (t.kind === "text") return <React.Fragment key={idx}>{t.text}</React.Fragment>;
-      if (t.kind === "code") return <code key={idx} className="rounded-md bg-base-200 px-1 py-0.5 font-mono text-[0.95em]">{t.text}</code>;
+      if (t.kind === "code")
+        return (
+          <code key={idx} className="bg-base-200 rounded-md px-1 py-0.5 font-mono text-[0.95em]">
+            {t.text}
+          </code>
+        );
       if (t.kind === "link") {
         return (
           <a
@@ -171,15 +187,18 @@ export function MarkdownView(props: MarkdownRenderProps) {
         const err = assetErrors[t.src];
         if (!cached && !err && props.onLoadAssetDataUrl) {
           // Fire-and-forget; cache result.
-          void props.onLoadAssetDataUrl(t.src).then((url) => {
-            if (!url) {
+          void props
+            .onLoadAssetDataUrl(t.src)
+            .then((url) => {
+              if (!url) {
+                setAssetErrors((prev) => ({ ...prev, [t.src]: true }));
+                return;
+              }
+              setAssetCache((prev) => ({ ...prev, [t.src]: url }));
+            })
+            .catch(() => {
               setAssetErrors((prev) => ({ ...prev, [t.src]: true }));
-              return;
-            }
-            setAssetCache((prev) => ({ ...prev, [t.src]: url }));
-          }).catch(() => {
-            setAssetErrors((prev) => ({ ...prev, [t.src]: true }));
-          });
+            });
         }
         if (!cached) {
           return (
@@ -188,7 +207,14 @@ export function MarkdownView(props: MarkdownRenderProps) {
             </span>
           );
         }
-        return <img key={idx} alt={t.alt} src={cached} className="max-w-full rounded-box border border-base-300" />;
+        return (
+          <img
+            key={idx}
+            alt={t.alt}
+            src={cached}
+            className="rounded-box border-base-300 max-w-full border"
+          />
+        );
       }
       return null;
     });
@@ -222,9 +248,15 @@ export function MarkdownView(props: MarkdownRenderProps) {
       const id = headingId(text);
       const Tag = `h${Math.min(6, Math.max(1, level))}` as keyof React.JSX.IntrinsicElements;
       elements.push(
-        <Tag key={`h:${elements.length}`} id={id} className={level <= 2 ? "mb-2 mt-3.5 text-xl font-semibold" : "mb-2 mt-3 text-lg font-semibold"}>
+        <Tag
+          key={`h:${elements.length}`}
+          id={id}
+          className={
+            level <= 2 ? "mt-3.5 mb-2 text-xl font-semibold" : "mt-3 mb-2 text-lg font-semibold"
+          }
+        >
           {renderInline(text)}
-        </Tag>
+        </Tag>,
       );
       continue;
     }

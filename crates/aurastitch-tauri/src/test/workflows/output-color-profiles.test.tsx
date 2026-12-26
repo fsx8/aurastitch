@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -137,9 +137,16 @@ describe("output color UI (Create panel rehost)", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "editor_render_preview") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64, width: 100, height: 50, warnings: [] });
+      if (cmd === "editor_render_preview")
+        return Promise.resolve({
+          png_base64: ONE_BY_ONE_PNG_BASE64,
+          width: 100,
+          height: 50,
+          warnings: [],
+        });
       if (cmd === "project_set_output_color_profiles") {
         curState = {
           ...curState,
@@ -161,7 +168,7 @@ describe("output color UI (Create panel rehost)", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     // The LDR output color space lives in the Create panel's
     // Advanced section. The separate HDR-profile picker retired with the old

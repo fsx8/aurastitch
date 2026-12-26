@@ -32,16 +32,10 @@ export const PresetRunnerSection = React.memo(function PresetRunnerSection(props
           placeholder={props.tr("Optional output folder override")}
         />
         <div className="flex flex-wrap gap-2">
-          <button
-            className="btn btn-sm btn-outline"
-            onClick={() => props.onRunPreset(true)}
-          >
+          <button className="btn btn-sm btn-outline" onClick={() => props.onRunPreset(true)}>
             {props.tr("Dry run preset")}
           </button>
-          <button
-            className="btn btn-sm btn-primary"
-            onClick={() => props.onRunPreset(false)}
-          >
+          <button className="btn btn-sm btn-primary" onClick={() => props.onRunPreset(false)}>
             {props.tr("Run preset")}
           </button>
         </div>

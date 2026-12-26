@@ -1,6 +1,6 @@
 import React from "react";
-import { cn } from "../../lib/ui";
 import { useTr } from "../../i18n";
+import { cn } from "../../lib/ui";
 import type { UiMode, UiModeTabId } from "../../uiMode";
 import type { PtPanelState } from "./panels";
 

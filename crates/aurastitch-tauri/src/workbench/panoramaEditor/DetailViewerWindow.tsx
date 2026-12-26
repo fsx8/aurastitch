@@ -13,26 +13,26 @@
  */
 
 import React from "react";
-import { useTr } from "../../i18n";
-import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
 import { useAppStore } from "../../app/store";
-import { errorMessage } from "../../lib/errors";
-import { pickSaveFile } from "../../tauriDialogs";
-import { PtToolbar, PtToolbarButton, PtToolbarSeparator } from "../widgets/PtToolbar";
-import { PtButton } from "../widgets/PtButton";
-import { type PtIconProps, ToolbarZoomInIcon, ToolbarZoomOutIcon } from "../icons";
-import { ViewSection } from "../detailViewer/ViewSection";
-import {
-  renderRectilinearView,
-  DV_DEFAULT_VIEW,
-  type DvViewState,
-} from "../detailViewer/viewMath";
 import type { ProjectStateResponse, Patch } from "../../app/types";
+import { useTr } from "../../i18n";
+import { errorMessage } from "../../lib/errors";
+import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
+import { pickSaveFile } from "../../tauriDialogs";
+import { renderRectilinearView, DV_DEFAULT_VIEW, type DvViewState } from "../detailViewer/viewMath";
+import { ViewSection } from "../detailViewer/ViewSection";
+import { type PtIconProps, ToolbarZoomInIcon, ToolbarZoomOutIcon } from "../icons";
+import { PtButton } from "../widgets/PtButton";
+import { PtToolbar, PtToolbarButton, PtToolbarSeparator } from "../widgets/PtToolbar";
 
 function PanGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M10 3v14M3 10h14M10 3l-2 2m2-2l2 2M10 17l-2-2m2 2l2-2M3 10l2-2m-2 2l2 2M17 10l-2-2m2 2l2 2" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M10 3v14M3 10h14M10 3l-2 2m2-2l2 2M10 17l-2-2m2 2l2-2M3 10l2-2m-2 2l2 2M17 10l-2-2m2 2l2 2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
     </svg>
   );
 }
@@ -47,7 +47,15 @@ function EyeGlyph(props: PtIconProps) {
 function PatchGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="14" height="14" stroke="currentColor" strokeWidth="1.3" fill="none" />
+      <rect
+        x="3"
+        y="3"
+        width="14"
+        height="14"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fill="none"
+      />
       <path d="M3 10h14M10 3v14" stroke="currentColor" strokeWidth="1" opacity="0.6" />
     </svg>
   );
@@ -55,7 +63,12 @@ function PatchGlyph(props: PtIconProps) {
 function SnapshotGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M3 7l2-3h10l2 3v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z" stroke="currentColor" strokeWidth="1.3" fill="none" />
+      <path
+        d="M3 7l2-3h10l2 3v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fill="none"
+      />
       <circle cx="10" cy="11" r="3" stroke="currentColor" strokeWidth="1.3" fill="none" />
     </svg>
   );
@@ -85,11 +98,15 @@ export function DetailViewerWindow() {
   const crop = editor?.crop_rect;
   // The local virtual camera assumes its texture spans the entire sphere.
   // A cropped panorama must stay on the backend's crop-aware detail path.
-  const spherical = editor?.projection === "spherical" &&
+  const spherical =
+    editor?.projection === "spherical" &&
     editor.output_width === editor.output_height * 2 &&
     (editor.projection_settings?.equirectangular_compression ?? 0) === 0 &&
-    (!crop || (crop.x === 0 && crop.y === 0 &&
-      crop.width === editor.output_width && crop.height === editor.output_height));
+    (!crop ||
+      (crop.x === 0 &&
+        crop.y === 0 &&
+        crop.width === editor.output_width &&
+        crop.height === editor.output_height));
   const [view, setView] = React.useState<DvViewState>(DV_DEFAULT_VIEW);
   const [viewSectionOpen, setViewSectionOpen] = React.useState(false);
   const [panoSource, setPanoSource] = React.useState<{
@@ -118,16 +135,19 @@ export function DetailViewerWindow() {
     const reqId = ++reqIdRef.current;
     setBusy(true);
     try {
-      const result = await appPreviewImage<{ width: number; height: number }>("detail_view_render", {
-        u: uv.u,
-        v: uv.v,
-        patch_w: 512,
-        patch_h: 512,
-        mode,
-        zoom,
-        preferred_source_id: detailViewer?.source_image_id ?? null,
-        stitched: true,
-      });
+      const result = await appPreviewImage<{ width: number; height: number }>(
+        "detail_view_render",
+        {
+          u: uv.u,
+          v: uv.v,
+          patch_w: 512,
+          patch_h: 512,
+          mode,
+          zoom,
+          preferred_source_id: detailViewer?.source_image_id ?? null,
+          stitched: true,
+        },
+      );
       if (reqId !== reqIdRef.current) {
         revokePreviewUrl(result.url);
         return;
@@ -186,7 +206,7 @@ export function DetailViewerWindow() {
       try {
         const frame = await appPreviewImage<{ width: number; height: number }>(
           "editor_render_preview",
-          { max_dimension: 2048 }
+          { max_dimension: 2048 },
         );
         frameUrl = frame.url;
         if (cancelled) {
@@ -245,7 +265,7 @@ export function DetailViewerWindow() {
       panoSource?.data ?? null,
       panoSource?.width ?? 0,
       panoSource?.height ?? 0,
-      view
+      view,
     );
     ctx.putImageData(imageData, 0, 0);
   }, [spherical, panoSource, view]);
@@ -273,7 +293,8 @@ export function DetailViewerWindow() {
 
   const stepZoom = async (direction: 1 | -1) => {
     const current = DV_ZOOM_STEPS.indexOf(zoom);
-    const nextIndex = current === -1 ? 0 : Math.min(DV_ZOOM_STEPS.length - 1, Math.max(0, current + direction));
+    const nextIndex =
+      current === -1 ? 0 : Math.min(DV_ZOOM_STEPS.length - 1, Math.max(0, current + direction));
     const next = DV_ZOOM_STEPS[nextIndex];
     setZoom(next);
     try {
@@ -329,14 +350,14 @@ export function DetailViewerWindow() {
           preferred_source_id: detailViewer?.source_image_id ?? null,
           stitched: true,
           out_path: picked,
-        }
+        },
       );
       setError(
         tr("Snapshot written: {path} ({width}×{height})", {
           path: result.path,
           width: result.width,
           height: result.height,
-        })
+        }),
       );
     } catch (error) {
       setError(errorMessage(error));
@@ -346,7 +367,12 @@ export function DetailViewerWindow() {
   return (
     <div className="dv-root" data-testid="detail-viewer-window">
       <PtToolbar>
-        <PtToolbarButton glyph={PanGlyph} label={tr("Pan")} active title={tr("Drag to move the sample point.")} />
+        <PtToolbarButton
+          glyph={PanGlyph}
+          label={tr("Pan")}
+          active
+          title={tr("Drag to move the sample point.")}
+        />
         <PtToolbarButton
           glyph={EyeGlyph}
           label={tr("Perspective")}
@@ -519,7 +545,10 @@ function PatchListPopover(props: {
         {tr("Add nadir patch")}
       </PtButton>
       <div className="pe-disclosure">
-        ⓘ {tr("Patch pixels render in the engine output (and on the PE settle frame), not in the live preview.")}
+        ⓘ{" "}
+        {tr(
+          "Patch pixels render in the engine output (and on the PE settle frame), not in the live preview.",
+        )}
       </div>
     </div>
   );

@@ -23,7 +23,7 @@ type UseStaleSolutionGateArgs = {
   projectState: ProjectStateResponse | null;
   setPrefsDraft: (value: PreferencesV1) => void;
   setProjectState: (
-    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null
+    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null,
   ) => void;
   setError: (message: string | null) => void;
 };
@@ -38,17 +38,16 @@ export function useStaleSolutionGate(args: UseStaleSolutionGateArgs) {
 
   /** True when the caller may proceed (no stale solution or warning acked). */
   const gate = React.useCallback(
-    async (purpose: StaleGatePurpose): Promise<boolean> => {
+    async (_purpose: StaleGatePurpose): Promise<boolean> => {
       if (!args.projectState?.solution_stale) return true;
       if (acknowledged) return true;
-      void purpose;
       return new Promise<boolean>((resolve) => {
         pendingRef.current = resolve;
         setDontShowAgain(false);
         setOpen(true);
       });
     },
-    [acknowledged, args.projectState?.solution_stale]
+    [acknowledged, args.projectState?.solution_stale],
   );
 
   const settle = (proceed: boolean) => {
@@ -64,7 +63,7 @@ export function useStaleSolutionGate(args: UseStaleSolutionGateArgs) {
       kind="question"
       title={tr("The alignment is out of date")}
       message={tr(
-        "Control points or photos were edited after the photos were last aligned. Run the optimizer to include the edits, or continue with the alignment as it is."
+        "Control points or photos were edited after the photos were last aligned. Run the optimizer to include the edits, or continue with the alignment as it is.",
       )}
       buttons={[
         { label: tr("Cancel"), onClick: () => settle(false) },

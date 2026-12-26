@@ -1,9 +1,9 @@
 import React from "react";
-import { k, useTr } from "../../i18n";
-import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../app/runtime";
 import { JOB_KINDS } from "../../app/jobKinds";
+import { appInvoke } from "../../app/runtime";
+import { useAppStore } from "../../app/store";
 import type { JobSummary } from "../../app/types";
+import { k, useTr } from "../../i18n";
 import { PtButton } from "../widgets/PtButton";
 
 /**
@@ -129,7 +129,7 @@ export function JobProgressDialog() {
         isProgressJob(job) &&
         Date.parse(job.started_at ?? "") >= mountMs &&
         !openedIdsRef.current.has(job.id) &&
-        job.id !== dismissedJobId
+        job.id !== dismissedJobId,
     );
     if (fresh) {
       openedIdsRef.current.add(fresh.id);
@@ -139,7 +139,7 @@ export function JobProgressDialog() {
 
   const trackedJob = React.useMemo(
     () => jobs.find((job) => job.id === trackedJobId) ?? null,
-    [jobs, trackedJobId]
+    [jobs, trackedJobId],
   );
 
   // Close the modal when the tracked job reaches a terminal state; surface
@@ -150,10 +150,12 @@ export function JobProgressDialog() {
     const job = jobs.find((candidate) => candidate.id === trackedJobId);
     if (job && TERMINAL_STATUSES.includes(job.status)) {
       if (job.status === "failed") {
-        setError(tr("{kind} failed: {message}", {
-          kind: progressTitle(job.kind, tr),
-          message: job.message ?? tr("(no message)"),
-        }));
+        setError(
+          tr("{kind} failed: {message}", {
+            kind: progressTitle(job.kind, tr),
+            message: job.message ?? tr("(no message)"),
+          }),
+        );
       }
       setTrackedJobId(null);
       setDismissedJobId(null);
@@ -232,7 +234,12 @@ export function JobProgressDialog() {
         if (event.target === event.currentTarget) setDismissedJobId(trackedJob.id);
       }}
     >
-      <div role="alertdialog" aria-modal="true" aria-label={progressTitle(trackedJob.kind, tr)} className="pt-alert">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={progressTitle(trackedJob.kind, tr)}
+        className="pt-alert"
+      >
         <div className="pt-alert-title">
           <span>{progressTitle(trackedJob.kind, tr)}</span>
         </div>
@@ -257,7 +264,11 @@ export function JobProgressDialog() {
             {formatElapsed(elapsedMs)}
           </span>
           <div className="flex-1" />
-          <PtButton onClick={() => void cancel()} disabled={!running} title={running ? tr("Cancels the job.") : tr("The job has not started yet.")}>
+          <PtButton
+            onClick={() => void cancel()}
+            disabled={!running}
+            title={running ? tr("Cancels the job.") : tr("The job has not started yet.")}
+          >
             {tr("Cancel")}
           </PtButton>
           <PtButton

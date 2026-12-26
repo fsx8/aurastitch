@@ -15,15 +15,13 @@
  */
 
 import React from "react";
+import type { PhotometricSettingsV1, ProjectStateResponse } from "../../app/types";
 import { appPreviewImage, revokePreviewUrl } from "../../runtime";
-import { beginPreviewRender, endPreviewRender } from "./previewRenderStatus";
 import { probeRendererCapability } from "../renderer/capability";
+import { seamMapIsValid, type DisplayMode } from "../renderer/core/Scene";
+import type { RenderExtras } from "../renderer/interop";
 import { PeEngine, type PeSettledState, type PeTool } from "../renderer/PeEngine";
 import { PeOverlayRenderer, type OverlayData } from "../renderer/PeOverlays";
-import type { RenderExtras } from "../renderer/interop";
-import { seamMapIsValid, type DisplayMode } from "../renderer/core/Scene";
-import type { SeamStroke } from "./seam/seamTool";
-import type { PhotometricSettingsV1, ProjectStateResponse } from "../../app/types";
 import {
   applyPhotometricStages,
   computeStageSpec,
@@ -31,6 +29,8 @@ import {
   stageStateIsActive,
   type StageBase,
 } from "./photometricPreview";
+import { beginPreviewRender, endPreviewRender } from "./previewRenderStatus";
+import type { SeamStroke } from "./seam/seamTool";
 
 /** Decoded `editor_render_preview` pixels plus the settings snapshot the
  * frame was rendered with (the delta base). `src` is read-only — the stage
@@ -99,7 +99,9 @@ export function PeCanvas(props: PeCanvasProps) {
   const previewGenerationRef = React.useRef(0);
   const previewMountedRef = React.useRef(false);
   const previewRunningRef = React.useRef(false);
-  const previewQueuedRef = React.useRef<{ generation: number; mode: "webgl2" | "compat" } | null>(null);
+  const previewQueuedRef = React.useRef<{ generation: number; mode: "webgl2" | "compat" } | null>(
+    null,
+  );
   const runQueuedPreviewRef = React.useRef<() => void>(() => {});
   // B1 phase-2 live photometric stages: the decoded preview frame cache
   // (never mutated) + the processed overlay canvas + one-decode-attempt-per-
@@ -109,7 +111,9 @@ export function PeCanvas(props: PeCanvasProps) {
   const decodedFrameRef = React.useRef<DecodedPreviewFrame | null>(null);
   const decodeAttemptedUrlRef = React.useRef<string | null>(null);
 
-  const [rendererMode, setRendererMode] = React.useState<"probing" | "webgl2" | "compat">("probing");
+  const [rendererMode, setRendererMode] = React.useState<"probing" | "webgl2" | "compat">(
+    "probing",
+  );
   const [, forceSettled] = React.useReducer((n: number) => n + 1, 0);
   const propsRef = React.useRef(props);
   // Keep the latest props readable from the engine callbacks without
@@ -136,7 +140,7 @@ export function PeCanvas(props: PeCanvasProps) {
       const spec = computeStageSpec(
         stageStateFromProject(photometric, project.editor_ui.post_process?.preview_mode),
         cache.base,
-        propsRef.current.exposureScale
+        propsRef.current.exposureScale,
       );
       if (spec) {
         applyPhotometricStages(cache.src, cache.scratch, cache.width, cache.height, spec);
@@ -144,11 +148,7 @@ export function PeCanvas(props: PeCanvasProps) {
         if (ctx) {
           if (canvas.width !== cache.width) canvas.width = cache.width;
           if (canvas.height !== cache.height) canvas.height = cache.height;
-          ctx.putImageData(
-            new ImageData(cache.scratch, cache.width, cache.height),
-            0,
-            0
-          );
+          ctx.putImageData(new ImageData(cache.scratch, cache.width, cache.height), 0, 0);
           show = true;
         }
       }
@@ -169,7 +169,12 @@ export function PeCanvas(props: PeCanvasProps) {
       decodeAttemptedUrlRef.current = url;
       const image = new Image();
       image.onload = () => {
-        if (!previewMountedRef.current || previewGenerationRef.current !== generation || settleUrlRef.current !== url) return;
+        if (
+          !previewMountedRef.current ||
+          previewGenerationRef.current !== generation ||
+          settleUrlRef.current !== url
+        )
+          return;
         try {
           const w = image.naturalWidth;
           const h = image.naturalHeight;
@@ -198,64 +203,69 @@ export function PeCanvas(props: PeCanvasProps) {
       };
       image.src = url;
     },
-    [redrawPhotometricPreview]
+    [redrawPhotometricPreview],
   );
 
   // The backend cannot cancel a stitch and uses try_lock. Serialize requests
   // and retain only the newest waiting frame.
-  runQueuedPreviewRef.current = () => {
-    if (previewRunningRef.current || !previewMountedRef.current) return;
-    const job = previewQueuedRef.current;
-    previewQueuedRef.current = null;
-    if (!job || job.generation !== previewGenerationRef.current) return;
-    if (job.mode === "webgl2" && !engineRef.current?.viewModel.isIdentity) {
-      propsRef.current.onSettleFrameSettled?.();
-      return;
-    }
-    previewRunningRef.current = true;
-    const project = propsRef.current.projectState?.project ?? null;
-    const base: StageBase = project
-      ? stageStateFromProject(project.photometric, project.editor_ui.post_process?.preview_mode)
-      : { wb: { kelvin: 5500, tint: 0 }, tm: null };
-    beginPreviewRender();
-    void (async () => {
-      let errorMessage: string | undefined;
-      try {
-        const frame = await appPreviewImage<{ width: number; height: number }>(
-          "editor_render_preview", { max_dimension: 2048 }
-        );
-        const current = previewMountedRef.current && job.generation === previewGenerationRef.current
-          && capabilityRef.current === job.mode
-          && (job.mode !== "webgl2" || engineRef.current?.viewModel.isIdentity);
-        const host = frameHostRef.current;
-        const img = compatImgRef.current;
-        if (!current || (job.mode === "webgl2" ? !host : !img)) {
-          revokePreviewUrl(frame.url);
-          return;
-        }
-        const previous = settleUrlRef.current;
-        settleUrlRef.current = frame.url;
-        if (job.mode === "compat") img!.src = frame.url;
-        else {
-          host!.style.backgroundImage = `url("${frame.url}")`;
-          host!.style.opacity = "1";
-        }
-        if (previous && previous !== frame.url) revokePreviewUrl(previous);
-        decodeFrameForStages(frame.url, base, job.generation);
-      } catch (error) {
-        if (job.generation === previewGenerationRef.current) {
-          errorMessage = error instanceof Error ? error.message : String(error);
-        }
-      } finally {
-        endPreviewRender(errorMessage);
-        previewRunningRef.current = false;
-        if (previewMountedRef.current && job.generation === previewGenerationRef.current) {
-          propsRef.current.onSettleFrameSettled?.();
-        }
-        runQueuedPreviewRef.current();
+  React.useEffect(() => {
+    runQueuedPreviewRef.current = () => {
+      if (previewRunningRef.current || !previewMountedRef.current) return;
+      const job = previewQueuedRef.current;
+      previewQueuedRef.current = null;
+      if (!job || job.generation !== previewGenerationRef.current) return;
+      if (job.mode === "webgl2" && !engineRef.current?.viewModel.isIdentity) {
+        propsRef.current.onSettleFrameSettled?.();
+        return;
       }
-    })();
-  };
+      previewRunningRef.current = true;
+      const project = propsRef.current.projectState?.project ?? null;
+      const base: StageBase = project
+        ? stageStateFromProject(project.photometric, project.editor_ui.post_process?.preview_mode)
+        : { wb: { kelvin: 5500, tint: 0 }, tm: null };
+      beginPreviewRender();
+      void (async () => {
+        let errorMessage: string | undefined;
+        try {
+          const frame = await appPreviewImage<{ width: number; height: number }>(
+            "editor_render_preview",
+            { max_dimension: 2048 },
+          );
+          const current =
+            previewMountedRef.current &&
+            job.generation === previewGenerationRef.current &&
+            capabilityRef.current === job.mode &&
+            (job.mode !== "webgl2" || engineRef.current?.viewModel.isIdentity);
+          const host = frameHostRef.current;
+          const img = compatImgRef.current;
+          if (!current || (job.mode === "webgl2" ? !host : !img)) {
+            revokePreviewUrl(frame.url);
+            return;
+          }
+          const previous = settleUrlRef.current;
+          settleUrlRef.current = frame.url;
+          if (job.mode === "compat") img!.src = frame.url;
+          else {
+            host!.style.backgroundImage = `url("${frame.url}")`;
+            host!.style.opacity = "1";
+          }
+          if (previous && previous !== frame.url) revokePreviewUrl(previous);
+          decodeFrameForStages(frame.url, base, job.generation);
+        } catch (error) {
+          if (job.generation === previewGenerationRef.current) {
+            errorMessage = error instanceof Error ? error.message : String(error);
+          }
+        } finally {
+          endPreviewRender(errorMessage);
+          previewRunningRef.current = false;
+          if (previewMountedRef.current && job.generation === previewGenerationRef.current) {
+            propsRef.current.onSettleFrameSettled?.();
+          }
+          runQueuedPreviewRef.current();
+        }
+      })();
+    };
+  });
 
   const fetchCompatFrame = React.useCallback(() => {
     if (capabilityRef.current !== "compat") return;
@@ -263,7 +273,12 @@ export function PeCanvas(props: PeCanvasProps) {
     if (compatTimerRef.current !== null) window.clearTimeout(compatTimerRef.current);
     compatTimerRef.current = window.setTimeout(() => {
       compatTimerRef.current = null;
-      if (!previewMountedRef.current || generation !== previewGenerationRef.current || capabilityRef.current !== "compat") return;
+      if (
+        !previewMountedRef.current ||
+        generation !== previewGenerationRef.current ||
+        capabilityRef.current !== "compat"
+      )
+        return;
       previewQueuedRef.current = { generation, mode: "compat" };
       runQueuedPreviewRef.current();
     }, 250);
@@ -293,7 +308,7 @@ export function PeCanvas(props: PeCanvasProps) {
       decodedFrameRef.current === null &&
       decodeAttemptedUrlRef.current === null &&
       stageStateIsActive(
-        stageStateFromProject(project.photometric, project.editor_ui.post_process?.preview_mode)
+        stageStateFromProject(project.photometric, project.editor_ui.post_process?.preview_mode),
       )
     ) {
       fetchSettleFrame();
@@ -308,7 +323,13 @@ export function PeCanvas(props: PeCanvasProps) {
   React.useEffect(() => {
     redrawPhotometricPreview();
     requestFrameForStages();
-  }, [props.projectState, props.exposureScale, props.photometricDraft, redrawPhotometricPreview, requestFrameForStages]);
+  }, [
+    props.projectState,
+    props.exposureScale,
+    props.photometricDraft,
+    redrawPhotometricPreview,
+    requestFrameForStages,
+  ]);
 
   // Engine lifecycle (mount once; capabilities probed here).
   React.useEffect(() => {
@@ -322,7 +343,7 @@ export function PeCanvas(props: PeCanvasProps) {
     capabilityRef.current = capability.mode;
     propsRef.current.onCapability?.(
       capability.mode,
-      capability.mode === "compat" ? capability.reason : undefined
+      capability.mode === "compat" ? capability.reason : undefined,
     );
     let gl: WebGL2RenderingContext | null = null;
     if (capability.mode === "webgl2") {
@@ -417,23 +438,26 @@ export function PeCanvas(props: PeCanvasProps) {
       if (engine.renderer) {
         engine.renderer.onAfterDraw = () => {
           const p = propsRef.current;
-        const overlayData: OverlayData = {
-          ...p.overlay,
-          cropEditable: p.cropEditable,
-          hasSeamMap: seamMapIsValid(engine.scene.seamLabels),
-          project: p.projectState?.project ?? null,
-          constraintOverlay: p.constraintOverlay ?? null,
-          pendingSeamStroke: engine.activeSeamStroke,
-        };
+          const overlayData: OverlayData = {
+            ...p.overlay,
+            cropEditable: p.cropEditable,
+            hasSeamMap: seamMapIsValid(engine.scene.seamLabels),
+            project: p.projectState?.project ?? null,
+            constraintOverlay: p.constraintOverlay ?? null,
+            pendingSeamStroke: engine.activeSeamStroke,
+          };
           overlays.render(engine, overlayData);
         };
-
       }
     } else {
       fetchCompatFrame();
     }
     // Initial sync + frame.
-    engine.syncProject(propsRef.current.projectState, propsRef.current.extras, propsRef.current.hiddenImageIds);
+    engine.syncProject(
+      propsRef.current.projectState,
+      propsRef.current.extras,
+      propsRef.current.hiddenImageIds,
+    );
     return () => {
       previewMountedRef.current = false;
       ++generationRef.current;
@@ -475,7 +499,10 @@ export function PeCanvas(props: PeCanvasProps) {
   // frame (which carries the re-solved seam) and reports back when it lands.
   const lastSettleTokenRef = React.useRef<number>(0);
   React.useEffect(() => {
-    if (props.settleRequestToken === undefined || props.settleRequestToken === lastSettleTokenRef.current) {
+    if (
+      props.settleRequestToken === undefined ||
+      props.settleRequestToken === lastSettleTokenRef.current
+    ) {
       return;
     }
     lastSettleTokenRef.current = props.settleRequestToken;

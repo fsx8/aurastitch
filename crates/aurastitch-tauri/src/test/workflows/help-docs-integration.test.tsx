@@ -1,7 +1,7 @@
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const eventListeners = new Map<string, Array<() => void>>();
 
@@ -15,7 +15,10 @@ vi.mock("@tauri-apps/api/event", () => ({
     listeners.push(callback);
     eventListeners.set(eventName, listeners);
     return () => {
-      eventListeners.set(eventName, (eventListeners.get(eventName) ?? []).filter((entry) => entry !== callback));
+      eventListeners.set(
+        eventName,
+        (eventListeners.get(eventName) ?? []).filter((entry) => entry !== callback),
+      );
     };
   }),
 }));
@@ -86,7 +89,13 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
       response_curves: [],
       lens_group_response_curves: {},
       image_response_curves: {},
-      metadata_placement: { enabled: true, already_positioned_mode: "auto", detected_already_positioned: false, detection_reason: null, images: {} },
+      metadata_placement: {
+        enabled: true,
+        already_positioned_mode: "auto",
+        detected_already_positioned: false,
+        detection_reason: null,
+        images: {},
+      },
       photometric: {
         exposure_comp: "on",
         exposure_mode: "scalar",
@@ -105,14 +114,87 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
         raw_preprocess: { noise_reduction: false, ca_removal: false },
         vignetting_strength: 1,
       },
-      optimize: { lens_grouping: "exif", focal_bin_mm: 0.5, optimize_poses: true, fixed_images: [], optimize_lens: false, optimize_distortion: false, optimize_principal_point: false, optimize_shift: false, optimize_viewpoint: false, viewpoint_plane_axis: "z", robust_loss: "huber", self_calib: "off", self_calib_iters: 5, optimize_rolling_shutter: false, rolling_shutter_default: null, vignetting: "off", vignetting_terms: 3, vignetting_lambda: 0.1, ca: "off", ca_model: "scale" },
-      editor: { global_yaw_deg: 0, global_pitch_deg: 0, global_roll_deg: 0, view_offset_u: 0, view_offset_v: 0, projection: "spherical", projection_settings: { equirectangular_compression: 0, cylindrical_compression: 0, mercator_compression: 0, vedutismo_compression: 0 }, crop_rect: null, output_width: 2048, output_height: 1024, rectilinear_hfov_deg: 90 },
-      editor_ui: { overlays: { grid_enabled: true, grid_density: 3, horizon_enabled: true, seam_overlay_enabled: false, seam_overlay_mode: "lines", mask_overlay_enabled: false, exposure_overlay_enabled: false, exposure_overlay_mode: "ev", ghost_overlay_enabled: false, cost_overlay_enabled: false, parallax_overlay_enabled: false, parallax_overlay_mode: "axis" }, detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null }, post_process: { preview_mode: "display_referred", hdr_preview_preset: "auto" }, annotations: { version: 1, layers: [] } },
+      optimize: {
+        lens_grouping: "exif",
+        focal_bin_mm: 0.5,
+        optimize_poses: true,
+        fixed_images: [],
+        optimize_lens: false,
+        optimize_distortion: false,
+        optimize_principal_point: false,
+        optimize_shift: false,
+        optimize_viewpoint: false,
+        viewpoint_plane_axis: "z",
+        robust_loss: "huber",
+        self_calib: "off",
+        self_calib_iters: 5,
+        optimize_rolling_shutter: false,
+        rolling_shutter_default: null,
+        vignetting: "off",
+        vignetting_terms: 3,
+        vignetting_lambda: 0.1,
+        ca: "off",
+        ca_model: "scale",
+      },
+      editor: {
+        global_yaw_deg: 0,
+        global_pitch_deg: 0,
+        global_roll_deg: 0,
+        view_offset_u: 0,
+        view_offset_v: 0,
+        projection: "spherical",
+        projection_settings: {
+          equirectangular_compression: 0,
+          cylindrical_compression: 0,
+          mercator_compression: 0,
+          vedutismo_compression: 0,
+        },
+        crop_rect: null,
+        output_width: 2048,
+        output_height: 1024,
+        rectilinear_hfov_deg: 90,
+      },
+      editor_ui: {
+        overlays: {
+          grid_enabled: true,
+          grid_density: 3,
+          horizon_enabled: true,
+          seam_overlay_enabled: false,
+          seam_overlay_mode: "lines",
+          mask_overlay_enabled: false,
+          exposure_overlay_enabled: false,
+          exposure_overlay_mode: "ev",
+          ghost_overlay_enabled: false,
+          cost_overlay_enabled: false,
+          parallax_overlay_enabled: false,
+          parallax_overlay_mode: "axis",
+        },
+        detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null },
+        post_process: { preview_mode: "display_referred", hdr_preview_preset: "auto" },
+        annotations: { version: 1, layers: [] },
+      },
       patches: [],
-      control_point_assistant: { exclude_from_mask_red: false, mask_red_threshold: 128, exclusion_rects: {}, missing_pairs_cap: 50, sensitivity_preset: "default" },
+      control_point_assistant: {
+        exclude_from_mask_red: false,
+        mask_red_threshold: 128,
+        exclusion_rects: {},
+        missing_pairs_cap: 50,
+        sensitivity_preset: "default",
+      },
       straighten_constraints: [],
-      parallax: { mode: "off", planes: [], depth_hints: { enabled: false, res_scale: 0.125, conf_min: 0.35, max_images: 6 }, seam: { parallax_smoothness_weight: 0 } },
-      output: { format: "jpg", colorspace: "srgb", input_assume: "srgb", ldr_profile: "auto", hdr_profile: "auto" },
+      parallax: {
+        mode: "off",
+        planes: [],
+        depth_hints: { enabled: false, res_scale: 0.125, conf_min: 0.35, max_images: 6 },
+        seam: { parallax_smoothness_weight: 0 },
+      },
+      output: {
+        format: "jpg",
+        colorspace: "srgb",
+        input_assume: "srgb",
+        ldr_profile: "auto",
+        hdr_profile: "auto",
+      },
       color_management: { enabled: false, ocio_config: null, display: "sRGB", view: "Unmanaged" },
     },
   };
@@ -146,21 +228,42 @@ describe("in-app help", () => {
   it("opens contextual help for the current tab via F1", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_get_monitor_preview_status") return Promise.resolve({ current_monitor: null, available_monitors: [], mode: "off", resolved_source: "", resolved_profile_path: null, resolved_profile_description: null, applied: false, warnings: [] });
+      if (cmd === "settings_get_monitor_preview_status")
+        return Promise.resolve({
+          current_monitor: null,
+          available_monitors: [],
+          mode: "off",
+          resolved_source: "",
+          resolved_profile_path: null,
+          resolved_profile_description: null,
+          applied: false,
+          warnings: [],
+        });
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "help_get_page") {
         expect(args?.doc_path).toBe("docs/cookbook/assistant.md");
-        return Promise.resolve({ doc_path: args.doc_path, resolved_path: "embedded", markdown: "# Setup Workspace\n\n## Control Point Assistant\n" });
+        return Promise.resolve({
+          doc_path: args.doc_path,
+          resolved_path: "embedded",
+          markdown: "# Setup Workspace\n\n## Control Point Assistant\n",
+        });
       }
       if (cmd === "help_get_asset_base64") {
-        return Promise.resolve({ asset_path: args?.asset_path ?? "", mime: "image/svg+xml", base64: "PHN2Zy8+" });
+        return Promise.resolve({
+          asset_path: args?.asset_path ?? "",
+          mime: "image/svg+xml",
+          base64: "PHN2Zy8+",
+        });
       }
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
     });
@@ -168,7 +271,7 @@ describe("in-app help", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     expect(await screen.findByRole("heading", { name: "Project Assistant" })).toBeInTheDocument();
 
@@ -188,21 +291,42 @@ describe("in-app help", () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     let lastDocPath: string | null = null;
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_get_monitor_preview_status") return Promise.resolve({ current_monitor: null, available_monitors: [], mode: "off", resolved_source: "", resolved_profile_path: null, resolved_profile_description: null, applied: false, warnings: [] });
+      if (cmd === "settings_get_monitor_preview_status")
+        return Promise.resolve({
+          current_monitor: null,
+          available_monitors: [],
+          mode: "off",
+          resolved_source: "",
+          resolved_profile_path: null,
+          resolved_profile_description: null,
+          applied: false,
+          warnings: [],
+        });
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "help_get_page") {
         lastDocPath = args?.doc_path ?? null;
-        return Promise.resolve({ doc_path: args.doc_path, resolved_path: "embedded", markdown: `# ${args.doc_path}\n` });
+        return Promise.resolve({
+          doc_path: args.doc_path,
+          resolved_path: "embedded",
+          markdown: `# ${args.doc_path}\n`,
+        });
       }
       if (cmd === "help_get_asset_base64") {
-        return Promise.resolve({ asset_path: args?.asset_path ?? "", mime: "image/svg+xml", base64: "PHN2Zy8+" });
+        return Promise.resolve({
+          asset_path: args?.asset_path ?? "",
+          mime: "image/svg+xml",
+          base64: "PHN2Zy8+",
+        });
       }
       // Avoid spurious failures if a tab requests a probe.
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -212,7 +336,7 @@ describe("in-app help", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     expect(await screen.findByRole("heading", { name: "Project Assistant" })).toBeInTheDocument();
 
@@ -230,20 +354,42 @@ describe("in-app help", () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     let lastDocPath: string | null = null;
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_get_monitor_preview_status") return Promise.resolve({ current_monitor: null, available_monitors: [], mode: "off", resolved_source: "", resolved_profile_path: null, resolved_profile_description: null, applied: false, warnings: [] });
+      if (cmd === "settings_get_monitor_preview_status")
+        return Promise.resolve({
+          current_monitor: null,
+          available_monitors: [],
+          mode: "off",
+          resolved_source: "",
+          resolved_profile_path: null,
+          resolved_profile_description: null,
+          applied: false,
+          warnings: [],
+        });
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "help_get_page") {
         lastDocPath = args?.doc_path ?? null;
-        return Promise.resolve({ doc_path: args.doc_path, resolved_path: "embedded", markdown: `# ${args.doc_path}\n` });
+        return Promise.resolve({
+          doc_path: args.doc_path,
+          resolved_path: "embedded",
+          markdown: `# ${args.doc_path}\n`,
+        });
       }
-      if (cmd === "help_get_asset_base64") return Promise.resolve({ asset_path: args?.asset_path ?? "", mime: "image/svg+xml", base64: "PHN2Zy8+" });
+      if (cmd === "help_get_asset_base64")
+        return Promise.resolve({
+          asset_path: args?.asset_path ?? "",
+          mime: "image/svg+xml",
+          base64: "PHN2Zy8+",
+        });
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
     });
@@ -251,7 +397,7 @@ describe("in-app help", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
@@ -268,22 +414,36 @@ describe("in-app help", () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     const requestedDocs: string[] = [];
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_get_monitor_preview_status") return Promise.resolve({ current_monitor: null, available_monitors: [], mode: "off", resolved_source: "", resolved_profile_path: null, resolved_profile_description: null, applied: false, warnings: [] });
+      if (cmd === "settings_get_monitor_preview_status")
+        return Promise.resolve({
+          current_monitor: null,
+          available_monitors: [],
+          mode: "off",
+          resolved_source: "",
+          resolved_profile_path: null,
+          resolved_profile_description: null,
+          applied: false,
+          warnings: [],
+        });
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "help_get_page") {
         requestedDocs.push(args?.doc_path ?? "");
         if (args?.doc_path === "docs/cookbook/assistant.md") {
           return Promise.resolve({
             doc_path: args.doc_path,
             resolved_path: "embedded",
-            markdown: "# Setup Workspace\n\n[Source](./source_images.md#details)\n\n[Site](https://example.com)\n",
+            markdown:
+              "# Setup Workspace\n\n[Source](./source_images.md#details)\n\n[Site](https://example.com)\n",
           });
         }
         return Promise.resolve({
@@ -292,7 +452,12 @@ describe("in-app help", () => {
           markdown: "# Image Setup\n\n## Details\n",
         });
       }
-      if (cmd === "help_get_asset_base64") return Promise.resolve({ asset_path: args?.asset_path ?? "", mime: "image/svg+xml", base64: "PHN2Zy8+" });
+      if (cmd === "help_get_asset_base64")
+        return Promise.resolve({
+          asset_path: args?.asset_path ?? "",
+          mime: "image/svg+xml",
+          base64: "PHN2Zy8+",
+        });
       if (cmd === "open_external") return Promise.resolve(null);
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
     });
@@ -300,7 +465,7 @@ describe("in-app help", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.keyDown(window, { key: "F1" });

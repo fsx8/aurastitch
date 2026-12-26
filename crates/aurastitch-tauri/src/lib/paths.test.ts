@@ -4,7 +4,7 @@
  * paths (`C:\dir\img.png` has no POSIX separator).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { pathBaseName } from "./paths";
 
 describe("pathBaseName (review smalls 4a)", () => {

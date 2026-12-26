@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 import { defaultOptimizeDraft } from "./workbench/panels/exposure/photometric/utils";
 

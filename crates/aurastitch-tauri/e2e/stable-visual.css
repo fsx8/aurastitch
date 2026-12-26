@@ -1,4 +1,4 @@
-/* Injected by playwright.config.ts for every e2e page: keeps the shell
+/* Injected by playwright.config.ts while a screenshot is taken: keeps the shell
    visual baselines stable across runs. Fixed system font stack (no
    web-font load timing), no animations/transitions, hidden carets. */
 *,

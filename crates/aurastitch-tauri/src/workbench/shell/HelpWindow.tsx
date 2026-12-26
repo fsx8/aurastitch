@@ -1,9 +1,9 @@
 import React from "react";
-import { appInvoke } from "../../runtime";
-import { useTr } from "../../i18n";
-import { MarkdownView } from "../../help/markdown";
 import { CompatibilityMatrixView } from "../../help/CompatibilityMatrixView";
+import { MarkdownView } from "../../help/markdown";
 import { HELP_REGISTRY, type HelpId, type HelpTarget } from "../../help/registry";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 
 type HelpPageResponse = {
@@ -129,13 +129,14 @@ export function HelpWindow(props: {
     try {
       const baseDoc = page?.doc_path ?? activeTarget?.docPath ?? "";
       const baseDir = baseDoc.includes("/") ? baseDoc.split("/").slice(0, -1).join("/") : "";
-      const normalized =
-        assetPath.startsWith("docs/")
-          ? assetPath
-          : baseDir
-            ? `${baseDir}/${assetPath.replace(/^\.\//, "")}`
-            : assetPath.replace(/^\.\//, "");
-      const res = await appInvoke<HelpAssetResponse>("help_get_asset_base64", { asset_path: normalized });
+      const normalized = assetPath.startsWith("docs/")
+        ? assetPath
+        : baseDir
+          ? `${baseDir}/${assetPath.replace(/^\.\//, "")}`
+          : assetPath.replace(/^\.\//, "");
+      const res = await appInvoke<HelpAssetResponse>("help_get_asset_base64", {
+        asset_path: normalized,
+      });
       return `data:${res.mime};base64,${res.base64}`;
     } catch {
       return null;
@@ -157,7 +158,7 @@ export function HelpWindow(props: {
     const resolved = resolveHelpTarget(href, baseDocPath);
     if (!resolved) return;
     const matchingHelpId = (Object.entries(HELP_REGISTRY) as [HelpId, HelpTarget][]).find(
-      ([, entry]) => entry.docPath === resolved.docPath && !resolved.anchor && !entry.anchor
+      ([, entry]) => entry.docPath === resolved.docPath && !resolved.anchor && !entry.anchor,
     )?.[0];
     if (matchingHelpId) {
       props.onNavigateToHelpId(matchingHelpId);
@@ -165,7 +166,7 @@ export function HelpWindow(props: {
     setActiveTarget(resolved);
   }
 
-  const title = props.helpId ? HELP_REGISTRY[props.helpId]?.title ?? tr("Help") : tr("Help");
+  const title = props.helpId ? (HELP_REGISTRY[props.helpId]?.title ?? tr("Help")) : tr("Help");
 
   return (
     <PtWindow
@@ -182,12 +183,16 @@ export function HelpWindow(props: {
         {loading ? (
           <div className="text-sm opacity-70">{tr("Loading help…")}</div>
         ) : error ? (
-          <pre className="whitespace-pre-wrap text-sm">{error}</pre>
+          <pre className="text-sm whitespace-pre-wrap">{error}</pre>
         ) : page ? (
           page.doc_path === "docs/compatibility/compatibility_matrix.json" ? (
             <CompatibilityMatrixView jsonText={page.markdown} />
           ) : (
-            <MarkdownView markdown={page.markdown} onOpenLink={openLink} onLoadAssetDataUrl={loadAssetDataUrl} />
+            <MarkdownView
+              markdown={page.markdown}
+              onOpenLink={openLink}
+              onLoadAssetDataUrl={loadAssetDataUrl}
+            />
           )
         ) : (
           <div className="text-sm opacity-70">{tr("(no help target)")}</div>

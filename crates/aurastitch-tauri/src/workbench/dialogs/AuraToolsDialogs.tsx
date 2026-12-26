@@ -1,27 +1,27 @@
 import React from "react";
-import { useTr } from "../../i18n";
-import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../app/runtime";
-import { pickOpenFile } from "../../tauriDialogs";
 import { useProjectStateActions } from "../../app/hooks/useProjectStateActions";
-import { useDialogs } from "../../components/dialogs/useDialogs";
-import { JobCenter, type JobDetail } from "../../components/JobCenter";
-import { DiagnosticsCenter } from "../../components/diagnostics/DiagnosticsCenter";
-import { ExternalToolsPanel } from "../../components/integrations/ExternalToolsPanel";
-import { HooksSettingsPanel } from "../../components/integrations/HooksSettingsPanel";
-import { PluginsAdaptersPanel } from "../../components/integrations/PluginsAdaptersPanel";
 import { CachePreferencesSection } from "../../app/preferences-panel/CachePreferencesSection";
-import { MetadataFixPanel } from "./MetadataFixPanel";
 import type { PreferenceSources, UpdatePreferences } from "../../app/preferences-panel/shared";
-import { HELP_REGISTRY, type HelpId } from "../../help/registry";
+import { appInvoke } from "../../app/runtime";
+import { useAppStore } from "../../app/store";
 import type {
   MetadataFixPreviewResponse,
   PreferencesV1,
   ProjectStateResponse,
 } from "../../app/types";
+import { DiagnosticsCenter } from "../../components/diagnostics/DiagnosticsCenter";
+import { useDialogs } from "../../components/dialogs/useDialogs";
+import { ExternalToolsPanel } from "../../components/integrations/ExternalToolsPanel";
+import { HooksSettingsPanel } from "../../components/integrations/HooksSettingsPanel";
+import { PluginsAdaptersPanel } from "../../components/integrations/PluginsAdaptersPanel";
+import { JobCenter, type JobDetail } from "../../components/JobCenter";
+import { HELP_REGISTRY, type HelpId } from "../../help/registry";
+import { useTr } from "../../i18n";
+import { pickOpenFile } from "../../tauriDialogs";
 import { AURA_DIALOG_FRAMES, AURA_DIALOG_IDS, type AuraDialogId } from "../shell/auraDialogs";
 import { PtButton } from "../widgets/PtButton";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
+import { MetadataFixPanel } from "./MetadataFixPanel";
 
 /**
  * Tools ▸ AuraStitch dialog hosts: each extension-tool
@@ -176,7 +176,7 @@ export function PluginsAdaptersPanelContainer() {
         cancelText: tr("Cancel"),
         defaultAction: "cancel",
       }),
-    [dialogs, tr]
+    [dialogs, tr],
   );
   if (!projectState) return null;
   return (
@@ -263,7 +263,7 @@ function CacheDialogBody() {
         onError={setError}
         tr={tr}
       />
-      <div className="mt-4 flex justify-end gap-2 border-t border-base-300/40 pt-3">
+      <div className="border-base-300/40 mt-4 flex justify-end gap-2 border-t pt-3">
         <PtButton onClick={() => setAuraDialogOpen("cache", false)}>{tr("Cancel")}</PtButton>
         <PtButton variant="primary" onClick={() => void ok()}>
           {tr("OK")}

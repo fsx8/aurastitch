@@ -1,12 +1,12 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
+import type { ProjectStateResponse } from "../../app/types";
+import { useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
 import { pickOpenFile, pickSaveFile } from "../../tauriDialogs";
-import type { ProjectStateResponse } from "../../app/types";
-import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
-import { PtNumberField } from "../widgets/PtNumberField";
 import { MaskCanvas } from "../panoramaEditor/masking/MaskCanvas";
+import { PtNumberField } from "../widgets/PtNumberField";
+import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
 
 /**
  * Mask panel in the main window: source-image strip + the shared MaskCanvas /
@@ -35,7 +35,7 @@ export function MaskPanel() {
   const setError = useAppStore((store) => store.setError);
   const images = React.useMemo(
     () => projectState?.project.images ?? [],
-    [projectState?.project.images]
+    [projectState?.project.images],
   );
   const maskBehavior = projectState?.project.photometric?.mask_behavior ?? "transparent";
 
@@ -61,7 +61,7 @@ export function MaskPanel() {
         ? current
         : images.length > 0
           ? images[0].id
-          : null
+          : null,
     );
   }, [images]);
 
@@ -81,7 +81,7 @@ export function MaskPanel() {
         return false;
       }
     },
-    [applyProjectState, setError]
+    [applyProjectState, setError],
   );
 
   const selectChannel = React.useCallback((channel: 0 | 1) => {
@@ -150,7 +150,7 @@ export function MaskPanel() {
     return <div className="pt-panel-empty">{tr("No images: add source images first.")}</div>;
   }
   const { masks, photometric } = projectState.project;
-  const maskAssetPath = masks && (selectedImage ? masks[selectedImage.id]?.path ?? null : null);
+  const maskAssetPath = masks && (selectedImage ? (masks[selectedImage.id]?.path ?? null) : null);
   const offerSeamFinding =
     (brushChannel === 1 || maskAssetPath) &&
     photometric.seam === "off" &&
@@ -241,13 +241,21 @@ export function MaskPanel() {
           </button>
         ))}
       </div>
-      {selectedImage && <div className="shrink-0 text-xs" data-testid="mask-selected-filename">{fileNameOf(selectedImage.image.path)}</div>}
+      {selectedImage && (
+        <div className="shrink-0 text-xs" data-testid="mask-selected-filename">
+          {fileNameOf(selectedImage.image.path)}
+        </div>
+      )}
 
       <div className="flex shrink-0 flex-wrap items-end gap-2">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={brushChannel === 0 && brushValue !== 0 ? "btn btn-error btn-sm" : "btn btn-outline btn-sm"}
+            className={
+              brushChannel === 0 && brushValue !== 0
+                ? "btn btn-error btn-sm"
+                : "btn btn-outline btn-sm"
+            }
             aria-pressed={brushChannel === 0 && brushValue !== 0}
             data-testid="mask-channel-red"
             onClick={() => selectChannel(0)}
@@ -256,7 +264,11 @@ export function MaskPanel() {
           </button>
           <button
             type="button"
-            className={brushChannel === 1 && brushValue !== 0 ? "btn btn-success btn-sm" : "btn btn-outline btn-sm"}
+            className={
+              brushChannel === 1 && brushValue !== 0
+                ? "btn btn-success btn-sm"
+                : "btn btn-outline btn-sm"
+            }
             aria-pressed={brushChannel === 1 && brushValue !== 0}
             data-testid="mask-channel-green"
             onClick={() => selectChannel(1)}
@@ -288,7 +300,7 @@ export function MaskPanel() {
         </div>
 
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">{tr("Size")}</span>
+          <span className="label-text text-base-content/70 text-xs">{tr("Size")}</span>
           <select
             className="select select-bordered select-sm mt-1"
             value={brushSize}
@@ -303,7 +315,7 @@ export function MaskPanel() {
           </select>
         </label>
 
-        <label className="flex items-center gap-2 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-2 text-xs">
           <span>{tr("Hardness")}</span>
           <input
             type="range"
@@ -326,7 +338,7 @@ export function MaskPanel() {
           onCommit={(value) => setBrushValue(Math.round(value))}
         />
 
-        <label className="flex items-center gap-2 text-xs text-base-content/70">
+        <label className="text-base-content/70 flex items-center gap-2 text-xs">
           <span>{tr("Overlay Opacity")}</span>
           <input
             type="range"
@@ -341,12 +353,14 @@ export function MaskPanel() {
         </label>
 
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">{tr("Red masks")}</span>
+          <span className="label-text text-base-content/70 text-xs">{tr("Red masks")}</span>
           <select
             className="select select-bordered select-sm mt-1"
             value={maskBehavior === "seam_only" ? "seam_only" : "transparent"}
             data-testid="mask-behavior"
-            title={tr("What red mask strokes do at the render: make the area transparent, or only steer the seam.")}
+            title={tr(
+              "What red mask strokes do at the render: make the area transparent, or only steer the seam.",
+            )}
             onChange={(event) => void onSetMaskBehavior(event.target.value)}
           >
             <option value="transparent">{tr("Make transparent")}</option>
@@ -421,14 +435,16 @@ export function MaskPanel() {
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => void runMaskAction("project_set_photometric", {
-              settings: { ...photometric, seam: "on", seam_mode: "graphcut" },
-            })}
+            onClick={() =>
+              void runMaskAction("project_set_photometric", {
+                settings: { ...photometric, seam: "on", seam_mode: "graphcut" },
+              })
+            }
           >
             {tr("Enable seam finding")}
           </button>
         ) : null}
-        <span className="text-xs text-base-content/60" data-testid="mask-tool-hint">
+        <span className="text-base-content/60 text-xs" data-testid="mask-tool-hint">
           {tool === "fill"
             ? tr("Fill tool: click the image to flood the region under the cursor.")
             : clipboardFromId !== null

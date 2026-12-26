@@ -1,15 +1,8 @@
-import { appInvoke } from "../../../app/runtime";
 import React from "react";
+import { appInvoke } from "../../../app/runtime";
+import type { LensProfileV1, ProjectStateResponse } from "../../../app/types";
 import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
-import type {
-  LensProfileV1,
-  ProjectStateResponse,
-} from "../../../app/types";
-import {
-  errorMessage,
-  profileDisplayName,
-  type LensProfilesActionBase,
-} from "./actionsShared";
+import { errorMessage, profileDisplayName, type LensProfilesActionBase } from "./actionsShared";
 
 type UseLensProfileLibraryActionsOptions = LensProfilesActionBase & {
   selectedProfile: LensProfileV1 | null;
@@ -36,11 +29,14 @@ export function useLensProfileLibraryActions(options: UseLensProfileLibraryActio
     options.setCreateFromLensGroupError(null);
     options.onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_lens_profile_create_from_lens_group", {
-        lens_group_id: lensGroupId,
-        name,
-        id: null,
-      });
+      const nextState = await appInvoke<ProjectStateResponse>(
+        "project_lens_profile_create_from_lens_group",
+        {
+          lens_group_id: lensGroupId,
+          name,
+          id: null,
+        },
+      );
       options.onUpdateState(nextState);
       options.setCreateFromLensGroupOpen(false);
     } catch (error: unknown) {
@@ -68,11 +64,14 @@ export function useLensProfileLibraryActions(options: UseLensProfileLibraryActio
 
     options.onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_lens_profile_import_opencv", {
-        input_path: path,
-        name: name.trim(),
-        id: null,
-      });
+      const nextState = await appInvoke<ProjectStateResponse>(
+        "project_lens_profile_import_opencv",
+        {
+          input_path: path,
+          name: name.trim(),
+          id: null,
+        },
+      );
       options.onUpdateState(nextState);
     } catch (error: unknown) {
       options.onError(errorMessage(error));
@@ -99,11 +98,14 @@ export function useLensProfileLibraryActions(options: UseLensProfileLibraryActio
 
     options.onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_lens_profile_import_aura_exchange", {
-        input_path: path,
-        name: nameOverride.trim().length > 0 ? nameOverride.trim() : null,
-        id: null,
-      });
+      const nextState = await appInvoke<ProjectStateResponse>(
+        "project_lens_profile_import_aura_exchange",
+        {
+          input_path: path,
+          name: nameOverride.trim().length > 0 ? nameOverride.trim() : null,
+          id: null,
+        },
+      );
       options.onUpdateState(nextState);
     } catch (error: unknown) {
       options.onError(errorMessage(error));

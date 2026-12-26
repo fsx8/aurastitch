@@ -2,7 +2,10 @@ import type { Command, CommandContext } from "./types";
 
 const DETAIL_ZOOM_STEPS = [1, 2, 4, 8];
 
-function detailZoom(snapshot: { editor_zoom: number | null; editor_detail_active: boolean }): number | null {
+function detailZoom(snapshot: {
+  editor_zoom: number | null;
+  editor_detail_active: boolean;
+}): number | null {
   if (!snapshot.editor_detail_active || snapshot.editor_zoom === null) return null;
   return snapshot.editor_zoom;
 }
@@ -524,8 +527,15 @@ export function builtinCommands(): Command[] {
     });
   }
   function dialogIdForCommand(
-    id: string
-  ): "job_history" | "diagnostics" | "external_tools" | "hooks" | "plugins_adapters" | "cache" | "fix_output_metadata" {
+    id: string,
+  ):
+    | "job_history"
+    | "diagnostics"
+    | "external_tools"
+    | "hooks"
+    | "plugins_adapters"
+    | "cache"
+    | "fix_output_metadata" {
     switch (id) {
       case "tools.job_history":
         return "job_history";
@@ -547,9 +557,17 @@ export function builtinCommands(): Command[] {
   auraDialogCommand("tools.diagnostics", "Diagnostics", ["validation", "report", "support"]);
   auraDialogCommand("tools.external_tools", "External Tools", ["editors", "handoff"]);
   auraDialogCommand("tools.hooks", "Hooks", ["automation", "webhooks"]);
-  auraDialogCommand("tools.plugins_adapters", "Plugins & Adapters", ["plugins", "adapters", "cpgen"]);
+  auraDialogCommand("tools.plugins_adapters", "Plugins & Adapters", [
+    "plugins",
+    "adapters",
+    "cpgen",
+  ]);
   auraDialogCommand("tools.cache", "Cache", ["cache", "storage", "prune"]);
-  auraDialogCommand("tools.fix_output_metadata", "Fix Output Metadata", ["metadata", "repair", "gps"]);
+  auraDialogCommand("tools.fix_output_metadata", "Fix Output Metadata", [
+    "metadata",
+    "repair",
+    "gps",
+  ]);
   cmds.push({
     id: "tools.open_project_folder",
     title: "Open Project Folder",
@@ -572,7 +590,7 @@ export function builtinCommands(): Command[] {
     id: string,
     title: string,
     isEnabled: (ctx: CommandContext) => boolean,
-    run: (ctx: CommandContext) => void | Promise<void>
+    run: (ctx: CommandContext) => void | Promise<void>,
   ): void {
     cmds.push({ id, title, category: "Images", isEnabled, run });
   }
@@ -580,67 +598,67 @@ export function builtinCommands(): Command[] {
     "images.remove_selected",
     "Remove Selected Images",
     (ctx) => ctx.getSnapshot().selected_image_count > 0,
-    (ctx) => ctx.actions.images_remove_selected()
+    (ctx) => ctx.actions.images_remove_selected(),
   );
   imagesCommand(
     "images.open_containing_folder",
     "Open Containing Folder",
     (ctx) => ctx.getSnapshot().selected_image_count === 1,
-    (ctx) => ctx.actions.images_open_containing_folder()
+    (ctx) => ctx.actions.images_open_containing_folder(),
   );
   imagesCommand(
     "images.select_all",
     "Select All Images",
     (ctx) => ctx.getSnapshot().images_count > 0,
-    (ctx) => ctx.actions.images_select("all")
+    (ctx) => ctx.actions.images_select("all"),
   );
   imagesCommand(
     "images.select_none",
     "Select No Images",
     (ctx) => ctx.getSnapshot().selected_image_count > 0,
-    (ctx) => ctx.actions.images_select("none")
+    (ctx) => ctx.actions.images_select("none"),
   );
   imagesCommand(
     "images.select_included",
     "Select Included Images",
     (ctx) => ctx.getSnapshot().images_count > 0,
-    (ctx) => ctx.actions.images_select("included")
+    (ctx) => ctx.actions.images_select("included"),
   );
   imagesCommand(
     "images.select_excluded",
     "Select Excluded Images",
     (ctx) => ctx.getSnapshot().images_excluded_count > 0,
-    (ctx) => ctx.actions.images_select("excluded")
+    (ctx) => ctx.actions.images_select("excluded"),
   );
   imagesCommand(
     "images.move_up",
     "Move Selected Image Up",
     (ctx) => ctx.getSnapshot().selected_image_count === 1,
-    (ctx) => ctx.actions.images_move_selected(-1)
+    (ctx) => ctx.actions.images_move_selected(-1),
   );
   imagesCommand(
     "images.move_down",
     "Move Selected Image Down",
     (ctx) => ctx.getSnapshot().selected_image_count === 1,
-    (ctx) => ctx.actions.images_move_selected(1)
+    (ctx) => ctx.actions.images_move_selected(1),
   );
   imagesCommand(
     "images.include_selected",
     "Include Selected In Panorama",
     (ctx) => ctx.getSnapshot().selected_image_count > 0,
-    (ctx) => ctx.actions.images_set_selected_included(true)
+    (ctx) => ctx.actions.images_set_selected_included(true),
   );
   imagesCommand(
     "images.exclude_selected",
     "Exclude Selected From Panorama",
     (ctx) => ctx.getSnapshot().selected_image_count > 0,
-    (ctx) => ctx.actions.images_set_selected_included(false)
+    (ctx) => ctx.actions.images_set_selected_included(false),
   );
   imagesCommand(
     "images.include_only_selected",
     "Include Only Selected",
     (ctx) => ctx.getSnapshot().selected_image_count > 0,
-    (ctx) => ctx.actions.images_include_only_selected()
+    (ctx) => ctx.actions.images_include_only_selected(),
   );
   imagesCommand(
     "images.include_all_but_selected",
@@ -648,25 +666,25 @@ export function builtinCommands(): Command[] {
     (ctx) =>
       ctx.getSnapshot().selected_image_count > 0 &&
       ctx.getSnapshot().images_count > ctx.getSnapshot().selected_image_count,
-    (ctx) => ctx.actions.images_include_all_but_selected()
+    (ctx) => ctx.actions.images_include_all_but_selected(),
   );
   imagesCommand(
     "images.remove_excluded",
     "Remove Excluded Images",
     (ctx) => ctx.getSnapshot().images_excluded_count > 0,
-    (ctx) => ctx.actions.images_remove_excluded()
+    (ctx) => ctx.actions.images_remove_excluded(),
   );
   imagesCommand(
     "images.sort",
     "Sort Images By Path",
     (ctx) => ctx.getSnapshot().images_count > 1,
-    (ctx) => ctx.actions.images_sort()
+    (ctx) => ctx.actions.images_sort(),
   );
   imagesCommand(
     "images.reverse_order",
     "Reverse Image Order",
     (ctx) => ctx.getSnapshot().images_count > 1,
-    (ctx) => ctx.actions.images_reverse_order()
+    (ctx) => ctx.actions.images_reverse_order(),
   );
 
   cmds.push({

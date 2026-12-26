@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { clearCurrentMonitorOverride, setCurrentMonitorOverride } from "./monitorColor";
 
 const basePreferences = {
@@ -13,7 +13,9 @@ const basePreferences = {
 
 describe("monitor color helpers", () => {
   it("adds or replaces the current monitor override using a trimmed path", () => {
-    expect(setCurrentMonitorOverride(basePreferences, "beta", "  /profiles/beta.icc  ")).toMatchObject({
+    expect(
+      setCurrentMonitorOverride(basePreferences, "beta", "  /profiles/beta.icc  "),
+    ).toMatchObject({
       monitor_color_preview: {
         per_monitor_profiles: {
           alpha: "/profiles/alpha.icc",

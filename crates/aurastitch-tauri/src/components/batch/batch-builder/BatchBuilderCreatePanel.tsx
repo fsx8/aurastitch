@@ -13,11 +13,17 @@ export const BatchBuilderCreatePanel = React.memo(function BatchBuilderCreatePan
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold">{tr("Batch output")}</div>
-            <div className="mt-1 text-sm text-base-content/60">
-              {tr("Write per-group projects and a resumable batch queue from the manifest you reviewed here.")}
+            <div className="text-base-content/60 mt-1 text-sm">
+              {tr(
+                "Write per-group projects and a resumable batch queue from the manifest you reviewed here.",
+              )}
             </div>
           </div>
-          <button className="btn btn-sm btn-primary" onClick={onCreate} aria-label="batch-builder-create">
+          <button
+            className="btn btn-sm btn-primary"
+            onClick={onCreate}
+            aria-label="batch-builder-create"
+          >
             {tr("Build batch queue")}
           </button>
         </div>

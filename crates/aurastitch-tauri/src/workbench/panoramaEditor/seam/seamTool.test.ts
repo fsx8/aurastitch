@@ -3,7 +3,7 @@
  * commit payload. Pure unit tests — no DOM, no IPC.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   constraintCanvasIsStale,
   createSeamStrokeAccumulator,
@@ -41,9 +41,9 @@ describe("evaluateSeamToolGuard", () => {
 
   it("blocks without images or a canvas before the seam checks", () => {
     expect(evaluateSeamToolGuard({ ...ALLOWED, imageCount: 0 }).block?.kind).toBe("no-images");
-    expect(
-      evaluateSeamToolGuard({ ...ALLOWED, baseWidth: 0, baseHeight: 0 }).block?.kind
-    ).toBe("no-canvas");
+    expect(evaluateSeamToolGuard({ ...ALLOWED, baseWidth: 0, baseHeight: 0 }).block?.kind).toBe(
+      "no-canvas",
+    );
   });
 });
 
@@ -51,16 +51,16 @@ describe("constraintCanvasIsStale", () => {
   it("is false without constraints and when dims match", () => {
     expect(constraintCanvasIsStale(null, 2048, 1024)).toBe(false);
     expect(constraintCanvasIsStale({ canvas_width: 2048, canvas_height: 1024 }, 2048, 1024)).toBe(
-      false
+      false,
     );
   });
 
   it("is true when either canvas dimension changed", () => {
     expect(constraintCanvasIsStale({ canvas_width: 1024, canvas_height: 1024 }, 2048, 1024)).toBe(
-      true
+      true,
     );
     expect(constraintCanvasIsStale({ canvas_width: 2048, canvas_height: 512 }, 2048, 1024)).toBe(
-      true
+      true,
     );
   });
 });

@@ -1,6 +1,6 @@
 import React from "react";
-import { useTr } from "../../../../i18n";
 import type { PhotometricSettingsV1 } from "../../../../app/types";
+import { useTr } from "../../../../i18n";
 
 type FusionSingleCheckboxProps = {
   draft: PhotometricSettingsV1;
@@ -20,7 +20,7 @@ export function FusionSingleCheckbox({ draft, setDraft }: FusionSingleCheckboxPr
     <label
       className="label cursor-pointer justify-start gap-3"
       title={tr(
-        "Creates artificial darker and brighter copies (+/-1 EV) of each non-bracketed image and fuses them, increasing visible detail in shadows and highlights, similar to tone mapping. Requires exposure fusion; ignored on projects with bracket groups."
+        "Creates artificial darker and brighter copies (+/-1 EV) of each non-bracketed image and fuses them, increasing visible detail in shadows and highlights, similar to tone mapping. Requires exposure fusion; ignored on projects with bracket groups.",
       )}
     >
       <input
@@ -34,7 +34,7 @@ export function FusionSingleCheckbox({ draft, setDraft }: FusionSingleCheckboxPr
           })
         }
       />
-      <span className="label-text text-xs text-base-content/70">
+      <span className="label-text text-base-content/70 text-xs">
         {tr("Enable Exposure Fusion for single exposures")}
       </span>
     </label>

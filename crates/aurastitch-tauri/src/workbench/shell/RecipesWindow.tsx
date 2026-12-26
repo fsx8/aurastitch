@@ -1,10 +1,10 @@
 import React from "react";
-import { useTr } from "../../i18n";
-import { useAppStore } from "../../app/store";
 import { useShallow } from "zustand/react/shallow";
+import { useAppStore } from "../../app/store";
+import type { ApplyRecipeResponse } from "../../app/types";
+import { useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
 import { pickSaveFile } from "../../tauriDialogs";
-import type { ApplyRecipeResponse } from "../../app/types";
 import { PtButton } from "../widgets/PtButton";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 
@@ -42,7 +42,7 @@ export function RecipesWindow(props: {
       setError: store.setError,
       setRecipeFilePath: store.setRecipeFilePath,
       setRecipeLastChanged: store.setRecipeLastChanged,
-    }))
+    })),
   );
 
   const onApplyRecipeFile = async () => {
@@ -55,7 +55,7 @@ export function RecipesWindow(props: {
       setRecipeLastChanged(
         response.changed.length > 0
           ? `Applied ${response.recipe_id}: ${response.changed.join(", ")}`
-          : `Applied ${response.recipe_id}: (no changes)`
+          : `Applied ${response.recipe_id}: (no changes)`,
       );
     } catch (error) {
       setError(String(error));
@@ -72,7 +72,7 @@ export function RecipesWindow(props: {
       setRecipeLastChanged(
         response.changed.length > 0
           ? `Applied ${response.recipe_id}: ${response.changed.join(", ")}`
-          : `Applied ${response.recipe_id}: (no changes)`
+          : `Applied ${response.recipe_id}: (no changes)`,
       );
     } catch (error) {
       setError(String(error));
@@ -135,10 +135,7 @@ export function RecipesWindow(props: {
         ) : (
           <div className="flex flex-col gap-3">
             {builtinRecipes.map((recipe) => (
-              <div
-                key={recipe.id}
-                className="rounded border border-[var(--pt-separator)] p-3"
-              >
+              <div key={recipe.id} className="rounded border border-[var(--pt-separator)] p-3">
                 <div className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{recipe.name}</div>
@@ -153,7 +150,7 @@ export function RecipesWindow(props: {
                     {tr("Export")}
                   </PtButton>
                 </div>
-                <div className="mt-2 whitespace-pre-wrap text-xs opacity-80">
+                <div className="mt-2 text-xs whitespace-pre-wrap opacity-80">
                   {recipe.explanation_md}
                 </div>
               </div>

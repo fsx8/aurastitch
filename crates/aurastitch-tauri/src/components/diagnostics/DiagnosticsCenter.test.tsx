@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -40,7 +40,7 @@ describe("DiagnosticsCenter", () => {
     render(
       <I18nProvider>
         <DiagnosticsCenter onOpenHelp={helpSpy} />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /open validation report/i }));
@@ -75,7 +75,7 @@ describe("DiagnosticsCenter", () => {
     render(
       <I18nProvider>
         <DiagnosticsCenter onOpenHelp={() => {}} />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /open validation report/i }));

@@ -1,7 +1,4 @@
-import type {
-  AuraProjectV1,
-  ProjectStateResponse,
-} from "../../../app/types";
+import type { AuraProjectV1, ProjectStateResponse } from "../../../app/types";
 
 export type ToolPin = {
   executable: string;

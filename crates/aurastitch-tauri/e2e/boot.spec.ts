@@ -31,8 +31,7 @@ test.describe("app boot under browser-mock", () => {
       "Metadata",
       "Create Panorama",
     ];
-    const rendered = await nav.locator("button.pt-sidebar-item").allTextContents();
-    expect(rendered).toEqual(labels);
+    await expect(nav.locator("button.pt-sidebar-item")).toHaveText(labels);
 
     // Compact toolbar row with the ground-truth icon order.
     const toolbar = page.getByLabel("New Project");
@@ -69,8 +68,8 @@ test.describe("app boot under browser-mock", () => {
 
     const profile = await page.evaluate(
       () =>
-        (window as unknown as { __AURASTITCH_PROFILE__?: ProfileGlobals })
-          .__AURASTITCH_PROFILE__ ?? null
+        (window as unknown as { __AURASTITCH_PROFILE__?: ProfileGlobals }).__AURASTITCH_PROFILE__ ??
+        null,
     );
     expect(profile).not.toBeNull();
     expect(profile!.scenario).toBe("large-project");

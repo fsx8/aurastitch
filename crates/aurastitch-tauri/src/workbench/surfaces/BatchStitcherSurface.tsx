@@ -1,9 +1,16 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
 import type { BatchListDetailResponse, BatchListJobResponse } from "../../app/types";
-import { RefreshIcon, StopIcon, ToolbarOpenIcon, ToolbarRerunPlayIcon, ToolbarSaveIcon, TrashIcon } from "../icons";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
+import {
+  RefreshIcon,
+  StopIcon,
+  ToolbarOpenIcon,
+  ToolbarRerunPlayIcon,
+  ToolbarSaveIcon,
+  TrashIcon,
+} from "../icons";
 import { PtButton } from "../widgets/PtButton";
 
 /**
@@ -35,10 +42,7 @@ export function BatchStitcherSurface() {
   const setError = useAppStore((store) => store.setError);
   const projectState = useAppStore((store) => store.projectState);
   const storeBatchLists = useAppStore((store) => store.batchListDetails);
-  const storeListPaths = React.useMemo(
-    () => storeBatchLists.map((d) => d.path),
-    [storeBatchLists]
-  );
+  const storeListPaths = React.useMemo(() => storeBatchLists.map((d) => d.path), [storeBatchLists]);
 
   const [paths, setPaths] = React.useState<string[]>([]);
   const [details, setDetails] = React.useState<Record<string, BatchListDetailResponse>>({});
@@ -59,16 +63,19 @@ export function BatchStitcherSurface() {
     setSelectedPath((current) => current ?? storeListPaths[0] ?? null);
   }, [storeListPaths]);
 
-  const refreshList = React.useCallback(async (path: string) => {
-    try {
-      const detail = await appInvoke<BatchListDetailResponse>("batch_list_get", { path });
-      setDetails((prev) => ({ ...prev, [path]: detail }));
-      return detail;
-    } catch (error) {
-      setError(String(error));
-      return null;
-    }
-  }, [setError]);
+  const refreshList = React.useCallback(
+    async (path: string) => {
+      try {
+        const detail = await appInvoke<BatchListDetailResponse>("batch_list_get", { path });
+        setDetails((prev) => ({ ...prev, [path]: detail }));
+        return detail;
+      } catch (error) {
+        setError(String(error));
+        return null;
+      }
+    },
+    [setError],
+  );
 
   React.useEffect(() => {
     for (const path of paths) void refreshList(path);
@@ -131,14 +138,14 @@ export function BatchStitcherSurface() {
     };
   }, [selectedPath, selectedJobId, details]);
 
-  const detail = selectedPath ? details[selectedPath] ?? null : null;
+  const detail = selectedPath ? (details[selectedPath] ?? null) : null;
   const selectedJob = detail?.jobs.find((entry) => entry.id === selectedJobId) ?? null;
   const recoveryNotes = React.useMemo(
     () =>
       Array.from(
-        new Set(paths.map((path) => details[path]?.recovery_note ?? null).filter((note) => !!note))
+        new Set(paths.map((path) => details[path]?.recovery_note ?? null).filter((note) => !!note)),
       ),
-    [paths, details]
+    [paths, details],
   );
   const running = queueStatus?.running ?? false;
   const paused = queueStatus?.paused ?? false;
@@ -150,9 +157,7 @@ export function BatchStitcherSurface() {
       // named after it (`<stem>.aurastitch.json`), instead of a bare
       // "Untitled.json" in whatever folder the last dialog visited.
       const projectPath = projectState?.project_path ?? null;
-      const stem = projectPath
-        ? (projectPath.split("/").pop() ?? "").replace(/\.json$/i, "")
-        : "";
+      const stem = projectPath ? (projectPath.split("/").pop() ?? "").replace(/\.json$/i, "") : "";
       const defaultName = `${stem || "batch"}.aurastitch.json`;
       const defaultDir = projectPath ? projectPath.split("/").slice(0, -1).join("/") : "";
       const out = await appInvoke<string | null>("dialog_save_file", {
@@ -205,7 +210,11 @@ export function BatchStitcherSurface() {
   };
 
   const queueCommand = async (
-    command: "batch_queue_start" | "batch_queue_pause" | "batch_queue_resume" | "batch_queue_cancel"
+    command:
+      | "batch_queue_start"
+      | "batch_queue_pause"
+      | "batch_queue_resume"
+      | "batch_queue_cancel",
   ) => {
     if (!detail) return;
     setError(null);
@@ -244,13 +253,17 @@ export function BatchStitcherSurface() {
           ? "Running"
           : status === "done"
             ? "Done"
-            : "Failed"
+            : "Failed",
     );
 
   return (
     <div className="pt-batch" data-testid="batch-stitcher-surface">
       <div className="pt-batch-toolbar" role="toolbar" aria-label={tr("Batch Stitcher")}>
-        <PtButton ariaLabel={tr("New batch queue")} title={tr("New batch queue")} onClick={() => void createList()}>
+        <PtButton
+          ariaLabel={tr("New batch queue")}
+          title={tr("New batch queue")}
+          onClick={() => void createList()}
+        >
           +
         </PtButton>
         <PtButton
@@ -264,18 +277,26 @@ export function BatchStitcherSurface() {
         <span className="pt-batch-separator" />
         <PtButton
           ariaLabel={tr("Save batch list")}
-          title={tr("Batch lists are saved atomically as they change; the file lives at the listed path.")}
+          title={tr(
+            "Batch lists are saved atomically as they change; the file lives at the listed path.",
+          )}
           disabled={!detail}
           onClick={() => void refreshList(detail!.path)}
         >
           <ToolbarSaveIcon size={14} />
         </PtButton>
-        <PtButton ariaLabel={tr("Open batch list")} title={tr("Open batch list(s)")} onClick={() => void openLists()}>
+        <PtButton
+          ariaLabel={tr("Open batch list")}
+          title={tr("Open batch list(s)")}
+          onClick={() => void openLists()}
+        >
           <ToolbarOpenIcon size={14} />
         </PtButton>
         <span className="pt-batch-separator" />
         <PtButton
-          ariaLabel={running ? (paused ? tr("Resume queue") : tr("Queue running")) : tr("Start queue")}
+          ariaLabel={
+            running ? (paused ? tr("Resume queue") : tr("Queue running")) : tr("Start queue")
+          }
           title={
             !detail
               ? tr("Open or create a batch list first.")
@@ -287,7 +308,11 @@ export function BatchStitcherSurface() {
           }
           disabled={!detail || (running && !paused)}
           className="pt-batch-start"
-          onClick={() => void (running && paused ? queueCommand("batch_queue_resume") : queueCommand("batch_queue_start"))}
+          onClick={() =>
+            void (running && paused
+              ? queueCommand("batch_queue_resume")
+              : queueCommand("batch_queue_start"))
+          }
         >
           <ToolbarRerunPlayIcon size={14} />
         </PtButton>
@@ -326,7 +351,9 @@ export function BatchStitcherSurface() {
               type="button"
               role="tab"
               aria-selected={path === selectedPath}
-              className={path === selectedPath ? "pt-batch-path pt-batch-path-active" : "pt-batch-path"}
+              className={
+                path === selectedPath ? "pt-batch-path pt-batch-path-active" : "pt-batch-path"
+              }
               onClick={() => {
                 setSelectedPath(path);
                 setSelectedJobId(null);
@@ -343,7 +370,12 @@ export function BatchStitcherSurface() {
         {/* Backend recovery notes for the open lists (temp-snapshot recovery
             surfaced where the queue is shown — former Batch Center banner). */}
         {recoveryNotes.map((note) => (
-          <div key={note} className="pt-batch-empty" role="status" data-testid="batch-recovery-note">
+          <div
+            key={note}
+            className="pt-batch-empty"
+            role="status"
+            data-testid="batch-recovery-note"
+          >
             {note}
           </div>
         ))}
@@ -382,7 +414,9 @@ export function BatchStitcherSurface() {
               {detail.jobs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="pt-batch-empty">
-                    {tr("The queue is empty. Send a project with “Save and send to Batch Stitcher”.")}
+                    {tr(
+                      "The queue is empty. Send a project with “Save and send to Batch Stitcher”.",
+                    )}
                   </td>
                 </tr>
               ) : null}
@@ -391,7 +425,7 @@ export function BatchStitcherSurface() {
         ) : (
           <div className="pt-batch-empty" data-testid="batch-empty-state">
             {tr(
-              "No batch list open. Create one with “+”, open one with the folder button, or send a project from the Create Panorama panel."
+              "No batch list open. Create one with “+”, open one with the folder button, or send a project from the Create Panorama panel.",
             )}
           </div>
         )}

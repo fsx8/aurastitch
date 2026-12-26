@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -21,8 +21,14 @@ describe("HelpWindow (compatibility)", () => {
           app_version: "0.1.0",
           status: "unreleased",
           outputs: { formats: ["png", "jpeg"], legacy_formats: ["qtvr.mov"] },
-          interop: { panotools: { formats: ["pto"], ptgui_versions: ["12+"], hugin_versions: ["2020+"] } },
-          validation: { cli_command: "aurastitch validate", report_schema: "ValidationReportV1", checks: ["structural"] },
+          interop: {
+            panotools: { formats: ["pto"], ptgui_versions: ["12+"], hugin_versions: ["2020+"] },
+          },
+          validation: {
+            cli_command: "aurastitch validate",
+            report_schema: "ValidationReportV1",
+            checks: ["structural"],
+          },
         },
       ],
     };
@@ -53,7 +59,7 @@ describe("HelpWindow (compatibility)", () => {
           onResize={() => {}}
           onNavigateToHelpId={() => {}}
         />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     expect(await screen.findByText(/Compatibility Matrix/i)).toBeInTheDocument();

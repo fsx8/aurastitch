@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -25,7 +25,10 @@ import { I18nProvider } from "../../i18n";
 
 type ProjectStateResponse = any;
 
-function makeState(images: { path: string; enabled?: boolean }[] = [], dirty = false): ProjectStateResponse {
+function makeState(
+  images: { path: string; enabled?: boolean }[] = [],
+  dirty = false,
+): ProjectStateResponse {
   const projectImages = images.map((img, idx) => ({
     id: idx,
     image: { path: img.path },
@@ -54,7 +57,9 @@ function makeState(images: { path: string; enabled?: boolean }[] = [], dirty = f
         projectImages.filter((image) => image.enabled).length >= 2
           ? {
               version: 1,
-              points: [{ image_i: 0, image_j: 1, point_i: [64, 64], point_j: [96, 64], enabled: true }],
+              points: [
+                { image_i: 0, image_j: 1, point_i: [64, 64], point_j: [96, 64], enabled: true },
+              ],
             }
           : null,
       lens_groups: [],
@@ -134,7 +139,8 @@ describe("command palette + shortcuts", () => {
     invokeMock.mockImplementation((cmd: string) => {
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
@@ -142,7 +148,7 @@ describe("command palette + shortcuts", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     expect(await screen.findByRole("navigation", { name: "Panels" })).toBeInTheDocument();
@@ -163,15 +169,18 @@ describe("command palette + shortcuts", () => {
 describe("hotkey guard", () => {
   it("does not run editor hotkeys while typing in an input", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
-    const previewPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
+    const previewPng =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
     const baseState = makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], false);
 
     invokeMock.mockImplementation((cmd: string) => {
       if (cmd === "project_get") return Promise.resolve(baseState);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "editor_render_preview") return Promise.resolve({ png_base64: previewPng, width: 1, height: 1 });
+      if (cmd === "editor_render_preview")
+        return Promise.resolve({ png_base64: previewPng, width: 1, height: 1 });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
 
@@ -182,13 +191,13 @@ describe("hotkey guard", () => {
     // keymap once at creation.
     localStorage.setItem(
       "aurastitch.keymap",
-      JSON.stringify({ version: 1, overrides: { "]": "tools.batch_builder" } })
+      JSON.stringify({ version: 1, overrides: { "]": "tools.batch_builder" } }),
     );
 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // The Create panel gives us a real text input on the new shell.

@@ -1,7 +1,7 @@
 import React from "react";
-import { appInvoke } from "../runtime";
 import { useTr } from "../../i18n";
 import { copyTextToClipboard } from "../../lib/clipboard";
+import { appInvoke } from "../runtime";
 
 const copyText = copyTextToClipboard;
 
@@ -51,13 +51,26 @@ function categoryForIssue(code: string, kind: string): string {
   if (lower.startsWith("xmp.")) return "Metadata";
   if (lower.startsWith("icc.")) return "Color";
   if (lower.startsWith("tiff.") || lower.startsWith("exr.")) return "Container";
-  if (lower.includes("pto") || lower.includes("pts") || lower.includes("panotools") || kind === "pto" || kind === "pts") return "Interop";
+  if (
+    lower.includes("pto") ||
+    lower.includes("pts") ||
+    lower.includes("panotools") ||
+    kind === "pto" ||
+    kind === "pts"
+  )
+    return "Interop";
   return "Validation";
 }
 
 function helpIdForIssue(code: string, kind: string): string {
   const lower = code.toLowerCase();
-  if (lower.includes("pto") || lower.includes("pts") || lower.includes("panotools") || kind === "pto" || kind === "pts") {
+  if (
+    lower.includes("pto") ||
+    lower.includes("pts") ||
+    lower.includes("panotools") ||
+    kind === "pto" ||
+    kind === "pts"
+  ) {
     return "help.compatibility_interop";
   }
   if (lower.startsWith("xmp.") || lower.startsWith("icc.")) {
@@ -69,24 +82,51 @@ function helpIdForIssue(code: string, kind: string): string {
 function nextStepsForIssue(code: string, kind: string): string[] {
   const lower = code.toLowerCase();
   if (lower === "xmp.photosphere_missing") {
-    return ["Re-export the panorama with Photo Sphere / GPano metadata enabled.", "Open the compatibility outputs notes to confirm the required tags."];
+    return [
+      "Re-export the panorama with Photo Sphere / GPano metadata enabled.",
+      "Open the compatibility outputs notes to confirm the required tags.",
+    ];
   }
   if (lower === "xmp.gpano_dimension_mismatch") {
-    return ["Re-export the panorama so GPano dimensions match the actual image size.", "Avoid editing image dimensions after export without rewriting metadata."];
+    return [
+      "Re-export the panorama so GPano dimensions match the actual image size.",
+      "Avoid editing image dimensions after export without rewriting metadata.",
+    ];
   }
   if (lower === "icc.missing") {
-    return ["Embed an ICC profile when exporting this file.", "Check the compatibility outputs notes for expected profile behavior."];
+    return [
+      "Embed an ICC profile when exporting this file.",
+      "Check the compatibility outputs notes for expected profile behavior.",
+    ];
   }
   if (lower.startsWith("tiff.")) {
-    return ["Re-export the TIFF so strip/tile bookkeeping tags are written consistently.", "Run validation again after export to confirm container integrity."];
+    return [
+      "Re-export the TIFF so strip/tile bookkeeping tags are written consistently.",
+      "Run validation again after export to confirm container integrity.",
+    ];
   }
   if (lower.startsWith("exr.")) {
-    return ["Re-export the EXR with a single header and chromaticities metadata.", "Use the validation checklist to confirm header requirements."];
+    return [
+      "Re-export the EXR with a single header and chromaticities metadata.",
+      "Use the validation checklist to confirm header requirements.",
+    ];
   }
-  if (lower.includes("pto") || lower.includes("pts") || lower.includes("panotools") || kind === "pto" || kind === "pts") {
-    return ["Compare the file against the supported interop subset in the compatibility matrix.", "Round-trip through a supported PTGui/Hugin subset before retrying import."];
+  if (
+    lower.includes("pto") ||
+    lower.includes("pts") ||
+    lower.includes("panotools") ||
+    kind === "pto" ||
+    kind === "pts"
+  ) {
+    return [
+      "Compare the file against the supported interop subset in the compatibility matrix.",
+      "Round-trip through a supported PTGui/Hugin subset before retrying import.",
+    ];
   }
-  return ["Review the validation checklist for this category.", "Fix the reported issue and rerun validation."];
+  return [
+    "Review the validation checklist for this category.",
+    "Fix the reported issue and rerun validation.",
+  ];
 }
 
 export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void }) {
@@ -136,7 +176,10 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
     <div className="as-stack as-utility-surface">
       <div className="as-utility-page-header flex flex-wrap items-start justify-end gap-3">
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-sm" onClick={() => props.onOpenHelp("help.compatibility_matrix")}>
+          <button
+            className="btn btn-sm"
+            onClick={() => props.onOpenHelp("help.compatibility_matrix")}
+          >
             {tr("Compatibility matrix")}
           </button>
           <button
@@ -152,7 +195,10 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
                 });
                 const p = picked[0] ?? null;
                 if (!p) return;
-                const text = await appInvoke<string>("read_text_file", { path: p, max_bytes: 8 * 1024 * 1024 });
+                const text = await appInvoke<string>("read_text_file", {
+                  path: p,
+                  max_bytes: 8 * 1024 * 1024,
+                });
                 const parsed = JSON.parse(text) as ValidationReport;
                 setReportPath(p);
                 setReport(parsed);
@@ -166,7 +212,9 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
         </div>
       </div>
 
-      {error ? <pre className="as-status-note as-status-error whitespace-pre-wrap">{error}</pre> : null}
+      {error ? (
+        <pre className="as-status-note as-status-error whitespace-pre-wrap">{error}</pre>
+      ) : null}
       {copied ? <div className="as-status-note as-status-success">{copied}</div> : null}
 
       <div className="as-panel">
@@ -175,14 +223,19 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
 
           {report ? (
             <>
-              <div className="text-sm text-base-content/80">
+              <div className="text-base-content/80 text-sm">
                 <div className="font-semibold">
                   {tr("Report")}: {reportPath ? normalizePath(reportPath) : ""}
                 </div>
-                <div className="mt-1 text-sm text-base-content/60">
-                  {tr("Files")}: {String(report?.summary?.files_total ?? files.length)} · {tr("OK")}: {String(report?.summary?.files_ok ?? "")}
-                  {typeof report?.summary?.errors === "number" ? ` · ${tr("Errors")}: ${report.summary.errors}` : ""}
-                  {typeof report?.summary?.warnings === "number" ? ` · ${tr("Warnings")}: ${report.summary.warnings}` : ""}
+                <div className="text-base-content/60 mt-1 text-sm">
+                  {tr("Files")}: {String(report?.summary?.files_total ?? files.length)} · {tr("OK")}
+                  : {String(report?.summary?.files_ok ?? "")}
+                  {typeof report?.summary?.errors === "number"
+                    ? ` · ${tr("Errors")}: ${report.summary.errors}`
+                    : ""}
+                  {typeof report?.summary?.warnings === "number"
+                    ? ` · ${tr("Warnings")}: ${report.summary.warnings}`
+                    : ""}
                 </div>
               </div>
 
@@ -217,35 +270,56 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
                 >
                   {tr("Copy JSON")}
                 </button>
-                <button className="btn btn-sm btn-outline" onClick={() => props.onOpenHelp("help.compatibility_validation")}>
+                <button
+                  className="btn btn-sm btn-outline"
+                  onClick={() => props.onOpenHelp("help.compatibility_validation")}
+                >
                   {tr("Validation checklist")}
                 </button>
               </div>
 
-              <div className="border-t border-base-300 pt-4">
+              <div className="border-base-300 border-t pt-4">
                 <div className="text-sm font-semibold">{tr("Issues by category")}</div>
-                <div className="mt-1 text-sm text-base-content/60">
-                  {tr("Each issue keeps the original file path plus suggested next steps you can copy or share with support.")}
+                <div className="text-base-content/60 mt-1 text-sm">
+                  {tr(
+                    "Each issue keeps the original file path plus suggested next steps you can copy or share with support.",
+                  )}
                 </div>
                 <div className="mt-3 grid gap-3">
                   {categoryNames.map((category) => (
-                    <div key={category} className="rounded-box border border-base-300 bg-base-100 p-3">
+                    <div
+                      key={category}
+                      className="rounded-box border-base-300 bg-base-100 border p-3"
+                    >
                       <div className="text-sm font-semibold">{category}</div>
-                      <div className="mt-1 text-xs text-base-content/60">
+                      <div className="text-base-content/60 mt-1 text-xs">
                         {grouped[category].length} {tr("issues")}
                       </div>
                       <div className="mt-3 grid gap-2">
                         {grouped[category].slice(0, 40).map((item, idx) => {
                           const isErr = item.severity === "error";
                           return (
-                            <div key={`${category}:${item.path}:${item.code}:${idx}`} className="rounded-box border border-base-300 bg-base-200/40 p-3">
-                              <div className={isErr ? "text-sm font-semibold text-error" : "text-sm font-semibold text-warning"}>
+                            <div
+                              key={`${category}:${item.path}:${item.code}:${idx}`}
+                              className="rounded-box border-base-300 bg-base-200/40 border p-3"
+                            >
+                              <div
+                                className={
+                                  isErr
+                                    ? "text-error text-sm font-semibold"
+                                    : "text-warning text-sm font-semibold"
+                                }
+                              >
                                 {item.severity.toUpperCase()} {item.code ? `· ${item.code}` : ""}
                               </div>
-                              <div className="mt-2 break-all text-sm">{item.path || tr("(unknown path)")}</div>
-                              <div className="mt-1 text-xs text-base-content/60">{item.kind}</div>
-                              <div className="mt-2 whitespace-pre-wrap text-sm text-base-content/80">{item.message}</div>
-                              <div className="mt-3 grid gap-1 text-sm text-base-content/75">
+                              <div className="mt-2 text-sm break-all">
+                                {item.path || tr("(unknown path)")}
+                              </div>
+                              <div className="text-base-content/60 mt-1 text-xs">{item.kind}</div>
+                              <div className="text-base-content/80 mt-2 text-sm whitespace-pre-wrap">
+                                {item.message}
+                              </div>
+                              <div className="text-base-content/75 mt-3 grid gap-1 text-sm">
                                 <div className="font-semibold">{tr("Suggested next steps")}</div>
                                 {item.nextSteps.map((step) => (
                                   <div key={step}>- {step}</div>
@@ -269,7 +343,9 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
                                   className="btn btn-xs"
                                   onClick={async () => {
                                     try {
-                                      await copyText(`${item.path}\n${item.severity} ${item.code}: ${item.message}`);
+                                      await copyText(
+                                        `${item.path}\n${item.severity} ${item.code}: ${item.message}`,
+                                      );
                                       setCopied(tr("Copied issue."));
                                     } catch {
                                       setCopied(tr("Copy failed."));
@@ -278,7 +354,10 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
                                 >
                                   {tr("Copy issue")}
                                 </button>
-                                <button className="btn btn-xs btn-outline" onClick={() => props.onOpenHelp(item.helpId)}>
+                                <button
+                                  className="btn btn-xs btn-outline"
+                                  onClick={() => props.onOpenHelp(item.helpId)}
+                                >
                                   {tr("Compatibility notes")}
                                 </button>
                               </div>
@@ -288,12 +367,16 @@ export function DiagnosticsCenter(props: { onOpenHelp: (helpId: string) => void 
                       </div>
                     </div>
                   ))}
-                  {filtered.length === 0 ? <div className="text-sm text-base-content/60">{tr("No issues match the current filters.")}</div> : null}
+                  {filtered.length === 0 ? (
+                    <div className="text-base-content/60 text-sm">
+                      {tr("No issues match the current filters.")}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </>
           ) : (
-            <div className="text-sm text-base-content/60">{tr("No report loaded.")}</div>
+            <div className="text-base-content/60 text-sm">{tr("No report loaded.")}</div>
           )}
         </div>
       </div>

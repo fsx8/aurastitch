@@ -8,13 +8,15 @@ export type LocaleFileV1 = {
   strings: Record<string, string>;
 };
 
-const localeModules = import.meta.glob<{ default: LocaleFileV1 }>("./locales/*.json", { eager: true });
+const localeModules = import.meta.glob<{ default: LocaleFileV1 }>("./locales/*.json", {
+  eager: true,
+});
 
 const LOCALE_FILES = Object.fromEntries(
   Object.values(localeModules).map((mod) => {
     const file = (mod as { default?: LocaleFileV1 }).default ?? (mod as unknown as LocaleFileV1);
     return [file.locale, file];
-  })
+  }),
 ) as Record<string, LocaleFileV1>;
 
 const DEFAULT_LOCALE: LocaleCode = "en";
@@ -57,9 +59,7 @@ function isDevBuild(): boolean {
   }
   // In tests, process.env is available; in the browser it may not exist.
   const runtimeProcess =
-    typeof process !== "undefined"
-      ? (process as { env?: { NODE_ENV?: string } })
-      : null;
+    typeof process !== "undefined" ? (process as { env?: { NODE_ENV?: string } }) : null;
   return runtimeProcess?.env?.NODE_ENV !== "production";
 }
 
@@ -88,7 +88,10 @@ function pseudoize(input: string): string {
   return `[[ ${doubled} ]]`;
 }
 
-function interpolate(template: string, vars?: Record<string, string | number | boolean | null | undefined>): string {
+function interpolate(
+  template: string,
+  vars?: Record<string, string | number | boolean | null | undefined>,
+): string {
   if (!vars) return template;
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => {
     const v = vars[name];
@@ -100,7 +103,7 @@ function interpolate(template: string, vars?: Record<string, string | number | b
 export function translate(
   locale: LocaleCode,
   key: string,
-  vars?: Record<string, string | number | boolean | null | undefined>
+  vars?: Record<string, string | number | boolean | null | undefined>,
 ): string {
   const base = LOCALE_FILES[DEFAULT_LOCALE]?.strings[key] ?? key;
 
@@ -154,8 +157,9 @@ export function I18nProvider(props: { children: React.ReactNode }) {
   }, [locale]);
 
   const tr = React.useCallback(
-    (key: string, vars?: Record<string, string | number | boolean | null | undefined>) => translate(locale, key, vars),
-    [locale]
+    (key: string, vars?: Record<string, string | number | boolean | null | undefined>) =>
+      translate(locale, key, vars),
+    [locale],
   );
 
   const value = React.useMemo(() => ({ locale, setLocale, tr }), [locale, tr]);

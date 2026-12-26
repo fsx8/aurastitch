@@ -25,18 +25,18 @@
  */
 
 import React from "react";
+import type { PhotometricSettingsV1, ProjectStateResponse } from "../../app/types";
 import { useTr } from "../../i18n";
-import { appInvoke } from "../../runtime";
 import { errorMessage } from "../../lib/errors";
-import { PtCheckbox } from "../widgets/PtCheckbox";
-import { PtDropdown } from "../widgets/PtDropdown";
-import { PtNumberField } from "../widgets/PtNumberField";
-import { enqueueCoalescedCommit, useCoalescedSlider } from "./useCoalescedSlider";
+import { appInvoke } from "../../runtime";
 import {
   clampFusionSigma,
   DEFAULT_EXPOSURE_FUSION_SIGMA,
 } from "../panels/exposure/photometric/utils";
-import type { PhotometricSettingsV1, ProjectStateResponse } from "../../app/types";
+import { PtCheckbox } from "../widgets/PtCheckbox";
+import { PtDropdown } from "../widgets/PtDropdown";
+import { PtNumberField } from "../widgets/PtNumberField";
+import { enqueueCoalescedCommit, useCoalescedSlider } from "./useCoalescedSlider";
 
 export type PePhotometricSectionProps = {
   projectState: ProjectStateResponse;
@@ -143,7 +143,7 @@ let latestPhotometric: PhotometricSettingsV1 | null = null;
  * slider uses this to revert its draft). */
 function usePhotometricPatch(
   photometric: Photometric,
-  props: PePhotometricSectionProps
+  props: PePhotometricSectionProps,
 ): (updates: Partial<PhotometricSettingsV1>) => Promise<boolean> {
   const { onApplyState, onError } = props;
   // Render sync: runs on every render by design (no deps) — the sections
@@ -174,7 +174,7 @@ function usePhotometricPatch(
       }),
     // `photometric` participates only as the bootstrap base above; keeping it
     // in the deps preserves the old re-read-per-render closure contract.
-    [photometric, onApplyState, onError]
+    [photometric, onApplyState, onError],
   );
 }
 
@@ -190,10 +190,10 @@ export function PeTonemapSection(props: PePhotometricSectionProps) {
   const patch = usePhotometricPatch(photometric, props);
 
   const liveHint = tr(
-    "Operator and param changes preview live over the last engine preview frame; the next render reconciles exactly."
+    "Operator and param changes preview live over the last engine preview frame; the next render reconciles exactly.",
   );
   const placeholderHint = tr(
-    "Grayed controls have no engine setting yet, so they cannot change the render."
+    "Grayed controls have no engine setting yet, so they cannot change the render.",
   );
 
   return (
@@ -206,16 +206,42 @@ export function PeTonemapSection(props: PePhotometricSectionProps) {
             // Materialize the tonemap object alongside the workflow switch so
             // the operator control below reads from stored state, not a
             // display fallback.
-            void patch({ hdr_workflow: "merge_to_hdr", tonemap: { ...TONEMAP_DEFAULTS, ...photometric.tonemap } });
+            void patch({
+              hdr_workflow: "merge_to_hdr",
+              tonemap: { ...TONEMAP_DEFAULTS, ...photometric.tonemap },
+            });
           } else if (applied) {
             void patch({ hdr_workflow: "none" });
           }
         }}
         title={liveHint}
       />
-      <PlaceholderRow label={tr("Brightness:")} value={0.45} min={0} max={1} step={0.01} hint={placeholderHint} />
-      <PlaceholderRow label={tr("Boost shadows:")} value={0} min={-4} max={4} step={0.1} unit={tr("EV")} hint={placeholderHint} />
-      <PlaceholderRow label={tr("Reduce lights:")} value={0} min={-4} max={4} step={0.1} unit={tr("EV")} hint={placeholderHint} />
+      <PlaceholderRow
+        label={tr("Brightness:")}
+        value={0.45}
+        min={0}
+        max={1}
+        step={0.01}
+        hint={placeholderHint}
+      />
+      <PlaceholderRow
+        label={tr("Boost shadows:")}
+        value={0}
+        min={-4}
+        max={4}
+        step={0.1}
+        unit={tr("EV")}
+        hint={placeholderHint}
+      />
+      <PlaceholderRow
+        label={tr("Reduce lights:")}
+        value={0}
+        min={-4}
+        max={4}
+        step={0.1}
+        unit={tr("EV")}
+        hint={placeholderHint}
+      />
       <PtCheckbox
         label={tr("Auto boost / reduce")}
         checked
@@ -236,7 +262,15 @@ export function PeTonemapSection(props: PePhotometricSectionProps) {
           aria-label={tr("Compression:")}
           title={placeholderHint}
         />
-        <PtNumberField value={0.15} min={0} max={1} step={0.01} disabled onCommit={() => {}} title={placeholderHint} />
+        <PtNumberField
+          value={0.15}
+          min={0}
+          max={1}
+          step={0.01}
+          disabled
+          onCommit={() => {}}
+          title={placeholderHint}
+        />
       </div>
       <div className="pe-field-row">
         <span className="pe-field-label">{tr("Tone mapper operator")}</span>
@@ -269,7 +303,7 @@ export function PeExposureFusionSection(props: PePhotometricSectionProps) {
   const patch = usePhotometricPatch(photometric, props);
 
   const placeholderHint = tr(
-    "Grayed controls have no engine setting yet, so they cannot change the render."
+    "Grayed controls have no engine setting yet, so they cannot change the render.",
   );
 
   const setSigma = (value: number) => patch({ exposure_fusion_sigma: clampFusionSigma(value) });
@@ -288,11 +322,36 @@ export function PeExposureFusionSection(props: PePhotometricSectionProps) {
         label={tr("Apply Exposure Fusion")}
         checked={applied}
         onChange={(checked) => void patch({ exposure_fusion: checked })}
-        title={tr("Applies at the next render; the Panorama Editor canvas does not preview it yet.")}
+        title={tr(
+          "Applies at the next render; the Panorama Editor canvas does not preview it yet.",
+        )}
       />
-      <PlaceholderRow label={tr("Brightness:")} value={0.5} min={0} max={1} step={0.01} hint={placeholderHint} />
-      <PlaceholderRow label={tr("Boost shadows:")} value={0} min={-4} max={4} step={0.1} unit={tr("EV")} hint={placeholderHint} />
-      <PlaceholderRow label={tr("Reduce lights:")} value={0} min={-4} max={4} step={0.1} unit={tr("EV")} hint={placeholderHint} />
+      <PlaceholderRow
+        label={tr("Brightness:")}
+        value={0.5}
+        min={0}
+        max={1}
+        step={0.01}
+        hint={placeholderHint}
+      />
+      <PlaceholderRow
+        label={tr("Boost shadows:")}
+        value={0}
+        min={-4}
+        max={4}
+        step={0.1}
+        unit={tr("EV")}
+        hint={placeholderHint}
+      />
+      <PlaceholderRow
+        label={tr("Reduce lights:")}
+        value={0}
+        min={-4}
+        max={4}
+        step={0.1}
+        unit={tr("EV")}
+        hint={placeholderHint}
+      />
       <div className="pe-field-row">
         <span className="pe-field-label">{tr("Sigma:")}</span>
         <input
@@ -310,7 +369,7 @@ export function PeExposureFusionSection(props: PePhotometricSectionProps) {
           max={1}
           step={0.05}
           title={tr(
-            "Strength of the exposure-fusion merge (0.01-1): a low sigma uses only the best-exposed pixels; a higher sigma merges more gradually, slightly reducing contrast."
+            "Strength of the exposure-fusion merge (0.01-1): a low sigma uses only the best-exposed pixels; a higher sigma merges more gradually, slightly reducing contrast.",
           )}
           onCommit={setSigma}
         />
@@ -321,19 +380,16 @@ export function PeExposureFusionSection(props: PePhotometricSectionProps) {
           value={photometric.exposure_fusion_algorithm ?? "default"}
           options={[{ value: "default", label: tr("Default") }]}
           onChange={() => void patch({ exposure_fusion_algorithm: "default" })}
-          title={tr(
-            "Fusion algorithm variant. Only the default algorithm exists."
-          )}
+          title={tr("Fusion algorithm variant. Only the default algorithm exists.")}
         />
       </div>
       <div className="pe-disclosure">
-        ⓘ{" "}
-        {tr("Applies at the next render; the Panorama Editor canvas does not preview it yet.")}
+        ⓘ {tr("Applies at the next render; the Panorama Editor canvas does not preview it yet.")}
       </div>
       <div className="pe-disclosure">
         ⓘ{" "}
         {tr(
-          "When off, exposure fusion can still auto-enable on high-dynamic-range inputs (exposure_fusion_auto, ADR-0012) — the Exposure panel owns that default."
+          "When off, exposure fusion can still auto-enable on high-dynamic-range inputs (exposure_fusion_auto, ADR-0012) — the Exposure panel owns that default.",
         )}
       </div>
     </div>
@@ -369,7 +425,7 @@ export function PeWhiteBalanceSection(props: PePhotometricSectionProps) {
       props.onPhotometricDraftChange?.(
         value === null
           ? null
-          : { ...photometric, wb_kelvin: Math.round(Math.max(1000, Math.min(40000, value))) }
+          : { ...photometric, wb_kelvin: Math.round(Math.max(1000, Math.min(40000, value))) },
       ),
   });
   const tintSlider = useCoalescedSlider({
@@ -377,7 +433,7 @@ export function PeWhiteBalanceSection(props: PePhotometricSectionProps) {
     commit: setTint,
     onDraftPreview: (value) =>
       props.onPhotometricDraftChange?.(
-        value === null ? null : { ...photometric, wb_tint: Math.max(-1, Math.min(1, value)) }
+        value === null ? null : { ...photometric, wb_tint: Math.max(-1, Math.min(1, value)) },
       ),
   });
 
@@ -386,7 +442,9 @@ export function PeWhiteBalanceSection(props: PePhotometricSectionProps) {
       <PtCheckbox
         label={tr("Automatic")}
         checked={automatic}
-        onChange={(checked) => void patch({ wb_kelvin: checked ? 0 : WB_MANUAL_START_KELVIN, wb_tint: 0 })}
+        onChange={(checked) =>
+          void patch({ wb_kelvin: checked ? 0 : WB_MANUAL_START_KELVIN, wb_tint: 0 })
+        }
         title={automaticHint}
       />
       <div className="pe-field-row">
@@ -436,7 +494,7 @@ export function PeWhiteBalanceSection(props: PePhotometricSectionProps) {
       <div className="pe-disclosure">
         ⓘ{" "}
         {tr(
-          "Temperature and tint preview live over the last engine preview frame (exact gain delta); the next render reconciles."
+          "Temperature and tint preview live over the last engine preview frame (exact gain delta); the next render reconciles.",
         )}
       </div>
       <div className="pe-disclosure">ⓘ {automaticHint}</div>

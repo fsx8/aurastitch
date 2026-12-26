@@ -7,9 +7,9 @@
  * focused field it still runs project undo exactly as before.
  */
 
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -97,7 +97,7 @@ describe("the app keydown path routes Mod+Z by focus", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     await screen.findByRole("heading", { level: 1 });
 
@@ -119,7 +119,7 @@ describe("the app keydown path routes Mod+Z by focus", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     await screen.findByRole("heading", { level: 1 });
 

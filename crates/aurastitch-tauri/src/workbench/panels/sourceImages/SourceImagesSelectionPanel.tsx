@@ -1,6 +1,5 @@
-import type { I18nVars } from "../../../i18n";
-import type { MetadataPlacementPriorV1, MetadataValueSource } from "../../../app/types";
 import React from "react";
+import type { MetadataPlacementPriorV1, MetadataValueSource } from "../../../app/types";
 import type {
   LensDbProjectDecisionV1,
   MetadataPlacementImageV1,
@@ -8,6 +7,7 @@ import type {
   MetadataPlacementSettingsV1,
   ProjectImageV1,
 } from "../../../app/types";
+import type { I18nVars } from "../../../i18n";
 
 export function SourceImagesSelectionPanel(props: {
   tr: (key: string, vars?: I18nVars) => string;
@@ -32,16 +32,17 @@ export function SourceImagesSelectionPanel(props: {
   lensGroupOverrideActive: boolean;
 }) {
   return (
-    <div className="mb-3 rounded-box border border-warning/30 bg-warning/10 p-3">
+    <div className="rounded-box border-warning/30 bg-warning/10 mb-3 border p-3">
       {props.singleImage ? (
         <>
           <div className="mb-1.5 text-sm font-bold">Camera metadata</div>
-          <div className="grid gap-2 text-xs text-base-content/70 md:grid-cols-2 xl:grid-cols-3">
+          <div className="text-base-content/70 grid gap-2 text-xs md:grid-cols-2 xl:grid-cols-3">
             <div>
-              Camera: {props.singleImage.exif?.make_name ?? ""} {props.singleImage.exif?.model_name ?? ""}
+              Camera: {props.singleImage.exif?.make_name ?? ""}{" "}
+              {props.singleImage.exif?.model_name ?? ""}
               <div className="text-base-content/50">
-                make {props.metadataSourceLabel(props.singleImage.exif?.provenance?.make_name)}, model{" "}
-                {props.metadataSourceLabel(props.singleImage.exif?.provenance?.model_name)}
+                make {props.metadataSourceLabel(props.singleImage.exif?.provenance?.make_name)},
+                model {props.metadataSourceLabel(props.singleImage.exif?.provenance?.model_name)}
               </div>
             </div>
             <div>
@@ -54,14 +55,16 @@ export function SourceImagesSelectionPanel(props: {
               Sensor: {props.fmtMetaNumber(props.singleImage.exif?.sensor_width_mm)} ×{" "}
               {props.fmtMetaNumber(props.singleImage.exif?.sensor_height_mm)} mm
               <div className="text-base-content/50">
-                source {props.metadataSourceLabel(props.singleImage.exif?.provenance?.sensor_width_mm)}
+                source{" "}
+                {props.metadataSourceLabel(props.singleImage.exif?.provenance?.sensor_width_mm)}
               </div>
             </div>
             <div>
               Focal: {props.fmtMetaNumber(props.singleImage.exif?.focal_length_mm)} mm /{" "}
               {props.fmtMetaNumber(props.singleImage.exif?.focal_length_35mm)} mm eq
               <div className="text-base-content/50">
-                source {props.metadataSourceLabel(props.singleImage.exif?.provenance?.focal_length_mm)}
+                source{" "}
+                {props.metadataSourceLabel(props.singleImage.exif?.provenance?.focal_length_mm)}
               </div>
             </div>
             <div>
@@ -78,11 +81,11 @@ export function SourceImagesSelectionPanel(props: {
             </div>
           </div>
           {props.singleImage.exif?.matched_camera_sensor_db ? (
-            <div className="mt-2 text-xs text-base-content/60">
+            <div className="text-base-content/60 mt-2 text-xs">
               DB match: {props.singleImage.exif.matched_camera_sensor_db.stable_id}
             </div>
           ) : null}
-          <div className="mt-2 text-xs text-base-content/60">
+          <div className="text-base-content/60 mt-2 text-xs">
             Image override:{" "}
             {props.singleImage.camera_metadata_override
               ? props.overridePromptValue(props.singleImage.camera_metadata_override)
@@ -92,14 +95,18 @@ export function SourceImagesSelectionPanel(props: {
       ) : (
         <>
           <div className="mb-1.5 text-sm font-bold">{props.tr("Selection summary")}</div>
-          <div className="text-xs text-base-content/70">
-            {props.tr("{count} images selected for bulk metadata, placement, and grouping actions.", {
-              count: props.selectedImages.length,
-            })}
+          <div className="text-base-content/70 text-xs">
+            {props.tr(
+              "{count} images selected for bulk metadata, placement, and grouping actions.",
+              {
+                count: props.selectedImages.length,
+              },
+            )}
           </div>
-          <div className="mt-2 text-xs text-base-content/60">
+          <div className="text-base-content/60 mt-2 text-xs">
             {props.tr("Image overrides in selection: {count}", {
-              count: props.selectedImages.filter((image) => !!image.camera_metadata_override).length,
+              count: props.selectedImages.filter((image) => !!image.camera_metadata_override)
+                .length,
             })}
           </div>
         </>
@@ -107,9 +114,9 @@ export function SourceImagesSelectionPanel(props: {
 
       {!props.simpleMode ? (
         <>
-          <div className="mt-2.5 border-t border-warning/20 pt-2.5">
+          <div className="border-warning/20 mt-2.5 border-t pt-2.5">
             <div className="mb-1.5 text-sm font-bold">Metadata placement</div>
-            <div className="grid gap-2 text-xs text-base-content/70 md:grid-cols-2 xl:grid-cols-3">
+            <div className="text-base-content/70 grid gap-2 text-xs md:grid-cols-2 xl:grid-cols-3">
               <div>
                 Project: {props.metadataPlacement.enabled ? "enabled" : "disabled"}
                 <div className="text-base-content/50">
@@ -140,7 +147,7 @@ export function SourceImagesSelectionPanel(props: {
                 Pose:{" "}
                 {props.singleImage
                   ? `yaw ${props.fmtMetaNumber(props.singlePlacement?.prior?.yaw_deg)} / pitch ${props.fmtMetaNumber(
-                      props.singlePlacement?.prior?.pitch_deg
+                      props.singlePlacement?.prior?.pitch_deg,
                     )} / roll ${props.fmtMetaNumber(props.singlePlacement?.prior?.roll_deg)}`
                   : props.tr("Per-image values remain visible when a single image is selected")}
                 <div className="text-base-content/50">
@@ -155,22 +162,30 @@ export function SourceImagesSelectionPanel(props: {
               </div>
             </div>
             {props.metadataPlacement.detection_reason ? (
-              <div className="mt-2 text-xs text-base-content/60">{props.metadataPlacement.detection_reason}</div>
+              <div className="text-base-content/60 mt-2 text-xs">
+                {props.metadataPlacement.detection_reason}
+              </div>
             ) : null}
             {props.singlePlacement?.warning ? (
-              <div className="mt-1 text-xs text-error">{props.singlePlacement.warning}</div>
+              <div className="text-error mt-1 text-xs">{props.singlePlacement.warning}</div>
             ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 className="btn btn-sm"
-                onClick={() => props.setProjectMetadataPlacementEnabled(!props.metadataPlacement.enabled)}
+                onClick={() =>
+                  props.setProjectMetadataPlacementEnabled(!props.metadataPlacement.enabled)
+                }
               >
-                {props.metadataPlacement.enabled ? "Disable project placement" : "Enable project placement"}
+                {props.metadataPlacement.enabled
+                  ? "Disable project placement"
+                  : "Enable project placement"}
               </button>
               <button
                 className="btn btn-sm"
                 disabled={props.selectedImageCount === 0}
-                onClick={() => props.setImageMetadataPlacementEnabled(props.selectedPlacementAllDisabled)}
+                onClick={() =>
+                  props.setImageMetadataPlacementEnabled(props.selectedPlacementAllDisabled)
+                }
               >
                 {props.selectedImageCount > 1
                   ? props.selectedPlacementAllDisabled
@@ -180,7 +195,7 @@ export function SourceImagesSelectionPanel(props: {
                     ? props.tr("Enable image placement")
                     : props.tr("Disable image placement")}
               </button>
-              <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+              <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
                 Overlap guidance
                 <select
                   className="select select-bordered select-sm"
@@ -195,26 +210,30 @@ export function SourceImagesSelectionPanel(props: {
                   <option value="off">off</option>
                 </select>
               </label>
-              <button className="btn btn-sm" disabled={!props.metadataPlacement.enabled} onClick={props.forceMetadataReoptimize}>
+              <button
+                className="btn btn-sm"
+                disabled={!props.metadataPlacement.enabled}
+                onClick={props.forceMetadataReoptimize}
+              >
                 Force re-optimize
               </button>
             </div>
             {props.selectedImageCount > 1 ? (
-              <div className="mt-1.5 text-xs text-base-content/60">
+              <div className="text-base-content/60 mt-1.5 text-xs">
                 {props.tr("Selection: {count} images", { count: props.selectedImageCount })}
               </div>
             ) : null}
           </div>
 
           {props.selectedLensGroupId ? (
-            <div className="mt-1 text-xs text-base-content/60">
+            <div className="text-base-content/60 mt-1 text-xs">
               Lens group override `{props.selectedLensGroupId}`:{" "}
               {props.lensGroupOverrideActive ? props.lensGroupOverrideLabel : "(none)"}
             </div>
           ) : null}
 
           {props.selectedLensGroupId ? (
-            <div className="mt-1 text-xs text-base-content/60">
+            <div className="text-base-content/60 mt-1 text-xs">
               Lens DB decision `{props.selectedLensGroupId}`:{" "}
               {props.lensDbDecision
                 ? props.lensDbDecision.status === "matched"
@@ -227,7 +246,7 @@ export function SourceImagesSelectionPanel(props: {
       ) : null}
 
       {(props.singleImage?.exif?.issues?.length ?? 0) > 0 ? (
-        <div className="mt-2 text-xs text-error">
+        <div className="text-error mt-2 text-xs">
           {props.singleImage?.exif?.issues?.map((issue, index) => (
             <div key={index}>{issue.message}</div>
           ))}

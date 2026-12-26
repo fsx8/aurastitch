@@ -12,8 +12,7 @@ export async function pickOpenFile(opts: {
       title: opts.title,
       multiple: !!opts.multiple,
       filters: opts.filters ?? null,
-    }).catch(() => [])) ??
-    []
+    }).catch(() => [])) ?? []
   );
 }
 

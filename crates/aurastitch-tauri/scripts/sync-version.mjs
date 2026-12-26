@@ -1,7 +1,7 @@
 /**
  * Sync package.json's version from tauri.conf.json (the release source of
  * truth). Run as part of cutting a release: bump tauri.conf.json,
- * then `npm run sync-version` before committing the release tag.
+ * then `pnpm run sync-version` before committing the release tag.
  */
 import fs from "node:fs";
 

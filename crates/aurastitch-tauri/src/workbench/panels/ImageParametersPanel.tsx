@@ -1,14 +1,9 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
 import type { AuraProjectV1, CameraPoseV1, ProjectStateResponse } from "../../app/types";
 import type { ResponseCurveSelectionV1 } from "../../app/types/editor";
-import {
-  appInvoke,
-  appPreviewImage,
-  revokePreviewUrl,
-  type PreviewImage,
-} from "../../runtime";
+import { useTr } from "../../i18n";
+import { appInvoke, appPreviewImage, revokePreviewUrl, type PreviewImage } from "../../runtime";
 import { yawPitchRollDegFromRotationMatrix } from "../math/euler";
 
 /**
@@ -88,7 +83,7 @@ export function gainToStops(gain: [number, number, number] | null | undefined): 
 /** The pose angles shown in the table, decomposed from the stored matrix. */
 export function poseAngles(
   project: AuraProjectV1,
-  imageId: number
+  imageId: number,
 ): { yaw: number; pitch: number; roll: number } | null {
   const pose: CameraPoseV1 | undefined = project.camera_solution?.poses[String(imageId)];
   if (!pose || !Array.isArray(pose.rotation)) return null;
@@ -97,7 +92,10 @@ export function poseAngles(
 }
 
 /** Per-image camera-curve selection for the dropdown (absent = global). */
-export function curveSelectionFor(project: AuraProjectV1, imageId: number): ResponseCurveSelectionV1 {
+export function curveSelectionFor(
+  project: AuraProjectV1,
+  imageId: number,
+): ResponseCurveSelectionV1 {
   return project.image_response_curves?.[String(imageId)] ?? "auto";
 }
 
@@ -218,7 +216,12 @@ function ImageThumbCell(props: { imageId: number; path: string }) {
  * fallback (c) renders the unwarped thumb on the checkerboard instead.
  * `epoch` bumps after pose edits so the warp is re-fetched.
  */
-function WarpedThumbCell(props: { imageId: number; path: string; poseAvailable: boolean; epoch: number }) {
+function WarpedThumbCell(props: {
+  imageId: number;
+  path: string;
+  poseAvailable: boolean;
+  epoch: number;
+}) {
   const [warp, setWarp] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [unwarped, setUnwarped] = React.useState<string | null>(null);
@@ -275,7 +278,10 @@ function WarpedThumbCell(props: { imageId: number; path: string; poseAvailable: 
   }, [props.imageId, props.poseAvailable, props.epoch]);
 
   return (
-    <div className="pt-ip-thumb pt-checker pt-ip-warped" data-warped={props.poseAvailable && !failed ? "true" : "fallback"}>
+    <div
+      className="pt-ip-thumb pt-checker pt-ip-warped"
+      data-warped={props.poseAvailable && !failed ? "true" : "fallback"}
+    >
       <img
         src={props.poseAvailable && !failed ? (warp ?? undefined) : (unwarped ?? undefined)}
         alt=""
@@ -306,7 +312,10 @@ export function ImageParametersPanel() {
     return <div className="pt-panel-empty">{tr("No images: add source images first.")}</div>;
   }
 
-  const curveAssets = (project.response_curves ?? []).map((asset) => ({ id: asset.id, name: asset.name }));
+  const curveAssets = (project.response_curves ?? []).map((asset) => ({
+    id: asset.id,
+    name: asset.name,
+  }));
 
   const commitPose = async (imageId: number, channel: PoseChannel, value: number) => {
     const channelArgs =
@@ -389,7 +398,9 @@ export function ImageParametersPanel() {
           </div>
         </td>
         <td className="pt-ip-cell">
-          <div className="pt-ip-cell-text">{image.exif?.iso != null ? String(image.exif.iso) : ""}</div>
+          <div className="pt-ip-cell-text">
+            {image.exif?.iso != null ? String(image.exif.iso) : ""}
+          </div>
         </td>
         <td className="pt-ip-cell">
           <InlineNumberCell
@@ -410,7 +421,9 @@ export function ImageParametersPanel() {
             imageId={image.id}
             kelvin={image.wb_kelvin_offset}
             tint={image.wb_tint_offset}
-            onCommit={(kelvin, tint) => void commitPhotometric(image.id, { kelvin_offset: kelvin, tint_offset: tint })}
+            onCommit={(kelvin, tint) =>
+              void commitPhotometric(image.id, { kelvin_offset: kelvin, tint_offset: tint })
+            }
           />
         </td>
         <td className="pt-ip-cell">
@@ -436,7 +449,9 @@ export function ImageParametersPanel() {
             aria-label={`${tr("Camera Curve")} — ${fileNameOf(image.image.path)}`}
             value={selectionValueKey(selection)}
             onChange={(event) =>
-              void commitPhotometric(image.id, { response_curve: parseSelectionKey(event.target.value) })
+              void commitPhotometric(image.id, {
+                response_curve: parseSelectionKey(event.target.value),
+              })
             }
           >
             <option value="auto">{tr("Global camera curve")}</option>
@@ -470,10 +485,10 @@ export function ImageParametersPanel() {
                     className="pt-ip-info"
                     role="img"
                     aria-label={tr(
-                      "Fixed images are set: pose edits bypass the stored solution and take effect at the next optimize."
+                      "Fixed images are set: pose edits bypass the stored solution and take effect at the next optimize.",
                     )}
                     title={tr(
-                      "Fixed images are set: pose edits bypass the stored solution and take effect at the next optimize."
+                      "Fixed images are set: pose edits bypass the stored solution and take effect at the next optimize.",
                     )}
                   >
                     ⓘ
@@ -494,10 +509,10 @@ export function ImageParametersPanel() {
                   className="pt-ip-info"
                   role="img"
                   aria-label={tr(
-                    "Relative overlap share weight (neutral 100). Applies while optimum seam finding is off — the higher value gets the larger part of the overlap."
+                    "Relative overlap share weight (neutral 100). Applies while optimum seam finding is off — the higher value gets the larger part of the overlap.",
                   )}
                   title={tr(
-                    "Relative overlap share weight (neutral 100). Applies while optimum seam finding is off — the higher value gets the larger part of the overlap."
+                    "Relative overlap share weight (neutral 100). Applies while optimum seam finding is off — the higher value gets the larger part of the overlap.",
                   )}
                 >
                   ⓘ
@@ -533,7 +548,8 @@ function selectionValueKey(selection: ResponseCurveSelectionV1): string {
 
 function parseSelectionKey(key: string): { mode: string; asset_id?: string } {
   if (key === "linear") return { mode: "linear" };
-  if (key.startsWith("explicit:")) return { mode: "explicit", asset_id: key.slice("explicit:".length) };
+  if (key.startsWith("explicit:"))
+    return { mode: "explicit", asset_id: key.slice("explicit:".length) };
   return { mode: "auto" };
 }
 
@@ -563,7 +579,11 @@ function WbCell(props: {
     return (
       <div
         className="pt-ip-cell-text"
-        title={props.kelvin === 0 && props.tint === 0 ? undefined : formatWbOffset(props.kelvin, props.tint)}
+        title={
+          props.kelvin === 0 && props.tint === 0
+            ? undefined
+            : formatWbOffset(props.kelvin, props.tint)
+        }
         onDoubleClick={(event) => {
           event.stopPropagation();
           setKelvinDraft(String(props.kelvin));

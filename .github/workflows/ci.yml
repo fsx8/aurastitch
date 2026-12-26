@@ -19,21 +19,22 @@ jobs:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crates/aurastitch-tauri/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+          node-version-file: crates/aurastitch-tauri/.nvmrc
+          cache: pnpm
+          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
       - name: Install frontend dependencies
-        run: npm ci
-      - name: Lint (eslint, zero warnings)
-        run: npm run lint
-      - name: Typecheck
-        run: npm run typecheck
+        run: pnpm install --frozen-lockfile
+      - name: Static checks (format, lint, types)
+        run: pnpm run check
       - name: Run frontend tests
-        run: npm test
+        run: pnpm test
       - name: Build frontend bundle
-        run: npm run build
+        run: pnpm run build
 
   tauri-frontend-e2e:
     name: tauri frontend e2e (chromium + webkit) / ubuntu-latest
@@ -43,17 +44,20 @@ jobs:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crates/aurastitch-tauri/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+          node-version-file: crates/aurastitch-tauri/.nvmrc
+          cache: pnpm
+          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
       - name: Install frontend dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: pnpm exec playwright install --with-deps chromium webkit
       - name: Run golden-flow e2e
-        run: npm run e2e
+        run: pnpm run e2e
 
   gl-parity:
     # The GL-parity frame fixtures under software GL.
@@ -68,21 +72,24 @@ jobs:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crates/aurastitch-tauri/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: crates/aurastitch-tauri/package-lock.json
+          node-version-file: crates/aurastitch-tauri/.nvmrc
+          cache: pnpm
+          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
       - name: Install frontend dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Install Playwright chromium (system GL deps included)
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Install xvfb
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb
       - name: Run the GL-parity gate (39 cases, SwiftShader under xvfb)
-        run: xvfb-run -a npm run test:gl-parity
+        run: xvfb-run -a pnpm run test:gl-parity
       - name: Upload parity evidence (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

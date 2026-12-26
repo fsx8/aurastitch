@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 /**
@@ -33,16 +33,26 @@ describe("App exposure settings dialog", () => {
 
     let savedExclusions: number[] | null | undefined;
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "project_set_photometric") {
         savedExclusions = args.settings.excluded_images;
         state.project.photometric = args.settings;

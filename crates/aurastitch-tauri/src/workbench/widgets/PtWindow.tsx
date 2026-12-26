@@ -1,7 +1,11 @@
 import React from "react";
 import { cn } from "../../lib/ui";
 import { DlgCloseIcon } from "../icons";
-import { PT_WINDOW_MIN_HEIGHT, PT_WINDOW_MIN_WIDTH, type PtWindowFrame } from "../shell/windowsSlice";
+import {
+  PT_WINDOW_MIN_HEIGHT,
+  PT_WINDOW_MIN_WIDTH,
+  type PtWindowFrame,
+} from "../shell/windowsSlice";
 
 /**
  * Floating frame inside the main window. Drag by the
@@ -60,7 +64,7 @@ export function PtWindow(props: PtWindowProps) {
       } else {
         props.onResize(
           Math.max(PT_WINDOW_MIN_WIDTH, drag.originW + dx),
-          Math.max(PT_WINDOW_MIN_HEIGHT, drag.originH + dy)
+          Math.max(PT_WINDOW_MIN_HEIGHT, drag.originH + dy),
         );
       }
     };

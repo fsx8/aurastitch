@@ -15,7 +15,10 @@ test("Detail Viewer preserves useful image space at narrow and wide widths", asy
   expect(smallCanvas.height).toBeGreaterThan(100);
   expect(smallSidebar.y).toBeGreaterThanOrEqual(smallCanvas.y + smallCanvas.height - 1);
 
-  await frame.evaluate((element) => { element.style.width = "800px"; element.style.left = "0px"; });
+  await frame.evaluate((element) => {
+    element.style.width = "800px";
+    element.style.left = "0px";
+  });
   await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(500);
   const wideCanvas = (await canvas.boundingBox())!;
   const wideSidebar = (await sidebar.boundingBox())!;
@@ -26,7 +29,9 @@ test("narrow Panorama Editor can reveal its last toolbar command", async ({ page
   await boot(page, "source_images");
   await page.getByRole("button", { name: "Panorama Editor", exact: true }).click();
   const frame = page.locator('[data-pt-window="panorama_editor"]');
-  await frame.evaluate((element) => { element.style.width = "300px"; });
+  await frame.evaluate((element) => {
+    element.style.width = "300px";
+  });
   const toolbar = page.getByTestId("panorama-editor-window").locator(":scope > .pt-toolbar");
   const last = toolbar.locator("button").last();
   await last.focus();

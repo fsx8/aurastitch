@@ -55,7 +55,12 @@ export function focusPtWindow(windows: PtWindowsState, id: PtWindowId): PtWindow
   return { ...windows, [id]: { ...windows[id], z: top } };
 }
 
-export function movePtWindow(windows: PtWindowsState, id: PtWindowId, x: number, y: number): PtWindowsState {
+export function movePtWindow(
+  windows: PtWindowsState,
+  id: PtWindowId,
+  x: number,
+  y: number,
+): PtWindowsState {
   return {
     ...windows,
     [id]: { ...windows[id], x: clampNumber(x, -1000), y: clampNumber(y, -1000) },
@@ -66,7 +71,7 @@ export function resizePtWindow(
   windows: PtWindowsState,
   id: PtWindowId,
   width: number,
-  height: number
+  height: number,
 ): PtWindowsState {
   return {
     ...windows,

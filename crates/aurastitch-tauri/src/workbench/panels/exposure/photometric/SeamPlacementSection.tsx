@@ -8,33 +8,37 @@ type SeamPlacementSectionProps = {
 
 export function SeamPlacementSection({ draft, setDraft }: SeamPlacementSectionProps) {
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
-      <div className="mb-3 text-sm font-semibold text-base-content">Seam Placement</div>
+    <section className="rounded-box border-base-300 bg-base-100 border p-4 shadow-sm">
+      <div className="text-base-content mb-3 text-sm font-semibold">Seam Placement</div>
       <label className="form-control mb-3">
-        <span className="label-text text-xs text-base-content/70">Seam finder</span>
+        <span className="label-text text-base-content/70 text-xs">Seam finder</span>
         <select
           className="select select-bordered mt-1 w-full"
           value={draft.seam === "off" ? "off" : draft.seam_mode}
           onChange={(e) => {
             const mode = e.target.value;
-            setDraft(mode === "off"
-              ? { ...draft, seam: "off" }
-              : { ...draft, seam: "on", seam_mode: mode });
+            setDraft(
+              mode === "off"
+                ? { ...draft, seam: "off" }
+                : { ...draft, seam: "on", seam_mode: mode },
+            );
           }}
         >
           <option value="off">Off (Blend overlaps)</option>
           <option value="graphcut">Graph Cut (Optimum)</option>
-          {draft.seam !== "off" && draft.seam_mode !== "graphcut"
-            ? <option value={draft.seam_mode}>{draft.seam_mode}</option>
-            : null}
+          {draft.seam !== "off" && draft.seam_mode !== "graphcut" ? (
+            <option value={draft.seam_mode}>{draft.seam_mode}</option>
+          ) : null}
         </select>
       </label>
       <label className="form-control mb-3">
-        <span className="label-text text-xs text-base-content/70">Motion deghosting</span>
+        <span className="label-text text-base-content/70 text-xs">Motion deghosting</span>
         <select
           className="select select-bordered mt-1 w-full"
           value={draft.deghost ?? "off"}
-          onChange={(e) => setDraft({ ...draft, deghost: e.target.value as PhotometricSettingsV1["deghost"] })}
+          onChange={(e) =>
+            setDraft({ ...draft, deghost: e.target.value as PhotometricSettingsV1["deghost"] })
+          }
         >
           <option value="off">Off</option>
           <option value="auto">Automatic</option>
@@ -43,7 +47,7 @@ export function SeamPlacementSection({ draft, setDraft }: SeamPlacementSectionPr
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">Priority weight</span>
+          <span className="label-text text-base-content/70 text-xs">Priority weight</span>
           <input
             type="number"
             className="input input-bordered mt-1 w-full"
@@ -53,7 +57,7 @@ export function SeamPlacementSection({ draft, setDraft }: SeamPlacementSectionPr
           />
         </label>
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">Smoothness weight</span>
+          <span className="label-text text-base-content/70 text-xs">Smoothness weight</span>
           <input
             type="number"
             className="input input-bordered mt-1 w-full"
@@ -66,4 +70,3 @@ export function SeamPlacementSection({ draft, setDraft }: SeamPlacementSectionPr
     </section>
   );
 }
-

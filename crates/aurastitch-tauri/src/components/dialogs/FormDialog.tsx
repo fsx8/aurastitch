@@ -52,7 +52,9 @@ export function FormDialog(props: {
   const validation = useMemo(() => {
     const fieldErrors: Record<string, string | null> = {};
     for (const field of props.fields) {
-      fieldErrors[field.id] = field.validate ? field.validate(values[field.id] ?? "", values) : null;
+      fieldErrors[field.id] = field.validate
+        ? field.validate(values[field.id] ?? "", values)
+        : null;
     }
     const extra = props.validate?.(values) ?? null;
     if (extra?.fieldErrors) {
@@ -67,8 +69,9 @@ export function FormDialog(props: {
   }, [props, values]);
 
   const canConfirm = useMemo(
-    () => Object.values(validation.fieldErrors).every((message) => !message) && !validation.formError,
-    [validation]
+    () =>
+      Object.values(validation.fieldErrors).every((message) => !message) && !validation.formError,
+    [validation],
   );
 
   return (
@@ -122,17 +125,25 @@ export function FormDialog(props: {
           };
 
           return (
-            <label key={field.id} className="form-control block text-sm text-base-content/75">
-              <span className="label-text text-sm font-medium text-base-content/75">{field.label}</span>
+            <label key={field.id} className="form-control text-base-content/75 block text-sm">
+              <span className="label-text text-base-content/75 text-sm font-medium">
+                {field.label}
+              </span>
               {field.type === "textarea" ? (
                 <textarea
-                  ref={index === 0 ? (firstInputRef as React.RefObject<HTMLTextAreaElement>) : undefined}
+                  ref={
+                    index === 0
+                      ? (firstInputRef as React.RefObject<HTMLTextAreaElement>)
+                      : undefined
+                  }
                   rows={field.rows ?? 6}
                   {...commonProps}
                 />
               ) : (
                 <input
-                  ref={index === 0 ? (firstInputRef as React.RefObject<HTMLInputElement>) : undefined}
+                  ref={
+                    index === 0 ? (firstInputRef as React.RefObject<HTMLInputElement>) : undefined
+                  }
                   type={field.type}
                   inputMode={field.type === "number" ? "decimal" : undefined}
                   min={field.min}
@@ -142,13 +153,15 @@ export function FormDialog(props: {
                 />
               )}
               {field.description ? (
-                <div className="mt-1 text-xs text-base-content/60">{field.description}</div>
+                <div className="text-base-content/60 mt-1 text-xs">{field.description}</div>
               ) : null}
-              {error ? <div className="mt-1 text-xs text-error">{error}</div> : null}
+              {error ? <div className="text-error mt-1 text-xs">{error}</div> : null}
             </label>
           );
         })}
-        {validation.formError ? <div className="text-sm text-error">{validation.formError}</div> : null}
+        {validation.formError ? (
+          <div className="text-error text-sm">{validation.formError}</div>
+        ) : null}
       </div>
     </Modal>
   );

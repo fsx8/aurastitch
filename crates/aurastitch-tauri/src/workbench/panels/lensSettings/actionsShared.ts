@@ -1,7 +1,4 @@
-import type {
-  LensProfileV1,
-  ProjectStateResponse,
-} from "../../../app/types";
+import type { LensProfileV1, ProjectStateResponse } from "../../../app/types";
 import type { PromptFieldOptions, TrFn } from "./types";
 
 export type RequestSingleField = (options: PromptFieldOptions) => Promise<string | null>;

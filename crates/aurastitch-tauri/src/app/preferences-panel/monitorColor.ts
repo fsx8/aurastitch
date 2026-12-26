@@ -3,7 +3,7 @@ import type { PreferencesV1 } from "../types";
 export function setCurrentMonitorOverride(
   preferences: PreferencesV1,
   currentMonitorKey: string,
-  rawValue: string
+  rawValue: string,
 ): PreferencesV1 {
   const nextProfiles = { ...preferences.monitor_color_preview.per_monitor_profiles };
   const value = rawValue.trim();
@@ -25,7 +25,7 @@ export function setCurrentMonitorOverride(
 
 export function clearCurrentMonitorOverride(
   preferences: PreferencesV1,
-  currentMonitorKey: string
+  currentMonitorKey: string,
 ): PreferencesV1 {
   const nextProfiles = { ...preferences.monitor_color_preview.per_monitor_profiles };
   delete nextProfiles[currentMonitorKey];

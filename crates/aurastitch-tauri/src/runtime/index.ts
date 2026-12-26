@@ -12,7 +12,8 @@ export type AppWindowDragDropEvent = {
 };
 
 export function hasDesktopRuntime() {
-  return !!(globalThis as { __TAURI_INTERNALS__?: { metadata?: unknown } }).__TAURI_INTERNALS__?.metadata;
+  return !!(globalThis as { __TAURI_INTERNALS__?: { metadata?: unknown } }).__TAURI_INTERNALS__
+    ?.metadata;
 }
 
 export function appInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -78,25 +79,27 @@ function verifyWindowTitle(gen: number): void {
     reassert();
     return;
   }
-  current.title.bind(current)().then(
-    (native) => {
-      if (native !== title) reassert();
-    },
-    () => {
-      // The bridge is still not answering: re-arm the check a bounded number
-      // of times before giving up until the next title change.
-      if (
-        gen === windowTitleGeneration &&
-        windowTitleVerifyRearms < WINDOW_TITLE_VERIFY_MAX_REARMS
-      ) {
-        windowTitleVerifyRearms += 1;
-        windowTitleVerifyTimer = window.setTimeout(
-          () => verifyWindowTitle(gen),
-          WINDOW_TITLE_VERIFY_DELAY_MS
-        );
-      }
-    }
-  );
+  current.title
+    .bind(current)()
+    .then(
+      (native) => {
+        if (native !== title) reassert();
+      },
+      () => {
+        // The bridge is still not answering: re-arm the check a bounded number
+        // of times before giving up until the next title change.
+        if (
+          gen === windowTitleGeneration &&
+          windowTitleVerifyRearms < WINDOW_TITLE_VERIFY_MAX_REARMS
+        ) {
+          windowTitleVerifyRearms += 1;
+          windowTitleVerifyTimer = window.setTimeout(
+            () => verifyWindowTitle(gen),
+            WINDOW_TITLE_VERIFY_DELAY_MS,
+          );
+        }
+      },
+    );
 }
 
 export function appSetWindowTitle(title: string): void {
@@ -116,7 +119,7 @@ export function appSetWindowTitle(title: string): void {
   windowTitleVerifyRearms = 0;
   windowTitleVerifyTimer = window.setTimeout(
     () => verifyWindowTitle(gen),
-    WINDOW_TITLE_VERIFY_DELAY_MS
+    WINDOW_TITLE_VERIFY_DELAY_MS,
   );
 }
 
@@ -183,11 +186,7 @@ const FIXED_DIMS_PREVIEW_COMMANDS: ReadonlySet<string> = new Set([
 const PNG_MAGIC: readonly number[] = [0x89, 0x50, 0x4e, 0x47];
 
 /** Fields the browser-mock responses still use for the heavy payloads. */
-const MOCK_PNG_FIELDS: readonly string[] = [
-  "base_png_base64",
-  "png_base64",
-  "overlay_png_base64",
-];
+const MOCK_PNG_FIELDS: readonly string[] = ["base_png_base64", "png_base64", "overlay_png_base64"];
 
 /**
  * Reference counts for live blob URLs. `appPreviewImage` seeds each created
@@ -234,12 +233,14 @@ export function revokePreviewUrl(url: string | null | undefined): void {
 
 function startsWithPngMagic(bytes: Uint8Array): boolean {
   return (
-    bytes.length >= PNG_MAGIC.length &&
-    PNG_MAGIC.every((byte, index) => bytes[index] === byte)
+    bytes.length >= PNG_MAGIC.length && PNG_MAGIC.every((byte, index) => bytes[index] === byte)
   );
 }
 
-function parsePreviewFrame(command: string, buffer: ArrayBuffer): {
+function parsePreviewFrame(
+  command: string,
+  buffer: ArrayBuffer,
+): {
   meta: PreviewFrameMeta;
   images: Uint8Array[];
 } {
@@ -277,7 +278,7 @@ function parsePreviewFrame(command: string, buffer: ArrayBuffer): {
     throw new Error(`truncated preview frame meta from ${command}`);
   }
   const meta = JSON.parse(
-    new TextDecoder().decode(bytes.subarray(offset, offset + metaLen))
+    new TextDecoder().decode(bytes.subarray(offset, offset + metaLen)),
   ) as PreviewFrameMeta;
   offset += metaLen;
   const images: Uint8Array[] = [];
@@ -317,7 +318,7 @@ function mockPreviewDataUrls(raw: unknown): { urls: string[]; meta: PreviewFrame
 
 async function appPreviewFrame(
   command: string,
-  args: Record<string, unknown> | undefined
+  args: Record<string, unknown> | undefined,
 ): Promise<{ urls: string[]; meta: PreviewFrameMeta }> {
   if (hasRawPreviewRuntime()) {
     const buffer = await appInvoke<ArrayBuffer>(command, args);
@@ -352,7 +353,7 @@ function hasRawPreviewRuntime(): boolean {
  */
 export async function appPreviewImage<M extends PreviewFrameMeta = PreviewFrameMeta>(
   command: string,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<PreviewImage<M>> {
   const frame = await appPreviewFrame(command, args);
   return { url: frame.urls[0], ...frame.meta } as PreviewImage<M>;
@@ -364,7 +365,7 @@ export async function appPreviewImage<M extends PreviewFrameMeta = PreviewFrameM
  */
 export async function appPreviewImages<M extends PreviewFrameMeta = PreviewFrameMeta>(
   command: string,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<PreviewImageSet<M>> {
   const frame = await appPreviewFrame(command, args);
   return { urls: frame.urls, ...frame.meta } as PreviewImageSet<M>;

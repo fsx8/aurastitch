@@ -58,7 +58,7 @@ async function countRedPixels(page: Page, pngBase64: string): Promise<number> {
         image.onerror = () => reject(new Error("png decode failed"));
         image.src = `data:image/png;base64,${png}`;
       }),
-    pngBase64
+    pngBase64,
   );
 }
 
@@ -96,9 +96,10 @@ test("mask Save PNG captures the painted pixels and Load PNG shows them again", 
 
   // -- Load flow: clear, then reload the saved file through the fake picker -
   await page.getByTestId("mask-clear").click();
-  await page.evaluate((paths) => window.__AURASTITCH_MOCK_DIALOGS__!.setNextOpen(paths), [
-    savePath,
-  ]);
+  await page.evaluate(
+    (paths) => window.__AURASTITCH_MOCK_DIALOGS__!.setNextOpen(paths),
+    [savePath],
+  );
   await page.getByTestId("mask-load-png").click();
 
   // The panel shows the loaded content through its overlay img (the mock
@@ -106,14 +107,8 @@ test("mask Save PNG captures the painted pixels and Load PNG shows them again", 
   const overlay = page.locator('img[alt="mask-overlay"]');
   await expect
     .poll(
-      async () =>
-        page.evaluate(() => {
-          const img = document.querySelector<HTMLImageElement>('img[alt="mask-overlay"]');
-          return img?.src.startsWith("data:image/png;base64,")
-            ? img.src.slice("data:image/png;base64,".length)
-            : null;
-        }),
-      { timeout: 10_000 }
+      async () => (await overlay.getAttribute("src"))?.replace(/^data:image\/png;base64,/, ""),
+      { timeout: 10_000 },
     )
     .toBe(savedMasks[0].png_base64);
   // And those decoded pixels are the painted ones.

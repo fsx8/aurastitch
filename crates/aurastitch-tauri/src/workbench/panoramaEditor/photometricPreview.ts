@@ -237,12 +237,16 @@ export function hableCurve(v: number): number {
   const D = 0.2;
   const E = 0.02;
   const F = 0.3;
-  return ((v * (A * v + C * B) + D * E) / (v * (A * v + B) + D * F)) - E / F;
+  return (v * (A * v + C * B) + D * E) / (v * (A * v + B) + D * F) - E / F;
 }
 
 /** Port of `hdr.rs:1079 tonemap_operator_curve` (inputs below zero clamp to
  * zero; output NOT clamped — downstream stages clamp, hdr.rs:1073-1078). */
-export function tonemapOperatorCurve(v: number, operator: TonemapOperatorId, whitePoint: number): number {
+export function tonemapOperatorCurve(
+  v: number,
+  operator: TonemapOperatorId,
+  whitePoint: number,
+): number {
   const x = Math.max(0, v);
   switch (operator) {
     case "classic":
@@ -258,7 +262,9 @@ export function tonemapOperatorCurve(v: number, operator: TonemapOperatorId, whi
  * into the documented engine range, replace non-finite with the serde
  * default. Applied at ingestion (once per stage computation), like the
  * engine's per-call sanitize. */
-export function sanitizeTonemap(params: TonemapSettings | null | undefined): EffectiveTonemap & { mode: "full" } {
+export function sanitizeTonemap(
+  params: TonemapSettings | null | undefined,
+): EffectiveTonemap & { mode: "full" } {
   const p = params ?? ENGINE_TONEMAP_DEFAULTS;
   const operator: TonemapOperatorId =
     p.operator === "extended_reinhard" || p.operator === "filmic_hable" ? p.operator : "classic";
@@ -273,7 +279,7 @@ export function sanitizeTonemap(params: TonemapSettings | null | undefined): Eff
       p.white_point ?? ENGINE_TONEMAP_DEFAULTS.white_point,
       ENGINE_TONEMAP_DEFAULTS.white_point,
       0.1,
-      100
+      100,
     ),
   };
 }
@@ -294,7 +300,7 @@ function sane(v: number, fallback: number, min: number, max: number): number {
 export function effectiveTonemap(
   hdrWorkflow: string | undefined,
   tonemap: TonemapSettings | null | undefined,
-  previewMode: string | undefined
+  previewMode: string | undefined,
 ): EffectiveTonemap | null {
   if ((hdrWorkflow ?? "none") !== "merge_to_hdr") return null;
   const s = sanitizeTonemap(tonemap);
@@ -322,7 +328,7 @@ export function stageStateFromProject(
     hdr_workflow?: string;
     tonemap?: TonemapSettings | null;
   },
-  previewMode: string | undefined
+  previewMode: string | undefined,
 ): StageState {
   return {
     wb: effectiveWb(photometric),
@@ -364,7 +370,7 @@ function tmEquals(a: EffectiveTonemap | null, b: EffectiveTonemap | null): boole
 export function computeStageSpec(
   current: StageState,
   base: StageBase,
-  displayExposureScale: number
+  displayExposureScale: number,
 ): StageSpec | null {
   const wbChanged = current.wb.kelvin !== base.wb.kelvin || current.wb.tint !== base.wb.tint;
   const tmChanged = !tmEquals(current.tm, base.tm);
@@ -376,7 +382,10 @@ export function computeStageSpec(
   if (wbChanged) {
     const gc = kelvinToRgbGains(current.wb.kelvin, current.wb.tint);
     const gb = kelvinToRgbGains(base.wb.kelvin, base.wb.tint);
-    if (gc.every((v) => Number.isFinite(v) && v >= 0) && gb.every((v) => Number.isFinite(v) && v >= 0)) {
+    if (
+      gc.every((v) => Number.isFinite(v) && v >= 0) &&
+      gb.every((v) => Number.isFinite(v) && v >= 0)
+    ) {
       wbDelta = [
         gb[0] > 0 ? gc[0] / gb[0] : 1,
         gb[1] > 0 ? gc[1] / gb[1] : 1,
@@ -430,7 +439,11 @@ function evalLut(lut: Float64Array, x: number): number {
  * bounded); extended Reinhard and Hable are unbounded above, so their closed
  * form / bisection accept any y >= 0 (the y = 1 clamp edge resolves to the
  * curve's boundary input: the white point / 11.2). */
-export function invertTonemapOperatorCurve(y: number, operator: TonemapOperatorId, whitePoint: number): number {
+export function invertTonemapOperatorCurve(
+  y: number,
+  operator: TonemapOperatorId,
+  whitePoint: number,
+): number {
   switch (operator) {
     case "classic": {
       // y = x/(1+x)  =>  x = y/(1-y); y >= 1 is the range edge.
@@ -473,7 +486,9 @@ function applyContrast(v: number, contrast: number): number {
 function invertContrast(y: number, contrast: number): number {
   if (Math.abs(contrast - 1) < 1e-6) return y;
   const c = clampF32(y, 0, 1);
-  return c < 0.5 ? 0.5 * Math.pow(2 * c, 1 / contrast) : 1 - 0.5 * Math.pow(2 * (1 - c), 1 / contrast);
+  return c < 0.5
+    ? 0.5 * Math.pow(2 * c, 1 / contrast)
+    : 1 - 0.5 * Math.pow(2 * (1 - c), 1 / contrast);
 }
 
 /** Rec.709 luma weights (hdr.rs:1125). */
@@ -539,7 +554,10 @@ function buildPlan(spec: StageSpec): StagePlan {
     } else {
       const { exposure, contrast, saturation, gamma, operator, white_point } = spec.current;
       plan.opContrast = (x: number) =>
-        applyContrast(tonemapOperatorCurve(Math.max(0, x * Math.pow(2, exposure)), operator, white_point), contrast);
+        applyContrast(
+          tonemapOperatorCurve(Math.max(0, x * Math.pow(2, exposure)), operator, white_point),
+          contrast,
+        );
       plan.gammaFwd = Math.abs(gamma - 2.2) <= 1e-6 ? null : makeLut((x) => applyGamma(x, gamma));
       plan.satFwd = saturation;
       // The current exposure stage folds into opContrast (it precedes the
@@ -565,7 +583,7 @@ export function applyPhotometricStages(
   dst: Uint8ClampedArray,
   width: number,
   height: number,
-  spec: StageSpec
+  spec: StageSpec,
 ): void {
   const plan = buildPlan(spec);
   const inverseActive = plan.gammaInv !== null || plan.bakedExposure !== 1;

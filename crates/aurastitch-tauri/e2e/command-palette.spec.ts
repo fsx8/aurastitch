@@ -13,9 +13,7 @@ test.describe("command palette", () => {
     await boot(page, "source_images");
 
     const palette = await openPalette(page);
-    await expect(
-      page.getByRole("textbox", { name: "Command search" })
-    ).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Command search" })).toBeFocused();
     await expect(page.getByRole("listbox", { name: "Commands" })).toBeVisible();
 
     await page.keyboard.press("Escape");

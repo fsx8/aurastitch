@@ -69,9 +69,15 @@ export const STANDALONE_VIEWER_SUPPORTED_INPUTS = [
 ] as const;
 
 export const STANDALONE_VIEWER_LIMITATIONS = [
-  k("Embedded heading, pitch, and roll are auto-read from JPEG/TIFF XMP; PNG opens without embedded pano orientation metadata."),
-  k("For the largest panoramas, open an AuraStitch bundle or deep-zoom manifest so tiles stream from disk instead of loading the whole raster at once."),
-  k("Raw panorama files are treated as equirectangular viewer inputs; authoring tours remains part of export/publish workflows."),
+  k(
+    "Embedded heading, pitch, and roll are auto-read from JPEG/TIFF XMP; PNG opens without embedded pano orientation metadata.",
+  ),
+  k(
+    "For the largest panoramas, open an AuraStitch bundle or deep-zoom manifest so tiles stream from disk instead of loading the whole raster at once.",
+  ),
+  k(
+    "Raw panorama files are treated as equirectangular viewer inputs; authoring tours remains part of export/publish workflows.",
+  ),
 ] as const;
 
 const RAW_PANORAMA_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".tif", ".tiff"]);
@@ -93,7 +99,11 @@ export function pathDirname(inputPath: string): string {
   }
   const hasBackslash = trimmed.includes("\\") && !trimmed.includes("/");
   const sep = hasBackslash ? "\\" : "/";
-  const prefix = /^[A-Za-z]:$/.test(segments[0]) ? `${segments[0]}${sep}` : trimmed.startsWith(sep) ? sep : "";
+  const prefix = /^[A-Za-z]:$/.test(segments[0])
+    ? `${segments[0]}${sep}`
+    : trimmed.startsWith(sep)
+      ? sep
+      : "";
   const body = segments.slice(prefix ? 1 : 0, -1).join(sep);
   return `${prefix}${body}`.replace(/[\\/]+$/, "");
 }
@@ -125,7 +135,10 @@ async function readJsonMaybe(path: string): Promise<Record<string, unknown> | nu
     return null;
   }
   if (!resp.ok) {
-    throw new ViewerI18nError(k("Failed to open {file} ({status})"), { file: pathBasename(path), status: resp.status });
+    throw new ViewerI18nError(k("Failed to open {file} ({status})"), {
+      file: pathBasename(path),
+      status: resp.status,
+    });
   }
   return (await resp.json()) as Record<string, unknown>;
 }
@@ -135,10 +148,7 @@ function buildSceneTitle(path: string): string {
   return base || "AuraStitch Viewer";
 }
 
-function buildDeepZoomSceneConfig(
-  path: string,
-  manifest: DeepZoomManifestV1,
-): ViewerOpenRequest {
+function buildDeepZoomSceneConfig(path: string, manifest: DeepZoomManifestV1): ViewerOpenRequest {
   return {
     kind: "scene",
     title: buildSceneTitle(pathDirname(path) || path),
@@ -161,7 +171,9 @@ function buildDeepZoomSceneConfig(
 }
 
 async function buildRawPanoramaSceneConfig(path: string): Promise<ViewerOpenRequest> {
-  const meta = await appInvoke<EmbeddedMetadataSummaryResponse>("image_embedded_metadata_summary", { path });
+  const meta = await appInvoke<EmbeddedMetadataSummaryResponse>("image_embedded_metadata_summary", {
+    path,
+  });
   const dims: ImageDimensionsResponse = {
     width: Number(meta.image_width ?? 0),
     height: Number(meta.image_height ?? 0),
@@ -291,7 +303,9 @@ async function resolveJsonViewerRequest(path: string): Promise<ViewerOpenRequest
 export async function resolveViewerOpenRequest(inputPath: string): Promise<ViewerOpenRequest> {
   const trimmedPath = inputPath.trim();
   if (!trimmedPath) {
-    throw new ViewerI18nError(k("Choose a panorama, viewer bundle, or deep-zoom manifest to open."));
+    throw new ViewerI18nError(
+      k("Choose a panorama, viewer bundle, or deep-zoom manifest to open."),
+    );
   }
 
   const base = pathBasename(trimmedPath).toLowerCase();
@@ -312,7 +326,9 @@ export async function resolveViewerOpenRequest(inputPath: string): Promise<Viewe
   }
 
   throw new ViewerI18nError(
-    k("{file} is not a supported standalone viewer input. Open a .jpg/.jpeg/.tif/.tiff/.png panorama, an AuraStitch viewer bundle folder, or a viewer/deep-zoom manifest JSON file."),
-    { file: pathBasename(trimmedPath) || trimmedPath }
+    k(
+      "{file} is not a supported standalone viewer input. Open a .jpg/.jpeg/.tif/.tiff/.png panorama, an AuraStitch viewer bundle folder, or a viewer/deep-zoom manifest JSON file.",
+    ),
+    { file: pathBasename(trimmedPath) || trimmedPath },
   );
 }

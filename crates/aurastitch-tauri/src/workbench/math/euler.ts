@@ -19,7 +19,11 @@
  */
 
 /** Row-major 3x3 rotation matrix (`m[row][col]`), matching `CameraPose.rotation`. */
-export type RotationMatrix3 = [[number, number, number], [number, number, number], [number, number, number]];
+export type RotationMatrix3 = [
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+];
 
 /** Tolerance under which a rotation is treated as gimbal-locked. */
 const GIMBAL_EPS = 1e-8;
@@ -31,7 +35,7 @@ const RAD = Math.PI / 180;
 export function rotationMatrixFromYawPitchRollDeg(
   yawDeg: number,
   pitchDeg: number,
-  rollDeg: number
+  rollDeg: number,
 ): RotationMatrix3 {
   const yaw = yawDeg * RAD;
   const pitch = pitchDeg * RAD;

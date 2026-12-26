@@ -2,17 +2,15 @@ import React from "react";
 import { appInvoke } from "../../runtime";
 import { normalizePreferences } from "../preferences";
 import { useAppStoreApi } from "../store";
-import type {
-  PreferencesV1,
-  ProjectStateResponse,
-  SettingsPreferencesResponse,
-} from "../types";
+import type { PreferencesV1, ProjectStateResponse, SettingsPreferencesResponse } from "../types";
 
 type UseWarningAckArgs = {
   prefsDraft: PreferencesV1 | null;
   projectState: ProjectStateResponse | null;
   setPrefsDraft: (value: PreferencesV1) => void;
-  setProjectState: (updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null) => void;
+  setProjectState: (
+    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null,
+  ) => void;
   setError: (message: string | null) => void;
 };
 
@@ -28,7 +26,7 @@ export function useWarningAck(warningId: string, args: UseWarningAckArgs) {
 
   const effective = React.useMemo(
     () => normalizePreferences(prefsDraft ?? projectState?.preferences),
-    [prefsDraft, projectState?.preferences]
+    [prefsDraft, projectState?.preferences],
   );
 
   const acknowledged = React.useMemo(() => {
@@ -42,7 +40,10 @@ export function useWarningAck(warningId: string, args: UseWarningAckArgs) {
       // mode-switch settle: mode switch + acknowledgement) must compose, not race.
       const store = storeApi.getState();
       const currentPrefs = normalizePreferences(
-        store.prefsDraft ?? store.projectState?.preferences ?? prefsDraft ?? projectState?.preferences
+        store.prefsDraft ??
+          store.projectState?.preferences ??
+          prefsDraft ??
+          projectState?.preferences,
       );
       const nextPrefs: PreferencesV1 = {
         ...currentPrefs,
@@ -60,16 +61,22 @@ export function useWarningAck(warningId: string, args: UseWarningAckArgs) {
         });
         const persisted = normalizePreferences(settings?.preferences ?? nextPrefs);
         setPrefsDraft(persisted);
-        setProjectState((prev) =>
-          prev ? { ...prev, preferences: persisted } : prev
-        );
+        setProjectState((prev) => (prev ? { ...prev, preferences: persisted } : prev));
       } catch (error: unknown) {
         setPrefsDraft(currentPrefs);
         setProjectState((prev) => (prev ? { ...prev, preferences: currentPrefs } : prev));
         setError(String(error));
       }
     },
-    [prefsDraft, projectState?.preferences, setError, setPrefsDraft, setProjectState, storeApi, warningId]
+    [
+      prefsDraft,
+      projectState?.preferences,
+      setError,
+      setPrefsDraft,
+      setProjectState,
+      storeApi,
+      warningId,
+    ],
   );
 
   return { acknowledged, acknowledge };

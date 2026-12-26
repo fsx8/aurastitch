@@ -7,7 +7,7 @@
  * the equirect, the yaw wrap/clamps, and the sampler's determinism.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   clampFovDeg,
   clampPitchDeg,
@@ -40,7 +40,7 @@ function centerUv(yawDeg: number, pitchDeg: number, fovDeg = 50): [number, numbe
     (OUT_W - 1) / 2,
     (OUT_H - 1) / 2,
     SRC_W,
-    SRC_H
+    SRC_H,
   );
   expect(uv).not.toBeNull();
   return uv as [number, number];
@@ -50,8 +50,7 @@ describe("horizontalFovFromDiagonalDeg", () => {
   it("splits the diagonal FoV evenly on a square canvas (hFoV is the narrower half-diagonal)", () => {
     // tanHalfH = tanHalfDiag/√2 on a square canvas — the horizontal FoV is
     // strictly narrower than the diagonal (they only coincide degenerately).
-    const expected =
-      2 * Math.atan(Math.tan((50 * Math.PI) / 360) / Math.SQRT2) * (180 / Math.PI);
+    const expected = 2 * Math.atan(Math.tan((50 * Math.PI) / 360) / Math.SQRT2) * (180 / Math.PI);
     expect(horizontalFovFromDiagonalDeg(50, 256, 256)).toBeCloseTo(expected, 9);
     expect(horizontalFovFromDiagonalDeg(50, 256, 256)).toBeLessThan(50);
   });
@@ -114,7 +113,7 @@ describe("equirectUvForViewPixel", () => {
       0,
       (OUT_H - 1) / 2,
       SRC_W,
-      SRC_H
+      SRC_H,
     ) as [number, number];
     const wide = equirectUvForViewPixel(
       { yawDeg: 0, pitchDeg: 0, fovDeg: 90 },
@@ -123,7 +122,7 @@ describe("equirectUvForViewPixel", () => {
       0,
       (OUT_H - 1) / 2,
       SRC_W,
-      SRC_H
+      SRC_H,
     ) as [number, number];
     // Left edge of the view: lower u for both, but the wide view reaches further.
     expect(near[0]).toBeLessThan(0.5);
@@ -182,15 +181,7 @@ describe("renderRectilinearView", () => {
   it("maps the view center onto the source center texel exactly (odd dims)", () => {
     const source = gradientSource();
     const target = new Uint8ClampedArray(5 * 5 * 4);
-    renderRectilinearView(
-      target,
-      5,
-      5,
-      source.data,
-      source.width,
-      source.height,
-      DV_DEFAULT_VIEW
-    );
+    renderRectilinearView(target, 5, 5, source.data, source.width, source.height, DV_DEFAULT_VIEW);
     const center = (2 * 5 + 2) * 4;
     // uv (0.5, 0.5) × (sw−1) = (2, 2) exactly → no interpolation blur.
     expect(target[center]).toBe(source.data[(2 * 5 + 2) * 4]);

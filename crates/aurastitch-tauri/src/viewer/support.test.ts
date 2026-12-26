@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: vi.fn((path: string) => `asset://${path}`),
@@ -44,18 +44,22 @@ describe("standalone viewer support", () => {
     expect(request.sceneConfigUrl).toBe("asset:///panos/city.jpg");
     expect(request.sceneConfig.assets).toEqual({ equirect: "asset:///panos/city.jpg" });
     expect(request.sceneConfig.metadata).toEqual({ heading_deg: 90, pitch_deg: 4, roll_deg: -2 });
-    expect(invokeMock).toHaveBeenCalledWith("image_embedded_metadata_summary", { path: "/panos/city.jpg" });
+    expect(invokeMock).toHaveBeenCalledWith("image_embedded_metadata_summary", {
+      path: "/panos/city.jpg",
+    });
   });
 
   it("prefers tour bundles when opening a bundle directory", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "asset:///bundle/tour.json") {
-        return new Response(JSON.stringify({
-          version: 1,
-          initial_scene: "lobby",
-          scenes: [{ id: "lobby", config: "config.json" }],
-        }));
+        return new Response(
+          JSON.stringify({
+            version: 1,
+            initial_scene: "lobby",
+            scenes: [{ id: "lobby", config: "config.json" }],
+          }),
+        );
       }
       return new Response(null, { status: 404 });
     });
@@ -88,7 +92,9 @@ describe("standalone viewer support", () => {
     if (request.kind !== "scene") {
       throw new Error("expected scene request");
     }
-    expect(request.sceneConfig.deep_zoom_manifest).toBe("asset:///bundle/assets/deepzoom/manifest.json");
+    expect(request.sceneConfig.deep_zoom_manifest).toBe(
+      "asset:///bundle/assets/deepzoom/manifest.json",
+    );
     expect(request.sceneConfig.mode).toBe("equirect");
   });
 
@@ -119,13 +125,17 @@ describe("standalone viewer support", () => {
   it("returns a clear error for unsupported inputs", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 404 }));
 
-    await expect(resolveViewerOpenRequest("/bundle/pano.psd")).rejects.toThrow(/not a supported standalone viewer input/i);
+    await expect(resolveViewerOpenRequest("/bundle/pano.psd")).rejects.toThrow(
+      /not a supported standalone viewer input/i,
+    );
   });
 
   it("normalizes basic path helpers", () => {
     expect(pathBasename("C:\\panos\\city.jpg")).toBe("city.jpg");
     expect(pathDirname("C:\\panos\\city.jpg")).toBe("C:\\panos");
-    expect(joinFsPath("C:\\panos", "deepzoom/manifest.json")).toBe("C:\\panos\\deepzoom\\manifest.json");
+    expect(joinFsPath("C:\\panos", "deepzoom/manifest.json")).toBe(
+      "C:\\panos\\deepzoom\\manifest.json",
+    );
     expect(isRawPanoramaPath("/panos/city.tiff")).toBe(true);
     expect(isRawPanoramaPath("/panos/city.exr")).toBe(false);
   });

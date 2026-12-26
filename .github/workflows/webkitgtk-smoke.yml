@@ -6,7 +6,7 @@ name: webkitgtk-smoke
 #
 # Shape:
 # - The app runs against a plain `cargo build` binary (Tauri v2 embeds
-#   frontendDist ../dist at compile time, so `npm run build` + `cargo build`
+#   frontendDist ../dist at compile time, so `pnpm run build` + `cargo build`
 #   is the packaged shape without full bundling).
 # - Jammy coverage runs in an `ubuntu:22.04` container because the hosted 22.04
 #   image is retired; `libwebkit2gtk-4.1` may be missing there. If it proves
@@ -44,9 +44,12 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crates/aurastitch-tauri/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: crates/aurastitch-tauri/.nvmrc
       - name: Install WebKitGTK + xvfb + tooling
         run: |
           apt-get update
@@ -61,7 +64,7 @@ jobs:
             xvfb xdotool imagemagick file
       - name: Build frontend bundle (embedded by the binary)
         working-directory: crates/aurastitch-tauri
-        run: npm ci && npm run build
+        run: pnpm install --frozen-lockfile && pnpm run build
       - name: Build the app binary (packaged shape)
         run: cargo build -p aurastitch-tauri
       - name: Launch under xvfb and assert the shell came up

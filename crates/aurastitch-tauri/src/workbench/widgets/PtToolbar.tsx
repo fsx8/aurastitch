@@ -39,7 +39,7 @@ export function PtToolbarButton(props: {
       className={cn(
         "pt-tool-btn",
         props.children != null && "pt-tool-label-btn",
-        props.active && "pt-tool-btn-toggle-active"
+        props.active && "pt-tool-btn-toggle-active",
       )}
       aria-label={props.label}
       aria-pressed={props.active === undefined ? undefined : props.active}

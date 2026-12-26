@@ -1,6 +1,6 @@
-import React from "react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
 import type { JobSummary } from "../../app/types";
 import { renderWithI18n } from "../../test/renderWithI18n";
@@ -43,7 +43,10 @@ function StoreProbe() {
   const error = useAppStore((store) => store.error);
   return (
     <div>
-      <button onClick={() => setJobs((prev) => [...prev, job({ id: `job-align-${prev.length + 1}` })])} data-testid="push-job">
+      <button
+        onClick={() => setJobs((prev) => [...prev, job({ id: `job-align-${prev.length + 1}` })])}
+        data-testid="push-job"
+      >
         push
       </button>
       <button
@@ -52,8 +55,8 @@ function StoreProbe() {
             prev.map((candidate) =>
               candidate.id === "job-align-1"
                 ? { ...candidate, status: "failed" as const, message: "solver blew up" }
-                : candidate
-            )
+                : candidate,
+            ),
           )
         }
         data-testid="fail-job"
@@ -66,8 +69,8 @@ function StoreProbe() {
             prev.map((candidate) =>
               candidate.id === "job-align-1"
                 ? { ...candidate, progress: 0.9, message: "Rendering…" }
-                : candidate
-            )
+                : candidate,
+            ),
           )
         }
         data-testid="progress-job"
@@ -119,7 +122,7 @@ describe("JobProgressDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
-      expect(invokeMock).toHaveBeenCalledWith("job_cancel", { job_id: "job-align-2" })
+      expect(invokeMock).toHaveBeenCalledWith("job_cancel", { job_id: "job-align-2" }),
     );
   });
 
@@ -144,7 +147,7 @@ describe("JobProgressDialog", () => {
 
     await waitFor(() => expect(screen.queryByTestId("job-progress-dialog")).toBeNull());
     await waitFor(() =>
-      expect(screen.getByTestId("store-error")).toHaveTextContent(/Aligning images failed/)
+      expect(screen.getByTestId("store-error")).toHaveTextContent(/Aligning images failed/),
     );
     expect(screen.getByTestId("store-error")).toHaveTextContent("solver blew up");
   });
@@ -155,7 +158,14 @@ describe("JobProgressDialog", () => {
       React.useEffect(() => {
         // A stale queued align job present at mount (started before the shell
         // mounted) must not raise the modal.
-        setJobs([job({ id: "boot-job", status: "queued", progress: 0, started_at: "2026-01-01T00:00:00Z" })]);
+        setJobs([
+          job({
+            id: "boot-job",
+            status: "queued",
+            progress: 0,
+            started_at: "2026-01-01T00:00:00Z",
+          }),
+        ]);
       }, [setJobs]);
       return null;
     }

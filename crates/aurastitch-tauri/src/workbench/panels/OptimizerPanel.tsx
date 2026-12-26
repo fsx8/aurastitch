@@ -1,9 +1,9 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
-import type { ImageViewpointMode, ProjectOptimizeV1 } from "../../app/types/editor";
 import type { ProjectStateResponse } from "../../app/types";
+import type { ImageViewpointMode, ProjectOptimizeV1 } from "../../app/types/editor";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -49,7 +49,7 @@ export function distortionPreset(optimize: ProjectOptimizeV1): string {
 
 export function applyDistortionPreset(
   optimize: ProjectOptimizeV1,
-  preset: string
+  preset: string,
 ): ProjectOptimizeV1 {
   return {
     ...optimize,
@@ -67,7 +67,7 @@ function anchorOf(optimize: ProjectOptimizeV1 | null): number {
 /** Per-image viewpoint mode (default "optimize"). */
 export function viewpointModeOf(
   optimize: ProjectOptimizeV1 | null,
-  imageId: number
+  imageId: number,
 ): ImageViewpointMode {
   return optimize?.viewpoint_modes?.[String(imageId)] ?? "optimize";
 }
@@ -93,7 +93,6 @@ export function OptimizerPanel() {
       setRunning(false);
     }
   }, [jobs]);
-
 
   const project = projectState?.project ?? null;
   const images = project?.images ?? [];
@@ -159,17 +158,15 @@ export function OptimizerPanel() {
     }
   };
 
-  const unbackedTooltip = tr(
-    "The solver has no input for this parameter, so it stays disabled."
-  );
+  const unbackedTooltip = tr("The solver has no input for this parameter, so it stays disabled.");
   const levelSecondPassTooltip = tr(
-    "After the main solve, level the horizon from the horizontal/vertical line constraints and bake the shared world rotation into the solved poses. Requires hor/vert line constraints (straighten) to have an effect."
+    "After the main solve, level the horizon from the horizontal/vertical line constraints and bake the shared world rotation into the solved poses. Requires hor/vert line constraints (straighten) to have an effect.",
   );
   const viewpointModeTooltip = tr(
-    "Optimize solves this image's viewpoint translation; Keep keeps its current value without further optimization; Reset zeroes it on the next optimize. Applies to images with viewpoint correction enabled."
+    "Optimize solves this image's viewpoint translation; Keep keeps its current value without further optimization; Reset zeroes it on the next optimize. Applies to images with viewpoint correction enabled.",
   );
   const poseRowTooltip = tr(
-    "The engine optimizes all pose parameters together: unchecking any box holds the image's pose (excluded from optimization); its control points still constrain the other images."
+    "The engine optimizes all pose parameters together: unchecking any box holds the image's pose (excluded from optimization); its control points still constrain the other images.",
   );
 
   const isExcluded = (id: number) => excluded.has(id);
@@ -223,11 +220,7 @@ export function OptimizerPanel() {
                     type="checkbox"
                     checked={optimized}
                     disabled={isAnchor}
-                    title={
-                      isAnchor
-                        ? tr("The anchor image's pose is held fixed.")
-                        : poseRowTooltip
-                    }
+                    title={isAnchor ? tr("The anchor image's pose is held fixed.") : poseRowTooltip}
                     aria-label={tr("Optimize {axis} of image {n}", { axis, n: index + 1 })}
                     onChange={() => toggleExcluded(image.id)}
                   />
@@ -266,138 +259,157 @@ export function OptimizerPanel() {
               pushes it below the fold once the image count grows). */}
           <div className="pt-opt-advanced">
             <div className="pt-opt-advanced-main">
-                <div className="pt-opt-section">{tr("Optimize globally:")}</div>
-                <table className="pt-opt-matrix" data-testid="opt-global-matrix">
-              <thead>
-                <tr>
-                  <th />
-                  <th>{tr("FoV / Focal Length")}</th>
-                  <th>a</th>
-                  <th>b</th>
-                  <th>c</th>
-                  <th>{tr("Fisheye factor")}</th>
-                  <th>{tr("Shift (long side)")}</th>
-                  <th>{tr("Shift (short side)")}</th>
-                  <th>{tr("Shear (horz)")}</th>
-                  <th>{tr("Shear (vert)")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="pt-opt-row-label">{tr("Global lens profile")}</td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      data-testid="opt-global-lens"
-                      checked={optimize.optimize_lens}
-                      title={tr("Optimizes the lens focal length (per lens group).")}
-                      onChange={(event) =>
-                        patch((current) => ({
-                          ...current,
-                          optimize_lens: event.target.checked,
-                          self_calib: event.target.checked ? "focal" : "off",
-                        }))
-                      }
-                    />
-                  </td>
-                  {["a", "b", "c"].map((axis) => (
-                    <td key={axis}>
+              <div className="pt-opt-section">{tr("Optimize globally:")}</div>
+              <table className="pt-opt-matrix" data-testid="opt-global-matrix">
+                <thead>
+                  <tr>
+                    <th />
+                    <th>{tr("FoV / Focal Length")}</th>
+                    <th>a</th>
+                    <th>b</th>
+                    <th>c</th>
+                    <th>{tr("Fisheye factor")}</th>
+                    <th>{tr("Shift (long side)")}</th>
+                    <th>{tr("Shift (short side)")}</th>
+                    <th>{tr("Shear (horz)")}</th>
+                    <th>{tr("Shear (vert)")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="pt-opt-row-label">{tr("Global lens profile")}</td>
+                    <td>
                       <input
                         type="checkbox"
-                        data-testid={`opt-global-dist-${axis}`}
-                        checked={optimize.optimize_distortion}
-                        title={tr(
-                          "The engine has one distortion model: a, b and c are optimized together."
-                        )}
+                        data-testid="opt-global-lens"
+                        checked={optimize.optimize_lens}
+                        title={tr("Optimizes the lens focal length (per lens group).")}
                         onChange={(event) =>
                           patch((current) => ({
                             ...current,
-                            optimize_distortion: event.target.checked,
+                            optimize_lens: event.target.checked,
+                            self_calib: event.target.checked ? "focal" : "off",
                           }))
                         }
                       />
                     </td>
-                  ))}
-                  <td>
-                    <input type="checkbox" disabled title={unbackedTooltip} aria-label={tr("Fisheye factor")} />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      data-testid="opt-global-shift"
-                      checked={optimize.optimize_shift}
-                      title={tr(
-                        "The engine has one lens-shift model: long/short side shifts are optimized together."
-                      )}
-                      onChange={(event) =>
-                        patch((current) => ({ ...current, optimize_shift: event.target.checked }))
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="checkbox"
-                      data-testid="opt-global-shift-short"
-                      checked={optimize.optimize_shift}
-                      title={tr(
-                        "The engine has one lens-shift model: long/short side shifts are optimized together."
-                      )}
-                      onChange={(event) =>
-                        patch((current) => ({ ...current, optimize_shift: event.target.checked }))
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input type="checkbox" disabled title={unbackedTooltip} aria-label={tr("Shear (horz)")} />
-                  </td>
-                  <td>
-                    <input type="checkbox" disabled title={unbackedTooltip} aria-label={tr("Shear (vert)")} />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    {["a", "b", "c"].map((axis) => (
+                      <td key={axis}>
+                        <input
+                          type="checkbox"
+                          data-testid={`opt-global-dist-${axis}`}
+                          checked={optimize.optimize_distortion}
+                          title={tr(
+                            "The engine has one distortion model: a, b and c are optimized together.",
+                          )}
+                          onChange={(event) =>
+                            patch((current) => ({
+                              ...current,
+                              optimize_distortion: event.target.checked,
+                            }))
+                          }
+                        />
+                      </td>
+                    ))}
+                    <td>
+                      <input
+                        type="checkbox"
+                        disabled
+                        title={unbackedTooltip}
+                        aria-label={tr("Fisheye factor")}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        data-testid="opt-global-shift"
+                        checked={optimize.optimize_shift}
+                        title={tr(
+                          "The engine has one lens-shift model: long/short side shifts are optimized together.",
+                        )}
+                        onChange={(event) =>
+                          patch((current) => ({ ...current, optimize_shift: event.target.checked }))
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        data-testid="opt-global-shift-short"
+                        checked={optimize.optimize_shift}
+                        title={tr(
+                          "The engine has one lens-shift model: long/short side shifts are optimized together.",
+                        )}
+                        onChange={(event) =>
+                          patch((current) => ({ ...current, optimize_shift: event.target.checked }))
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        disabled
+                        title={unbackedTooltip}
+                        aria-label={tr("Shear (horz)")}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        disabled
+                        title={unbackedTooltip}
+                        aria-label={tr("Shear (vert)")}
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
-            <div className="pt-opt-section">{tr("Optimize per image:")}</div>
-            {renderPerImageMatrix()}
+              <div className="pt-opt-section">{tr("Optimize per image:")}</div>
+              {renderPerImageMatrix()}
 
-            <div className="pt-opt-bottom">
-              <span className="pt-lens-label">{tr("Hor / vert control points:")}</span>
-              <PtDropdown
-                value={optimize.level_second_pass ? "level_second" : "none"}
-                options={[
-                  { value: "none", label: tr("Not used") },
-                  { value: "level_second", label: tr("Level in second pass") },
-                ]}
-                onChange={(value) =>
-                  patch((current) => ({
-                    ...current,
-                    level_second_pass: value === "level_second",
-                  }))
-                }
-                title={levelSecondPassTooltip}
-                ariaLabel={tr("Hor / vert control points:")}
-              />
-              <PtCheckbox
-                label={tr("Link roll")}
-                checked={false}
-                disabled
-                onChange={() => {}}
-                title={unbackedTooltip}
-              />
-              <PtCheckbox
-                label={tr("Link pitch")}
-                checked={false}
-                disabled
-                onChange={() => {}}
-                title={unbackedTooltip}
-              />
+              <div className="pt-opt-bottom">
+                <span className="pt-lens-label">{tr("Hor / vert control points:")}</span>
+                <PtDropdown
+                  value={optimize.level_second_pass ? "level_second" : "none"}
+                  options={[
+                    { value: "none", label: tr("Not used") },
+                    { value: "level_second", label: tr("Level in second pass") },
+                  ]}
+                  onChange={(value) =>
+                    patch((current) => ({
+                      ...current,
+                      level_second_pass: value === "level_second",
+                    }))
+                  }
+                  title={levelSecondPassTooltip}
+                  ariaLabel={tr("Hor / vert control points:")}
+                />
+                <PtCheckbox
+                  label={tr("Link roll")}
+                  checked={false}
+                  disabled
+                  onChange={() => {}}
+                  title={unbackedTooltip}
+                />
+                <PtCheckbox
+                  label={tr("Link pitch")}
+                  checked={false}
+                  disabled
+                  onChange={() => {}}
+                  title={unbackedTooltip}
+                />
+              </div>
+              <div className="pt-opt-run">
+                <PtButton
+                  variant="default"
+                  disabled={running}
+                  onClick={() => void runOptimizer(false)}
+                >
+                  {running ? tr("Optimizing…") : tr("Run Optimizer")}
+                </PtButton>
+              </div>
             </div>
-            <div className="pt-opt-run">
-              <PtButton variant="default" disabled={running} onClick={() => void runOptimizer(false)}>
-                {running ? tr("Optimizing…") : tr("Run Optimizer")}
-              </PtButton>
-            </div>
-          </div>
             <div className="pt-opt-use-cp" data-testid="opt-use-cp">
               <div className="pt-field-label">{tr("Use control points of:")}</div>
               <div className="pt-opt-use-cp-list">
@@ -411,7 +423,7 @@ export function OptimizerPanel() {
                         image.id === anchor
                           ? tr("The anchor image's pose is held fixed.")
                           : tr(
-                              "Unchecked holds the image's pose during the solve (its control points still constrain the other images)."
+                              "Unchecked holds the image's pose during the solve (its control points still constrain the other images).",
                             )
                       }
                       onChange={() => toggleExcluded(image.id)}
@@ -451,7 +463,7 @@ export function OptimizerPanel() {
               data-testid="opt-focal"
               checked={optimize.optimize_lens}
               title={tr(
-                "Optimizes the lens focal length (per lens group self-calibration while checked)."
+                "Optimizes the lens focal length (per lens group self-calibration while checked).",
               )}
               onChange={(event) =>
                 patch((current) => ({
@@ -474,7 +486,7 @@ export function OptimizerPanel() {
               ]}
               onChange={(value) => patch((current) => applyDistortionPreset(current, value))}
               title={tr(
-                "None: off · Light: distortion · Heavy: distortion + principal point · Heavy + lens shift: distortion + principal point + shift."
+                "None: off · Light: distortion · Heavy: distortion + principal point · Heavy + lens shift: distortion + principal point + shift.",
               )}
             />
           </div>

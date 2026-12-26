@@ -17,7 +17,12 @@ import {
   ToolbarZoomInIcon,
   ToolbarZoomOutIcon,
 } from "../icons";
-import { PtToolbar, PtToolbarButton, PtToolbarSeparator, PtToolbarSpacer } from "../widgets/PtToolbar";
+import {
+  PtToolbar,
+  PtToolbarButton,
+  PtToolbarSeparator,
+  PtToolbarSpacer,
+} from "../widgets/PtToolbar";
 
 /**
  * Main-window toolbar: one compact

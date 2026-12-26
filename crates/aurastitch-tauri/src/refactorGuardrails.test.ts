@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const SRC_ROOT = path.resolve(import.meta.dirname);
 
@@ -151,34 +151,96 @@ describe("React refactor guardrails", () => {
   it("keeps top-level shell and rehosted panels below guardrail size ceilings", () => {
     expect(lineCount("App.tsx")).toBeLessThanOrEqual(40);
     expect(lineCount(path.join("app", "AppShell.tsx"))).toBeLessThanOrEqual(540);
-    expect(lineCount(path.join("workbench", "panels", "sourceImages", "RigStereoPanel.tsx"))).toBeLessThanOrEqual(400);
-    expect(lineCount(path.join("workbench", "panels", "sourceImages", "rig-stereo", "RigDraftEditor.tsx"))).toBeLessThanOrEqual(320);
-    expect(lineCount(path.join("workbench", "panels", "sourceImages", "rig-stereo", "StereoWorkflowSection.tsx"))).toBeLessThanOrEqual(260);
+    expect(
+      lineCount(path.join("workbench", "panels", "sourceImages", "RigStereoPanel.tsx")),
+    ).toBeLessThanOrEqual(400);
+    expect(
+      lineCount(
+        path.join("workbench", "panels", "sourceImages", "rig-stereo", "RigDraftEditor.tsx"),
+      ),
+    ).toBeLessThanOrEqual(320);
+    expect(
+      lineCount(
+        path.join("workbench", "panels", "sourceImages", "rig-stereo", "StereoWorkflowSection.tsx"),
+      ),
+    ).toBeLessThanOrEqual(260);
   });
 
   it("keeps batch and photometric modules decomposed into focused files", () => {
     // BatchCenter + batch-center/* retired with their surface; the
     // Batch Stitcher surface is the queue home.
-    expect(lineCount(path.join("components", "batch", "BatchBuilder.tsx"))).toBeLessThanOrEqual(320);
-    expect(lineCount(path.join("components", "batch", "batch-builder", "BatchBuilderConfigPanel.tsx"))).toBeLessThanOrEqual(280);
-    expect(lineCount(path.join("components", "batch", "batch-builder", "BatchBuilderPreviewSidebar.tsx"))).toBeLessThanOrEqual(100);
-    expect(lineCount(path.join("components", "batch", "batch-builder", "BatchBuilderGroupDetailPanel.tsx"))).toBeLessThanOrEqual(130);
-    expect(lineCount(path.join("components", "batch", "batch-builder", "BatchBuilderUnassignedPanel.tsx"))).toBeLessThanOrEqual(130);
-    expect(lineCount(path.join("workbench", "panels", "exposure", "PhotometricTab.tsx"))).toBeLessThanOrEqual(180);
-    expect(lineCount(path.join("workbench", "panels", "exposure", "photometric", "sections.tsx"))).toBeLessThanOrEqual(540);
+    expect(lineCount(path.join("components", "batch", "BatchBuilder.tsx"))).toBeLessThanOrEqual(
+      320,
+    );
+    expect(
+      lineCount(path.join("components", "batch", "batch-builder", "BatchBuilderConfigPanel.tsx")),
+    ).toBeLessThanOrEqual(280);
+    expect(
+      lineCount(
+        path.join("components", "batch", "batch-builder", "BatchBuilderPreviewSidebar.tsx"),
+      ),
+    ).toBeLessThanOrEqual(100);
+    expect(
+      lineCount(
+        path.join("components", "batch", "batch-builder", "BatchBuilderGroupDetailPanel.tsx"),
+      ),
+    ).toBeLessThanOrEqual(130);
+    expect(
+      lineCount(
+        path.join("components", "batch", "batch-builder", "BatchBuilderUnassignedPanel.tsx"),
+      ),
+    ).toBeLessThanOrEqual(130);
+    expect(
+      lineCount(path.join("workbench", "panels", "exposure", "PhotometricTab.tsx")),
+    ).toBeLessThanOrEqual(180);
+    // Raised once when the formatter reflowed the file; split it before raising again.
+    expect(
+      lineCount(path.join("workbench", "panels", "exposure", "photometric", "sections.tsx")),
+    ).toBeLessThanOrEqual(600);
   });
 
   it("keeps extracted preference, lens, masking, and editor modules focused", () => {
-    expect(lineCount(path.join("app", "preferences-panel", "MonitorColorPreferencesSection.tsx"))).toBeLessThanOrEqual(180);
-    expect(lineCount(path.join("workbench", "panels", "lensSettings", "useLensProfilesActions.ts"))).toBeLessThanOrEqual(80);
-    expect(lineCount(path.join("workbench", "panels", "lensSettings", "useLensProfileLibraryActions.ts"))).toBeLessThanOrEqual(280);
-    expect(lineCount(path.join("workbench", "panels", "lensSettings", "useLensProfileBindingActions.ts"))).toBeLessThanOrEqual(240);
-    expect(lineCount(path.join("workbench", "panels", "lensSettings", "useLensProfileCalibrationActions.ts"))).toBeLessThanOrEqual(120);
-    expect(lineCount(path.join("workbench", "panoramaEditor", "masking", "MaskCanvas.tsx"))).toBeLessThanOrEqual(320);
-    expect(lineCount(path.join("workbench", "panoramaEditor", "masking", "MaskingControls.tsx"))).toBeLessThanOrEqual(240);
-    expect(lineCount(path.join("workbench", "panoramaEditor", "inspection", "ParallaxPanel.tsx"))).toBeLessThanOrEqual(80);
-    expect(lineCount(path.join("workbench", "panoramaEditor", "inspection", "ParallaxConfigSection.tsx"))).toBeLessThanOrEqual(180);
-    expect(lineCount(path.join("workbench", "panoramaEditor", "inspection", "ParallaxPlanesSection.tsx"))).toBeLessThanOrEqual(220);
+    expect(
+      lineCount(path.join("app", "preferences-panel", "MonitorColorPreferencesSection.tsx")),
+    ).toBeLessThanOrEqual(180);
+    expect(
+      lineCount(path.join("workbench", "panels", "lensSettings", "useLensProfilesActions.ts")),
+    ).toBeLessThanOrEqual(80);
+    expect(
+      lineCount(
+        path.join("workbench", "panels", "lensSettings", "useLensProfileLibraryActions.ts"),
+      ),
+    ).toBeLessThanOrEqual(280);
+    expect(
+      lineCount(
+        path.join("workbench", "panels", "lensSettings", "useLensProfileBindingActions.ts"),
+      ),
+    ).toBeLessThanOrEqual(240);
+    expect(
+      lineCount(
+        path.join("workbench", "panels", "lensSettings", "useLensProfileCalibrationActions.ts"),
+      ),
+    ).toBeLessThanOrEqual(120);
+    // Raised once when the formatter reflowed the file; split it before raising again.
+    expect(
+      lineCount(path.join("workbench", "panoramaEditor", "masking", "MaskCanvas.tsx")),
+    ).toBeLessThanOrEqual(360);
+    expect(
+      lineCount(path.join("workbench", "panoramaEditor", "masking", "MaskingControls.tsx")),
+    ).toBeLessThanOrEqual(240);
+    expect(
+      lineCount(path.join("workbench", "panoramaEditor", "inspection", "ParallaxPanel.tsx")),
+    ).toBeLessThanOrEqual(80);
+    expect(
+      lineCount(
+        path.join("workbench", "panoramaEditor", "inspection", "ParallaxConfigSection.tsx"),
+      ),
+    ).toBeLessThanOrEqual(180);
+    expect(
+      lineCount(
+        path.join("workbench", "panoramaEditor", "inspection", "ParallaxPlanesSection.tsx"),
+      ),
+    ).toBeLessThanOrEqual(220);
   });
 
   it("keeps React test suites split into focused files", () => {

@@ -50,9 +50,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
   const [detectionMode, setDetectionMode] = React.useState<DetectionMode>("fixed_count");
   const [fixedCount, setFixedCount] = React.useState(DEFAULT_FIXED_COUNT);
   const [minImages, setMinImages] = React.useState(DEFAULT_MIN_IMAGES);
-  const [contentGapMultiple, setContentGapMultiple] = React.useState(
-    DEFAULT_CONTENT_GAP_MULTIPLE
-  );
+  const [contentGapMultiple, setContentGapMultiple] = React.useState(DEFAULT_CONTENT_GAP_MULTIPLE);
   const [groups, setGroups] = React.useState<WizardGroup[]>([]);
   const [unassigned, setUnassigned] = React.useState<DetectGroupsResponse["unassigned"]>([]);
   const [templatePath, setTemplatePath] = React.useState("");
@@ -70,7 +68,8 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
   }, []);
 
   const hasGroups = groups.length > 0;
-  const canGenerate = hasGroups && templatePath.trim().length > 0 && batchListPath.trim().length > 0;
+  const canGenerate =
+    hasGroups && templatePath.trim().length > 0 && batchListPath.trim().length > 0;
 
   /** Resolves with the picked folder (null = dialog cancelled). */
   async function pickSourceFolder(): Promise<string | null> {
@@ -114,7 +113,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
         tr("Detected {count} panoramas in {folder}", {
           count: res.groups.length,
           folder: res.input_dir,
-        })
+        }),
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -219,7 +218,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
         tr("Generated {count} projects. Batch list: {path}", {
           count: res.jobs.length,
           path: res.state_path,
-        })
+        }),
       );
       if (sendToBatchStitcher) props.onOpenBatchStitcher?.();
     } catch (err) {
@@ -230,14 +229,19 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-auto p-3 text-sm" data-testid="batch-builder-wizard">
+    <div
+      className="flex h-full min-h-0 flex-col overflow-auto p-3 text-sm"
+      data-testid="batch-builder-wizard"
+    >
       <h2 className="text-base font-semibold">{tr("Batch Builder")}</h2>
       {error ? <pre className="pt-prose-error whitespace-pre-wrap">{error}</pre> : null}
       {status ? <div className="as-status-note as-status-success mt-2">{status}</div> : null}
 
       {/* Step 1 — detect panoramas or pick images manually. */}
       <div className="mt-3 flex items-center gap-2">
-        <span className="pt-assistant-step-badge" aria-hidden="true">1</span>
+        <span className="pt-assistant-step-badge" aria-hidden="true">
+          1
+        </span>
         <button
           type="button"
           className="btn btn-sm"
@@ -263,8 +267,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
         <label>
-          {tr("Detection mode")}
-          {" "}
+          {tr("Detection mode")}{" "}
           <select
             value={detectionMode}
             onChange={(e) => setDetectionMode(e.target.value as DetectionMode)}
@@ -280,56 +283,52 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
         </label>
         {detectionMode === "fixed_count" ? (
           <label>
-            {tr("Images per panorama")}
-            {" "}
+            {tr("Images per panorama")}{" "}
             <input
               type="number"
               min={1}
               value={fixedCount}
               onChange={(e) => setFixedCount(Math.max(1, Number(e.target.value) || 1))}
               aria-label="Images per panorama (fixed count)"
-              className="w-16 input input-xs"
+              className="input input-xs w-16"
             />
           </label>
         ) : (
           <label
             title={tr(
-              "Split when the time gap between shots exceeds this multiple of the median interval"
+              "Split when the time gap between shots exceeds this multiple of the median interval",
             )}
           >
-            {tr("Split gap (× median interval)")}
-            {" "}
+            {tr("Split gap (× median interval)")}{" "}
             <input
               type="number"
               min={1}
               value={contentGapMultiple}
               onChange={(e) => setContentGapMultiple(Math.max(1, Number(e.target.value) || 1))}
               aria-label="Split gap multiple of the median interval"
-              className="w-16 input input-xs"
+              className="input input-xs w-16"
             />
           </label>
         )}
         <label>
-          {tr("Minimum images")}
-          {" "}
+          {tr("Minimum images")}{" "}
           <input
             type="number"
             min={1}
             value={minImages}
             onChange={(e) => setMinImages(Math.max(1, Number(e.target.value) || 1))}
             aria-label="Minimum images per panorama"
-            className="w-16 input input-xs"
+            className="input input-xs w-16"
           />
         </label>
         <label>
-          {tr("Pattern")}
-          {" "}
+          {tr("Pattern")}{" "}
           <input
             type="text"
             value={pattern}
             onChange={(e) => setPattern(e.target.value)}
             aria-label="File pattern"
-            className="w-24 input input-xs"
+            className="input input-xs w-24"
           />
         </label>
         <label className="flex items-center gap-1">
@@ -344,7 +343,10 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
       </div>
 
       {/* Editable groups table (group → ordered image list). */}
-      <div className="mt-3 min-h-0 flex-1 overflow-auto border border-base-300/40" data-testid="wizard-groups-table">
+      <div
+        className="border-base-300/40 mt-3 min-h-0 flex-1 overflow-auto border"
+        data-testid="wizard-groups-table"
+      >
         {hasGroups ? (
           <table className="w-full border-collapse">
             <tbody>
@@ -360,7 +362,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
                         className="input input-xs w-48"
                       />
                     </td>
-                    <td className="px-2 py-1 text-xs text-base-content/60">
+                    <td className="text-base-content/60 px-2 py-1 text-xs">
                       {tr("{count} images", { count: group.images.length })}
                     </td>
                     <td className="px-2 py-1 text-right">
@@ -394,7 +396,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
                       <td className="px-2 py-0.5 pl-6 font-mono text-xs" title={image}>
                         {baseName(image)}
                       </td>
-                      <td className="px-2 py-0.5 text-xs text-base-content/40" title={image}>
+                      <td className="text-base-content/40 px-2 py-0.5 text-xs" title={image}>
                         {image}
                       </td>
                       <td className="px-2 py-0.5 text-right text-xs">
@@ -429,13 +431,13 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
             </tbody>
           </table>
         ) : (
-          <div className="p-6 text-center text-base-content/50">
+          <div className="text-base-content/50 p-6 text-center">
             {tr("No panoramas yet — detect them in a folder or select images manually.")}
           </div>
         )}
       </div>
       {unassigned.length > 0 ? (
-        <div className="mt-1 text-xs text-warning">
+        <div className="text-warning mt-1 text-xs">
           {tr("{count} images were left out (remainder below the minimum): {paths}", {
             count: unassigned.length,
             paths: unassigned.map((u) => u.path).join(", "),
@@ -444,14 +446,18 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
       ) : null}
 
       {/* Step 2 — generate projects into a batch list. */}
-      <div className="mt-3 border-t border-base-300/40 pt-3">
+      <div className="border-base-300/40 mt-3 border-t pt-3">
         <div className="flex items-center gap-2">
-          <span className="pt-assistant-step-badge" aria-hidden="true">2</span>
+          <span className="pt-assistant-step-badge" aria-hidden="true">
+            2
+          </span>
           <span className="font-semibold">{tr("Generate projects:")}</span>
         </div>
         <div className="mt-2 grid gap-2">
           <div className="flex items-center gap-2">
-            <label className="w-40 shrink-0" htmlFor="wizard-template-select">{tr("Use template:")}</label>
+            <label className="w-40 shrink-0" htmlFor="wizard-template-select">
+              {tr("Use template:")}
+            </label>
             <select
               id="wizard-template-select"
               className="select select-sm w-72"
@@ -495,12 +501,16 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
                   onChange={() => setRunAlignBefore(false)}
                   aria-label="Will not run Align Images; stitch exactly like the template"
                 />
-                {tr("will not run 'Align Images': each panorama will be stitched exactly like the template")}
+                {tr(
+                  "will not run 'Align Images': each panorama will be stitched exactly like the template",
+                )}
               </label>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <label className="w-40 shrink-0" htmlFor="wizard-batch-list-path">{tr("Save to Batch List:")}</label>
+            <label className="w-40 shrink-0" htmlFor="wizard-batch-list-path">
+              {tr("Save to Batch List:")}
+            </label>
             <input
               id="wizard-batch-list-path"
               type="text"

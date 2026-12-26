@@ -1,5 +1,5 @@
-import type { UiMode } from "../uiMode";
 import type { KeyCombo } from "../shortcuts/keys";
+import type { UiMode } from "../uiMode";
 
 export type Command = {
   id: string;
@@ -99,7 +99,9 @@ export type CommandActions = {
 
   // Layout
   sidebar_toggle: () => void;
-  sidebar_section_toggle: (section: "workflow" | "recent_projects" | "jobs" | "preferences") => void;
+  sidebar_section_toggle: (
+    section: "workflow" | "recent_projects" | "jobs" | "preferences",
+  ) => void;
   settings_open: () => void;
   layout_reset: () => void;
   cp_table_toggle: () => void;
@@ -132,7 +134,16 @@ export type CommandActions = {
 
   // Tools ▸ AuraStitch dialog hosts + Open Folder entries
   /** Opens one of the seven Tools ▸ AuraStitch dialog hosts. */
-  aura_dialog_open: (id: "job_history" | "diagnostics" | "external_tools" | "hooks" | "plugins_adapters" | "cache" | "fix_output_metadata") => void;
+  aura_dialog_open: (
+    id:
+      | "job_history"
+      | "diagnostics"
+      | "external_tools"
+      | "hooks"
+      | "plugins_adapters"
+      | "cache"
+      | "fix_output_metadata",
+  ) => void;
   /** Tools ▸ Open Folder ▸ Project Folder. */
   open_project_folder: () => Promise<void>;
   /** Tools ▸ Open Folder ▸ Output Folder (the folder holding the latest output). */
@@ -167,7 +178,7 @@ export type CommandActions = {
   /** Control Points menu CP-editor preference toggles (E6 binds the same
    * store in the Preferences CP Editor tab). */
   cp_editor_pref_toggle: (
-    pref: "auto_jump" | "link_scrollbars" | "auto_add" | "auto_contrast"
+    pref: "auto_jump" | "link_scrollbars" | "auto_add" | "auto_contrast",
   ) => void;
   /** Tools ▸ Control Point Assistant: the assistant surface (analyze +
    * regenerate report). */

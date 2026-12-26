@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -76,8 +76,6 @@ function makeState(overrides?: {
   annotations?: unknown;
   preview_mode?: "display_referred" | "true_hdr";
 }) {
-  const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
-  void invokeMock;
   return {
     project_path: null,
     autosave_path: null,
@@ -174,11 +172,19 @@ function baseMock(curState: () => unknown) {
     if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
     if (cmd === "recipes_list_builtin") return Promise.resolve([]);
     if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-    if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+    if (cmd === "cache_stats")
+      return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
     if (cmd === "jobs_list") return Promise.resolve([]);
-    if (cmd === "editor_render_preview") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64, width: 100, height: 50, warnings: [] });
+    if (cmd === "editor_render_preview")
+      return Promise.resolve({
+        png_base64: ONE_BY_ONE_PNG_BASE64,
+        width: 100,
+        height: 50,
+        warnings: [],
+      });
     if (cmd === "editor_get_render_extras") return Promise.resolve({ gains: null, seam: null });
-    if (cmd === "detail_view_render") return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64, width: 64, height: 64 });
+    if (cmd === "detail_view_render")
+      return Promise.resolve({ png_base64: ONE_BY_ONE_PNG_BASE64, width: 64, height: 64 });
     return null;
   };
 }
@@ -201,7 +207,7 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Panorama Editor" }));
@@ -219,12 +225,10 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
 
   it("adds and deletes an annotation layer from the PE annotations popover", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
-    let curAnnotations: any = undefined;
     let curState: any = makeState({ annotations: { version: 1, layers: [] } });
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
       if (cmd === "project_set_annotations") {
-        curAnnotations = args.annotations;
         curState = makeState({ annotations: args.annotations });
         return Promise.resolve(curState);
       }
@@ -242,7 +246,7 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Panorama Editor" }));
@@ -277,7 +281,6 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
       const layers = lastCall?.[1]?.annotations?.layers ?? [];
       expect(layers.length).toBe(1);
     });
-    void curAnnotations;
   });
 
   it("maps the PE Post-Process section onto the photometric tonemap IPC", async () => {
@@ -304,7 +307,7 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Panorama Editor" }));
@@ -321,7 +324,7 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
         .at(-1);
       const tonemap = lastCall?.[1]?.settings?.tonemap;
       expect(tonemap).toEqual(
-        expect.objectContaining({ exposure: 1.5, contrast: 0, saturation: 1, gamma: 1 })
+        expect.objectContaining({ exposure: 1.5, contrast: 0, saturation: 1, gamma: 1 }),
       );
     });
 
@@ -364,7 +367,7 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Panorama Editor" }));
@@ -384,12 +387,14 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
       expect(within(readout).getByTestId("pe-sampler-rgb8").textContent).toBe("255, 128, 0");
     });
     expect(within(readout).getByTestId("pe-sampler-float").textContent).toContain(
-      "float: 1.0000, 0.5020, 0.0000"
+      "float: 1.0000, 0.5020, 0.0000",
     );
     expect(within(readout).getByTestId("pe-sampler-mode").textContent).toContain(
-      "display-referred preview"
+      "display-referred preview",
     );
-    const sampleCall = (invokeMock as any).mock.calls.find((c: any[]) => c[0] === "sample_pixel_color");
+    const sampleCall = (invokeMock as any).mock.calls.find(
+      (c: any[]) => c[0] === "sample_pixel_color",
+    );
     expect(sampleCall?.[1]?.u).toBeCloseTo(0.5, 2);
     expect(sampleCall?.[1]?.v).toBeCloseTo(0.5, 2);
 
@@ -422,24 +427,22 @@ describe("Panorama Editor tools (post-process + annotations IPC contracts)", () 
           panorama_editor: { open: false, x: 48, y: 56, width: 560, height: 380, z: 1 },
           detail_viewer: { open: true, x: 640, y: 120, width: 360, height: 320, z: 2 },
         },
-      })
+      }),
     );
 
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     const dvWindow = await screen.findByTestId("detail-viewer-window");
 
-    fireEvent.click(
-      await within(dvWindow).findByRole("button", { name: "Save snapshot…" })
-    );
+    fireEvent.click(await within(dvWindow).findByRole("button", { name: "Save snapshot…" }));
 
     await waitFor(() => {
       const call = (invokeMock as any).mock.calls.find(
-        (c: any[]) => c[0] === "detail_view_save_snapshot"
+        (c: any[]) => c[0] === "detail_view_save_snapshot",
       );
       expect(call).toBeTruthy();
       // The visible patch's native-resolution render, written to the

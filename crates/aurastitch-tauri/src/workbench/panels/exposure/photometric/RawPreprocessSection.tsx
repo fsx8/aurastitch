@@ -1,6 +1,6 @@
 import React from "react";
-import { useTr } from "../../../../i18n";
 import type { PhotometricSettingsV1 } from "../../../../app/types";
+import { useTr } from "../../../../i18n";
 
 export type RawDraftSetter = React.Dispatch<React.SetStateAction<PhotometricSettingsV1>>;
 
@@ -55,22 +55,24 @@ export function RawPreprocessSection(props: {
     });
 
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
-      <div className="mb-3 text-sm font-semibold text-base-content">RAW Preprocess</div>
-      <div className="mb-3 text-xs text-base-content/60">
+    <section className="rounded-box border-base-300 bg-base-100 border p-4 shadow-sm">
+      <div className="text-base-content mb-3 text-sm font-semibold">RAW Preprocess</div>
+      <div className="text-base-content/60 mb-3 text-xs">
         {tr("Affects RAW/DNG source decoding at align and render.")}
       </div>
       <div className="space-y-2">
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">
+          <span className="label-text text-base-content/70 text-xs">
             {tr("Noise reduction strength")}
           </span>
           <select
             className="select select-bordered mt-1 w-full"
             value={strength}
-            onChange={(e) => setRaw({ noise_reduction_strength: e.target.value as typeof strength })}
+            onChange={(e) =>
+              setRaw({ noise_reduction_strength: e.target.value as typeof strength })
+            }
             title={tr(
-              "Legacy preserves the historical fixed-strength median filter (the checkbox below); the other levels opt into the deterministic edge-aware filter."
+              "Legacy preserves the historical fixed-strength median filter (the checkbox below); the other levels opt into the deterministic edge-aware filter.",
             )}
           >
             <option value="Legacy">{tr("Legacy (fixed median, default)")}</option>
@@ -88,11 +90,11 @@ export function RawPreprocessSection(props: {
               checked={stored.noise_reduction}
               onChange={(e) => setRaw({ noise_reduction: e.target.checked })}
             />
-            <span className="label-text text-xs text-base-content/70">{tr("Noise reduction")}</span>
+            <span className="label-text text-base-content/70 text-xs">{tr("Noise reduction")}</span>
           </label>
         ) : null}
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">
+          <span className="label-text text-base-content/70 text-xs">
             {tr("Chromatic aberration mode")}
           </span>
           <select
@@ -115,7 +117,7 @@ export function RawPreprocessSection(props: {
               });
             }}
             title={tr(
-              "Legacy preserves the historical fixed radial scales (the checkbox below); Adaptive estimates per-channel scales from the image; Manual applies explicit red/blue scale offsets."
+              "Legacy preserves the historical fixed radial scales (the checkbox below); Adaptive estimates per-channel scales from the image; Manual applies explicit red/blue scale offsets.",
             )}
           >
             <option value="LegacyFixed">{tr("Legacy (fixed scales, default)")}</option>
@@ -131,13 +133,13 @@ export function RawPreprocessSection(props: {
               checked={stored.ca_removal}
               onChange={(e) => setRaw({ ca_removal: e.target.checked })}
             />
-            <span className="label-text text-xs text-base-content/70">{tr("CA removal")}</span>
+            <span className="label-text text-base-content/70 text-xs">{tr("CA removal")}</span>
           </label>
         ) : null}
         {caMode === "Manual" ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="form-control">
-              <span className="label-text text-xs text-base-content/70">
+              <span className="label-text text-base-content/70 text-xs">
                 {tr("Red scale offset")}
               </span>
               <input
@@ -149,12 +151,12 @@ export function RawPreprocessSection(props: {
                   setRaw({ ca_manual_scales: { ...manualScales, r: Number(e.target.value) } })
                 }
                 title={tr(
-                  "Sampling scale is 1 + offset; the legacy fixed scales are +0.0005 (red) and -0.0005 (blue)."
+                  "Sampling scale is 1 + offset; the legacy fixed scales are +0.0005 (red) and -0.0005 (blue).",
                 )}
               />
             </label>
             <label className="form-control">
-              <span className="label-text text-xs text-base-content/70">
+              <span className="label-text text-base-content/70 text-xs">
                 {tr("Blue scale offset")}
               </span>
               <input
@@ -166,7 +168,7 @@ export function RawPreprocessSection(props: {
                   setRaw({ ca_manual_scales: { ...manualScales, b: Number(e.target.value) } })
                 }
                 title={tr(
-                  "Sampling scale is 1 + offset; the legacy fixed scales are +0.0005 (red) and -0.0005 (blue)."
+                  "Sampling scale is 1 + offset; the legacy fixed scales are +0.0005 (red) and -0.0005 (blue).",
                 )}
               />
             </label>
@@ -179,10 +181,12 @@ export function RawPreprocessSection(props: {
             checked={stored.highlight_recovery}
             onChange={(e) => setRaw({ highlight_recovery: e.target.checked })}
             title={tr(
-              "Reconstructs clipped highlights before demosaic from unclipped neighbor channels. Opt-in; default off."
+              "Reconstructs clipped highlights before demosaic from unclipped neighbor channels. Opt-in; default off.",
             )}
           />
-          <span className="label-text text-xs text-base-content/70">{tr("Highlight recovery")}</span>
+          <span className="label-text text-base-content/70 text-xs">
+            {tr("Highlight recovery")}
+          </span>
         </label>
       </div>
     </section>

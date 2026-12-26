@@ -84,8 +84,8 @@ export function PromptDialog(props: {
         </>
       }
     >
-      <label className="form-control block text-sm text-base-content/75">
-        <span className="label-text text-sm font-medium text-base-content/75">{label}</span>
+      <label className="form-control text-base-content/75 block text-sm">
+        <span className="label-text text-base-content/75 text-sm font-medium">{label}</span>
         {multiline ? (
           <textarea
             ref={textAreaRef}
@@ -115,9 +115,7 @@ export function PromptDialog(props: {
           />
         )}
       </label>
-      {err ? (
-        <div className="mt-2 text-sm text-error">{err}</div>
-      ) : null}
+      {err ? <div className="text-error mt-2 text-sm">{err}</div> : null}
     </Modal>
   );
 }

@@ -16,6 +16,7 @@ regression output; real-photo alignment is pure Rust (ORB detector + Rust bundle
 adjustment) and works in every build.
 
 Prereqs: Rust toolchain + a system linker (`cc`) typical of standard build environments.
+The desktop app also needs Node 26 and pnpm 12.
 
 ```bash
 cargo run -p aurastitch-cli -- --input crates/aurastitch-tests/datasets/indoor-5/*.ppm --output /tmp/out.ppm --metrics /tmp/metrics.json
@@ -107,8 +108,8 @@ cargo test --workspace
 
 # Tauri frontend tests
 cd crates/aurastitch-tauri
-npm ci
-npm test
+pnpm install
+pnpm test
 ```
 
 ## Desktop integrations
@@ -489,11 +490,11 @@ Run locally:
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run tauri dev
+pnpm install
+pnpm tauri dev
 ```
 
-`npm run tauri dev` starts the Vite dev server automatically via Tauri's `beforeDevCommand`; do not run `npm run dev` separately for normal desktop development.
+`pnpm tauri dev` starts the Vite dev server automatically via Tauri's `beforeDevCommand`; do not run `pnpm run dev` separately for normal desktop development.
 
 Opening `http://localhost:1420` directly in a browser is not a supported app runtime. The frontend expects the Tauri desktop runtime and native IPC/window APIs.
 

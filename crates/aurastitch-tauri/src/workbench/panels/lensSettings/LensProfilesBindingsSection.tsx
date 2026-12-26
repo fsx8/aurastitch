@@ -24,9 +24,9 @@ type LensProfilesBindingsSectionProps = {
 
 export function LensProfilesBindingsSection(props: LensProfilesBindingsSectionProps) {
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
+    <section className="rounded-box border-base-300 bg-base-100 border p-4 shadow-sm">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="font-semibold text-base-content">Apply To Lens Groups</div>
+        <div className="text-base-content font-semibold">Apply To Lens Groups</div>
         <div className="flex flex-wrap gap-2">
           <button
             className="btn btn-sm"
@@ -45,7 +45,7 @@ export function LensProfilesBindingsSection(props: LensProfilesBindingsSectionPr
         </div>
       </div>
       {props.lensGroups.length === 0 ? (
-        <div className="text-sm text-base-content/50">(no lens groups in this project)</div>
+        <div className="text-base-content/50 text-sm">(no lens groups in this project)</div>
       ) : (
         <div className="flex flex-col gap-2">
           {props.lensGroups.map((lensGroup) => {
@@ -53,31 +53,33 @@ export function LensProfilesBindingsSection(props: LensProfilesBindingsSectionPr
             const binding = props.bindings[lensGroupId];
             const rowStatus = props.statusByLensGroupId.get(lensGroupId);
             const boundProfileId = String(binding?.profile_id ?? "");
-            const selectValue = boundProfileId || (props.selectedProfile ? String(props.selectedProfile.id) : "");
+            const selectValue =
+              boundProfileId || (props.selectedProfile ? String(props.selectedProfile.id) : "");
 
             return (
-              <div key={lensGroupId} className="rounded-box border border-base-300 p-3">
+              <div key={lensGroupId} className="rounded-box border-base-300 border p-3">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold text-base-content">
+                    <div className="text-base-content text-sm font-semibold">
                       Lens group: <span className="font-mono">{lensGroupId}</span>
                     </div>
                     <div
                       className={
                         rowStatus?.status === "in_sync"
-                          ? "text-xs text-success"
+                          ? "text-success text-xs"
                           : rowStatus?.status === "out_of_sync"
-                            ? "text-xs text-warning"
+                            ? "text-warning text-xs"
                             : rowStatus?.status === "missing_profile"
-                              ? "text-xs text-error"
-                              : "text-xs text-base-content/60"
+                              ? "text-error text-xs"
+                              : "text-base-content/60 text-xs"
                       }
                     >
                       Status: {rowStatus?.status ?? "(unknown)"}
                     </div>
                     {rowStatus?.profile ? (
-                      <div className="mt-1 text-xs text-base-content/60">
-                        {props.tr("Profile")}: {rowStatus.profile.name} · {props.sourceLabel(rowStatus.profile.source)}
+                      <div className="text-base-content/60 mt-1 text-xs">
+                        {props.tr("Profile")}: {rowStatus.profile.name} ·{" "}
+                        {props.sourceLabel(rowStatus.profile.source)}
                       </div>
                     ) : null}
                   </div>
@@ -118,16 +120,17 @@ export function LensProfilesBindingsSection(props: LensProfilesBindingsSectionPr
                           props.onToggleLensGroupLock(
                             lensGroupId,
                             String(binding.profile_id),
-                            event.target.checked
+                            event.target.checked,
                           );
                         }}
                       />
-                      <span className="label-text text-xs text-base-content/70">Lock</span>
+                      <span className="label-text text-base-content/70 text-xs">Lock</span>
                     </label>
                   </div>
                 </div>
-                <div className="mt-2 text-xs text-base-content/60">
-                  Effective fx/fy: <span className="font-mono">{String(lensGroup?.params?.fx ?? "")}</span> /{" "}
+                <div className="text-base-content/60 mt-2 text-xs">
+                  Effective fx/fy:{" "}
+                  <span className="font-mono">{String(lensGroup?.params?.fx ?? "")}</span> /{" "}
                   <span className="font-mono">{String(lensGroup?.params?.fy ?? "")}</span>
                 </div>
               </div>

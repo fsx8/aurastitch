@@ -9,7 +9,8 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
+import { rotationMatrixFromYawPitchRollDeg } from "../../math/euler";
 import type { LensParams } from "./lens";
 import { bearingFromPixel, distortRadtan, projectWorldDirToPixel, undistortRadtan } from "./lens";
 import {
@@ -20,7 +21,6 @@ import {
   type ProjectionId,
   type ProjectionSettings,
 } from "./projections";
-import { rotationMatrixFromYawPitchRollDeg } from "../../math/euler";
 
 type Vec3 = [number, number, number];
 
@@ -40,7 +40,12 @@ type PickEntry = {
 };
 type LensEntry =
   | { lens: string; kind: "pixel_to_bearing"; x: number; y: number; bearing: Vec3 | null }
-  | { lens: string; kind: "bearing_to_pixel" | "viewpoint_bearing_to_pixel"; bearing: Vec3; px: [number, number] | null };
+  | {
+      lens: string;
+      kind: "bearing_to_pixel" | "viewpoint_bearing_to_pixel";
+      bearing: Vec3;
+      px: [number, number] | null;
+    };
 type YawPitchEntry = { dir: Vec3; yaw: number; pitch: number };
 type RotationEntry = { yaw: number; pitch: number; roll: number; matrix: number[][] };
 
@@ -54,7 +59,7 @@ type Fixture = {
 };
 
 const fixture: Fixture = JSON.parse(
-  readFileSync(join(__dirname, "golden", "pe-math-fixtures.json"), "utf8")
+  readFileSync(join(__dirname, "golden", "pe-math-fixtures.json"), "utf8"),
 );
 
 /** f64 tolerance: relative 1e-9 with an absolute floor near zero. */
@@ -187,8 +192,8 @@ const LENS_SETS: Record<string, LensParams | null> = {
   // focal is f_eq = r_circle / θ_max (circular = min(w,h)/2, fullframe =
   // diagonal); fov/2 via the Rust to_radians association.
   "fisheye-c180": {
-    fx: 240 / ((180 * 0.5) * (Math.PI / 180)),
-    fy: 240 / ((180 * 0.5) * (Math.PI / 180)),
+    fx: 240 / (180 * 0.5 * (Math.PI / 180)),
+    fy: 240 / (180 * 0.5 * (Math.PI / 180)),
     cx: 319.5,
     cy: 239.5,
     k1: 0,
@@ -200,8 +205,8 @@ const LENS_SETS: Record<string, LensParams | null> = {
     fisheye: { format: "Circular", fov_deg: 180 },
   },
   "fisheye-c180-kp": {
-    fx: 240 / ((180 * 0.5) * (Math.PI / 180)),
-    fy: 240 / ((180 * 0.5) * (Math.PI / 180)),
+    fx: 240 / (180 * 0.5 * (Math.PI / 180)),
+    fy: 240 / (180 * 0.5 * (Math.PI / 180)),
     cx: 319.5,
     cy: 239.5,
     k1: -0.12,
@@ -213,8 +218,8 @@ const LENS_SETS: Record<string, LensParams | null> = {
     fisheye: { format: "Circular", fov_deg: 180 },
   },
   "fisheye-ff210": {
-    fx: 400 / ((210 * 0.5) * (Math.PI / 180)),
-    fy: 400 / ((210 * 0.5) * (Math.PI / 180)),
+    fx: 400 / (210 * 0.5 * (Math.PI / 180)),
+    fy: 400 / (210 * 0.5 * (Math.PI / 180)),
     cx: 319.5,
     cy: 239.5,
     k1: 0,
@@ -250,7 +255,7 @@ describe("PE math golden fixtures (engine parity)", () => {
         y,
         c.rectHfov,
         c.offU,
-        c.offV
+        c.offV,
       );
       expectVecClose(normalize3(dir), entry.dir);
     }
@@ -268,7 +273,7 @@ describe("PE math golden fixtures (engine parity)", () => {
         entry.y + (c.crop?.y ?? 0),
         c.rectHfov,
         c.offU,
-        c.offV
+        c.offV,
       );
       // The engine picking inverse takes the *view-space* direction. The
       // generator uses an identity global rotation, so world == view.
@@ -280,7 +285,7 @@ describe("PE math golden fixtures (engine parity)", () => {
         normalize3(dir),
         c.rectHfov,
         c.offU,
-        c.offV
+        c.offV,
       );
       if (entry.uv === null) {
         expect(uv).toBeNull();
@@ -320,8 +325,7 @@ describe("PE math golden fixtures (engine parity)", () => {
           imgW: 640,
           imgH: 480,
           wdir: entry.bearing,
-          translation:
-            entry.kind === "viewpoint_bearing_to_pixel" ? [0.02, -0.01, 0.015] : null,
+          translation: entry.kind === "viewpoint_bearing_to_pixel" ? [0.02, -0.01, 0.015] : null,
           planeAxis: "z",
         });
         if (entry.px === null) {
@@ -393,7 +397,7 @@ describe("radtan internal consistency (mirrors model.rs unit tests)", () => {
       (180 / Math.PI) *
       angleBetween(
         worldDirForBaseOutput("rectilinear", settings, 512, 256, x, 128, 90, 0, 0),
-        worldDirForBaseOutput("rectilinear", settings, 512, 256, x + 10, 128, 90, 0, 0)
+        worldDirForBaseOutput("rectilinear", settings, 512, 256, x + 10, 128, 90, 0, 0),
       );
     const center = panDelta(246);
     const edge = panDelta(490);

@@ -1,6 +1,6 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import React from "react";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vite-plus/test";
 import { resolveAppThemePreference, useAppTheme } from "./theme";
 
 type MatchMediaController = {
@@ -24,7 +24,7 @@ function installMatchMedia(initialMatches: boolean): MatchMediaController {
       addListener: (listener: () => void) => listeners.add(listener),
       removeListener: (listener: () => void) => listeners.delete(listener),
       dispatchEvent: () => true,
-    }))
+    })),
   );
 
   return {

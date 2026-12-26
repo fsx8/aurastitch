@@ -16,7 +16,7 @@ Run:
 
 ```bash
 cd crates/aurastitch-tauri
-npm run i18n:extract
+pnpm run i18n:extract
 ```
 
 This regenerates `crates/aurastitch-tauri/src/i18n/locales/en.json` by scanning for `tr("...")` and `k("...")` keys in `src/`.
@@ -30,12 +30,14 @@ This regenerates `crates/aurastitch-tauri/src/i18n/locales/en.json` by scanning 
 5. Optionally add a friendlier display name in `crates/aurastitch-tauri/src/i18n/index.tsx` if you do not want the locale code shown in the language picker.
 
 Notes:
+
 - Keep placeholders unchanged (e.g. `{file}`, `{status}`, `{name}`).
 - Prefer sentence case matching the English keys.
 
 ## CI / validation
 
-`npm test` runs locale validation that checks:
+`pnpm test` runs locale validation that checks:
+
 - locale files conform to schema v1
 - every locale file contains exactly the same keys as English
 - no empty translations

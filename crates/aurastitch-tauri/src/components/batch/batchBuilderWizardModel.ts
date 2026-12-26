@@ -113,7 +113,7 @@ export function uniqueGroupName(base: string, existing: WizardGroup[]): string {
 /** Manual image selection: one new group per pick set, sorted for determinism. */
 export function groupFromManualSelection(
   picked: string[],
-  existing: WizardGroup[]
+  existing: WizardGroup[],
 ): { groups: WizardGroup[]; addedGroup: WizardGroup } {
   const sorted = sortPaths(picked);
   const base = sorted.length > 0 ? fileStem(sorted[0]) : "group";
@@ -146,13 +146,13 @@ export function moveGroup(groups: WizardGroup[], from: number, to: number): Wiza
 export function removeImage(
   groups: WizardGroup[],
   groupIndex: number,
-  imageIndex: number
+  imageIndex: number,
 ): WizardGroup[] {
   return groups
     .map((group, i) =>
       i === groupIndex
         ? { ...group, images: group.images.filter((_, j) => j !== imageIndex) }
-        : group
+        : group,
     )
     .filter((group) => group.images.length > 0);
 }
@@ -161,11 +161,17 @@ export function moveImage(
   groups: WizardGroup[],
   groupIndex: number,
   from: number,
-  to: number
+  to: number,
 ): WizardGroup[] {
   return groups.map((group, i) => {
     if (i !== groupIndex) return group;
-    if (from === to || from < 0 || to < 0 || from >= group.images.length || to >= group.images.length) {
+    if (
+      from === to ||
+      from < 0 ||
+      to < 0 ||
+      from >= group.images.length ||
+      to >= group.images.length
+    ) {
       return group;
     }
     const images = [...group.images];

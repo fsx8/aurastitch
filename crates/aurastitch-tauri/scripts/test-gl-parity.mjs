@@ -1,5 +1,9 @@
+import { execSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 /**
- * GL-parity gate runner (`npm run test:gl-parity`).
+ * GL-parity gate runner (`pnpm run test:gl-parity`).
  *
  * Serves a static development-mode build (`vite build --mode development`
  * bakes DEV=true so the browser-mock runtime installs) via `vite preview`,
@@ -21,13 +25,9 @@
  * This runner is the parity gate's ONLY entrypoint: GL_PARITY=1 un-ignores
  * pe-gl-parity in the shots project (playwright.config.ts), whose default
  * sweep excludes it because the dev-server reload class above also fires
- * when the spec rides along with the full `npm run e2e` suite.
+ * when the spec rides along with the full `pnpm run e2e` suite.
  */
 import { chromium } from "@playwright/test";
-import { execSync, spawn } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 
 const URL_BASE = "http://127.0.0.1:1420";
 const FIXTURE_DIR_FOR_WARMUP = "e2e/__fixtures__/gl-parity";
@@ -45,7 +45,7 @@ const cleanup = (server, code) => {
 };
 
 console.log("building development-mode bundle (vite build --mode development)…");
-execSync("npx vite build --mode development", {
+execSync("pnpm exec vp build --mode development", {
   stdio: "inherit",
   env: { ...process.env, NODE_ENV: "development" },
 });
@@ -64,12 +64,13 @@ server.stderr.on("data", (d) => (serverLog += d));
 // cleanup() exit is deferred, so control must not fall through to the warm
 // pass with a dead or foreign server).
 // Vite colors its banner even when piped: strip ANSI before matching.
+// eslint-disable-next-line no-control-regex
 const serverLogPlain = () => serverLog.replace(/\u001B\[[0-9;]*m/g, "");
 let up = false;
 for (let i = 0; i < 60 && !up; i++) {
   if (server.exitCode !== null) {
     console.error(
-      `preview server failed to start on :1420 (port already in use?)\n` + serverLog.slice(-2000)
+      `preview server failed to start on :1420 (port already in use?)\n` + serverLog.slice(-2000),
     );
     cleanup(server, 1);
     process.exitCode = 1;
@@ -97,7 +98,7 @@ try {
   const fixture = {
     caseName: firstCase.case,
     project: JSON.parse(
-      fs.readFileSync(path.join("e2e/__fixtures__/gl-parity", firstCase.project), "utf8")
+      fs.readFileSync(path.join("e2e/__fixtures__/gl-parity", firstCase.project), "utf8"),
     ),
     images: [0, 1, 2].map((id) => ({
       id,
@@ -112,7 +113,9 @@ try {
   }, fixture);
   await page.goto(`${URL_BASE}/?mode=browser-mock&tab=source_images&fixture=gl-parity`);
   await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 120_000 });
-  await page.getByRole("button", { name: "Panorama Editor", exact: true }).click({ timeout: 120_000 });
+  await page
+    .getByRole("button", { name: "Panorama Editor", exact: true })
+    .click({ timeout: 120_000 });
   await page.getByTestId("panorama-editor-window").waitFor({ timeout: 120_000 });
   await page.getByTestId("pe-canvas").waitFor({ timeout: 120_000 });
   warmed = true;
@@ -130,8 +133,15 @@ if (!warmed) {
 
 const run = spawn(
   "npx",
-  ["playwright", "test", "pe-gl-parity.spec.ts", "--project=shots", "--workers=1", "--timeout=180000"],
-  { stdio: "inherit", env: { ...process.env, GL_PARITY: "1" } }
+  [
+    "playwright",
+    "test",
+    "pe-gl-parity.spec.ts",
+    "--project=shots",
+    "--workers=1",
+    "--timeout=180000",
+  ],
+  { stdio: "inherit", env: { ...process.env, GL_PARITY: "1" } },
 );
 run.on("close", (code) => cleanup(server, code ?? 1));
 run.on("error", () => cleanup(server, 1));

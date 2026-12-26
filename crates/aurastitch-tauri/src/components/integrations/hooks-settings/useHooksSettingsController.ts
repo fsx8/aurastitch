@@ -1,11 +1,7 @@
 import React from "react";
-import { appInvoke } from "../../runtime";
 import { useAsyncErrorHandler } from "../../../lib/useAsyncErrorHandler";
-import type {
-  HooksPreviewReport,
-  HooksStatusResponse,
-  HooksValidationReport,
-} from "./types";
+import { appInvoke } from "../../runtime";
+import type { HooksPreviewReport, HooksStatusResponse, HooksValidationReport } from "./types";
 
 export function useHooksSettingsController(args: {
   projectPath: string | null;
@@ -21,10 +17,9 @@ export function useHooksSettingsController(args: {
   const [busy, setBusy] = React.useState<string | null>(null);
 
   const refresh = React.useCallback(async () => {
-    const next = await runAsync(
-      () => appInvoke<HooksStatusResponse>("hooks_status"),
-      { clear: false }
-    );
+    const next = await runAsync(() => appInvoke<HooksStatusResponse>("hooks_status"), {
+      clear: false,
+    });
     if (next) setStatus(next);
   }, [runAsync]);
 
@@ -46,7 +41,7 @@ export function useHooksSettingsController(args: {
       if (!path) return;
       await runAsync(() => appInvoke("open_path", { path }), { clear: false });
     },
-    [runAsync]
+    [runAsync],
   );
 
   const validatePath = React.useCallback(
@@ -57,14 +52,14 @@ export function useHooksSettingsController(args: {
       try {
         const report = await runAsync(
           () => appInvoke<HooksValidationReport>("hooks_validate_config", { path }),
-          { clear: false }
+          { clear: false },
         );
         if (report) setValidation(report);
       } finally {
         setBusy(null);
       }
     },
-    [runAsync]
+    [runAsync],
   );
 
   const previewTest = React.useCallback(async () => {
@@ -75,7 +70,7 @@ export function useHooksSettingsController(args: {
       if (!saved) return;
       const report = await runAsync(
         () => appInvoke<HooksPreviewReport>("hooks_preview_test", { stage }),
-        { clear: false }
+        { clear: false },
       );
       if (report) setPreview(report);
     } finally {

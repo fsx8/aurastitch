@@ -59,7 +59,7 @@ export function isFisheyeEquidistant(p: LensParams): boolean {
 export function fisheyeThetaMaxRad(p: LensParams): number {
   const fovDeg = p.fisheye?.fov_deg ?? 180;
   const clamped = Math.min(359, Math.max(1, fovDeg));
-  return (clamped * 0.5) * (Math.PI / 180);
+  return clamped * 0.5 * (Math.PI / 180);
 }
 
 /** Per-image camera (subset of `CameraPose` the renderer consumes). */
@@ -113,11 +113,7 @@ export function radtanUndistortedPointInDomain(p: LensParams, x: number, y: numb
  * do not apply it — the image circle (θ ≤ fov/2) is their coverage
  * contract.
  */
-export function radtanDistortedInPracticalFrame(
-  p: LensParams,
-  xd: number,
-  yd: number
-): boolean {
+export function radtanDistortedInPracticalFrame(p: LensParams, xd: number, yd: number): boolean {
   const limit = ((p.cx / p.fx) ** 2 + (p.cy / p.fy) ** 2) * 1.02 * 1.02;
   return xd * xd + yd * yd <= limit;
 }
@@ -192,7 +188,7 @@ function projectBearingToPixelFisheyeCv(
   p: LensParams,
   bx: number,
   by: number,
-  bz: number
+  bz: number,
 ): [number, number] | null {
   const norm = Math.hypot(bx, by, bz);
   if (!Number.isFinite(norm) || norm <= 0) return null;
@@ -272,9 +268,7 @@ export function projectWorldDirToPixel(args: {
   let v: Vec3;
   if (translation) {
     const t = translation;
-    const axisVal =
-      planeAxis === "x" ? wdir[0] : planeAxis === "y" ? wdir[1] : wdir[2];
-    void t;
+    const axisVal = planeAxis === "x" ? wdir[0] : planeAxis === "y" ? wdir[1] : wdir[2];
     if (Math.abs(axisVal) < 1e-6) return null;
     const lambda = 1 / axisVal;
     if (lambda <= 0) return null;
@@ -312,12 +306,7 @@ export function projectWorldDirToPixel(args: {
   const vyDown = -v[1];
   if (intrinsics.kind === "lens") {
     const p = intrinsics.lens;
-    if (
-      !Number.isFinite(p.fx) ||
-      !Number.isFinite(p.fy) ||
-      p.fx <= 0 ||
-      p.fy <= 0
-    ) {
+    if (!Number.isFinite(p.fx) || !Number.isFinite(p.fy) || p.fx <= 0 || p.fy <= 0) {
       return null;
     }
     if (isFisheyeEquidistant(p)) {

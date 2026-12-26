@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { planMultiRowCapture } from "./shootingPlan";
 
 /**
  * Closed-form pins for the shooting-plan math: with overlap fraction
  * o, n shots advance fov×(1−o) per step and cover 1+(n−1)×step degrees.
  */
-describe("shooting plan ", () => {
+describe("shooting plan", () => {
   it("computes the closed-form 2×2 grid for 90×50 coverage", () => {
     const plan = planMultiRowCapture({
       hfovDeg: 60,

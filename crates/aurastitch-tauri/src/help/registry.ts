@@ -27,22 +27,50 @@ export type HelpTarget = {
 // Canonical help registry for major tabs/tools.
 // NOTE: `satisfies Record<...>` makes missing keys a build-time error.
 export const HELP_REGISTRY: Record<HelpId, HelpTarget> = {
-  "tab.assistant": { docPath: "docs/cookbook/assistant.md", title: "Project Assistant & Optimizer" },
+  "tab.assistant": {
+    docPath: "docs/cookbook/assistant.md",
+    title: "Project Assistant & Optimizer",
+  },
   "tab.batch_center": { docPath: "docs/cookbook/batch_center.md", title: "Batch Stitcher" },
   "tab.batch_builder": { docPath: "docs/cookbook/batch_builder.md", title: "Batch Builder" },
   "tab.diagnostics": { docPath: "docs/cookbook/diagnostics.md", title: "Diagnostics Workspace" },
-  "tab.source_images": { docPath: "docs/cookbook/source_images.md", title: "Source Images & Align" },
+  "tab.source_images": {
+    docPath: "docs/cookbook/source_images.md",
+    title: "Source Images & Align",
+  },
   "tab.masking": { docPath: "docs/cookbook/masks.md", title: "Control Points & Masking" },
   "tab.retouch": { docPath: "docs/cookbook/patches.md", title: "Image Parameters & Patches" },
   "tab.photometric": { docPath: "docs/cookbook/photometric.md", title: "Exposure & Photometric" },
-  "tab.lens_profiles": { docPath: "docs/cookbook/lens_profiles.md", title: "Lens Settings & Profiles" },
+  "tab.lens_profiles": {
+    docPath: "docs/cookbook/lens_profiles.md",
+    title: "Lens Settings & Profiles",
+  },
   "tab.editor": { docPath: "docs/cookbook/editor.md", title: "Panorama Editor & Crop" },
   "tab.export": { docPath: "docs/cookbook/export.md", title: "Create & Export" },
-  "tool.control_point_assistant": { docPath: "docs/cookbook/assistant.md", anchor: "control-point-assistant", title: "Control Point Assistant" },
-  "help.compatibility_matrix": { docPath: "docs/compatibility/compatibility_matrix.json", title: "Compatibility Matrix" },
-  "help.compatibility_outputs": { docPath: "docs/compatibility/compatibility_matrix.json", anchor: "compat-outputs", title: "Compatibility Outputs" },
-  "help.compatibility_interop": { docPath: "docs/compatibility/compatibility_matrix.json", anchor: "compat-interop", title: "Compatibility Interop" },
-  "help.compatibility_validation": { docPath: "docs/compatibility/compatibility_matrix.json", anchor: "compat-validation", title: "Compatibility Validation" },
+  "tool.control_point_assistant": {
+    docPath: "docs/cookbook/assistant.md",
+    anchor: "control-point-assistant",
+    title: "Control Point Assistant",
+  },
+  "help.compatibility_matrix": {
+    docPath: "docs/compatibility/compatibility_matrix.json",
+    title: "Compatibility Matrix",
+  },
+  "help.compatibility_outputs": {
+    docPath: "docs/compatibility/compatibility_matrix.json",
+    anchor: "compat-outputs",
+    title: "Compatibility Outputs",
+  },
+  "help.compatibility_interop": {
+    docPath: "docs/compatibility/compatibility_matrix.json",
+    anchor: "compat-interop",
+    title: "Compatibility Interop",
+  },
+  "help.compatibility_validation": {
+    docPath: "docs/compatibility/compatibility_matrix.json",
+    anchor: "compat-validation",
+    title: "Compatibility Validation",
+  },
 } as const satisfies Record<HelpId, HelpTarget>;
 
 export const TAB_HELP_ID = {

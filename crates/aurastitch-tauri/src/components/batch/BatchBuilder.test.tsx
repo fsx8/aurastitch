@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -39,9 +39,19 @@ function plan() {
       unassigned: [{ path: "x.jpg", reason: "missing_or_unparseable_capture_time" }],
       warnings: ["group g1 missing slots: cam1"],
     },
-    diagnostics: { version: 1, events: [{ kind: "assigned", group_id: "g1", image: "a.jpg", slot: "cam0", message: "assigned" }] },
+    diagnostics: {
+      version: 1,
+      events: [
+        { kind: "assigned", group_id: "g1", image: "a.jpg", slot: "cam0", message: "assigned" },
+      ],
+    },
     jobs: [
-      { group_id: "g1", name_hint: "pano_000001", inputs_abs: ["/tmp/in/a.jpg", "/tmp/in/b.jpg"], bracket_ids_by_rel: {} },
+      {
+        group_id: "g1",
+        name_hint: "pano_000001",
+        inputs_abs: ["/tmp/in/a.jpg", "/tmp/in/b.jpg"],
+        bracket_ids_by_rel: {},
+      },
     ],
   };
 }
@@ -62,14 +72,21 @@ describe("BatchBuilder", () => {
     render(
       <I18nProvider>
         <BatchBuilder />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Choose folder" }));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("dialog_open_folder", expect.anything()));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("dialog_open_folder", expect.anything()),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Preview grouping" }));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("batch_builder_plan", expect.objectContaining({ input_dir: "/tmp/in" })));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "batch_builder_plan",
+        expect.objectContaining({ input_dir: "/tmp/in" }),
+      ),
+    );
     expect(await screen.findByText(/1 groups, 1 unassigned/i)).toBeInTheDocument();
     expect(screen.getByText(/2026-03-08T10:00:00Z/i)).toBeInTheDocument();
   });
@@ -88,19 +105,31 @@ describe("BatchBuilder", () => {
     render(
       <I18nProvider>
         <BatchBuilder />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // Seed plan.
-    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), { target: { value: "/tmp/in" } });
+    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), {
+      target: { value: "/tmp/in" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Preview grouping" }));
     await screen.findByRole("button", { name: "Export" });
 
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("batch_builder_manifest_write", expect.objectContaining({ manifest_path: "/tmp/manifest.json" })));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "batch_builder_manifest_write",
+        expect.objectContaining({ manifest_path: "/tmp/manifest.json" }),
+      ),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("batch_builder_manifest_read", expect.objectContaining({ manifest_path: "/tmp/manifest.json" })));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "batch_builder_manifest_read",
+        expect.objectContaining({ manifest_path: "/tmp/manifest.json" }),
+      ),
+    );
   });
 
   it("can save grouping config as a preset", async () => {
@@ -113,7 +142,7 @@ describe("BatchBuilder", () => {
     render(
       <I18nProvider>
         <BatchBuilder />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.change(screen.getByLabelText("preset-name"), { target: { value: "MyPreset" } });
@@ -138,10 +167,12 @@ describe("BatchBuilder", () => {
     render(
       <I18nProvider>
         <BatchBuilder />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), { target: { value: "/tmp/in" } });
+    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), {
+      target: { value: "/tmp/in" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Preview grouping" }));
     await screen.findByRole("button", { name: "Export" });
 
@@ -161,7 +192,7 @@ describe("BatchBuilder", () => {
               }),
             ],
           }),
-        })
+        }),
       );
     });
   });
@@ -173,7 +204,14 @@ describe("BatchBuilder", () => {
         const res = plan();
         res.manifest.groups[0].slots = { cam0: ["a.jpg"] };
         res.manifest.groups[0].brackets = [];
-        res.jobs = [{ group_id: "g1", name_hint: "pano_000001", inputs_abs: ["/tmp/in/a.jpg"], bracket_ids_by_rel: {} }];
+        res.jobs = [
+          {
+            group_id: "g1",
+            name_hint: "pano_000001",
+            inputs_abs: ["/tmp/in/a.jpg"],
+            bracket_ids_by_rel: {},
+          },
+        ];
         return Promise.resolve(res);
       }
       if (cmd === "batch_builder_manifest_write") return Promise.resolve(null);
@@ -184,10 +222,12 @@ describe("BatchBuilder", () => {
     render(
       <I18nProvider>
         <BatchBuilder />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), { target: { value: "/tmp/in" } });
+    fireEvent.change(screen.getByPlaceholderText("/path/to/folder"), {
+      target: { value: "/tmp/in" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Preview grouping" }));
     await screen.findByLabelText("unassign-image");
 
@@ -202,7 +242,7 @@ describe("BatchBuilder", () => {
             groups: [],
             unassigned: expect.arrayContaining([{ path: "a.jpg", reason: "manual_unassigned" }]),
           }),
-        })
+        }),
       );
     });
   });

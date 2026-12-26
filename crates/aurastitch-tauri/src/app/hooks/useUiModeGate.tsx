@@ -1,10 +1,10 @@
 import React from "react";
 import { useTr } from "../../i18n";
-import { PtAlert } from "../../workbench/widgets/PtAlert";
 import { collectHiddenAdvancedIndicators } from "../../uiMode";
-import { useWarningAck } from "./useWarningAck";
 import type { UiMode } from "../../uiMode";
+import { PtAlert } from "../../workbench/widgets/PtAlert";
 import type { PreferencesV1, ProjectStateResponse } from "../types";
+import { useWarningAck } from "./useWarningAck";
 
 /**
  * Switching to Simple mode hides the advanced
@@ -38,7 +38,7 @@ type UseUiModeGateArgs = {
   projectState: ProjectStateResponse | null;
   setPrefsDraft: (value: PreferencesV1) => void;
   setProjectState: (
-    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null
+    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null,
   ) => void;
   setError: (message: string | null) => void;
   persistUiMode: (mode: UiMode) => Promise<void>;
@@ -54,7 +54,7 @@ export function useUiModeGate(args: UseUiModeGateArgs) {
 
   const indicators = React.useMemo(
     () => collectHiddenAdvancedIndicators(args.projectState?.project ?? null),
-    [args.projectState?.project]
+    [args.projectState?.project],
   );
 
   /** Resolves to the applied mode, or null when the user cancelled the mode-switch
@@ -78,7 +78,7 @@ export function useUiModeGate(args: UseUiModeGateArgs) {
         setOpen(true);
       });
     },
-    [acknowledged, args]
+    [acknowledged, args],
   );
 
   const settle = async (proceed: boolean) => {
@@ -103,7 +103,7 @@ export function useUiModeGate(args: UseUiModeGateArgs) {
       title={tr("Hide the advanced panels?")}
       message={
         tr(
-          "Simple mode shows the Project Assistant workflow only. Switching never resets or loses project data — your advanced settings stay active and are restored with Advanced mode."
+          "Simple mode shows the Project Assistant workflow only. Switching never resets or loses project data — your advanced settings stay active and are restored with Advanced mode.",
         ) +
         (indicators.length > 0
           ? `\n\n${tr("Currently active advanced settings that remain in effect:")}\n${indicators

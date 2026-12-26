@@ -1,8 +1,8 @@
 import React from "react";
 import { appInvoke, appListen } from "../../runtime";
+import { isAlignJobKind, isRenderJobKind } from "../jobKinds";
 import type { AppStoreActions } from "../store";
 import type { JobDetail, JobEventPayload } from "../types";
-import { isAlignJobKind, isRenderJobKind } from "../jobKinds";
 
 type UseJobEventsArgs = {
   selectedJobId: string | null;
@@ -29,7 +29,7 @@ export function useJobEvents({
     // must still be invoked (otherwise the listener leaks).
     let disposed = false;
 
-    appListen<JobEventPayload>("aurastitch://job", (event) => {
+    void appListen<JobEventPayload>("aurastitch://job", (event) => {
       const incoming = event.payload.job;
       setJobs((prev) => {
         const idx = prev.findIndex((job) => job.id === incoming.id);

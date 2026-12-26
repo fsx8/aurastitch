@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let ipcHandler: ((command: string, args?: unknown) => unknown) | null = null;
 
@@ -48,9 +48,28 @@ describe("browser mock runtime", () => {
     installBrowserMockRuntime(new URLSearchParams("tab=preview"));
     ipcHandler?.("editor_set_output_size", { width: 10098, height: 5049 });
     ipcHandler?.("editor_set_crop_rect", { x: 2000, y: 0, width: 5714, height: 5049 });
-    const result = ipcHandler?.("editor_set_output_size", { width: 2343, height: 2070, cropped: true }) as { project: { editor: { output_width: number; output_height: number; crop_rect: { width: number; height: number } } } };
-    expect(result.project.editor).toMatchObject({ output_width: 4141, output_height: 2070, crop_rect: { width: 2343, height: 2070 } });
-    const legacy = ipcHandler?.("editor_set_output_size", { width: 1000, height: 1000 }) as typeof result;
+    const result = ipcHandler?.("editor_set_output_size", {
+      width: 2343,
+      height: 2070,
+      cropped: true,
+    }) as {
+      project: {
+        editor: {
+          output_width: number;
+          output_height: number;
+          crop_rect: { width: number; height: number };
+        };
+      };
+    };
+    expect(result.project.editor).toMatchObject({
+      output_width: 4141,
+      output_height: 2070,
+      crop_rect: { width: 2343, height: 2070 },
+    });
+    const legacy = ipcHandler?.("editor_set_output_size", {
+      width: 1000,
+      height: 1000,
+    }) as typeof result;
     expect(legacy.project.editor.output_width).toBe(1000);
     expect(legacy.project.editor.crop_rect.width).toBeLessThan(1000);
   });
@@ -87,7 +106,9 @@ describe("browser mock dialog fakes", () => {
   it("serves a scripted save result once and honors a scripted cancel", () => {
     const fake = install();
     fake.setNextSave("/tmp/saved-mask.png");
-    expect(ipcHandler?.("dialog_save_file", { title: "Save mask PNG" })).toBe("/tmp/saved-mask.png");
+    expect(ipcHandler?.("dialog_save_file", { title: "Save mask PNG" })).toBe(
+      "/tmp/saved-mask.png",
+    );
     // Without a preset the deterministic generated path comes back.
     const generated = ipcHandler?.("dialog_save_file", {
       default_path: "/tmp/mask_0.png",
@@ -103,7 +124,7 @@ describe("browser mock dialog fakes", () => {
   it("captures a mask save with a valid PNG and round-trips it through load", () => {
     const fake = install();
     const baselineOverlay = (
-      ipcHandler?.("mask_get_overlay", { image_id: 0, opacity: 0.6 }) as { png_base64: string }
+      ipcHandler!("mask_get_overlay", { image_id: 0, opacity: 0.6 }) as { png_base64: string }
     ).png_base64;
 
     // Paint one red dab through the panel's stroke-commit command, then save
@@ -119,7 +140,7 @@ describe("browser mock dialog fakes", () => {
     fake.setNextSave("/tmp/e2e-mask.png");
     expect(ipcHandler?.("dialog_save_file", { title: "Save mask PNG" })).toBe("/tmp/e2e-mask.png");
     expect(
-      ipcHandler?.("mask_save_png", { image_id: 0, out_path: "/tmp/e2e-mask.png" })
+      ipcHandler?.("mask_save_png", { image_id: 0, out_path: "/tmp/e2e-mask.png" }),
     ).toMatchObject({ dirty: true });
 
     expect(fake.savedMasks).toHaveLength(1);
@@ -142,9 +163,9 @@ describe("browser mock dialog fakes", () => {
     expect(ipcHandler?.("dialog_open_files", { title: "Load mask PNG" })).toEqual([
       "/tmp/e2e-mask.png",
     ]);
-    expect(
-      ipcHandler?.("mask_load_png", { image_id: 0, path: "/tmp/e2e-mask.png" })
-    ).toMatchObject({ dirty: true });
+    expect(ipcHandler?.("mask_load_png", { image_id: 0, path: "/tmp/e2e-mask.png" })).toMatchObject(
+      { dirty: true },
+    );
     expect(fake.loadedMasks).toEqual([{ image_id: 0, path: "/tmp/e2e-mask.png" }]);
     expect(ipcHandler?.("mask_get_overlay", { image_id: 0, opacity: 0.6 })).toMatchObject({
       png_base64: fake.savedMasks[0].png_base64,
@@ -153,7 +174,8 @@ describe("browser mock dialog fakes", () => {
 
   it("loads scripted file-store content for an unpainted path", () => {
     const fake = install();
-    const preset = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const preset =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     fake.setFile("/tmp/preset.png", preset);
     fake.setNextOpen(["/tmp/preset.png"]);
     expect(ipcHandler?.("dialog_open_files", {})).toEqual(["/tmp/preset.png"]);

@@ -25,9 +25,7 @@ test("switching language en -> es translates the shell live", async ({ page }) =
 
   // Translated shell strings appear immediately (the draft preference drives
   // the i18n context without a reload).
-  await expect(
-    preferences.getByRole("button", { name: "Cancelar", exact: true })
-  ).toBeVisible();
+  await expect(preferences.getByRole("button", { name: "Cancelar", exact: true })).toBeVisible();
   await expect(preferences.getByRole("button", { name: "Cancel", exact: true })).toBeHidden();
 
   await preferences.getByRole("button", { name: "OK", exact: true }).click();

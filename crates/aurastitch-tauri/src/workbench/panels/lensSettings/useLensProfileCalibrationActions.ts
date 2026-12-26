@@ -1,14 +1,11 @@
-import { appInvoke } from "../../../app/runtime";
 import React from "react";
+import { appInvoke } from "../../../app/runtime";
 import type {
   CalibrationSaveProfileResponse,
   CalibrationSolveResponse,
   ProjectStateResponse,
 } from "../../../app/types";
-import {
-  errorMessage,
-  type LensProfilesActionBase,
-} from "./actionsShared";
+import { errorMessage, type LensProfilesActionBase } from "./actionsShared";
 
 type UseLensProfileCalibrationActionsOptions = LensProfilesActionBase & {
   calibLensGroupId: string;
@@ -32,7 +29,7 @@ export function useLensProfileCalibrationActions(options: UseLensProfileCalibrat
         await appInvoke<CalibrationSolveResponse>("calibration_solve_lens_group", {
           lens_group_id: options.calibLensGroupId,
           preset: options.calibPreset,
-        })
+        }),
       );
     } catch (error: unknown) {
       options.onError(errorMessage(error));

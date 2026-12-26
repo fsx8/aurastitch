@@ -1,7 +1,6 @@
-import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { PtWindow } from "./PtWindow";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   closePtWindow,
   focusPtWindow,
@@ -11,6 +10,7 @@ import {
   togglePtWindow,
   DEFAULT_PT_WINDOWS,
 } from "../shell/windowsSlice";
+import { PtWindow } from "./PtWindow";
 
 function renderWindow(overrides: Partial<Parameters<typeof PtWindow>[0]> = {}) {
   const onFocus = vi.fn();
@@ -29,7 +29,7 @@ function renderWindow(overrides: Partial<Parameters<typeof PtWindow>[0]> = {}) {
       onResize={onResize}
     >
       <div>body</div>
-    </PtWindow>
+    </PtWindow>,
   );
   return { onFocus, onClose, onMove, onResize };
 }

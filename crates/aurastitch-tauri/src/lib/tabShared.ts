@@ -25,9 +25,11 @@ export function projectionUiValue(projection: string): ProjectionUiKey {
   const hasTransverse = value.includes("transverse");
   if (hasTransverse && value.includes("vedut")) return "transverse-vedutismo";
   if (hasTransverse && value.includes("merc")) return "transverse-mercator";
-  if (hasTransverse && (value.includes("spherical") || value.includes("equirect"))) return "transverse-equirectangular";
+  if (hasTransverse && (value.includes("spherical") || value.includes("equirect")))
+    return "transverse-equirectangular";
   if (hasTransverse && value.includes("cyl")) return "transverse-cylindrical";
-  if (value.includes("stereographic") && (value.includes("down") || value.includes("nadir"))) return "stereographic-down";
+  if (value.includes("stereographic") && (value.includes("down") || value.includes("nadir")))
+    return "stereographic-down";
   if (value.includes("stereographic")) return "stereographic";
   if (value.includes("vedut")) return "vedutismo";
   if (value.includes("merc")) return "mercator";
@@ -44,21 +46,36 @@ export function clamp01(value: number) {
   return Math.max(0, Math.min(1, value));
 }
 
-export function responseCurveSelectionMode(selection: ResponseCurveSelectionV1 | null | undefined): "auto" | "linear" | "explicit" {
+export function responseCurveSelectionMode(
+  selection: ResponseCurveSelectionV1 | null | undefined,
+): "auto" | "linear" | "explicit" {
   if (!selection || selection === "auto") return "auto";
   if (selection === "linear") return "linear";
   if ("explicit" in selection) return "explicit";
   return "auto";
 }
 
-export function responseCurveSelectionAssetId(selection: ResponseCurveSelectionV1 | null | undefined): string | null {
-  if (selection && typeof selection === "object" && "explicit" in selection) return selection.explicit.asset_id;
+export function responseCurveSelectionAssetId(
+  selection: ResponseCurveSelectionV1 | null | undefined,
+): string | null {
+  if (selection && typeof selection === "object" && "explicit" in selection)
+    return selection.explicit.asset_id;
   return null;
 }
 
 export function normalizedCameraModelKeyForImage(image: ProjectImageV1): string | null {
-  const make = image.camera_metadata_override?.camera_make ?? image.exif?.make_name ?? image.source_metadata?.make_name ?? null;
-  const model = image.camera_metadata_override?.camera_model ?? image.exif?.model_name ?? image.source_metadata?.model_name ?? null;
-  const parts = [make, model].map((value) => (value ?? "").trim().toLowerCase()).filter((value) => value.length > 0);
+  const make =
+    image.camera_metadata_override?.camera_make ??
+    image.exif?.make_name ??
+    image.source_metadata?.make_name ??
+    null;
+  const model =
+    image.camera_metadata_override?.camera_model ??
+    image.exif?.model_name ??
+    image.source_metadata?.model_name ??
+    null;
+  const parts = [make, model]
+    .map((value) => (value ?? "").trim().toLowerCase())
+    .filter((value) => value.length > 0);
   return parts.length > 0 ? parts.join("::") : null;
 }

@@ -1,6 +1,6 @@
-import { appPreviewImage, revokePreviewUrl } from "../../../../app/runtime";
-import { usePreviewUrlSlot } from "../../../../app/hooks/usePreviewUrlSlot";
 import React from "react";
+import { usePreviewUrlSlot } from "../../../../app/hooks/usePreviewUrlSlot";
+import { appPreviewImage, revokePreviewUrl } from "../../../../app/runtime";
 
 type VignetteCurvePreviewProps = {
   lensGroupId: string;
@@ -31,8 +31,8 @@ export function VignetteCurvePreview({ lensGroupId }: VignetteCurvePreviewProps)
   if (!url) return null;
 
   return (
-    <div className="overflow-hidden rounded-md border border-base-300 bg-neutral">
-      <div className="px-2 py-1 text-[9px] text-neutral-content/70">Lens Group: {lensGroupId}</div>
+    <div className="border-base-300 bg-neutral overflow-hidden rounded-md border">
+      <div className="text-neutral-content/70 px-2 py-1 text-[9px]">Lens Group: {lensGroupId}</div>
       <img src={url} className="block h-10 w-full" alt="vignette curve" />
     </div>
   );

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { translate } from "./index";
 
@@ -19,6 +19,6 @@ describe("i18n translate", () => {
   it("pseudo-locale expands strings", () => {
     const out = translate("pseudo", "Preferences");
     expect(out.startsWith("[[")).toBe(true);
-    expect(out.endsWith("]]" )).toBe(true);
+    expect(out.endsWith("]]")).toBe(true);
   });
 });

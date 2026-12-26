@@ -12,12 +12,12 @@ import { mulMat, transpose3 } from "../math/rotation";
  * overlay layer; their GL base is blended/warped respectively.
  */
 
-import { bearingFromPixelForProjection, type ProjectionId } from "../math/projections";
+import { PROJECTION_ORDINAL, GlBackend, uploadMat3Rot } from "../gl/backend";
 import { fisheyeThetaMaxRad, isFisheyeEquidistant } from "../math/lens";
+import { bearingFromPixelForProjection, type ProjectionId } from "../math/projections";
+import type { TextureCache } from "../textures";
 import { seamMapIsValid, type DisplayMode, type Scene, type SceneImage } from "./Scene";
 import type { ViewModel } from "./ViewModel";
-import { PROJECTION_ORDINAL, GlBackend, uploadMat3Rot } from "../gl/backend";
-import type { TextureCache } from "../textures";
 
 export type RenderStats = {
   lastFrameMs: number;
@@ -58,7 +58,7 @@ export class Renderer {
     private canvas: HTMLCanvasElement,
     private scene: Scene,
     private viewModel: ViewModel,
-    private textures: TextureCache
+    private textures: TextureCache,
   ) {
     this.backend = new GlBackend(canvas);
     canvas.addEventListener("webglcontextlost", this.handleContextLost);
@@ -150,9 +150,7 @@ export class Renderer {
 
     // Warped draws back-to-front so the highest `order` wins the depth test;
     // blended order is irrelevant (weights accumulate).
-    const ordered = [...visible].sort((a, b) =>
-      blended ? a.order - b.order : b.order - a.order
-    );
+    const ordered = [...visible].sort((a, b) => (blended ? a.order - b.order : b.order - a.order));
 
     const program = this.backend.sampleProgram;
     program.use();
@@ -166,7 +164,7 @@ export class Renderer {
       view.settings.equirectangular_compression,
       view.settings.cylindrical_compression,
       view.settings.mercator_compression,
-      view.settings.vedutismo_compression
+      view.settings.vedutismo_compression,
     );
     gl.uniform2f(program.loc("u_view_pan"), this.viewModel.panU, this.viewModel.panV);
     gl.uniform2f(program.loc("u_view_zoom"), this.viewModel.zoom, this.viewModel.zoom);
@@ -248,7 +246,17 @@ export class Renderer {
     const data = new Uint32Array(seamMap.labels.length);
     for (let i = 0; i < seamMap.labels.length; i++) data[i] = seamMap.labels[i] >>> 0;
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, seamMap.width, seamMap.height, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, data);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R32UI,
+      seamMap.width,
+      seamMap.height,
+      0,
+      gl.RED_INTEGER,
+      gl.UNSIGNED_INT,
+      data,
+    );
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -265,7 +273,7 @@ export class Renderer {
     gl.uniform1f(program.loc("u_viewpoint"), t ? 1 : 0);
     gl.uniform1i(
       program.loc("u_plane_axis"),
-      image.planeAxis === "x" ? 0 : image.planeAxis === "y" ? 1 : 2
+      image.planeAxis === "x" ? 0 : image.planeAxis === "y" ? 1 : 2,
     );
     gl.uniform2f(program.loc("u_img_size"), image.imgW, image.imgH);
     if (image.intrinsics.kind === "lens") {
@@ -286,7 +294,7 @@ export class Renderer {
         program.loc("u_lens"),
         image.intrinsics.focalLengthPx,
         image.intrinsics.focalLengthPx,
-        0
+        0,
       );
       gl.uniform3f(program.loc("u_lens2"), 0, 0, 0);
       gl.uniform3f(program.loc("u_lens3"), 0, 0, 0);
@@ -306,9 +314,7 @@ export class Renderer {
    * skips passes that provably cannot touch the canvas.
    */
   imageOnScreen(image: SceneImage): boolean {
-    const center = imageCenterWorld(image);
-    const uv = this.worldToCanvasUv(center, true);
-    if (uv) return true;
+    if (this.worldToCanvasUv(imageCenterWorld(image), true)) return true;
     // The center can be off-view while a corner is visible for very wide
     // images; fall back to sampling border midpoints (cheap, conservative).
     for (const [fx, fy] of [
@@ -320,7 +326,6 @@ export class Renderer {
       const world = borderToWorld(image, fx, fy);
       if (world && this.worldToCanvasUv(world, true)) return true;
     }
-    void center;
     return false;
   }
 
@@ -341,13 +346,19 @@ export class Renderer {
       viewDir,
       view.rectilinearHfovDeg,
       view.viewOffsetU,
-      view.viewOffsetV
+      view.viewOffsetV,
     );
     if (!base) return null;
     // Texel-center convention (see PeEngine.worldToCanvasUv) — must match the
     // GL forward map so overlays sit on the rendered content.
-    let u = ((base[0] + 0.5) / Math.max(1, view.baseW) - 0.5 - this.viewModel.panU) * this.viewModel.zoom + 0.5;
-    const v = ((base[1] + 0.5) / Math.max(1, view.baseH) - 0.5 - this.viewModel.panV) * this.viewModel.zoom + 0.5;
+    let u =
+      ((base[0] + 0.5) / Math.max(1, view.baseW) - 0.5 - this.viewModel.panU) *
+        this.viewModel.zoom +
+      0.5;
+    const v =
+      ((base[1] + 0.5) / Math.max(1, view.baseH) - 0.5 - this.viewModel.panV) *
+        this.viewModel.zoom +
+      0.5;
     if (wrapU && isWrapping(view.projection)) {
       u = ((u % 1) + 1) % 1;
     }
@@ -377,7 +388,7 @@ export function imageCenterWorld(image: SceneImage): [number, number, number] {
 export function borderToWorld(
   image: SceneImage,
   fx: number,
-  fy: number
+  fy: number,
 ): [number, number, number] | null {
   // Source pixel → camera bearing is iterative (undistort); for the cull we
   // approximate with the pinhole direction on the undistorted-unknown basis:

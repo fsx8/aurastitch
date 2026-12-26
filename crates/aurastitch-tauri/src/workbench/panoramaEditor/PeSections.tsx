@@ -6,24 +6,27 @@
  */
 
 import React from "react";
-import { useTr } from "../../i18n";
-import { appInvoke } from "../../runtime";
 import { useAppStore } from "../../app/store";
+import type {
+  ParallaxSettingsV1,
+  PhotometricSettingsV1,
+  ProjectImageV1,
+  ProjectStateResponse,
+} from "../../app/types";
+import { useTr } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { cn } from "../../lib/ui";
+import { appInvoke } from "../../runtime";
+import { normalizeProjectionId, projectionWireValue } from "../renderer/interop";
+import { PROJECTION_DROPDOWN_ORDER, type ProjectionId } from "../renderer/math/projections";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
 import { PtNumberField } from "../widgets/PtNumberField";
-import { PROJECTION_DROPDOWN_ORDER, type ProjectionId } from "../renderer/math/projections";
-import { normalizeProjectionId, projectionWireValue } from "../renderer/interop";
 import { DEFAULT_PARALLAX_SETTINGS, normalizeParallax } from "./inspection/parallax";
 import { ParallaxPanel } from "./inspection/ParallaxPanel";
 import { ParallaxRectDialog } from "./inspection/ParallaxRectDialog";
-import { useCoalescedSlider } from "./useCoalescedSlider";
-import type { ParallaxSettingsV1, PhotometricSettingsV1, ProjectImageV1, ProjectStateResponse } from "../../app/types";
 import { MaskingPeSection } from "./PeMaskingSection";
-import { PeSeamSection } from "./PeSeamSection";
 import {
   fusionSectionEnabled,
   PeExposureFusionSection,
@@ -32,6 +35,8 @@ import {
   tonemapSectionEnabled,
   whiteBalanceSectionEnabled,
 } from "./PePhotometricSections";
+import { PeSeamSection } from "./PeSeamSection";
+import { useCoalescedSlider } from "./useCoalescedSlider";
 
 export type PeSectionId =
   | "display"
@@ -95,7 +100,15 @@ const PROJECTION_LABELS: Record<ProjectionId, string> = {
   transverse_vedutismo: "Transverse vedutismo",
 };
 
-const COMPRESSION_FIELD: Partial<Record<ProjectionId, "equirectangular_compression" | "cylindrical_compression" | "mercator_compression" | "vedutismo_compression">> = {
+const COMPRESSION_FIELD: Partial<
+  Record<
+    ProjectionId,
+    | "equirectangular_compression"
+    | "cylindrical_compression"
+    | "mercator_compression"
+    | "vedutismo_compression"
+  >
+> = {
   spherical: "equirectangular_compression",
   transverse_equirectangular: "equirectangular_compression",
   cylindrical: "cylindrical_compression",
@@ -178,10 +191,7 @@ export function PeSections(props: PeSectionsProps) {
             {expanded ? (
               <div className="pe-section-body">
                 {section.id === "display" ? (
-                  <DisplaySection
-                    exposureEv={props.exposureEv}
-                    onExposureEv={props.onExposureEv}
-                  />
+                  <DisplaySection exposureEv={props.exposureEv} onExposureEv={props.onExposureEv} />
                 ) : null}
                 {section.id === "projection" ? (
                   <ProjectionSection
@@ -237,7 +247,11 @@ export function PeSections(props: PeSectionsProps) {
                   />
                 ) : null}
                 {section.id === "aurastitch" ? (
-                  <AuraStitchSection projectState={props.projectState} onApplyState={props.onApplyState} onError={props.onError} />
+                  <AuraStitchSection
+                    projectState={props.projectState}
+                    onApplyState={props.onApplyState}
+                    onError={props.onError}
+                  />
                 ) : null}
                 {section.id === "seam" && props.seam ? (
                   <PeSeamSection
@@ -296,9 +310,7 @@ function ProjectionSection(props: {
   const hfov = editor.rectilinear_hfov_deg ?? 90;
   const vfov = verticalFov(hfov, editor.output_width, editor.output_height);
   const compressionField = COMPRESSION_FIELD[props.projectionId];
-  const compression = compressionField
-    ? (editor.projection_settings?.[compressionField] ?? 0)
-    : 0;
+  const compression = compressionField ? (editor.projection_settings?.[compressionField] ?? 0) : 0;
   const [presetOpen, setPresetOpen] = React.useState(false);
 
   const setProjection = async (id: ProjectionId) => {
@@ -448,22 +460,20 @@ function BlendingSection(props: {
           checked={findOptimumSeams}
           onChange={(checked) => void patch({ seam: checked ? "on" : "off" })}
           title={tr(
-            "Overlapping images are analyzed and the seam is placed such that it becomes least noticeable. Applies at the next render."
+            "Overlapping images are analyzed and the seam is placed such that it becomes least noticeable. Applies at the next render.",
           )}
         />
       </div>
       <div className="pe-disclosure" data-testid="pe-blending-seamfinding-note">
         ⓘ{" "}
         {tr(
-          "With seam finding off, overlaps crossfade by feather weight and each image's per-image Blend Priority (Image Parameters) scales its share."
+          "With seam finding off, overlaps crossfade by feather weight and each image's per-image Blend Priority (Image Parameters) scales its share.",
         )}
       </div>
       <PtCheckbox
         label={tr("Exposure compensation")}
         checked={exposureCompensation}
-        onChange={(checked) =>
-          void patch({ exposure_mode: checked ? "auto" : "off" })
-        }
+        onChange={(checked) => void patch({ exposure_mode: checked ? "auto" : "off" })}
         title={tr("Solved per-image exposure gains (applied in the blended view).")}
       />
       <div className="pe-field-row">
@@ -486,7 +496,10 @@ function BlendingSection(props: {
         />
       </div>
       <div className="pe-disclosure">
-        ⓘ {tr("Live blend is preview-grade: feather × gain weights only. Mask and seam-transition weights, multiband and fusion refinements render on settle.")}
+        ⓘ{" "}
+        {tr(
+          "Live blend is preview-grade: feather × gain weights only. Mask and seam-transition weights, multiband and fusion refinements render on settle.",
+        )}
       </div>
     </>
   );
@@ -543,13 +556,7 @@ function NumericalTransformSection(props: {
       <div className="pe-field-label">{tr("Shift the panorama by:")}</div>
       <div className="pe-field-row">
         <span className="pe-field-label">{tr("Yaw:")}</span>
-        <PtNumberField
-          value={yaw}
-          min={-360}
-          max={360}
-          step={0.1}
-          onCommit={setYaw}
-        />
+        <PtNumberField value={yaw} min={-360} max={360} step={0.1} onCommit={setYaw} />
         <PtButton onClick={() => void apply()}>{tr("Apply")}</PtButton>
       </div>
       <div className="pe-field-row">
@@ -593,9 +600,12 @@ function PostProcessSection(props: {
   // One drag = one backend commit per slider; each drag's draft rides
   // the frontend-only tonemap preview (the merged photometric reports the
   // pending tonemap so `photometricPreview.ts` shows the delta live).
-  const tonemapDraft = (field: "exposure" | "contrast" | "gamma" | "saturation", value: number | null) =>
+  const tonemapDraft = (
+    field: "exposure" | "contrast" | "gamma" | "saturation",
+    value: number | null,
+  ) =>
     props.onPhotometricDraftChange?.(
-      value === null ? null : { ...photometric, tonemap: { ...tonemap, [field]: value } }
+      value === null ? null : { ...photometric, tonemap: { ...tonemap, [field]: value } },
     );
   const exposureSlider = useCoalescedSlider({
     value: tonemap.exposure,
@@ -638,7 +648,7 @@ function PostProcessSection(props: {
       const x = i / 20;
       const shaped = Math.pow(
         Math.max(0, Math.min(1, x * Math.pow(2, tonemap.exposure))),
-        1 / Math.max(0.01, tonemap.gamma || 1)
+        1 / Math.max(0.01, tonemap.gamma || 1),
       );
       const contrasted = Math.max(0, Math.min(1, (shaped - 0.5) * (1 + tonemap.contrast) + 0.5));
       pts.push(`${(x * 100).toFixed(1)},${((1 - contrasted) * 100).toFixed(1)}`);
@@ -716,9 +726,7 @@ function PostProcessSection(props: {
       <div className="pe-icon-row">
         <PtButton
           title={tr("Reset post-process to defaults")}
-          onClick={() =>
-            patchTonemap({ exposure: 0, contrast: 0, saturation: 1, gamma: 1 })
-          }
+          onClick={() => patchTonemap({ exposure: 0, contrast: 0, saturation: 1, gamma: 1 })}
         >
           {tr("Reset")}
         </PtButton>
@@ -737,11 +745,13 @@ export function AuraStitchSection(props: {
   const simpleMode = useAppStore(
     (store) =>
       (store.projectState?.preferences?.ui_mode ?? store.prefsDraft?.ui_mode ?? "advanced") ===
-      "simple"
+      "simple",
   );
   const project = props.projectState.project;
   const parallax: ParallaxSettingsV1 = project.parallax ?? DEFAULT_PARALLAX_SETTINGS;
-  const [parallaxDraft, setParallaxDraft] = React.useState<ParallaxSettingsV1>(normalizeParallax(parallax));
+  const [parallaxDraft, setParallaxDraft] = React.useState<ParallaxSettingsV1>(
+    normalizeParallax(parallax),
+  );
   const parallaxKey = React.useMemo(() => JSON.stringify(parallax), [parallax]);
   React.useEffect(() => {
     setParallaxDraft(normalizeParallax(parallax));

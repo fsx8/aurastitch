@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 type LocaleFileV1 = {
   version: 1;
@@ -18,7 +18,9 @@ function readLocaleFiles(): LocaleFileV1[] {
     .readdirSync(localesDir())
     .filter((name) => name.endsWith(".json"))
     .sort((a, b) => a.localeCompare(b))
-    .map((name) => JSON.parse(fs.readFileSync(path.join(localesDir(), name), "utf8")) as LocaleFileV1);
+    .map(
+      (name) => JSON.parse(fs.readFileSync(path.join(localesDir(), name), "utf8")) as LocaleFileV1,
+    );
 }
 
 function asV1(value: LocaleFileV1): LocaleFileV1 {

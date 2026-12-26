@@ -18,7 +18,9 @@ type UsePlanarSuggestionArgs = {
   prefsDraft: PreferencesV1 | null;
   projectState: ProjectStateResponse | null;
   setPrefsDraft: (value: PreferencesV1) => void;
-  setProjectState: (updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null) => void;
+  setProjectState: (
+    updater: (prev: ProjectStateResponse | null) => ProjectStateResponse | null,
+  ) => void;
   setError: (message: string | null) => void;
 };
 
@@ -76,7 +78,7 @@ export function usePlanarSuggestion(args: UsePlanarSuggestionArgs) {
         job.kind === JOB_KINDS.alignImages &&
         job.status === "succeeded" &&
         finished(job) &&
-        !inspectedRef.current.has(job.id)
+        !inspectedRef.current.has(job.id),
     );
     for (const job of pending) {
       inspectedRef.current.add(job.id);
@@ -126,10 +128,10 @@ export function usePlanarSuggestion(args: UsePlanarSuggestionArgs) {
     px != null
       ? tr(
           "The rotation-only alignment converged to {px}px mean error, which fits this set poorly. If these are scanned documents, a planar mosaic, or the camera moved between shots, PlanarMosaic mode may fit better.",
-          { px: px.toFixed(1) }
+          { px: px.toFixed(1) },
         )
       : tr(
-          "The rotation-only alignment fits this set poorly. If these are scanned documents, a planar mosaic, or the camera moved between shots, PlanarMosaic mode may fit better."
+          "The rotation-only alignment fits this set poorly. If these are scanned documents, a planar mosaic, or the camera moved between shots, PlanarMosaic mode may fit better.",
         );
 
   return {

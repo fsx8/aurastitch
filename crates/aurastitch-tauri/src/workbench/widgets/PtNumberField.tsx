@@ -66,7 +66,10 @@ export function PtNumberField(props: {
     setDraft(null);
   };
 
-  const revert = (): void => { edited.current = false; setDraft(null); };
+  const revert = (): void => {
+    edited.current = false;
+    setDraft(null);
+  };
 
   const stepBy = (direction: 1 | -1): void => {
     const base = draft !== null ? Number(draft.trim()) : props.value;
@@ -94,8 +97,15 @@ export function PtNumberField(props: {
         disabled={props.disabled}
         title={props.title}
         aria-label={props.ariaLabel}
-        onFocus={() => { focused.current = true; edited.current = false; setDraft(String(props.value)); }}
-        onChange={(event) => { edited.current = true; setDraft(event.target.value); }}
+        onFocus={() => {
+          focused.current = true;
+          edited.current = false;
+          setDraft(String(props.value));
+        }}
+        onChange={(event) => {
+          edited.current = true;
+          setDraft(event.target.value);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
@@ -117,7 +127,10 @@ export function PtNumberField(props: {
             stepBy(-1);
           }
         }}
-        onBlur={() => { focused.current = false; commitDraft(); }}
+        onBlur={() => {
+          focused.current = false;
+          commitDraft();
+        }}
       />
     </div>
   );

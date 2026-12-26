@@ -1,4 +1,9 @@
-import type { GroupingConfigV1, GroupingManifestGroupV1, GroupingManifestV1, GroupingPreset } from "./types";
+import type {
+  GroupingConfigV1,
+  GroupingManifestGroupV1,
+  GroupingManifestV1,
+  GroupingPreset,
+} from "./types";
 export { errorMessage } from "../../../lib/errors";
 
 export function defaultConfig(): GroupingConfigV1 {
@@ -53,13 +58,20 @@ export function memberPathsForGroup(group: GroupingManifestGroupV1): string[] {
 
 export function reconcileGroupAfterMembershipEdit(group: GroupingManifestGroupV1) {
   const members = memberPathsForGroup(group);
-  group.id = `group-${hashString(members.slice().sort((a, b) => a.localeCompare(b)).join("\n"))}`;
+  group.id = `group-${hashString(
+    members
+      .slice()
+      .sort((a, b) => a.localeCompare(b))
+      .join("\n"),
+  )}`;
   group.capture_time = null;
   const memberSet = new Set(members);
   group.brackets = (group.brackets ?? [])
     .map((bracket) => ({
       ...bracket,
-      images: (bracket.images ?? []).filter((image, index, list) => memberSet.has(image) && list.indexOf(image) === index),
+      images: (bracket.images ?? []).filter(
+        (image, index, list) => memberSet.has(image) && list.indexOf(image) === index,
+      ),
     }))
     .filter((bracket) => bracket.images.length >= 2);
 }
@@ -75,7 +87,7 @@ export function loadPresets(storageValue: string | null): GroupingPreset[] {
         value !== null &&
         typeof (value as Record<string, unknown>).name === "string" &&
         typeof (value as Record<string, unknown>).config === "object" &&
-        (value as Record<string, unknown>).config !== null
+        (value as Record<string, unknown>).config !== null,
     );
   } catch {
     return [];

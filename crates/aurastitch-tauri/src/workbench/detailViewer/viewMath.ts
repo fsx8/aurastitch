@@ -21,6 +21,7 @@
  * canvas-free (typed arrays in/out) so they stay unit-testable in jsdom.
  */
 
+import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
 import {
   applyGlobalRotation,
   bearingFromPixelForProjection,
@@ -29,7 +30,6 @@ import {
   type Mat3,
   type ProjectionSettings,
 } from "../renderer/math/projections";
-import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
 
 /** The virtual camera: yaw/pitch in degrees, diagonal FoV. */
 export type DvViewState = {
@@ -56,7 +56,7 @@ export const DV_FOV_MAX = 150;
 /** Wrap a yaw to `(−180, 180]` so nudging past the seam stays continuous. */
 export function wrapYawDeg(value: number): number {
   if (!Number.isFinite(value)) return 0;
-  const wrapped = ((value % 360) + 540) % 360 - 180;
+  const wrapped = (((value % 360) + 540) % 360) - 180;
   return wrapped === -180 ? 180 : wrapped;
 }
 
@@ -90,7 +90,7 @@ export function normalizeDvView(view: DvViewState): DvViewState {
 export function horizontalFovFromDiagonalDeg(
   fovDeg: number,
   width: number,
-  height: number
+  height: number,
 ): number {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
@@ -114,32 +114,13 @@ export function equirectUvForViewPixel(
   y: number,
   srcW: number,
   srcH: number,
-  settings: ProjectionSettings = DEFAULT_PROJECTION_SETTINGS
+  settings: ProjectionSettings = DEFAULT_PROJECTION_SETTINGS,
 ): [number, number] | null {
   const rotation = rotationMatrixFromYawPitchRollDeg(view.yawDeg, view.pitchDeg, 0);
   const hfovDeg = horizontalFovFromDiagonalDeg(view.fovDeg, outW, outH);
-  const viewDir = worldDirForBaseOutput(
-    "rectilinear",
-    settings,
-    outW,
-    outH,
-    x,
-    y,
-    hfovDeg,
-    0,
-    0
-  );
+  const viewDir = worldDirForBaseOutput("rectilinear", settings, outW, outH, x, y, hfovDeg, 0, 0);
   const worldDir = applyGlobalRotation(rotation, viewDir);
-  const pixel = bearingFromPixelForProjection(
-    "spherical",
-    settings,
-    srcW,
-    srcH,
-    worldDir,
-    0,
-    0,
-    0
-  );
+  const pixel = bearingFromPixelForProjection("spherical", settings, srcW, srcH, worldDir, 0, 0, 0);
   if (!pixel) return null;
   const denomW = Math.max(2, srcW) - 1;
   const denomH = Math.max(2, srcH) - 1;
@@ -153,7 +134,7 @@ function sampleBilinear(
   sh: number,
   u: number,
   v: number,
-  out: [number, number, number, number]
+  out: [number, number, number, number],
 ): void {
   const x = Math.min(sw - 1, Math.max(0, u * (sw - 1)));
   const y = Math.min(sh - 1, Math.max(0, v * (sh - 1)));
@@ -191,13 +172,9 @@ export function renderRectilinearView(
   sw: number,
   sh: number,
   view: DvViewState,
-  settings: ProjectionSettings = DEFAULT_PROJECTION_SETTINGS
+  settings: ProjectionSettings = DEFAULT_PROJECTION_SETTINGS,
 ): void {
-  const rotation: Mat3 = rotationMatrixFromYawPitchRollDeg(
-    view.yawDeg,
-    view.pitchDeg,
-    0
-  );
+  const rotation: Mat3 = rotationMatrixFromYawPitchRollDeg(view.yawDeg, view.pitchDeg, 0);
   const hfovDeg = horizontalFovFromDiagonalDeg(view.fovDeg, tw, th);
   const denomW = Math.max(2, sw) - 1;
   const denomH = Math.max(2, sh) - 1;
@@ -205,28 +182,9 @@ export function renderRectilinearView(
 
   for (let ty = 0; ty < th; ty++) {
     for (let tx = 0; tx < tw; tx++) {
-      const viewDir = worldDirForBaseOutput(
-        "rectilinear",
-        settings,
-        tw,
-        th,
-        tx,
-        ty,
-        hfovDeg,
-        0,
-        0
-      );
+      const viewDir = worldDirForBaseOutput("rectilinear", settings, tw, th, tx, ty, hfovDeg, 0, 0);
       const worldDir = applyGlobalRotation(rotation, viewDir);
-      const uv = bearingFromPixelForProjection(
-        "spherical",
-        settings,
-        sw,
-        sh,
-        worldDir,
-        0,
-        0,
-        0
-      );
+      const uv = bearingFromPixelForProjection("spherical", settings, sw, sh, worldDir, 0, 0, 0);
       const o = (ty * tw + tx) * 4;
       if (uv && source) {
         sampleBilinear(source, sw, sh, uv[0] / denomW, uv[1] / denomH, pixel);

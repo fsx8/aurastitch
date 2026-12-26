@@ -88,7 +88,7 @@ export const ReimportWizardSection = React.memo(function ReimportWizardSection(p
                 checked={props.ingestLayers}
                 onChange={(e) => props.setIngestLayers(e.target.checked)}
               />
-              <span className="label-text text-sm text-base-content/75">
+              <span className="label-text text-base-content/75 text-sm">
                 {props.tr("Ingest edited layers as patches")}
               </span>
             </label>
@@ -99,7 +99,7 @@ export const ReimportWizardSection = React.memo(function ReimportWizardSection(p
                 checked={props.ingestMasks}
                 onChange={(e) => props.setIngestMasks(e.target.checked)}
               />
-              <span className="label-text text-sm text-base-content/75">
+              <span className="label-text text-base-content/75 text-sm">
                 {props.tr("Ingest edited masks")}
               </span>
             </label>
@@ -112,7 +112,7 @@ export const ReimportWizardSection = React.memo(function ReimportWizardSection(p
             checked={props.applyEditor}
             onChange={(e) => props.setApplyEditor(e.target.checked)}
           />
-          <span className="label-text text-sm text-base-content/75">
+          <span className="label-text text-base-content/75 text-sm">
             {props.tr("Apply editor transform from export if needed")}
           </span>
         </label>
@@ -129,10 +129,8 @@ export const ReimportWizardSection = React.memo(function ReimportWizardSection(p
           </button>
         </div>
         {!props.canApplyReimport ? (
-          <div className="text-sm text-base-content/60">
-            {props.tr(
-              "Run Preview mapping after changing inputs before applying the reimport."
-            )}
+          <div className="text-base-content/60 text-sm">
+            {props.tr("Run Preview mapping after changing inputs before applying the reimport.")}
           </div>
         ) : null}
         {props.previewReport ? (

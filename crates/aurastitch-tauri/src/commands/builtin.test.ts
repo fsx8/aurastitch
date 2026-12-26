@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { builtinCommands } from "./builtin";
+import { describe, expect, it } from "vite-plus/test";
 import { computeEffectiveKeymap, emptyKeymapOverrides } from "../shortcuts/keymap";
+import { builtinCommands } from "./builtin";
 
 describe("builtin commands", () => {
   it("can enumerate all commands with unique ids", () => {
@@ -21,7 +21,7 @@ describe("builtin commands", () => {
     const cmd = builtinCommands().find((c) => c.id === "project.export_ptgui");
     expect(cmd?.title).toBe("Export PTGui Project...");
     let ran = 0;
-    cmd?.run({ actions: { export_ptgui: () => (ran += 1) } } as never);
+    void cmd?.run({ actions: { export_ptgui: () => (ran += 1) } } as never);
     expect(ran).toBe(1);
   });
 

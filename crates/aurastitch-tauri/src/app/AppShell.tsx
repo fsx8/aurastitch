@@ -1,38 +1,38 @@
 import React, { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { DialogsOutlet, useDialogs } from "../components/dialogs/useDialogs";
 import { CommandPalette } from "../components/CommandPalette";
-import { ShortcutsDialog } from "../components/ShortcutsDialog";
+import { DialogsOutlet, useDialogs } from "../components/dialogs/useDialogs";
 import { parseJobResult } from "../components/job-center/parse";
+import { ShortcutsDialog } from "../components/ShortcutsDialog";
 import { useI18n, useTr } from "../i18n";
-import { useAppTheme } from "../theme";
+import { fileName } from "../lib/tabShared";
 import { appInvoke, appSetWindowTitle, hasDesktopRuntime } from "../runtime";
-import { buildPtPanels } from "../workbench/shell/panels";
-import { MainShell } from "../workbench/shell/MainShell";
-import { usePtCommandBridge } from "../workbench/hooks/usePtCommandBridge";
-import { RecentProjectsDialog } from "../workbench/dialogs/RecentProjectsDialog";
-import { PreferencesDialog } from "../workbench/dialogs/PreferencesDialog";
+import { useAppTheme } from "../theme";
+import type { UiMode } from "../uiMode";
 import { JobProgressDialog } from "../workbench/dialogs/JobProgressDialog";
+import { PreferencesDialog } from "../workbench/dialogs/PreferencesDialog";
+import { RecentProjectsDialog } from "../workbench/dialogs/RecentProjectsDialog";
+import { usePtCommandBridge } from "../workbench/hooks/usePtCommandBridge";
+import { MainShell } from "../workbench/shell/MainShell";
+import { buildPtPanels } from "../workbench/shell/panels";
 import { useAppBoot } from "./hooks/useAppBoot";
-import { recoveryPromptAlreadyRaised, markRecoveryPromptRaised } from "./recoveryPromptGate";
 import { useAppCommandSystem } from "./hooks/useAppCommandSystem";
-import { useProjectUiStatePersistence } from "./hooks/useProjectUiStatePersistence";
 import { useAppShellEffects } from "./hooks/useAppShellEffects";
 import { useJobEvents } from "./hooks/useJobEvents";
 import { useLatestValue } from "./hooks/useLatestValue";
 import { usePersistUiMode } from "./hooks/usePersistUiMode";
+import { usePlanarSuggestion } from "./hooks/usePlanarSuggestion";
 import { useProjectDropHandling } from "./hooks/useProjectDropHandling";
 import { useProjectStateActions } from "./hooks/useProjectStateActions";
+import { useProjectUiStatePersistence } from "./hooks/useProjectUiStatePersistence";
 import { useRecentOpenActions } from "./hooks/useRecentOpenActions";
+import { useUiModeGate, isSimpleModePanel } from "./hooks/useUiModeGate";
 import { useWindowCloseGuards } from "./hooks/useWindowCloseGuards";
 import { normalizePreferences } from "./preferences";
+import { recoveryPromptAlreadyRaised, markRecoveryPromptRaised } from "./recoveryPromptGate";
 import { selectAppShellState } from "./selectors";
 import { useStaleSolutionGate } from "./StaleSolutionGate";
-import { usePlanarSuggestion } from "./hooks/usePlanarSuggestion";
-import { useUiModeGate, isSimpleModePanel } from "./hooks/useUiModeGate";
 import { useAppStore } from "./store";
-import { fileName } from "../lib/tabShared";
-import type { UiMode } from "../uiMode";
 import type { LaunchContextResponse, ProjectStateResponse } from "./types";
 
 type AppShellProps = { launchContext?: LaunchContextResponse | null };
@@ -41,22 +41,23 @@ export function AppShell({ launchContext = null }: AppShellProps) {
   const { locale, setLocale } = useI18n();
   const tr = useTr();
   const dialogs = useDialogs();
-  const { loadBatchListDetail, loadBatchListDetails, refreshMonitorPreviewStatus, refreshProject } = useProjectStateActions();
+  const { loadBatchListDetail, loadBatchListDetails, refreshMonitorPreviewStatus, refreshProject } =
+    useProjectStateActions();
   const {
-      projectState: state,
-      error,
-      recoveryPoints,
-      selectedJobId,
-      selectedJobDetail,
-      selectedImageIds,
-      tab,
-      exportOutPath,
-      exportLegacyQtvr,
-      exportFormat,
-      exportIndividualLayers,
-      exportFormatOptions,
-      sourceImagesView,
-      setSourceImagesView,
+    projectState: state,
+    error,
+    recoveryPoints,
+    selectedJobId,
+    selectedJobDetail,
+    selectedImageIds,
+    tab,
+    exportOutPath,
+    exportLegacyQtvr,
+    exportFormat,
+    exportIndividualLayers,
+    exportFormatOptions,
+    sourceImagesView,
+    setSourceImagesView,
     pathsText,
     saveAsPath,
     prefsDraft,
@@ -65,17 +66,17 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     fisheyeModel,
     paletteOpen,
     shortcutsOpen,
-      helpOpen,
-      helpId,
-      keymapOverrides,
-      layout,
-      recentOpen,
-      recoveryOpen,
-      aboutOpen,
-      recentProjects,
-      recentFiles,
-      editorDetailApi,
-      setProjectState,
+    helpOpen,
+    helpId,
+    keymapOverrides,
+    layout,
+    recentOpen,
+    recoveryOpen,
+    aboutOpen,
+    recentProjects,
+    recentFiles,
+    editorDetailApi,
+    setProjectState,
     applyProjectState,
     setError,
     setJobs,
@@ -102,21 +103,19 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     setPaletteOpen,
     setShortcutsOpen,
     setHelpOpen,
-      setHelpId,
-      setKeymapOverrides,
-      setLayout,
-      setRecentOpen,
-      setRecoveryOpen,
-      setAboutOpen,
-  } = useAppStore(
-    useShallow(selectAppShellState)
-  );
+    setHelpId,
+    setKeymapOverrides,
+    setLayout,
+    setRecentOpen,
+    setRecoveryOpen,
+    setAboutOpen,
+  } = useAppStore(useShallow(selectAppShellState));
 
   const projectKey = state?.project_path ?? "untitled";
   const [preferencesOpen, setPreferencesOpen] = React.useState(false);
   const effectivePreferences = useMemo(
     () => normalizePreferences(prefsDraft ?? state?.preferences),
-    [prefsDraft, state?.preferences]
+    [prefsDraft, state?.preferences],
   );
 
   // Theme follows the persisted preference (dark default); the
@@ -129,7 +128,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
   const batchListPath = batchListDetails[0]?.path ?? null;
   const latestKnownOutput = useMemo(
     () => parseJobResult(selectedJobDetail?.result_json ?? null)?.outputPath ?? null,
-    [selectedJobDetail?.result_json]
+    [selectedJobDetail?.result_json],
   );
   const latestOutputRef = useLatestValue<string | null>(latestKnownOutput);
 
@@ -179,7 +178,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
   // Simple mode reduces the sidebar to the wizard flow surfaces.
   const panels = useMemo(
     () => buildPtPanels(state?.project, tr, uiMode),
-    [state?.project, tr, uiMode]
+    [state?.project, tr, uiMode],
   );
 
   // Refs so global shortcut handling always sees the latest UI state.
@@ -268,7 +267,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
         setTab("project_assistant");
       }
     },
-    [requestUiMode, tabRef, setTab]
+    [requestUiMode, tabRef, setTab],
   );
 
   const menuBridge = usePtCommandBridge({ runCommand, enabledById });
@@ -330,9 +329,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
   });
 
   // Dirty `*` in the OS window title.
-  const projectLabel = state?.project_path
-    ? fileName(state.project_path)
-    : tr("Untitled project");
+  const projectLabel = state?.project_path ? fileName(state.project_path) : tr("Untitled project");
   const desiredTitle = `${state?.dirty ? "* " : ""}${projectLabel} — AuraStitch`;
   React.useEffect(() => {
     document.title = desiredTitle;
@@ -472,7 +469,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
           try {
             const nextState = await appInvoke<ProjectStateResponse>(
               "project_restore_recovery_point_to_disk",
-              { snapshot_path: snapshotPath }
+              { snapshot_path: snapshotPath },
             );
             applyProjectState(nextState);
             await refreshProject();

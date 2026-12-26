@@ -1,8 +1,4 @@
-import type {
-  ParsedJobResult,
-  RawJobResult,
-  RunReport,
-} from "./types";
+import type { ParsedJobResult, RawJobResult, RunReport } from "./types";
 
 export function parseJobResult(resultJson: string | null): ParsedJobResult | null {
   if (!resultJson) {

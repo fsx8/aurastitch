@@ -1,15 +1,11 @@
 import React from "react";
-import { appInvoke } from "./runtime";
 import { useTr } from "../i18n";
 import { useAsyncErrorHandler } from "../lib/useAsyncErrorHandler";
 import { JobDetailPanel } from "./job-center/JobDetailPanel";
 import { JobList } from "./job-center/JobList";
 import { parseJobResult } from "./job-center/parse";
-import type {
-  ExternalToolsConfigResponse,
-  JobDetail,
-  JobSummary,
-} from "./job-center/types";
+import type { ExternalToolsConfigResponse, JobDetail, JobSummary } from "./job-center/types";
+import { appInvoke } from "./runtime";
 
 export type { JobDetail, JobSummary };
 
@@ -24,16 +20,13 @@ export function JobCenter(props: {
   const [openError, setOpenError] = React.useState<string | null>(null);
   const [copyStatus, setCopyStatus] = React.useState<string | null>(null);
   const { handleError } = useAsyncErrorHandler(setOpenError);
-  const [externalEditors, setExternalEditors] = React.useState<
-    Array<{ id: string; name: string }>
-  >([]);
+  const [externalEditors, setExternalEditors] = React.useState<Array<{ id: string; name: string }>>(
+    [],
+  );
   const [selectedEditorId, setSelectedEditorId] = React.useState<string>("");
   const jobs = React.useMemo(
-    () =>
-      props.jobs
-        .slice()
-        .sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? "")),
-    [props.jobs]
+    () => props.jobs.slice().sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? "")),
+    [props.jobs],
   );
   const parsedResult = parseJobResult(props.detail?.result_json ?? null);
   const outputPath = parsedResult?.outputPath ?? null;
@@ -49,9 +42,7 @@ export function JobCenter(props: {
           : [];
         setExternalEditors(editors);
         setSelectedEditorId((prev) =>
-          prev && editors.some((editor) => editor.id === prev)
-            ? prev
-            : (editors[0]?.id ?? "")
+          prev && editors.some((editor) => editor.id === prev) ? prev : (editors[0]?.id ?? ""),
         );
       })
       .catch(() => {
@@ -103,7 +94,7 @@ export function JobCenter(props: {
 
   return (
     <div className="mt-4">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-base-content/60">
+      <div className="text-base-content/60 mb-2 text-xs font-semibold tracking-[0.16em] uppercase">
         {tr("Jobs")}
       </div>
 

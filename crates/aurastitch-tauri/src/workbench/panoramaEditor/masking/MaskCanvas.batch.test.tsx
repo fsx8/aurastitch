@@ -12,8 +12,8 @@ vi.mock("../../../app/runtime", () => ({
   revokePreviewUrl: vi.fn(),
 }));
 
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 import { appInvoke, appPreviewImage } from "../../../app/runtime";
 import { MaskCanvas } from "./MaskCanvas";
 
@@ -72,7 +72,12 @@ function renderCanvas(overrides: Partial<Parameters<typeof MaskCanvas>[0]> = {})
     />
   );
   const rendered = render(canvas({}));
-  return { ...rendered, onUpdateState, onError, update: (props: typeof overrides) => rendered.rerender(canvas(props)) };
+  return {
+    ...rendered,
+    onUpdateState,
+    onError,
+    update: (props: typeof overrides) => rendered.rerender(canvas(props)),
+  };
 }
 
 describe("MaskCanvas stroke batching", () => {
@@ -111,7 +116,7 @@ describe("MaskCanvas stroke batching", () => {
     expect(onError).not.toHaveBeenCalled();
     // The committed stroke refreshes the backend overlay.
     await waitFor(() =>
-      expect(previewMock.mock.calls.filter(([c]) => c === "mask_get_overlay")).toHaveLength(2)
+      expect(previewMock.mock.calls.filter(([c]) => c === "mask_get_overlay")).toHaveLength(2),
     );
   });
 
@@ -157,9 +162,12 @@ describe("MaskCanvas stroke batching", () => {
     await waitFor(() => expect(onUpdateState).toHaveBeenCalled());
     expect(invokeMock).toHaveBeenCalledTimes(1);
     // toImageCoord maps into [0, width-1]: 30/50 * 99 = 59.4 -> 59.
-    expect(invokeMock).toHaveBeenCalledWith("mask_draw_brush_stroke", expect.objectContaining({
-      dabs: Array.from({ length: 21 }, (_, i) => ({ x: Math.round(20 + 39 * i / 20), y: 20 })),
-    }));
+    expect(invokeMock).toHaveBeenCalledWith(
+      "mask_draw_brush_stroke",
+      expect.objectContaining({
+        dabs: Array.from({ length: 21 }, (_, i) => ({ x: Math.round(20 + (39 * i) / 20), y: 20 })),
+      }),
+    );
   });
 
   it("an up without a drag commits nothing", async () => {
@@ -196,7 +204,10 @@ describe("MaskCanvas stroke batching", () => {
     expect(screen.queryByLabelText("cp-exclusion-overlay")).toBeNull();
     fireEvent.mouseDown(surface, { clientX: 10, clientY: 10, button: 0, shiftKey: true });
     fireEvent.mouseMove(surface, { clientX: 20, clientY: 20, buttons: 1, shiftKey: true });
-    expect(screen.getByLabelText("cp-exclusion-overlay").querySelector("rect")).toHaveAttribute("width", "21");
+    expect(screen.getByLabelText("cp-exclusion-overlay").querySelector("rect")).toHaveAttribute(
+      "width",
+      "21",
+    );
   });
 
   it("brush failures surface on onError and still clear the pending stroke", async () => {

@@ -1,13 +1,13 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../../../i18n";
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../../../app/store";
 import type { PhotometricSettingsV1, ProjectStateResponse } from "../../../../app/types";
-import { HdrWorkflowSection } from "./sections";
-import { SeamPlacementSection } from "./SeamPlacementSection";
-import { RawPreprocessSection } from "./RawPreprocessSection";
+import { I18nProvider } from "../../../../i18n";
 import { PhotometricTabContainer } from "../PhotometricTabContainer";
+import { RawPreprocessSection } from "./RawPreprocessSection";
+import { SeamPlacementSection } from "./SeamPlacementSection";
+import { HdrWorkflowSection } from "./sections";
 
 vi.mock("../../../../app/runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../app/runtime")>();
@@ -52,7 +52,10 @@ it("lets projects switch between seam ownership and continuous blending", () => 
   expect(setDraft).toHaveBeenLastCalledWith({ ...settings, seam: "on" });
 });
 
-function SectionHarness(props: { draft: PhotometricSettingsV1; onDraft: (d: PhotometricSettingsV1) => void }) {
+function SectionHarness(props: {
+  draft: PhotometricSettingsV1;
+  onDraft: (d: PhotometricSettingsV1) => void;
+}) {
   const [draft, setDraft] = React.useState(props.draft);
   return (
     <I18nProvider>
@@ -72,13 +75,20 @@ function SectionHarness(props: { draft: PhotometricSettingsV1; onDraft: (d: Phot
 describe("HDR RAW motion rejection", () => {
   it("is off by default, is editable only in HDR merge mode, and survives mode changes", () => {
     const updates: PhotometricSettingsV1[] = [];
-    render(<SectionHarness draft={{ ...TONEMAP_DRAFT, hdr_workflow: "none" }} onDraft={(d) => updates.push(d)} />);
+    render(
+      <SectionHarness
+        draft={{ ...TONEMAP_DRAFT, hdr_workflow: "none" }}
+        onDraft={(d) => updates.push(d)}
+      />,
+    );
     expect(screen.queryByLabelText("Reduce motion in RAW brackets")).toBeNull();
     const mode = screen.getByLabelText("Mode");
     fireEvent.change(mode, { target: { value: "merge_to_hdr" } });
     const checkbox = screen.getByLabelText("Reduce motion in RAW brackets");
     expect(checkbox).not.toBeChecked();
-    expect(checkbox).toHaveAccessibleDescription(/first image in each bracket as the reference instant/);
+    expect(checkbox).toHaveAccessibleDescription(
+      /first image in each bracket as the reference instant/,
+    );
     fireEvent.click(checkbox);
     expect(updates.at(-1)?.hdr_raw_motion_rejection).toBe(true);
     fireEvent.change(mode, { target: { value: "exposure_fusion" } });
@@ -125,7 +135,7 @@ describe("HdrWorkflowSection tone-mapper operator controls (ADR-0014)", () => {
     };
     render(<SectionHarness draft={draft} onDraft={() => {}} />);
     expect((screen.getByLabelText("Tone mapper operator") as HTMLSelectElement).value).toBe(
-      "filmic_hable"
+      "filmic_hable",
     );
     expect(screen.queryByLabelText("White point")).toBeNull();
   });
@@ -138,7 +148,10 @@ describe("RawPreprocessSection strength/mode controls (ADR-0013)", () => {
     raw_preprocess: { noise_reduction: true, ca_removal: true },
   };
 
-  function RawHarness(props: { draft: PhotometricSettingsV1; onDraft: (d: PhotometricSettingsV1) => void }) {
+  function RawHarness(props: {
+    draft: PhotometricSettingsV1;
+    onDraft: (d: PhotometricSettingsV1) => void;
+  }) {
     const [draft, setDraft] = React.useState(props.draft);
     return (
       <I18nProvider>
@@ -293,7 +306,7 @@ describe("PhotometricTabContainer RAW preprocess persistence (ADR-0013)", () => 
           <Seed />
           <PhotometricTabContainer />
         </AppStoreProvider>
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // Edit the RAW preprocess draft: explicit strength + highlight recovery.
@@ -364,7 +377,7 @@ describe("PhotometricTabContainer tonemap persistence (ADR-0014)", () => {
           <Seed />
           <PhotometricTabContainer />
         </AppStoreProvider>
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // The draft loads from the project state; switch operator + set the shoulder.
@@ -404,7 +417,10 @@ describe("HdrWorkflowSection exposure-fusion sigma/algorithm controls", () => {
   it("shows sigma and algorithm controls only in exposure_fusion mode", () => {
     const updates: PhotometricSettingsV1[] = [];
     const { unmount } = render(
-      <SectionHarness draft={{ ...FUSION_DRAFT, hdr_workflow: "merge_to_hdr" }} onDraft={(d) => updates.push(d)} />
+      <SectionHarness
+        draft={{ ...FUSION_DRAFT, hdr_workflow: "merge_to_hdr" }}
+        onDraft={(d) => updates.push(d)}
+      />,
     );
     // merge_to_hdr mode: no fusion controls (tone-mapping block instead).
     expect(screen.queryByLabelText("Sigma (0.01 - 1)")).toBeNull();
@@ -440,9 +456,13 @@ describe("HdrWorkflowSection exposure-fusion sigma/algorithm controls", () => {
     const updates: PhotometricSettingsV1[] = [];
     render(
       <SectionHarness
-        draft={{ ...FUSION_DRAFT, exposure_fusion_algorithm: "default", exposure_fusion_sigma: 0.35 }}
+        draft={{
+          ...FUSION_DRAFT,
+          exposure_fusion_algorithm: "default",
+          exposure_fusion_sigma: 0.35,
+        }}
         onDraft={(d) => updates.push(d)}
-      />
+      />,
     );
     expect(screen.getByLabelText("Sigma (0.01 - 1)")).toHaveValue(0.35);
     const algorithm = screen.getByLabelText("Algorithm");
@@ -460,9 +480,11 @@ describe("HdrWorkflowSection exposure-fusion sigma/algorithm controls", () => {
   it("round-trips the fusion-single checkbox (absent field renders unchecked)", () => {
     const updates: PhotometricSettingsV1[] = [];
     const { unmount } = render(
-      <SectionHarness draft={{ ...FUSION_DRAFT }} onDraft={(d) => updates.push(d)} />
+      <SectionHarness draft={{ ...FUSION_DRAFT }} onDraft={(d) => updates.push(d)} />,
     );
-    const box = screen.getByRole("checkbox", { name: "Enable Exposure Fusion for single exposures" });
+    const box = screen.getByRole("checkbox", {
+      name: "Enable Exposure Fusion for single exposures",
+    });
     expect(box).not.toBeChecked();
     fireEvent.click(box);
     expect(updates.at(-1)!.exposure_fusion_single).toBe(true);
@@ -472,9 +494,11 @@ describe("HdrWorkflowSection exposure-fusion sigma/algorithm controls", () => {
       <SectionHarness
         draft={{ ...FUSION_DRAFT, exposure_fusion_single: true }}
         onDraft={(d) => updates.push(d)}
-      />
+      />,
     );
-    const checked = screen.getByRole("checkbox", { name: "Enable Exposure Fusion for single exposures" });
+    const checked = screen.getByRole("checkbox", {
+      name: "Enable Exposure Fusion for single exposures",
+    });
     expect(checked).toBeChecked();
     fireEvent.click(checked);
     expect(updates.at(-1)!.exposure_fusion_single).toBe(false);
@@ -485,10 +509,10 @@ describe("HdrWorkflowSection exposure-fusion sigma/algorithm controls", () => {
       <SectionHarness
         draft={{ ...FUSION_DRAFT, hdr_workflow: "merge_to_hdr" }}
         onDraft={() => {}}
-      />
+      />,
     );
     expect(
-      screen.queryByRole("checkbox", { name: "Enable Exposure Fusion for single exposures" })
+      screen.queryByRole("checkbox", { name: "Enable Exposure Fusion for single exposures" }),
     ).toBeNull();
   });
 });

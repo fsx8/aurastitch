@@ -47,7 +47,7 @@ export function ConfirmDialog(props: {
       }
     >
       <div
-        className="whitespace-pre-wrap text-sm text-base-content/85"
+        className="text-base-content/85 text-sm whitespace-pre-wrap"
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           if (e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) return;
@@ -69,10 +69,10 @@ export function ConfirmDialog(props: {
             checked={checkboxChecked}
             onChange={(e) => setCheckboxChecked(e.target.checked)}
           />
-          <span className="label-text text-sm text-base-content/75">{props.checkboxLabel}</span>
+          <span className="label-text text-base-content/75 text-sm">{props.checkboxLabel}</span>
         </label>
       ) : null}
-      <div className="mt-3 text-xs text-base-content/60">
+      <div className="text-base-content/60 mt-3 text-xs">
         Esc cancels
         {defaultAction === "confirm" ? ", Enter confirms" : ", Enter cancels"}.
       </div>

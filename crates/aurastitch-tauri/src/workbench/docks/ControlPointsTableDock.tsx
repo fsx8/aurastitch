@@ -1,8 +1,8 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
 import type { CpListEntry, CpListResponse } from "../../app/types";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
 import { cpColorIndex, cpPairNumbering } from "../cpColors";
 import { PtButton } from "../widgets/PtButton";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -88,8 +88,10 @@ export function ControlPointsTableDock(props: { onOpenHelp: () => void }) {
   }, [projectState]);
 
   const filtered = rows.filter((row) => {
-    const matchI = filterI === "any" || row.image_i === Number(filterI) || row.image_j === Number(filterI);
-    const matchJ = filterJ === "any" || row.image_i === Number(filterJ) || row.image_j === Number(filterJ);
+    const matchI =
+      filterI === "any" || row.image_i === Number(filterI) || row.image_j === Number(filterI);
+    const matchJ =
+      filterJ === "any" || row.image_i === Number(filterJ) || row.image_j === Number(filterJ);
     const matchType = filterType === "all" || row.kind === filterType;
     return matchI && matchJ && matchType;
   });
@@ -123,7 +125,10 @@ export function ControlPointsTableDock(props: { onOpenHelp: () => void }) {
           value={filterI}
           options={[
             { value: "any", label: tr("Any") },
-            ...images.map((image, index) => ({ value: String(image.id), label: String(index + 1) })),
+            ...images.map((image, index) => ({
+              value: String(image.id),
+              label: String(index + 1),
+            })),
           ]}
           onChange={setFilterI}
           title={tr("Filter by image")}
@@ -132,7 +137,10 @@ export function ControlPointsTableDock(props: { onOpenHelp: () => void }) {
           value={filterJ}
           options={[
             { value: "any", label: tr("Any") },
-            ...images.map((image, index) => ({ value: String(image.id), label: String(index + 1) })),
+            ...images.map((image, index) => ({
+              value: String(image.id),
+              label: String(index + 1),
+            })),
           ]}
           onChange={setFilterJ}
           title={tr("Filter by image")}
@@ -148,15 +156,10 @@ export function ControlPointsTableDock(props: { onOpenHelp: () => void }) {
           title={tr("Filter by control point type")}
         />
         {!solutionAvailable ? (
-          <span className="pt-cp-nosolution">
-            {tr("Distances: align first")}
-          </span>
+          <span className="pt-cp-nosolution">{tr("Distances: align first")}</span>
         ) : null}
         <div className="pt-cpd-spacer" />
-        <PtButton
-          onClick={props.onOpenHelp}
-          title={tr("Help for the control points table")}
-        >
+        <PtButton onClick={props.onOpenHelp} title={tr("Help for the control points table")}>
           {tr("Help")}
         </PtButton>
       </div>
@@ -190,7 +193,7 @@ export function ControlPointsTableDock(props: { onOpenHelp: () => void }) {
                       data-cp-idx={cpColorIndex(
                         Math.min(row.image_i, row.image_j),
                         Math.max(row.image_i, row.image_j),
-                        row.num
+                        row.num,
                       )}
                     >
                       {row.num}

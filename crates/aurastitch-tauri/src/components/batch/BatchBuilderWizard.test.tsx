@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -120,7 +120,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Detect panoramas" }));
@@ -134,8 +134,8 @@ describe("BatchBuilderWizard", () => {
           min_images: 2,
           mode: "fixed_count",
           content_gap_multiple: 3,
-        })
-      )
+        }),
+      ),
     );
     expect(await screen.findByText("c2.jpg")).toBeInTheDocument();
     expect(screen.getByText("c4.jpg")).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Detect panoramas" }));
     await screen.findByText("c2.jpg");
@@ -183,7 +183,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Detect panoramas" }));
     await screen.findByText("c2.jpg");
@@ -201,7 +201,7 @@ describe("BatchBuilderWizard", () => {
         return Promise.resolve(
           invokeMock.mock.calls.some(([c]: [string]) => c === "batch_builder_detect_groups")
             ? "/tmp/out"
-            : "/tmp/in"
+            : "/tmp/in",
         );
       }
       if (cmd === "batch_builder_detect_groups") return Promise.resolve(detectResponse());
@@ -212,7 +212,14 @@ describe("BatchBuilderWizard", () => {
           version: 1,
           state_path: "/tmp/batch.json",
           output_dir: "/tmp/out",
-          jobs: [{ name: "c1", project_path: "/tmp/out/c1/project.json", output_dir: "/tmp/out/c1", inputs: 2 }],
+          jobs: [
+            {
+              name: "c1",
+              project_path: "/tmp/out/c1/project.json",
+              output_dir: "/tmp/out/c1",
+              inputs: 2,
+            },
+          ],
           summary_path: "/tmp/out/batch_builder_summary.json",
         });
       }
@@ -223,7 +230,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard onOpenBatchStitcher={onOpenBatchStitcher} />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Detect panoramas" }));
@@ -231,16 +238,16 @@ describe("BatchBuilderWizard", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Browse…" })[0]);
     await waitFor(() =>
-      expect(invokeMock).toHaveBeenCalledWith("dialog_open_files", expect.anything())
+      expect(invokeMock).toHaveBeenCalledWith("dialog_open_files", expect.anything()),
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Browse…" })[1]);
     await waitFor(() =>
-      expect(invokeMock).toHaveBeenCalledWith("dialog_save_file", expect.anything())
+      expect(invokeMock).toHaveBeenCalledWith("dialog_save_file", expect.anything()),
     );
 
     // "Send to Batch Stitcher" opts into the navigation after generate.
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "Send the generated Batch List to the Batch Stitcher" })
+      screen.getByRole("checkbox", { name: "Send the generated Batch List to the Batch Stitcher" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Generate projects" }));
 
@@ -255,16 +262,20 @@ describe("BatchBuilderWizard", () => {
             { name: "c1", images: ["/tmp/in/c1.jpg", "/tmp/in/c2.jpg"] },
             { name: "c3", images: ["/tmp/in/c3.jpg", "/tmp/in/c4.jpg"] },
           ],
-          options: { run_align_before: true, delete_project_after: false, use_empty_template: false },
-        })
-      )
+          options: {
+            run_align_before: true,
+            delete_project_after: false,
+            use_empty_template: false,
+          },
+        }),
+      ),
     );
     expect(await screen.findByText(/Generated 1 projects/i)).toBeInTheDocument();
     expect(onOpenBatchStitcher).toHaveBeenCalledTimes(1);
     // The picked template lands in the recents memory.
-    expect(JSON.parse(localStorage.getItem("as_batch_builder_recent_templates_v1") ?? "[]")).toEqual([
-      "/tmp/template.json",
-    ]);
+    expect(
+      JSON.parse(localStorage.getItem("as_batch_builder_recent_templates_v1") ?? "[]"),
+    ).toEqual(["/tmp/template.json"]);
   });
 
   it("detects panoramas by content with the configured gap multiple", async () => {
@@ -278,22 +289,20 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // Default step 1 is fixed-count: the per-panorama count input shows and
     // the content threshold input does not.
     expect(screen.getByLabelText("Images per panorama (fixed count)")).toBeInTheDocument();
     expect(
-      screen.queryByLabelText("Split gap multiple of the median interval")
+      screen.queryByLabelText("Split gap multiple of the median interval"),
     ).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Detection mode"), {
       target: { value: "content" },
     });
-    expect(
-      screen.queryByLabelText("Images per panorama (fixed count)")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Images per panorama (fixed count)")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Split gap multiple of the median interval"), {
       target: { value: "4" },
     });
@@ -305,8 +314,8 @@ describe("BatchBuilderWizard", () => {
         expect.objectContaining({
           mode: "content",
           content_gap_multiple: 4,
-        })
-      )
+        }),
+      ),
     );
     await screen.findByText("c2.jpg");
   });
@@ -315,7 +324,7 @@ describe("BatchBuilderWizard", () => {
     // Seed the template recents so the template select offers a real option.
     localStorage.setItem(
       "as_batch_builder_recent_templates_v1",
-      JSON.stringify(["/tmp/template.json"])
+      JSON.stringify(["/tmp/template.json"]),
     );
     const invokeMock = invoke as any;
     invokeMock.mockImplementation((cmd: string) => {
@@ -327,7 +336,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     const generate = screen.getByRole("button", { name: "Generate projects" });
@@ -348,10 +357,12 @@ describe("BatchBuilderWizard", () => {
     // The align radio flips the persisted option; the delete checkbox is
     // stored verbatim on the generated jobs (runner no-op for now).
     fireEvent.click(
-      screen.getByRole("radio", { name: "Will not run Align Images; stitch exactly like the template" })
+      screen.getByRole("radio", {
+        name: "Will not run Align Images; stitch exactly like the template",
+      }),
     );
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "Delete project files after batch processing" })
+      screen.getByRole("checkbox", { name: "Delete project files after batch processing" }),
     );
     fireEvent.click(generate);
     await waitFor(() =>
@@ -363,8 +374,8 @@ describe("BatchBuilderWizard", () => {
             delete_project_after: true,
             use_empty_template: false,
           },
-        })
-      )
+        }),
+      ),
     );
   });
 
@@ -375,7 +386,7 @@ describe("BatchBuilderWizard", () => {
         return Promise.resolve(
           invokeMock.mock.calls.some(([c]: [string]) => c === "batch_builder_detect_groups")
             ? "/tmp/out"
-            : "/tmp/in"
+            : "/tmp/in",
         );
       }
       if (cmd === "batch_builder_detect_groups") return Promise.resolve(detectResponse());
@@ -385,7 +396,14 @@ describe("BatchBuilderWizard", () => {
           version: 1,
           state_path: "/tmp/batch.json",
           output_dir: "/tmp/out",
-          jobs: [{ name: "c1", project_path: "/tmp/out/c1/project.json", output_dir: "/tmp/out/c1", inputs: 2 }],
+          jobs: [
+            {
+              name: "c1",
+              project_path: "/tmp/out/c1/project.json",
+              output_dir: "/tmp/out/c1",
+              inputs: 2,
+            },
+          ],
           summary_path: "/tmp/out/batch_builder_summary.json",
         });
       }
@@ -395,7 +413,7 @@ describe("BatchBuilderWizard", () => {
     render(
       <I18nProvider>
         <BatchBuilderWizard />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Detect panoramas" }));
@@ -422,8 +440,8 @@ describe("BatchBuilderWizard", () => {
             delete_project_after: false,
             use_empty_template: true,
           },
-        })
-      )
+        }),
+      ),
     );
     expect(await screen.findByText(/Generated 1 projects/i)).toBeInTheDocument();
   });

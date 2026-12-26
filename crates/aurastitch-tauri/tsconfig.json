@@ -9,8 +9,9 @@
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "types": ["node", "vitest/globals"]
   },
-  "include": ["src"],
-  "exclude": ["e2e", "playwright.config.ts"]
+  "include": ["src", "e2e"],
+  "exclude": ["playwright.config.ts"]
 }

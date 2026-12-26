@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -78,10 +78,22 @@ function makeState(): ProjectStateResponse {
           },
         },
       ],
-      lens_groups: [{ id: "lg0", kind: "PinholeRadtan", params: { fx: 1, fy: 1, cx: 0, cy: 0, k1: 0, k2: 0, k3: 0, p1: 0, p2: 0 } }],
+      lens_groups: [
+        {
+          id: "lg0",
+          kind: "PinholeRadtan",
+          params: { fx: 1, fy: 1, cx: 0, cy: 0, k1: 0, k2: 0, k3: 0, p1: 0, p2: 0 },
+        },
+      ],
       lens_db_decisions: {},
       lens_group_camera_overrides: {},
-      metadata_placement: { enabled: true, already_positioned_mode: "auto", detected_already_positioned: false, detection_reason: null, images: {} },
+      metadata_placement: {
+        enabled: true,
+        already_positioned_mode: "auto",
+        detected_already_positioned: false,
+        detection_reason: null,
+        images: {},
+      },
       rig: null,
       stereo: null,
       editor: {
@@ -95,7 +107,10 @@ function makeState(): ProjectStateResponse {
         output_height: 1024,
         rectilinear_hfov_deg: 90,
       },
-      editor_ui: { overlays: { grid_enabled: true, grid_density: 3, horizon_enabled: true }, detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null } },
+      editor_ui: {
+        overlays: { grid_enabled: true, grid_density: 3, horizon_enabled: true },
+        detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null },
+      },
     },
     recent_projects: [],
     recent_files: [],
@@ -132,18 +147,42 @@ describe("Lens DB UI", () => {
       variant_stable_id: variant,
       entry_payload_hash: "eh",
       variant_payload_hash: "vh",
-      query: { camera_make: "Sony", camera_model: "ILCE-7RM5", lens_model: "FE 24-70mm", focal_length_mm: 24, orientation: 1, focus_distance_m: null },
-      score: { total_score: score, camera_score: 0.5, lens_score: 0.2, focal_length_score: 0.1, orientation_score: 0.1, focus_score: 0.0, reasons: ["ok"] },
+      query: {
+        camera_make: "Sony",
+        camera_model: "ILCE-7RM5",
+        lens_model: "FE 24-70mm",
+        focal_length_mm: 24,
+        orientation: 1,
+        focus_distance_m: null,
+      },
+      score: {
+        total_score: score,
+        camera_score: 0.5,
+        lens_score: 0.2,
+        focal_length_score: 0.1,
+        orientation_score: 0.1,
+        focus_score: 0.0,
+        reasons: ["ok"],
+      },
     });
     const c0 = candidate("sony-fe2470", "v1", 0.91);
     const c1 = candidate("sony-fe2470", "v2", 0.88);
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -153,7 +192,12 @@ describe("Lens DB UI", () => {
           global_db_path: "/tmp/lens_db.json",
           query_count: 1,
           mixed_queries: false,
-          outcome: { status: "ambiguous", query: c0.query, candidates: [c0, c1], guidance: ["pick one"] },
+          outcome: {
+            status: "ambiguous",
+            query: c0.query,
+            candidates: [c0, c1],
+            guidance: ["pick one"],
+          },
         });
       }
       if (cmd === "project_lens_db_apply_resolved_match") {
@@ -167,7 +211,7 @@ describe("Lens DB UI", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
@@ -190,7 +234,9 @@ describe("Lens DB UI", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => {
-      expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_db_apply_resolved_match")).toBe(true);
+      expect(
+        invokeMock.mock.calls.some((c) => c[0] === "project_lens_db_apply_resolved_match"),
+      ).toBe(true);
     });
   });
 
@@ -198,11 +244,20 @@ describe("Lens DB UI", () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     const state = makeState();
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -211,7 +266,12 @@ describe("Lens DB UI", () => {
           global_db_path: "/tmp/lens_db.json",
           query_count: 1,
           mixed_queries: false,
-          outcome: { status: "no_match", query: { camera_make: "Sony" }, reason: "no match", guidance: ["import a profile"] },
+          outcome: {
+            status: "no_match",
+            query: { camera_make: "Sony" },
+            reason: "no match",
+            guidance: ["import a profile"],
+          },
         });
       }
       if (cmd === "project_lens_db_record_outcome") {
@@ -225,7 +285,7 @@ describe("Lens DB UI", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
     fireEvent.click(await screen.findByTestId("source-images-panel"));
@@ -238,7 +298,9 @@ describe("Lens DB UI", () => {
     const confirm = await screen.findByRole("dialog", { name: /Persist decision/ });
     fireEvent.click(within(confirm).getByRole("button", { name: "Persist" }));
     await waitFor(() => {
-      expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_db_record_outcome")).toBe(true);
+      expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_db_record_outcome")).toBe(
+        true,
+      );
     });
   });
 
@@ -246,18 +308,40 @@ describe("Lens DB UI", () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     const state = makeState();
     const preview = {
-      target: { mode: "create_entry", entry_stable_id: "lg0", display_name: "x", camera_make: "Sony", camera_model: "ILCE", lens_model: "FE", lens_aliases: [], variant_stable_id: "default" },
+      target: {
+        mode: "create_entry",
+        entry_stable_id: "lg0",
+        display_name: "x",
+        camera_make: "Sony",
+        camera_model: "ILCE",
+        lens_model: "FE",
+        lens_aliases: [],
+        variant_stable_id: "default",
+      },
       diffs: [{ field_path: "params.fx", before: 1, after: 2 }],
-      compatibility: { matching_project_ids: [], matching_lens_group_ids: ["lg0"], matching_image_ids: [0] },
+      compatibility: {
+        matching_project_ids: [],
+        matching_lens_group_ids: ["lg0"],
+        matching_image_ids: [0],
+      },
       will_create_backup: true,
       backup_id: "b0",
     };
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -275,7 +359,7 @@ describe("Lens DB UI", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
     fireEvent.click(await screen.findByTestId("source-images-panel"));
@@ -284,7 +368,9 @@ describe("Lens DB UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lens & metadata" }));
     fireEvent.click(screen.getByRole("button", { name: /Save lens DB entry/ }));
 
-    expect(await screen.findByRole("dialog", { name: /Save lens group to lens DB/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: /Save lens group to lens DB/ }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Preview changes" }));
     expect(await screen.findByText(/Structured diff/)).toBeInTheDocument();
 
@@ -307,18 +393,42 @@ describe("Lens DB UI", () => {
           variant_stable_id: "v1",
           entry_payload_hash: "eh",
           variant_payload_hash: "vh",
-          query: { camera_make: "Sony", camera_model: "ILCE-7RM5", lens_model: "FE 24-70mm", focal_length_mm: 24, orientation: 1, focus_distance_m: null },
-          score: { total_score: 0.9, camera_score: 0.5, lens_score: 0.2, focal_length_score: 0.1, orientation_score: 0.1, focus_score: 0, reasons: [] },
+          query: {
+            camera_make: "Sony",
+            camera_model: "ILCE-7RM5",
+            lens_model: "FE 24-70mm",
+            focal_length_mm: 24,
+            orientation: 1,
+            focus_distance_m: null,
+          },
+          score: {
+            total_score: 0.9,
+            camera_score: 0.5,
+            lens_score: 0.2,
+            focal_length_score: 0.1,
+            orientation_score: 0.1,
+            focus_score: 0,
+            reasons: [],
+          },
         },
         alternatives: [],
       },
     };
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -331,7 +441,11 @@ describe("Lens DB UI", () => {
           preview: {
             target: args?.target,
             diffs: [],
-            compatibility: { matching_project_ids: [], matching_lens_group_ids: ["lg0"], matching_image_ids: [0] },
+            compatibility: {
+              matching_project_ids: [],
+              matching_lens_group_ids: ["lg0"],
+              matching_image_ids: [0],
+            },
             will_create_backup: false,
             backup_id: null,
           },
@@ -343,7 +457,7 @@ describe("Lens DB UI", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
     fireEvent.click(await screen.findByTestId("source-images-panel"));
@@ -370,11 +484,20 @@ describe("Lens DB UI", () => {
       },
     };
     invokeMock.mockImplementation((cmd: string) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
@@ -384,7 +507,7 @@ describe("Lens DB UI", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
     fireEvent.click(await screen.findByTestId("source-images-panel"));

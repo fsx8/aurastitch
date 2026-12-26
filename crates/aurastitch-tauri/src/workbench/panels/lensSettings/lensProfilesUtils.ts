@@ -7,10 +7,7 @@ import type {
 } from "../../../app/types";
 import type { TrFn } from "./types";
 
-export function lensProfileSourceLabel(
-  tr: TrFn,
-  source?: string | null
-) {
+export function lensProfileSourceLabel(tr: TrFn, source?: string | null) {
   switch (source) {
     case "manual":
       return tr("Manual");
@@ -24,9 +21,7 @@ export function lensProfileSourceLabel(
 }
 
 export function sortProfilesByName(profiles: LensProfileV1[]) {
-  return profiles
-    .slice()
-    .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+  return profiles.slice().sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
 }
 
 export function filterProfilesByNameOrId(profiles: LensProfileV1[], filterText: string) {
@@ -37,7 +32,7 @@ export function filterProfilesByNameOrId(profiles: LensProfileV1[], filterText: 
       const id = String(profile.id ?? "").toLowerCase();
       const name = String(profile.name ?? "").toLowerCase();
       return id.includes(q) || name.includes(q);
-    })
+    }),
   );
 }
 
@@ -58,14 +53,14 @@ export function buildLensProfileStatusKey(args: {
       rolling_shutter: profile.rolling_shutter ?? null,
       vignetting: profile.vignetting ?? null,
       chromatic_aberration: profile.chromatic_aberration ?? null,
-    }))
+    })),
   );
   const bindingsKey = Object.entries(args.bindings)
     .map(
       ([lensGroupId, binding]) =>
         `${lensGroupId}:${String(binding?.profile_id ?? "")}:${String(binding?.locked ?? "")}:${String(
-          binding?.applied_payload_hash ?? ""
-        )}`
+          binding?.applied_payload_hash ?? "",
+        )}`,
     )
     .join("|");
   const groupsKey = args.lensGroups.map((group) => String(group.id ?? "")).join("|");

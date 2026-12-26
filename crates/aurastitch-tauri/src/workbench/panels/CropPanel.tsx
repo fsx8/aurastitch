@@ -1,19 +1,14 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import {
-  appInvoke,
-  appPreviewImage,
-  revokePreviewUrl,
-  type PreviewImage,
-} from "../../runtime";
 import type { ProjectStateResponse } from "../../app/types";
-import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
+import { useTr } from "../../i18n";
+import { appInvoke, appPreviewImage, revokePreviewUrl, type PreviewImage } from "../../runtime";
 import { RefreshIcon, SunIcon } from "../icons";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
 import { PtNumberField } from "../widgets/PtNumberField";
+import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
 
 /**
  * Crop panel: top thumbnail strip, large preview
@@ -36,7 +31,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 /** Editor preview render through the binary seam (mock answers base64). */
 function useEditorPreview(maxDimension = 1024) {
   const [frame, setFrame] = React.useState<{ url: string; width: number; height: number } | null>(
-    null
+    null,
   );
   const [epoch, setEpoch] = React.useState(0);
   React.useEffect(() => {
@@ -71,7 +66,7 @@ function useEditorPreview(maxDimension = 1024) {
 /** Source-image preview for the strip's read-only per-image view. */
 function useSourcePreview(path: string | null) {
   const [frame, setFrame] = React.useState<{ url: string; width: number; height: number } | null>(
-    null
+    null,
   );
   React.useEffect(() => {
     let canceled = false;
@@ -129,7 +124,7 @@ export function CropPanel() {
   const { frame: editorFrame, refresh } = useEditorPreview();
   const selectedImage =
     selectedImageId != null
-      ? project?.images.find((image) => image.id === selectedImageId) ?? null
+      ? (project?.images.find((image) => image.id === selectedImageId) ?? null)
       : null;
   const sourceFrame = useSourcePreview(selectedImage?.image.path ?? null);
 
@@ -148,7 +143,7 @@ export function CropPanel() {
     try {
       const state = await appInvoke<ProjectStateResponse>(
         rect ? "editor_set_crop_rect" : "editor_reset_crop",
-        rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined
+        rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined,
       );
       applyProjectState(state);
     } catch (error) {
@@ -242,7 +237,7 @@ export function CropPanel() {
     zoom === "100" && view
       ? { width: view.width, height: view.height, maxWidth: "none" }
       : undefined;
-  const displayW = zoom === "100" ? view?.width ?? 0 : undefined;
+  const displayW = zoom === "100" ? (view?.width ?? 0) : undefined;
 
   return (
     <div className="pt-crop" data-testid="crop-panel">
@@ -250,7 +245,9 @@ export function CropPanel() {
         <button
           type="button"
           className={
-            selectedImageId === null ? "pt-assistant-thumb pt-crop-strip-active" : "pt-assistant-thumb"
+            selectedImageId === null
+              ? "pt-assistant-thumb pt-crop-strip-active"
+              : "pt-assistant-thumb"
           }
           onClick={() => setSelectedImageId(null)}
           title={tr("Panorama view — edit the output crop here.")}
@@ -283,9 +280,7 @@ export function CropPanel() {
         <div
           ref={canvasRef}
           className={
-            selectedImage
-              ? "pt-crop-canvas"
-              : "pt-crop-canvas pt-crop-canvas-editable pt-checker"
+            selectedImage ? "pt-crop-canvas" : "pt-crop-canvas pt-crop-canvas-editable pt-checker"
           }
           onPointerDown={onCanvasPointerDown}
           data-zoom={zoom}
@@ -327,7 +322,7 @@ export function CropPanel() {
         {selectedImage ? (
           <div className="pt-crop-note">
             {tr(
-              "Crop applies to the panorama output — select the Pano entry to edit it. Per-image crop is not supported (disabled)."
+              "Crop applies to the panorama output — select the Pano entry to edit it. Per-image crop is not supported (disabled).",
             )}
           </div>
         ) : null}
@@ -395,7 +390,7 @@ export function CropPanel() {
           disabled
           onChange={() => {}}
           title={tr(
-            "Per-image crop positions have no engine counterpart — the crop applies to the panorama output."
+            "Per-image crop positions have no engine counterpart — the crop applies to the panorama output.",
           )}
         />
         <PtButton
@@ -443,7 +438,9 @@ export function CropPanel() {
         <PtButton onClick={() => setZoom("100")} title="100%">
           100%
         </PtButton>
-        <span className="pt-crop-ev-label"><SunIcon size={14} /></span>
+        <span className="pt-crop-ev-label">
+          <SunIcon size={14} />
+        </span>
         <input
           type="range"
           min={-50}

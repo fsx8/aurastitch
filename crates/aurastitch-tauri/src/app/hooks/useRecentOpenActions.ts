@@ -1,9 +1,9 @@
 import React from "react";
-import { appInvoke } from "../runtime";
 import { useShallow } from "zustand/react/shallow";
-import { useProjectStateActions } from "./useProjectStateActions";
+import { appInvoke } from "../runtime";
 import { useAppStore } from "../store";
 import type { JobDetail, ProjectStateResponse } from "../types";
+import { useProjectStateActions } from "./useProjectStateActions";
 
 import type { RecentFileEntry } from "../types/project";
 
@@ -25,7 +25,7 @@ export function useRecentOpenActions(confirmDiscardDirty: () => Promise<boolean>
       setSessionRestoreEnabled: store.setSessionRestoreEnabled,
       setSelectedJobId: store.setSelectedJobId,
       setSelectedJobDetail: store.setSelectedJobDetail,
-    }))
+    })),
   );
   const { loadBatchListDetail } = useProjectStateActions();
 
@@ -52,7 +52,7 @@ export function useRecentOpenActions(confirmDiscardDirty: () => Promise<boolean>
       setError,
       setSessionRestoreEnabled,
       setTab,
-    ]
+    ],
   );
 
   const openRecentFile = React.useCallback(
@@ -73,7 +73,7 @@ export function useRecentOpenActions(confirmDiscardDirty: () => Promise<boolean>
         setError(String(error));
       }
     },
-    [loadBatchListDetail, openProjectByPath, setError, setTab]
+    [loadBatchListDetail, openProjectByPath, setError, setTab],
   );
 
   const selectJob = React.useCallback(
@@ -86,7 +86,7 @@ export function useRecentOpenActions(confirmDiscardDirty: () => Promise<boolean>
         setSelectedJobDetail(null);
       }
     },
-    [setSelectedJobDetail, setSelectedJobId]
+    [setSelectedJobDetail, setSelectedJobId],
   );
 
   const cancelJob = React.useCallback(async (jobId: string) => {

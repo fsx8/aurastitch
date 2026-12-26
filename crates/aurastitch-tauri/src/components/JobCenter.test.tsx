@@ -1,14 +1,14 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { JobCenter, type JobDetail, type JobSummary } from "./JobCenter";
 import { renderWithI18n } from "../test/renderWithI18n";
+import { JobCenter, type JobDetail, type JobSummary } from "./JobCenter";
 
 beforeEach(() => {
   const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
@@ -50,7 +50,7 @@ describe("JobCenter", () => {
         onSelect={() => {}}
         onCancel={() => {}}
         detail={detail}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Open output" }));
@@ -101,7 +101,7 @@ describe("JobCenter", () => {
         onSelect={() => {}}
         onCancel={() => {}}
         detail={detail}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Open in editor" }));

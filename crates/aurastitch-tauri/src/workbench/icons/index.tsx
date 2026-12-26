@@ -123,7 +123,7 @@ export function ToolbarZoomInIcon(props: GlyphProps) {
     <>
       <path d="M9 6.5v5M6.5 9h5" />
     </>,
-    props
+    props,
   );
 }
 
@@ -478,21 +478,9 @@ export function InfoDotIcon(props: GlyphProps) {
       viewBox="0 0 20 20"
       className={cn("pt-icon shrink-0", props.className)}
     >
-      <circle
-        cx="10"
-        cy="10"
-        r="8.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
+      <circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
       <circle cx="10" cy="6.4" r="1.1" fill="currentColor" />
-      <path
-        d="M10 9.4v5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
+      <path d="M10 9.4v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }

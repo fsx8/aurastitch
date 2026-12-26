@@ -1,18 +1,14 @@
-import type { I18nVars } from "../../i18n";
 import React from "react";
-import { appInvoke, appIsMacLikePlatform } from "../runtime";
-import { pickOpenFile, pickSaveFile } from "../../tauriDialogs";
-import { DEFAULT_WORKSPACE_LAYOUT, type WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
-import {
-  closePtWindow,
-  openPtWindow,
-  togglePtWindow,
-} from "../../workbench/shell/windowsSlice";
-import { HELP_REGISTRY, helpIdForTab, type HelpId } from "../../help/registry";
 import type { CommandActions } from "../../commands/types";
+import { HELP_REGISTRY, helpIdForTab, type HelpId } from "../../help/registry";
+import type { I18nVars } from "../../i18n";
+import { DEFAULT_WORKSPACE_LAYOUT, type WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
+import { pickOpenFile, pickSaveFile } from "../../tauriDialogs";
 import type { UiMode, UiModeTabId } from "../../uiMode";
 import { normalizeUiTabId } from "../../uiMode";
-import { isSimpleModePanel } from "./useUiModeGate";
+import { closePtWindow, openPtWindow, togglePtWindow } from "../../workbench/shell/windowsSlice";
+import { getCpEditorPreferences, setCpEditorPreferences } from "../cpEditorPreferences";
+import { appInvoke, appIsMacLikePlatform } from "../runtime";
 import { useAppStoreApi, type AppStoreActions } from "../store";
 import type {
   AppendProjectResponse,
@@ -21,10 +17,7 @@ import type {
   JobSummary,
   ProjectStateResponse,
 } from "../types";
-import {
-  getCpEditorPreferences,
-  setCpEditorPreferences,
-} from "../cpEditorPreferences";
+import { isSimpleModePanel } from "./useUiModeGate";
 
 /** The stale-solution gate promise (AppShell owns the alert UI). */
 export type StaleGate = (purpose: "preview" | "create") => Promise<boolean>;
@@ -43,7 +36,9 @@ type UseAppCommandActionsArgs = {
   tr: (key: string, vars?: I18nVars) => string;
   confirmDiscardDirty: () => Promise<boolean>;
   requestPathField: (opts: RequestFieldOptions) => Promise<string | null>;
-  requestSingleField: (opts: RequestFieldOptions & { type?: "text" | "number" }) => Promise<string | null>;
+  requestSingleField: (
+    opts: RequestFieldOptions & { type?: "text" | "number" },
+  ) => Promise<string | null>;
   requestTextBlock: (opts: RequestFieldOptions) => Promise<string | null>;
   confirmDialog: (opts: {
     title: string;
@@ -86,7 +81,17 @@ type UseAppCommandActionsArgs = {
   setLensDatabaseOpen: (value: boolean) => void;
   setCameraDatabaseOpen: (value: boolean) => void;
   setRecipesOpen: (value: boolean) => void;
-  setAuraDialogOpen: (id: "job_history" | "diagnostics" | "external_tools" | "hooks" | "plugins_adapters" | "cache" | "fix_output_metadata", open: boolean) => void;
+  setAuraDialogOpen: (
+    id:
+      | "job_history"
+      | "diagnostics"
+      | "external_tools"
+      | "hooks"
+      | "plugins_adapters"
+      | "cache"
+      | "fix_output_metadata",
+    open: boolean,
+  ) => void;
   /** Upserts a job summary (progress dialog seeds from the store). */
   upsertJob: (job: JobSummary) => void;
   resetTransientUi: () => void;
@@ -280,7 +285,7 @@ export function useAppCommandActions({
      * creates the list when missing and de-duplicates the job. */
     async function sendProjectToBatch(
       projectPath: string,
-      name: string | null
+      name: string | null,
     ): Promise<BatchListDetailResponse | null> {
       const normalized = projectPath.replace(/[/\\]+$/, "");
       const sep = Math.max(normalized.lastIndexOf("/"), normalized.lastIndexOf("\\"));
@@ -306,12 +311,10 @@ export function useAppCommandActions({
      * preference says to close it (the "After sending projects…" pref).
      * The surface refreshes its lists on mount from the returned detail's
      * path. */
-    function openBatchStitcherFor(detail: BatchListDetailResponse): void {
-      const closeWhenDone =
-        stateRef.current?.preferences?.close_batch_stitcher_when_done === true;
+    function openBatchStitcherFor(_detail: BatchListDetailResponse): void {
+      const closeWhenDone = stateRef.current?.preferences?.close_batch_stitcher_when_done === true;
       if (closeWhenDone) return;
       setTab("batch_stitcher");
-      void detail;
     }
 
     async function stepDetailZoom(direction: "in" | "out" | "100") {
@@ -383,7 +386,9 @@ export function useAppCommandActions({
               confirmText: tr("Open"),
             }));
           if (!path || !path.trim()) return;
-          const nextState = await appInvoke<ProjectStateResponse>("project_open", { path: path.trim() });
+          const nextState = await appInvoke<ProjectStateResponse>("project_open", {
+            path: path.trim(),
+          });
           applyProjectState(nextState);
           resetTransientUi();
           setTab("project_assistant");
@@ -416,7 +421,9 @@ export function useAppCommandActions({
               confirmText: tr("Save"),
             }));
           if (!path || !path.trim()) return;
-          const nextState = await appInvoke<ProjectStateResponse>("project_save", { path: path.trim() });
+          const nextState = await appInvoke<ProjectStateResponse>("project_save", {
+            path: path.trim(),
+          });
           applyProjectState(nextState);
         } catch (error) {
           setError(String(error));
@@ -437,7 +444,11 @@ export function useAppCommandActions({
             filters: [{ name: "AuraStitch template", extensions: ["json"] }],
           });
           if (!picked) return;
-          const name = picked.split(/[/\\]/).pop()?.replace(/\.json$/, "") ?? "template";
+          const name =
+            picked
+              .split(/[/\\]/)
+              .pop()
+              ?.replace(/\.json$/, "") ?? "template";
           const written = await appInvoke<string>("project_save_as_template", {
             path: picked,
             name,
@@ -515,7 +526,7 @@ export function useAppCommandActions({
                   // file picker was cancelled — the old text implied a pick
                   // affordance that isn't inside this dialog.
                   description: tr(
-                    "Enter absolute image paths, one per line. (This dialog appears after the file picker is cancelled.)"
+                    "Enter absolute image paths, one per line. (This dialog appears after the file picker is cancelled.)",
                   ),
                   placeholder: "/abs/path/to/01.jpg\n/abs/path/to/02.jpg",
                   validate: (value) => (!value.trim() ? tr("At least one path is required") : null),
@@ -533,7 +544,9 @@ export function useAppCommandActions({
             oldCount > 0
               ? await confirmDialog({
                   title: tr("Keep existing alignment?"),
-                  message: tr("This locks current images so newly imported images are aligned on top without moving the existing panorama."),
+                  message: tr(
+                    "This locks current images so newly imported images are aligned on top without moving the existing panorama.",
+                  ),
                   confirmText: tr("Keep alignment"),
                   cancelText: tr("Re-align all"),
                   defaultAction: "confirm",
@@ -875,9 +888,7 @@ export function useAppCommandActions({
             enabled: true,
           });
           applyProjectState(first);
-          const complement = images
-            .filter((img) => !selected.has(img.id))
-            .map((img) => img.id);
+          const complement = images.filter((img) => !selected.has(img.id)).map((img) => img.id);
           if (complement.length > 0) {
             const second = await appInvoke<ProjectStateResponse>("project_set_images_enabled", {
               image_ids: complement,
@@ -900,9 +911,7 @@ export function useAppCommandActions({
             enabled: false,
           });
           applyProjectState(first);
-          const complement = images
-            .filter((img) => !selected.has(img.id))
-            .map((img) => img.id);
+          const complement = images.filter((img) => !selected.has(img.id)).map((img) => img.id);
           if (complement.length > 0) {
             const second = await appInvoke<ProjectStateResponse>("project_set_images_enabled", {
               image_ids: complement,
@@ -1013,7 +1022,7 @@ export function useAppCommandActions({
             setError(
               added > 0
                 ? tr("Generated {count} control points.", { count: added })
-                : tr("No new control points were generated (all were duplicates or matched none).")
+                : tr("No new control points were generated (all were duplicates or matched none)."),
             );
           };
           if (scope === "selected") {

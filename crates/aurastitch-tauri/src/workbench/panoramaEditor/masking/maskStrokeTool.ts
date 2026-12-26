@@ -81,8 +81,8 @@ export function createMaskStrokeAccumulator(props: {
       // brush diameter. Paint the segment using the same dabs on both paths.
       const steps = Math.max(1, Math.ceil(distance / maxSpacing));
       for (let i = 1; i <= steps && dabs.length < maxDabs; i += 1) {
-        const px = last ? Math.round(last.x + (x - last.x) * i / steps) : x;
-        const py = last ? Math.round(last.y + (y - last.y) * i / steps) : y;
+        const px = last ? Math.round(last.x + ((x - last.x) * i) / steps) : x;
+        const py = last ? Math.round(last.y + ((y - last.y) * i) / steps) : y;
         const previous = dabs[dabs.length - 1];
         if (previous?.x === px && previous.y === py) continue;
         dabs.push({ x: px, y: py });

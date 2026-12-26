@@ -46,12 +46,12 @@ export function ParallaxPlanesSection({
 
         <div className="mt-2 flex flex-col gap-2">
           {(parallaxDraft.planes ?? []).length === 0 ? (
-            <div className="text-xs text-base-content/50">(no planes)</div>
+            <div className="text-base-content/50 text-xs">(no planes)</div>
           ) : (
             (parallaxDraft.planes ?? []).map((plane, planeIndex) => (
-              <div key={planeIndex} className="rounded-box border border-base-300 p-2">
+              <div key={planeIndex} className="rounded-box border-base-300 border p-2">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <label className="text-xs text-base-content/70">
+                  <label className="text-base-content/70 text-xs">
                     Axis
                     <select
                       aria-label={`parallax-plane-axis-${planeIndex}`}
@@ -62,7 +62,7 @@ export function ParallaxPlanesSection({
                           updatePlane(parallaxDraft, planeIndex, (currentPlane) => ({
                             ...currentPlane,
                             axis: event.target.value as PlaneAxis,
-                          }))
+                          })),
                         );
                       }}
                     >
@@ -71,7 +71,7 @@ export function ParallaxPlanesSection({
                       <option value="z">Z</option>
                     </select>
                   </label>
-                  <label className="text-xs text-base-content/70">
+                  <label className="text-base-content/70 text-xs">
                     Priority
                     <input
                       aria-label={`parallax-plane-priority-${planeIndex}`}
@@ -84,7 +84,7 @@ export function ParallaxPlanesSection({
                           updatePlane(parallaxDraft, planeIndex, (currentPlane) => ({
                             ...currentPlane,
                             priority: Number(event.target.value) || 0,
-                          }))
+                          })),
                         );
                       }}
                     />
@@ -103,7 +103,9 @@ export function ParallaxPlanesSection({
                   <button
                     aria-label={`parallax-plane-add-full-${planeIndex}`}
                     onClick={() => {
-                      setParallaxDraft(appendPlaneRegion(parallaxDraft, planeIndex, buildPresetRegion("full")));
+                      setParallaxDraft(
+                        appendPlaneRegion(parallaxDraft, planeIndex, buildPresetRegion("full")),
+                      );
                     }}
                   >
                     Add full-frame region
@@ -111,7 +113,9 @@ export function ParallaxPlanesSection({
                   <button
                     aria-label={`parallax-plane-add-center-${planeIndex}`}
                     onClick={() => {
-                      setParallaxDraft(appendPlaneRegion(parallaxDraft, planeIndex, buildPresetRegion("center")));
+                      setParallaxDraft(
+                        appendPlaneRegion(parallaxDraft, planeIndex, buildPresetRegion("center")),
+                      );
                     }}
                   >
                     Add center region
@@ -126,16 +130,22 @@ export function ParallaxPlanesSection({
                   </button>
                 </div>
 
-                <div className="mt-2 text-xs text-base-content/60">Regions: {(plane.regions ?? []).length}</div>
+                <div className="text-base-content/60 mt-2 text-xs">
+                  Regions: {(plane.regions ?? []).length}
+                </div>
                 {(plane.regions ?? []).length > 0 ? (
                   <div className="mt-1.5 flex flex-col gap-1.5">
                     {(plane.regions ?? []).map((region, regionIndex) => (
                       <div key={regionIndex} className="flex items-center gap-2">
-                        <div className="flex-1 font-mono text-[11px] text-base-content/70">poly[{region.polygon_uv.length}]</div>
+                        <div className="text-base-content/70 flex-1 font-mono text-[11px]">
+                          poly[{region.polygon_uv.length}]
+                        </div>
                         <button
                           aria-label={`parallax-plane-region-delete-${planeIndex}-${regionIndex}`}
                           onClick={() => {
-                            setParallaxDraft(removePlaneRegion(parallaxDraft, planeIndex, regionIndex));
+                            setParallaxDraft(
+                              removePlaneRegion(parallaxDraft, planeIndex, regionIndex),
+                            );
                           }}
                         >
                           Delete

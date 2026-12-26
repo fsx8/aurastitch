@@ -22,7 +22,7 @@ export async function requestTextBlock(
     placeholder?: string;
     confirmText?: string;
     validate?: (value: string) => string | null;
-  }
+  },
 ) {
   const values = await dialogs.form({
     title: opts.title,
@@ -38,5 +38,5 @@ export async function requestTextBlock(
       },
     ],
   });
-  return values ? values.value ?? "" : null;
+  return values ? (values.value ?? "") : null;
 }

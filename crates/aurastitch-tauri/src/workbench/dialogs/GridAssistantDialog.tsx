@@ -1,12 +1,12 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
 import type { ProjectStateResponse } from "../../app/types";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
+import { planMultiRowCapture, type ShootingPlanInput } from "../assistant/shootingPlan";
 import { PtButton } from "../widgets/PtButton";
 import { PtNumberField } from "../widgets/PtNumberField";
 import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
-import { planMultiRowCapture, type ShootingPlanInput } from "../assistant/shootingPlan";
 
 /**
  * Grid/layout shooting assistant (`gridsetup`/`aligntogrid`/
@@ -42,7 +42,10 @@ function GridRowMap(props: { row: GridRowReport; index: number }) {
   const centers: Array<{ yaw: number; missing: boolean }> = [];
   for (let k = 0; k < row.columns; k++) {
     const yaw = row.yaw_offset_deg + k * row.yaw_step_deg;
-    centers.push({ yaw, missing: row.missing_yaw_deg.some((m) => Math.abs(m - yaw) < row.yaw_step_deg / 2) });
+    centers.push({
+      yaw,
+      missing: row.missing_yaw_deg.some((m) => Math.abs(m - yaw) < row.yaw_step_deg / 2),
+    });
   }
   const cell = 26;
   const width = Math.min(600, Math.max(row.columns, 1) * cell + 20);
@@ -63,7 +66,14 @@ function GridRowMap(props: { row: GridRowReport; index: number }) {
               data-testid="grid-missing-cell"
             />
           ) : (
-            <circle key={i} cx={cx} cy={cell / 2 + 4} r={7} fill="var(--pt-active-mark)" opacity={0.75} />
+            <circle
+              key={i}
+              cx={cx}
+              cy={cell / 2 + 4}
+              r={7}
+              fill="var(--pt-active-mark)"
+              opacity={0.75}
+            />
           );
         })}
       </svg>
@@ -110,7 +120,7 @@ export function GridAssistantDialog(props: { onClose: () => void }) {
     try {
       const result = await appInvoke<{ state: ProjectStateResponse; snapped: number }>(
         "project_snap_poses_to_grid",
-        { tolerance_deg: tolerance }
+        { tolerance_deg: tolerance },
       );
       applyProjectState(result.state);
       await refresh();
@@ -231,7 +241,9 @@ export function GridAssistantDialog(props: { onClose: () => void }) {
             ))}
             <div>
               {missingTotal > 0
-                ? tr("{count} grid position(s) missing — dashed circles above.", { count: missingTotal })
+                ? tr("{count} grid position(s) missing — dashed circles above.", {
+                    count: missingTotal,
+                  })
                 : tr("All detected grid positions are captured.")}
             </div>
             <div className="pt-expset-row">
@@ -243,7 +255,7 @@ export function GridAssistantDialog(props: { onClose: () => void }) {
                 step={0.5}
                 onCommit={(value) => setTolerance(value)}
                 title={tr(
-                  "Poses within this tolerance of a grid position (both axes) move onto it; anything further stays put."
+                  "Poses within this tolerance of a grid position (both axes) move onto it; anything further stays put.",
                 )}
               />
               <PtButton disabled={snapping} onClick={() => void snap()}>

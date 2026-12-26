@@ -3,7 +3,7 @@
  * functions — no DOM, no IPC. Mirrors seamTool.test.ts.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   createMaskStrokeAccumulator,
   MASK_STROKE_MAX_DABS,
@@ -12,7 +12,9 @@ import {
   softBrushAlpha,
 } from "./maskStrokeTool";
 
-function makeAccumulator(overrides: Partial<Parameters<typeof createMaskStrokeAccumulator>[0]> = {}) {
+function makeAccumulator(
+  overrides: Partial<Parameters<typeof createMaskStrokeAccumulator>[0]> = {},
+) {
   return createMaskStrokeAccumulator({
     imageId: 3,
     radius: 12,
@@ -135,7 +137,7 @@ describe("softBrushAlpha", () => {
         expect(softBrushAlpha(t, hardness)).toBeLessThanOrEqual(softBrushAlpha(t, 1) + 1e-12);
         if (hardness < 1) {
           expect(softBrushAlpha(t, hardness)).toBeLessThanOrEqual(
-            softBrushAlpha(t, hardness + 0.1) + 1e-12
+            softBrushAlpha(t, hardness + 0.1) + 1e-12,
           );
         }
       }

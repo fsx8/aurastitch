@@ -1,7 +1,5 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
 import type {
   AuraProjectV1,
   PhotometricSettingsV1,
@@ -9,10 +7,12 @@ import type {
   ProjectStateResponse,
   ResponseCurveAssetV1,
 } from "../../app/types";
+import { useTr } from "../../i18n";
+import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
+import { ExposureSettingsDialog } from "../dialogs/ExposureSettingsDialog";
 import { PencilIcon, ToolbarOpenIcon, ToolbarSaveIcon, TrashIcon } from "../icons";
 import { PtButton } from "../widgets/PtButton";
 import { PtDisclosure } from "../widgets/PtDisclosure";
-import { ExposureSettingsDialog } from "../dialogs/ExposureSettingsDialog";
 
 /** The old photometric content (HDR/seam/blend/RAW sections) rehosts as the
  * panel's "AuraStitch extras" — it carries the exposure
@@ -116,7 +116,15 @@ export function CurvePlot(props: {
         {points ? (
           <polyline points={points} fill="none" stroke="var(--pt-active-mark)" strokeWidth={1.5} />
         ) : (
-          <line x1={0} y1={h} x2={w} y2={0} stroke="var(--pt-fg-dim)" strokeWidth={1} strokeDasharray="3 3" />
+          <line
+            x1={0}
+            y1={h}
+            x2={w}
+            y2={0}
+            stroke="var(--pt-fg-dim)"
+            strokeWidth={1}
+            strokeDasharray="3 3"
+          />
         )}
       </svg>
     </figure>
@@ -130,7 +138,9 @@ export function ExposurePanel() {
   const setError = useAppStore((store) => store.setError);
   // Simple mode hides the engine-extras photometric sections (the old
   // workspace's advanced gating, now scoped to the rehosted extras).
-  const uiMode = useAppStore((store) => store.prefsDraft?.ui_mode ?? store.projectState?.preferences.ui_mode ?? "simple");
+  const uiMode = useAppStore(
+    (store) => store.prefsDraft?.ui_mode ?? store.projectState?.preferences.ui_mode ?? "simple",
+  );
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [running, setRunning] = React.useState(false);
   const [vignetteUrl, setVignetteUrl] = React.useState<string | null>(null);
@@ -148,7 +158,6 @@ export function ExposurePanel() {
       setRunning(false);
     }
   }, [jobs]);
-
 
   const project = projectState?.project ?? null;
   const lensGroupId = project?.lens_groups?.[0]?.id ?? null;
@@ -267,7 +276,7 @@ export function ExposurePanel() {
             lens_group_id: lensGroupId,
             selection_mode: "explicit",
             asset_id: estimate.estimate.asset.id,
-          }
+          },
         );
         applyProjectState(assigned);
       }
@@ -276,9 +285,7 @@ export function ExposurePanel() {
     }
   };
 
-  const unbackedTooltip = tr(
-    "This action has no engine support yet and is therefore disabled."
-  );
+  const unbackedTooltip = tr("This action has no engine support yet and is therefore disabled.");
 
   return (
     <div className="pt-exposure" data-testid="exposure-panel">
@@ -302,10 +309,18 @@ export function ExposurePanel() {
         <div className="pt-exposure-plot-group">
           <div className="pt-field-label">{tr("Vignetting curve:")}</div>
           <div className="pt-exposure-icons">
-            <PtButton ariaLabel={tr("Import vignetting parameters")} disabled title={unbackedTooltip}>
+            <PtButton
+              ariaLabel={tr("Import vignetting parameters")}
+              disabled
+              title={unbackedTooltip}
+            >
               <ToolbarOpenIcon size={14} />
             </PtButton>
-            <PtButton ariaLabel={tr("Export vignetting parameters")} disabled title={unbackedTooltip}>
+            <PtButton
+              ariaLabel={tr("Export vignetting parameters")}
+              disabled
+              title={unbackedTooltip}
+            >
               <ToolbarSaveIcon size={14} />
             </PtButton>
           </div>
@@ -337,11 +352,7 @@ export function ExposurePanel() {
             </PtButton>
             <PtButton
               ariaLabel={tr("Remove response curve assignment")}
-              title={
-                curve
-                  ? tr("Resets the camera response curve to Automatic.")
-                  : unbackedTooltip
-              }
+              title={curve ? tr("Resets the camera response curve to Automatic.") : unbackedTooltip}
               disabled={!curve}
               onClick={() => {
                 const groupId = lensGroupId;
@@ -356,11 +367,7 @@ export function ExposurePanel() {
             >
               <TrashIcon size={14} />
             </PtButton>
-            <PtButton
-              ariaLabel={tr("Open response curve file")}
-              disabled
-              title={unbackedTooltip}
-            >
+            <PtButton ariaLabel={tr("Open response curve file")} disabled title={unbackedTooltip}>
               <ToolbarOpenIcon size={14} />
             </PtButton>
             <PtButton
@@ -389,10 +396,7 @@ export function ExposurePanel() {
       </div>
 
       {settingsOpen ? (
-        <ExposureSettingsDialog
-          project={project}
-          onClose={() => setSettingsOpen(false)}
-        />
+        <ExposureSettingsDialog project={project} onClose={() => setSettingsOpen(false)} />
       ) : null}
 
       {uiMode === "advanced" ? (

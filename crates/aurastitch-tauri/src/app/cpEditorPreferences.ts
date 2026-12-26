@@ -58,15 +58,14 @@ function readStored(): CpEditorPreferencesV1 {
 
 function pickBooleans(parsed: StoredShape): StoredShape {
   const out: StoredShape = {};
-  for (const key of [
-    "auto_jump",
-    "link_scrollbars",
-    "auto_add",
-    "auto_contrast",
-  ] as const) {
+  for (const key of ["auto_jump", "link_scrollbars", "auto_add", "auto_contrast"] as const) {
     if (typeof parsed[key] === "boolean") out[key] = parsed[key];
   }
-  if (typeof parsed.loupe_size_px === "number" && parsed.loupe_size_px >= 5 && parsed.loupe_size_px <= 201) {
+  if (
+    typeof parsed.loupe_size_px === "number" &&
+    parsed.loupe_size_px >= 5 &&
+    parsed.loupe_size_px <= 201
+  ) {
     out.loupe_size_px = Math.round(parsed.loupe_size_px);
   }
   if (

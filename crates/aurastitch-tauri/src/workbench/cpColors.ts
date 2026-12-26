@@ -44,9 +44,7 @@ export function cpChipColor(imageI: number, imageJ: number, num: number): string
  * every image pair — Num 13 can occur under both (4,6) and
  * (2,3)). `keyOf` entries must be grouped by pair upstream.
  */
-export function cpPairNumbering(
-  entries: Array<{ image_i: number; image_j: number }>
-): number[] {
+export function cpPairNumbering(entries: Array<{ image_i: number; image_j: number }>): number[] {
   const counters = new Map<string, number>();
   return entries.map((entry) => {
     const key = `${Math.min(entry.image_i, entry.image_j)}:${Math.max(entry.image_i, entry.image_j)}`;

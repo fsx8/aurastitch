@@ -1,8 +1,5 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
-import { useDialogs } from "../../components/dialogs/useDialogs";
 import type { AuraProjectV1, ProjectStateResponse } from "../../app/types";
 import type {
   CalibrationSolveResponse,
@@ -10,13 +7,21 @@ import type {
   LensProfilesStatusResponse,
   ProjectImageV1,
 } from "../../app/types";
+import type { LensProfileV1 } from "../../app/types";
+import { useDialogs } from "../../components/dialogs/useDialogs";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
+import { LandscapeIcon, PortraitIcon, TrashIcon } from "../icons";
+import { PtButton } from "../widgets/PtButton";
+import { PtCheckbox } from "../widgets/PtCheckbox";
+import { PtDisclosure } from "../widgets/PtDisclosure";
+import { PtDropdown } from "../widgets/PtDropdown";
 import { CreateFromLensGroupModal } from "./lensSettings/CreateFromLensGroupModal";
 import { LensProfilesBindingsSection } from "./lensSettings/LensProfilesBindingsSection";
 import { LensProfilesCalibrationSection } from "./lensSettings/LensProfilesCalibrationSection";
 import { lensProfileSourceLabel } from "./lensSettings/lensProfilesUtils";
 import { useLensProfilesActions } from "./lensSettings/useLensProfilesActions";
 import { buildLensProfilesViewState } from "./lensSettings/viewState";
-import type { LensProfileV1 } from "../../app/types";
 import { useLensDbFlow } from "./sourceImages/hooks/useLensDbFlow";
 import { LensDbReviewModal } from "./sourceImages/LensDbReviewModal";
 import { LensDbSaveModal, LensDbSaveAuditNotice } from "./sourceImages/LensDbSaveModal";
@@ -28,11 +33,6 @@ import {
   metadataSourceLabel,
   overridePromptValue,
 } from "./sourceImages/metadataHelpers";
-import { LandscapeIcon, PortraitIcon, TrashIcon } from "../icons";
-import { PtButton } from "../widgets/PtButton";
-import { PtCheckbox } from "../widgets/PtCheckbox";
-import { PtDisclosure } from "../widgets/PtDisclosure";
-import { PtDropdown } from "../widgets/PtDropdown";
 
 /**
  * Lens Settings panel: the "Lens profile:" list
@@ -149,13 +149,15 @@ export function LensSettingsPanel() {
   const [createFromGroupOpen, setCreateFromGroupOpen] = React.useState(false);
   const [createFromLensGroupId, setCreateFromLensGroupId] = React.useState("");
   const [createFromLensGroupName, setCreateFromLensGroupName] = React.useState("");
-  const [createFromLensGroupError, setCreateFromLensGroupError] = React.useState<string | null>(null);
+  const [createFromLensGroupError, setCreateFromLensGroupError] = React.useState<string | null>(
+    null,
+  );
   const [explainImageId, setExplainImageId] = React.useState<number | null>(null);
   const [extrasOpen, setExtrasOpen] = React.useState(true);
 
   const lensGroups: LensGroupV1[] = React.useMemo(
     () => project?.lens_groups ?? [],
-    [project?.lens_groups]
+    [project?.lens_groups],
   );
   const referenceGroupId = project?.lens_groups?.[0]?.id ?? null;
   const referenceImage = project ? referenceImageOf(project, referenceGroupId) : null;
@@ -184,7 +186,7 @@ export function LensSettingsPanel() {
         filter: "",
         selectedId: selectedProfileId,
       }),
-    [project, selectedProfileId, status]
+    [project, selectedProfileId, status],
   );
   const {
     profiles: viewProfiles,
@@ -198,7 +200,7 @@ export function LensSettingsPanel() {
   } = viewState;
   const sourceLabel = React.useCallback(
     (source?: string | null) => lensProfileSourceLabel(tr, source),
-    [tr]
+    [tr],
   );
   const requestSingleField = React.useCallback(
     async (opts: { title: string; label: string; initialValue?: string; confirmText?: string }) => {
@@ -209,9 +211,9 @@ export function LensSettingsPanel() {
           { id: "value", label: opts.label, type: "text", initialValue: opts.initialValue ?? "" },
         ],
       });
-      return values ? values.value ?? "" : null;
+      return values ? (values.value ?? "") : null;
     },
-    [dialogs]
+    [dialogs],
   );
   const {
     handleCreateFromLensGroup,
@@ -272,7 +274,7 @@ export function LensSettingsPanel() {
 
   // Per-group lens-DB flow (auto-match / review / save) for the reference group.
   const lensDbDecision = referenceGroupId
-    ? project?.lens_db_decisions?.[referenceGroupId] ?? null
+    ? (project?.lens_db_decisions?.[referenceGroupId] ?? null)
     : null;
   const lensDbFlow = useLensDbFlow({
     tr,
@@ -312,10 +314,10 @@ export function LensSettingsPanel() {
       : null;
 
   const unbackedTooltip = tr(
-    "Not available yet — the control is disabled rather than showing fake values."
+    "Not available yet — the control is disabled rather than showing fake values.",
   );
   const readOnlyTooltip = tr(
-    "Solved/EXIF value — changes through Align, Optimize, calibration, or lens-DB matches."
+    "Solved/EXIF value — changes through Align, Optimize, calibration, or lens-DB matches.",
   );
 
   const applySelectedProfile = async () => {
@@ -330,7 +332,7 @@ export function LensSettingsPanel() {
           intrinsics: true,
           locks_priors: true,
           photometric: true,
-        }
+        },
       );
       applyProjectState(state);
     } catch (error) {
@@ -392,7 +394,9 @@ export function LensSettingsPanel() {
               role="option"
               aria-selected={selectedProfileId === null}
               className={
-                selectedProfileId === null ? "pt-lensdb-row pt-lensdb-row-selected" : "pt-lensdb-row"
+                selectedProfileId === null
+                  ? "pt-lensdb-row pt-lensdb-row-selected"
+                  : "pt-lensdb-row"
               }
               onClick={() => setSelectedProfileId(null)}
               title={tr("The lens-group defaults used when no profile is applied.")}
@@ -401,7 +405,7 @@ export function LensSettingsPanel() {
             </button>
             {profiles.map((profile) => {
               const bindingStatus = status?.lens_groups?.find(
-                (g) => g.binding?.profile_id === profile.id
+                (g) => g.binding?.profile_id === profile.id,
               )?.status;
               return (
                 <button
@@ -487,11 +491,14 @@ export function LensSettingsPanel() {
                 void setLensType(value);
               }}
               title={tr(
-                "Input lens projection: Rectilinear (pinhole + radial distortion), Circular fisheye, or Full-frame fisheye (equidistant). A lens-database match seeds the default; switching resets the distortion coefficients."
+                "Input lens projection: Rectilinear (pinhole + radial distortion), Circular fisheye, or Full-frame fisheye (equidistant). A lens-database match seeds the default; switching resets the distortion coefficients.",
               )}
               ariaLabel={tr("Lens type")}
             />
-            <PtButton onClick={() => setLensDatabaseOpen(true)} title={tr("Open the Lens Database")}>
+            <PtButton
+              onClick={() => setLensDatabaseOpen(true)}
+              title={tr("Open the Lens Database")}
+            >
               {tr("Lens database")} ▾
             </PtButton>
           </div>
@@ -607,7 +614,7 @@ export function LensSettingsPanel() {
               readOnly
               disabled
               title={tr(
-                "From the source EXIF — edit through the camera metadata override (Source Images) or the camera database."
+                "From the source EXIF — edit through the camera metadata override (Source Images) or the camera database.",
               )}
               aria-label={tr("Sensor diagonal")}
             />
@@ -693,7 +700,9 @@ export function LensSettingsPanel() {
             <PtButton disabled ariaLabel={tr("Landscape orientation")}>
               <LandscapeIcon size={14} />
             </PtButton>
-            <PtButton disabled ariaLabel={tr("Portrait orientation")}><PortraitIcon size={14} /></PtButton>
+            <PtButton disabled ariaLabel={tr("Portrait orientation")}>
+              <PortraitIcon size={14} />
+            </PtButton>
           </div>
         </div>
       </div>
@@ -706,91 +715,91 @@ export function LensSettingsPanel() {
         onToggle={setExtrasOpen}
         bodyClassName="pt-lens-extras-body"
       >
-          <div className="pt-lens-extras-db">
-            <div className="pt-field-label">{tr("Lens database (this lens group)")}</div>
-            <div className="pt-lens-extras-actions">
-              <PtButton
-                disabled={!referenceGroupId}
-                onClick={() => void lensDbFlow.autoMatchLensDb()}
-                title={tr("Match this lens group against the user lens database.")}
-              >
-                {tr("Auto-match")}
-              </PtButton>
-              <PtButton
-                disabled={!referenceGroupId || !referenceImage?.exif}
-                onClick={() => void lensDbFlow.saveLensGroupToLensDb()}
-                title={tr("Save this lens group's parameters into the user lens database.")}
-              >
-                {tr("Save to lens database")}
-              </PtButton>
-              <PtButton
-                disabled={!lensDbDecision}
-                onClick={() => void lensDbFlow.clearLensDbDecision()}
-                title={tr("Clear the stored lens-DB decision for this lens group.")}
-              >
-                {tr("Clear decision")}
-              </PtButton>
-              {lensDbDecision ? (
-                <span className="pt-lens-decision">
-                  {lensDbDecision.status === "matched"
-                    ? `${lensDbDecision.candidate.entry_stable_id}/${lensDbDecision.candidate.variant_stable_id}`
-                    : tr("no match stored")}
-                </span>
-              ) : null}
-            </div>
+        <div className="pt-lens-extras-db">
+          <div className="pt-field-label">{tr("Lens database (this lens group)")}</div>
+          <div className="pt-lens-extras-actions">
+            <PtButton
+              disabled={!referenceGroupId}
+              onClick={() => void lensDbFlow.autoMatchLensDb()}
+              title={tr("Match this lens group against the user lens database.")}
+            >
+              {tr("Auto-match")}
+            </PtButton>
+            <PtButton
+              disabled={!referenceGroupId || !referenceImage?.exif}
+              onClick={() => void lensDbFlow.saveLensGroupToLensDb()}
+              title={tr("Save this lens group's parameters into the user lens database.")}
+            >
+              {tr("Save to lens database")}
+            </PtButton>
+            <PtButton
+              disabled={!lensDbDecision}
+              onClick={() => void lensDbFlow.clearLensDbDecision()}
+              title={tr("Clear the stored lens-DB decision for this lens group.")}
+            >
+              {tr("Clear decision")}
+            </PtButton>
+            {lensDbDecision ? (
+              <span className="pt-lens-decision">
+                {lensDbDecision.status === "matched"
+                  ? `${lensDbDecision.candidate.entry_stable_id}/${lensDbDecision.candidate.variant_stable_id}`
+                  : tr("no match stored")}
+              </span>
+            ) : null}
           </div>
-          <LensProfilesBindingsSection
-            tr={tr}
-            selectedProfile={(selectedProfile as LensProfileV1 | null) ?? null}
-            profiles={sortedProfiles as LensProfileV1[]}
-            lensGroups={viewLensGroups}
-            bindings={bindings}
-            statusByLensGroupId={statusByLensGroupIdMap}
-            outOfSyncLensGroupIds={outOfSyncLensGroupIdList}
-            sourceLabel={sourceLabel}
-            onApplySelectedToAll={() => {
-              void handleApplySelectedToAll();
-            }}
-            onReapplyOutOfSync={() => {
-              void handleReapplyOutOfSync();
-            }}
-            onApplyProfileToLensGroup={(lensGroupId, profileId, locked) => {
-              void handleApplyProfileToLensGroup(lensGroupId, profileId, locked);
-            }}
-            onReapplyLensGroupBinding={(lensGroupId) => {
-              void handleReapplyLensGroupBinding(lensGroupId);
-            }}
-            onToggleLensGroupLock={(lensGroupId, profileId, locked) => {
-              void handleToggleLensGroupLock(lensGroupId, profileId, locked);
-            }}
-          />
-          <LensProfilesCalibrationSection
-            tr={tr}
-            lensGroups={lensGroups}
-            calibLensGroupId={calibLensGroupId}
-            onChangeCalibLensGroupId={(value) => {
-              setCalibLensGroupId(value);
-              setCalibResult(null);
-              setCalibJustApplied(false);
-            }}
-            calibPreset={calibPreset}
-            onChangeCalibPreset={setCalibPreset}
-            onSolveCalibration={() => {
-              void handleSolveCalibration();
-            }}
-            calibResult={calibResult}
-            calibName={calibName}
-            onChangeCalibName={setCalibName}
-            calibApplyAfterSave={calibApplyAfterSave}
-            onChangeCalibApplyAfterSave={setCalibApplyAfterSave}
-            onSaveProfile={() => {
-              void handleSaveCalibrationProfile();
-            }}
-            calibJustApplied={calibJustApplied}
-            onRollbackCalibration={() => {
-              void handleRollbackCalibration();
-            }}
-          />
+        </div>
+        <LensProfilesBindingsSection
+          tr={tr}
+          selectedProfile={(selectedProfile as LensProfileV1 | null) ?? null}
+          profiles={sortedProfiles as LensProfileV1[]}
+          lensGroups={viewLensGroups}
+          bindings={bindings}
+          statusByLensGroupId={statusByLensGroupIdMap}
+          outOfSyncLensGroupIds={outOfSyncLensGroupIdList}
+          sourceLabel={sourceLabel}
+          onApplySelectedToAll={() => {
+            void handleApplySelectedToAll();
+          }}
+          onReapplyOutOfSync={() => {
+            void handleReapplyOutOfSync();
+          }}
+          onApplyProfileToLensGroup={(lensGroupId, profileId, locked) => {
+            void handleApplyProfileToLensGroup(lensGroupId, profileId, locked);
+          }}
+          onReapplyLensGroupBinding={(lensGroupId) => {
+            void handleReapplyLensGroupBinding(lensGroupId);
+          }}
+          onToggleLensGroupLock={(lensGroupId, profileId, locked) => {
+            void handleToggleLensGroupLock(lensGroupId, profileId, locked);
+          }}
+        />
+        <LensProfilesCalibrationSection
+          tr={tr}
+          lensGroups={lensGroups}
+          calibLensGroupId={calibLensGroupId}
+          onChangeCalibLensGroupId={(value) => {
+            setCalibLensGroupId(value);
+            setCalibResult(null);
+            setCalibJustApplied(false);
+          }}
+          calibPreset={calibPreset}
+          onChangeCalibPreset={setCalibPreset}
+          onSolveCalibration={() => {
+            void handleSolveCalibration();
+          }}
+          calibResult={calibResult}
+          calibName={calibName}
+          onChangeCalibName={setCalibName}
+          calibApplyAfterSave={calibApplyAfterSave}
+          onChangeCalibApplyAfterSave={setCalibApplyAfterSave}
+          onSaveProfile={() => {
+            void handleSaveCalibrationProfile();
+          }}
+          calibJustApplied={calibJustApplied}
+          onRollbackCalibration={() => {
+            void handleRollbackCalibration();
+          }}
+        />
       </PtDisclosure>
 
       <CreateFromLensGroupModal

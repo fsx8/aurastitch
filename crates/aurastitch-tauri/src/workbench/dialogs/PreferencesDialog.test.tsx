@@ -1,10 +1,10 @@
-import React from "react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithI18n } from "../../test/renderWithI18n";
-import { AppStoreProvider, useAppStoreApi, type AppStore, type AppStoreApi } from "../../app/store";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { normalizePreferences } from "../../app/preferences";
+import { AppStoreProvider, useAppStoreApi, type AppStore, type AppStoreApi } from "../../app/store";
 import type { GpuDeviceInfo, GpuRenderDiagnostics } from "../../app/types";
+import { renderWithI18n } from "../../test/renderWithI18n";
 
 /**
  * GPU section of the Preferences ▸ Advanced tab (options.gpuacceleration.*
@@ -30,9 +30,10 @@ const mockedInvoke = vi.mocked(appInvoke);
 let storeRef: AppStoreApi | null = null;
 
 function StoreProbe(props: { seed?: Partial<AppStore> }) {
-  storeRef = useAppStoreApi();
+  const store = useAppStoreApi();
   React.useEffect(() => {
-    storeRef?.setState({
+    storeRef = store;
+    store.setState({
       prefsDraft: normalizePreferences(null),
       ...props.seed,
     });
@@ -69,7 +70,7 @@ function renderDialog(seed?: Partial<AppStore>, onClose = () => {}) {
     <AppStoreProvider>
       <StoreProbe seed={seed} />
       <PreferencesDialog open onClose={onClose} />
-    </AppStoreProvider>
+    </AppStoreProvider>,
   );
 }
 
@@ -112,7 +113,11 @@ describe("PreferencesDialog GPU section", () => {
     openAdvancedTab();
     const gpu = await screen.findByLabelText("GPU acceleration");
     fireEvent.change(gpu, { target: { value: "off" } });
-    act(() => storeRef!.setState(state => ({ prefsDraft: normalizePreferences({ ...state.prefsDraft!, theme: "light" }) })));
+    act(() =>
+      storeRef!.setState((state) => ({
+        prefsDraft: normalizePreferences({ ...state.prefsDraft!, theme: "light" }),
+      })),
+    );
     expect(gpu).toHaveValue("off");
   });
 
@@ -128,13 +133,13 @@ describe("PreferencesDialog GPU section", () => {
     const options = Array.from((deviceSelect as HTMLSelectElement).options);
     expect(
       options.some(
-        (o) => o.value === "metal:106b:0000:Apple M1" && o.textContent?.includes("Metal")
-      )
+        (o) => o.value === "metal:106b:0000:Apple M1" && o.textContent?.includes("Metal"),
+      ),
     ).toBe(true);
     expect(
       options.some(
-        (o) => o.textContent?.includes("DiscreteGpu") && o.textContent?.includes("Vulkan")
-      )
+        (o) => o.textContent?.includes("DiscreteGpu") && o.textContent?.includes("Vulkan"),
+      ),
     ).toBe(true);
 
     fireEvent.change(deviceSelect, { target: { value: "vulkan:10de:1b80:RTX 1080" } });
@@ -149,9 +154,7 @@ describe("PreferencesDialog GPU section", () => {
 
     // Enumeration settled empty: the CPU-fallback note appears.
     storeRef?.setState({ gpuDevicesLoaded: true });
-    expect(
-      await screen.findByText(/No GPU adapters were found/)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No GPU adapters were found/)).toBeInTheDocument();
   });
 
   it("surfaces the last render's GPU path from the diagnostics telemetry", async () => {
@@ -167,14 +170,14 @@ describe("PreferencesDialog GPU section", () => {
       recorded_at: "2026-10-13T00:00:00Z",
     };
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? diag : null
+      cmd === "settings_get_gpu_render_diagnostics" ? diag : null,
     );
     renderDialog({ gpuDevices: DEVICES, gpuDevicesLoaded: true });
     openAdvancedTab();
 
-    expect(
-      await screen.findByTestId("gpu-render-diagnostics")
-    ).toHaveTextContent("Last render: GPU (Metal) — Apple M1");
+    expect(await screen.findByTestId("gpu-render-diagnostics")).toHaveTextContent(
+      "Last render: GPU (Metal) — Apple M1",
+    );
   });
 
   it("surfaces a CPU fallback with the renderer's own reason", async () => {
@@ -190,25 +193,25 @@ describe("PreferencesDialog GPU section", () => {
       recorded_at: "2026-10-13T00:00:00Z",
     };
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? diag : null
+      cmd === "settings_get_gpu_render_diagnostics" ? diag : null,
     );
     renderDialog({ gpuDevices: [], gpuDevicesLoaded: true });
     openAdvancedTab();
 
     expect(await screen.findByTestId("gpu-render-diagnostics")).toHaveTextContent(
-      "Last render: CPU — GPU fallback (gpu warp init failed)"
+      "Last render: CPU — GPU fallback (gpu warp init failed)",
     );
   });
 
   it("stays quiet until the first telemetry exists", async () => {
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? null : null
+      cmd === "settings_get_gpu_render_diagnostics" ? null : null,
     );
     renderDialog();
     openAdvancedTab();
 
     await waitFor(() =>
-      expect(mockedInvoke).toHaveBeenCalledWith("settings_get_gpu_render_diagnostics")
+      expect(mockedInvoke).toHaveBeenCalledWith("settings_get_gpu_render_diagnostics"),
     );
     expect(screen.queryByTestId("gpu-render-diagnostics")).not.toBeInTheDocument();
   });
@@ -230,7 +233,7 @@ describe("PreferencesDialog GPU section", () => {
       recorded_at: "2026-10-16T00:00:00Z",
     };
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? diag : null
+      cmd === "settings_get_gpu_render_diagnostics" ? diag : null,
     );
     renderDialog({ gpuDevices: DEVICES, gpuDevicesLoaded: true });
     openAdvancedTab();
@@ -260,14 +263,14 @@ describe("PreferencesDialog GPU section", () => {
       recorded_at: "2026-10-16T00:00:00Z",
     };
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? diag : null
+      cmd === "settings_get_gpu_render_diagnostics" ? diag : null,
     );
     renderDialog({ gpuDevices: DEVICES, gpuDevicesLoaded: true });
     openAdvancedTab();
 
     const dither = await screen.findByTestId("gpu-stage-dither");
     expect(dither).toHaveTextContent(
-      "Stage dither: CPU — fallback (tile exceeds the fused shape limits)"
+      "Stage dither: CPU — fallback (tile exceeds the fused shape limits)",
     );
     expect(dither).toHaveClass("pt-gpu-stage-fallback");
     // A stage that ran on the GPU keeps the plain variant next to it.
@@ -290,13 +293,13 @@ describe("PreferencesDialog GPU section", () => {
       recorded_at: "2026-10-16T00:00:00Z",
     };
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "settings_get_gpu_render_diagnostics" ? diag : null
+      cmd === "settings_get_gpu_render_diagnostics" ? diag : null,
     );
     renderDialog();
     openAdvancedTab();
 
     expect(await screen.findByTestId("gpu-render-diagnostics")).toHaveTextContent(
-      "Last render: CPU"
+      "Last render: CPU",
     );
     expect(screen.queryByTestId("gpu-stage-list")).not.toBeInTheDocument();
   });

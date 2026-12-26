@@ -4,11 +4,11 @@
  * (warp.rs:836-848) the GLSL blend weight mirrors.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
+import type { AuraProjectV1 } from "../../app/types";
+import { identityMatrix, Scene, type SceneImage } from "./core/Scene";
 import { applyProjectToScene, type RenderExtras } from "./interop";
 import { featherWeight } from "./math/weights";
-import { identityMatrix, Scene, type SceneImage } from "./core/Scene";
-import type { AuraProjectV1 } from "../../app/types";
 
 function projectFixture(): AuraProjectV1 {
   return {
@@ -61,7 +61,9 @@ describe("§5.2 read mapping (extras → Scene)", () => {
 
   it("missing solved gains fall back to overrides then 1", () => {
     const project = projectFixture();
-    (project.images[1] as unknown as { exposure_gain_rgb?: [number, number, number] }).exposure_gain_rgb = [0.9, 0.8, 0.7];
+    (
+      project.images[1] as unknown as { exposure_gain_rgb?: [number, number, number] }
+    ).exposure_gain_rgb = [0.9, 0.8, 0.7];
     const scene = new Scene();
     applyProjectToScene(scene, project, null, null);
     expect(scene.getImage(1)?.gainRgb).toEqual([0.9, 0.8, 0.7]);
@@ -105,10 +107,22 @@ describe("feather_weight port (warp.rs:836-848)", () => {
 describe("input lens model mapping (ADR-0022, pose.lens → Scene intrinsics)", () => {
   function sceneWithPose(lens: unknown): Scene {
     const project = projectFixture();
-    (project as unknown as {
-      camera_solution: { poses: Record<string, unknown> } | null;
-    }).camera_solution = {
-      poses: { "0": { rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], focal_length_px: 800, lens } },
+    (
+      project as unknown as {
+        camera_solution: { poses: Record<string, unknown> } | null;
+      }
+    ).camera_solution = {
+      poses: {
+        "0": {
+          rotation: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+          ],
+          focal_length_px: 800,
+          lens,
+        },
+      },
     };
     const scene = new Scene();
     applyProjectToScene(scene, project, null, null);

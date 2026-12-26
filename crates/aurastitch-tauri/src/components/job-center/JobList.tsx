@@ -10,16 +10,14 @@ export const JobList = React.memo(function JobList(props: {
   statusLabel: (status: JobSummary["status"]) => string;
 }) {
   if (props.jobs.length === 0) {
-    return <div className="text-sm text-base-content/45">{props.tr("(none)")}</div>;
+    return <div className="text-base-content/45 text-sm">{props.tr("(none)")}</div>;
   }
 
   return (
     <div className="flex flex-col gap-2">
       {props.jobs.map((job) => {
         const selected = props.selectedJobId === job.id;
-        const progressPct = Math.round(
-          (Number.isFinite(job.progress) ? job.progress : 0) * 100
-        );
+        const progressPct = Math.round((Number.isFinite(job.progress) ? job.progress : 0) * 100);
         return (
           <div
             key={job.id}
@@ -34,7 +32,7 @@ export const JobList = React.memo(function JobList(props: {
                 aria-label={props.tr("Open job {kind}", { kind: job.kind })}
               >
                 <div className="text-sm font-semibold">{job.kind}</div>
-                <div className="text-xs text-base-content/60">
+                <div className="text-base-content/60 text-xs">
                   {props.statusLabel(job.status)} · {progressPct}%
                   {job.message ? ` · ${job.message}` : ""}
                 </div>

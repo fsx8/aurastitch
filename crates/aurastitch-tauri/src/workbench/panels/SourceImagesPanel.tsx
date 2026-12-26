@@ -1,11 +1,6 @@
 import React from "react";
-import { useTr } from "../../i18n";
-import { useAppStore } from "../../app/store";
-import { appInvoke } from "../../runtime";
-import { useDialogs } from "../../components/dialogs/useDialogs";
-import type { CommandActions } from "../../commands/types";
-import { collectHiddenAdvancedIndicators } from "../../uiMode";
 import { selectUiMode } from "../../app/selectors";
+import { useAppStore } from "../../app/store";
 import type {
   AuraProjectV1,
   CameraMetadataOverrideV1,
@@ -13,7 +8,21 @@ import type {
   ProjectImageV1,
   ProjectStateResponse,
 } from "../../app/types";
+import type { CommandActions } from "../../commands/types";
 import { CameraOverrideDialog } from "../../components/dialogs/CameraOverrideDialog";
+import { useDialogs } from "../../components/dialogs/useDialogs";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
+import { collectHiddenAdvancedIndicators } from "../../uiMode";
+import { PtButton } from "../widgets/PtButton";
+import { PtDisclosure } from "../widgets/PtDisclosure";
+import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
+import { useLensDbFlow } from "./sourceImages/hooks/useLensDbFlow";
+import { useMetadataFilters } from "./sourceImages/hooks/useMetadataFilters";
+import { useSourceImagesActions } from "./sourceImages/hooks/useSourceImagesActions";
+import { LensDbReviewModal } from "./sourceImages/LensDbReviewModal";
+import { LensDbSaveModal, LensDbSaveAuditNotice } from "./sourceImages/LensDbSaveModal";
+import { MetadataExplainModal } from "./sourceImages/MetadataExplainModal";
 import {
   fmtMetaNumber,
   metadataDisplayValue,
@@ -22,18 +31,9 @@ import {
   overridePromptValue,
   placementSourceLabel,
 } from "./sourceImages/metadataHelpers";
-import { useLensDbFlow } from "./sourceImages/hooks/useLensDbFlow";
-import { useMetadataFilters } from "./sourceImages/hooks/useMetadataFilters";
-import { useSourceImagesActions } from "./sourceImages/hooks/useSourceImagesActions";
-import { LensDbReviewModal } from "./sourceImages/LensDbReviewModal";
-import { LensDbSaveModal, LensDbSaveAuditNotice } from "./sourceImages/LensDbSaveModal";
-import { MetadataExplainModal } from "./sourceImages/MetadataExplainModal";
 import { SourceImagesFiltersBar } from "./sourceImages/SourceImagesFiltersBar";
 import { SourceImagesSelectionPanel } from "./sourceImages/SourceImagesSelectionPanel";
 import { SourceImagesToolbar } from "./sourceImages/SourceImagesToolbar";
-import { PtDisclosure } from "../widgets/PtDisclosure";
-import { PtButton } from "../widgets/PtButton";
-import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
 
 /**
  * Source Images panel: the tall-row table
@@ -65,7 +65,10 @@ export function truncateMiddlePath(path: string, max = 48): string {
 function useSourceDimensions(images: ProjectImageV1[]): Dims {
   const [dims, setDims] = React.useState<Dims>({});
   const cacheRef = React.useRef<Map<string, string>>(new Map());
-  const key = images.map((image) => `${image.id}:${image.image.path}`).sort().join("|");
+  const key = images
+    .map((image) => `${image.id}:${image.image.path}`)
+    .sort()
+    .join("|");
   React.useEffect(() => {
     let canceled = false;
     const pending = images.filter((image) => {
@@ -80,14 +83,17 @@ function useSourceDimensions(images: ProjectImageV1[]): Dims {
           batch.map(async (image) => {
             const cacheKey = `${image.id}:${image.image.path}`;
             try {
-              const result = await appInvoke<{ width: number; height: number }>("image_dimensions", {
-                path: image.image.path,
-              });
+              const result = await appInvoke<{ width: number; height: number }>(
+                "image_dimensions",
+                {
+                  path: image.image.path,
+                },
+              );
               return { id: image.id, cacheKey, label: `${result.width}×${result.height}` };
             } catch {
               return { id: image.id, cacheKey, label: "" };
             }
-          })
+          }),
         );
         if (canceled) return;
         setDims((prev) => {
@@ -148,22 +154,24 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
   };
   const selectedImages = React.useMemo(
     () => images.filter((img) => selectedImageIds.has(img.id)),
-    [images, selectedImageIds]
+    [images, selectedImageIds],
   );
   const singleSelected = selectedImageIds.size === 1 ? Array.from(selectedImageIds)[0] : null;
   const singleImage =
     singleSelected !== null ? (images.find((img) => img.id === singleSelected) ?? null) : null;
   const selectedLensGroupId = singleImage?.lens_group_id ?? null;
   const lensGroupOverride = selectedLensGroupId
-    ? lensGroupOverrides[selectedLensGroupId] ?? null
+    ? (lensGroupOverrides[selectedLensGroupId] ?? null)
     : null;
   const lensDbDecision = selectedLensGroupId
-    ? project?.lens_db_decisions?.[selectedLensGroupId] ?? null
+    ? (project?.lens_db_decisions?.[selectedLensGroupId] ?? null)
     : null;
   const anySelectedImageOverride = selectedImages.some((image) => !!image.camera_metadata_override);
-  const singlePlacement = singleImage ? metadataPlacement.images[String(singleImage.id)] ?? null : null;
+  const singlePlacement = singleImage
+    ? (metadataPlacement.images[String(singleImage.id)] ?? null)
+    : null;
   const selectedPlacementEntries = selectedImages.map(
-    (image) => metadataPlacement.images[String(image.id)] ?? null
+    (image) => metadataPlacement.images[String(image.id)] ?? null,
   );
   const selectedPlacementAllDisabled =
     selectedPlacementEntries.length > 0 &&
@@ -178,7 +186,10 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
     metaFilterDbMatched,
     setMetaFilterDbMatched,
     displayedImages,
-  } = useMetadataFilters(images, lensGroupOverrides as Record<string, CameraMetadataOverrideV1 | null>);
+  } = useMetadataFilters(
+    images,
+    lensGroupOverrides as Record<string, CameraMetadataOverrideV1 | null>,
+  );
   const {
     cameraOverrideDialog,
     setCameraOverrideDialog,
@@ -252,11 +263,12 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
   };
 
   const contextEntries: Array<
-    {
-      label: string;
-      run: (actions: CommandActions) => void | Promise<void>;
-      enabled?: boolean;
-    } | "separator"
+    | {
+        label: string;
+        run: (actions: CommandActions) => void | Promise<void>;
+        enabled?: boolean;
+      }
+    | "separator"
   > = [
     { label: tr("Select All Images"), run: (a) => a.images_select("all") },
     {
@@ -329,7 +341,7 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
           </div>
           <div className="mt-1 text-xs">
             {tr(
-              "Switch to Advanced mode to edit rig, stereo, metadata placement, viewpoint, and grouping overrides."
+              "Switch to Advanced mode to edit rig, stereo, metadata placement, viewpoint, and grouping overrides.",
             )}
           </div>
         </div>
@@ -371,56 +383,56 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
             })}
           </div>
         ) : (
-        <table className="pt-source-images-table">
-          <thead>
-            <tr>
-              <th className="pt-si-num" aria-label="#" />
-              <th className="pt-si-thumb">{tr("Image")}</th>
-              <th>{tr("File Name")}</th>
-              <th className="pt-si-dim">{tr("Width")}</th>
-              <th className="pt-si-dim">{tr("Height")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayedImages.map((image) => {
-              const index = images.findIndex((img) => img.id === image.id);
-              const selected = selectedImageIds.has(image.id);
-              return (
-                <tr
-                  key={image.id}
-                  className={selected ? "pt-si-row pt-si-row-selected" : "pt-si-row"}
-                  data-image-id={image.id}
-                  onClick={(event) => selectRow(image.id, event.metaKey || event.ctrlKey)}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    if (!selected) selectRow(image.id, false);
-                    setContextMenu({ x: event.clientX, y: event.clientY });
-                  }}
-                >
-                  <td className="pt-si-num">{index + 1}</td>
-                  <td className="pt-si-thumb">
-                    <PtPreviewThumb
-                      imageId={image.id}
-                      path={image.image.path}
-                      maxDimension={96}
-                      alt={fileNameOf(image.image.path)}
-                      warped
-                      warpStateKey={warpStateKey}
-                    />
-                  </td>
-                  <td className="pt-si-file" title={image.image.path}>
-                    {/* Basename in the cell, full path in the
+          <table className="pt-source-images-table">
+            <thead>
+              <tr>
+                <th className="pt-si-num" aria-label="#" />
+                <th className="pt-si-thumb">{tr("Image")}</th>
+                <th>{tr("File Name")}</th>
+                <th className="pt-si-dim">{tr("Width")}</th>
+                <th className="pt-si-dim">{tr("Height")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayedImages.map((image) => {
+                const index = images.findIndex((img) => img.id === image.id);
+                const selected = selectedImageIds.has(image.id);
+                return (
+                  <tr
+                    key={image.id}
+                    className={selected ? "pt-si-row pt-si-row-selected" : "pt-si-row"}
+                    data-image-id={image.id}
+                    onClick={(event) => selectRow(image.id, event.metaKey || event.ctrlKey)}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      if (!selected) selectRow(image.id, false);
+                      setContextMenu({ x: event.clientX, y: event.clientY });
+                    }}
+                  >
+                    <td className="pt-si-num">{index + 1}</td>
+                    <td className="pt-si-thumb">
+                      <PtPreviewThumb
+                        imageId={image.id}
+                        path={image.image.path}
+                        maxDimension={96}
+                        alt={fileNameOf(image.image.path)}
+                        warped
+                        warpStateKey={warpStateKey}
+                      />
+                    </td>
+                    <td className="pt-si-file" title={image.image.path}>
+                      {/* Basename in the cell, full path in the
                         tooltip — a mid-path-ellipsized absolute path reads as
                         noise and hides the filename. */}
-                    {fileNameOf(image.image.path)}
-                  </td>
-                  <td className="pt-si-dim">{dims[image.id]?.split("×")[0] ?? ""}</td>
-                  <td className="pt-si-dim">{dims[image.id]?.split("×")[1] ?? ""}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      {fileNameOf(image.image.path)}
+                    </td>
+                    <td className="pt-si-dim">{dims[image.id]?.split("×")[0] ?? ""}</td>
+                    <td className="pt-si-dim">{dims[image.id]?.split("×")[1] ?? ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
 
@@ -449,20 +461,20 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
               >
                 {entry.label}
               </button>
-            )
+            ),
           )}
         </div>
       ) : null}
 
       {uiMode !== "simple" ? (
-      <PtDisclosure
-        className="pt-lens-extras pt-source-extras"
-        label={tr("AuraStitch extras")}
-        hint={tr("Metadata filters, bulk tools, and the lens-DB flow for this project")}
-        open={extrasOpen}
-        onToggle={setExtrasOpen}
-        bodyClassName="pt-lens-extras-body as-support-disclosure-body"
-      >
+        <PtDisclosure
+          className="pt-lens-extras pt-source-extras"
+          label={tr("AuraStitch extras")}
+          hint={tr("Metadata filters, bulk tools, and the lens-DB flow for this project")}
+          open={extrasOpen}
+          onToggle={setExtrasOpen}
+          bodyClassName="pt-lens-extras-body as-support-disclosure-body"
+        >
           <SourceImagesFiltersBar
             tr={tr}
             total={images.length}
@@ -559,7 +571,9 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
                 {tr("Explain")}
               </PtButton>
               <span className="pt-lens-decision">
-                {tr("Raw metadata provenance for {name}", { name: fileNameOf(singleImage.image.path) })}
+                {tr("Raw metadata provenance for {name}", {
+                  name: fileNameOf(singleImage.image.path),
+                })}
               </span>
             </div>
           ) : null}
@@ -596,7 +610,7 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
               lensGroupOverrideActive={!!lensGroupOverride}
             />
           ) : null}
-      </PtDisclosure>
+        </PtDisclosure>
       ) : null}
 
       <CameraOverrideDialog
@@ -627,7 +641,7 @@ export function SourceImagesPanel(props: { commandActions?: CommandActions }) {
                 {
                   lens_group_id: d.lens_group_id,
                   override_value,
-                }
+                },
               );
               applyProjectState(s);
             }

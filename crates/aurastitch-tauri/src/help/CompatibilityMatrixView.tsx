@@ -54,7 +54,11 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
   }, [props.jsonText]);
 
   if (!parsed) {
-    return <div className="whitespace-pre-wrap text-sm text-error">{tr("Failed to parse compatibility matrix JSON.")}</div>;
+    return (
+      <div className="text-error text-sm whitespace-pre-wrap">
+        {tr("Failed to parse compatibility matrix JSON.")}
+      </div>
+    );
   }
 
   const releases = safeArray<CompatibilityMatrixReleaseV1>(parsed.releases);
@@ -66,7 +70,7 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold">{tr("Compatibility Matrix")}</div>
-          <div className="mt-1 text-sm text-base-content/60">
+          <div className="text-base-content/60 mt-1 text-sm">
             {tr("Search across outputs, interop, and validation notes.")}
           </div>
         </div>
@@ -81,9 +85,11 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
 
       <div id="compat-outputs" className="mt-1.5">
         <div className="text-sm font-semibold">{tr("Outputs")}</div>
-        <div className="mt-1 text-sm text-base-content/60">{tr("Supported output formats and metadata expectations.")}</div>
+        <div className="text-base-content/60 mt-1 text-sm">
+          {tr("Supported output formats and metadata expectations.")}
+        </div>
         <div className="as-table-wrap mt-2.5">
-          <table className="table table-zebra text-sm">
+          <table className="table-zebra table text-sm">
             <thead>
               <tr>
                 <th>{tr("App")}</th>
@@ -120,7 +126,9 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
 
       <div id="compat-interop" className="mt-4.5">
         <div className="text-sm font-semibold">{tr("Interop")}</div>
-        <div className="mt-1 text-sm text-base-content/60">{tr("Third-party interchange notes (PanoTools, PTGui, Hugin).")}</div>
+        <div className="text-base-content/60 mt-1 text-sm">
+          {tr("Third-party interchange notes (PanoTools, PTGui, Hugin).")}
+        </div>
         <div className="mt-2.5 grid gap-2.5">
           {filtered.map((r, idx) => {
             const pano = r?.interop?.panotools ?? {};
@@ -130,16 +138,18 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
             const subset = pano.supported_subset_v1 ?? null;
             const notes = safeArray<string>(subset?.notes).join("\n");
             return (
-              <div key={idx} className="rounded-box border border-base-300 bg-base-100 p-3">
-                <div className="text-sm font-semibold">{tr("Release {v}", { v: String(r?.app_version ?? "") })}</div>
-                <div className="mt-1.5 text-sm text-base-content/60">
+              <div key={idx} className="rounded-box border-base-300 bg-base-100 border p-3">
+                <div className="text-sm font-semibold">
+                  {tr("Release {v}", { v: String(r?.app_version ?? "") })}
+                </div>
+                <div className="text-base-content/60 mt-1.5 text-sm">
                   {tr("PanoTools formats")}: {formats || "(none)"}
                 </div>
-                <div className="mt-1 text-sm text-base-content/60">
+                <div className="text-base-content/60 mt-1 text-sm">
                   {tr("PTGui")}: {ptgui || "(none)"} · {tr("Hugin")}: {hugin || "(none)"}
                 </div>
                 {notes ? (
-                  <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-base-300 bg-base-200 p-2 text-xs">
+                  <pre className="border-base-300 bg-base-200 mt-2 rounded-lg border p-2 text-xs whitespace-pre-wrap">
                     {notes}
                   </pre>
                 ) : null}
@@ -151,16 +161,24 @@ export function CompatibilityMatrixView(props: { jsonText: string }) {
 
       <div id="compat-validation" className="mt-4.5">
         <div className="text-sm font-semibold">{tr("Validation")}</div>
-        <div className="mt-1 text-sm text-base-content/60">{tr("How to validate outputs and what is checked.")}</div>
+        <div className="text-base-content/60 mt-1 text-sm">
+          {tr("How to validate outputs and what is checked.")}
+        </div>
         <div className="mt-2.5 grid gap-2.5">
           {filtered.map((r, idx) => {
             const validation = r?.validation ?? {};
             const checks = safeArray<string>(validation.checks);
             return (
-              <div key={idx} className="rounded-box border border-base-300 bg-base-100 p-3">
-                <div className="text-sm font-semibold">{tr("Release {v}", { v: String(r?.app_version ?? "") })}</div>
-                <div className="mt-1.5 text-sm text-base-content/60">{tr("CLI")}: {String(validation.cli_command ?? "")}</div>
-                <div className="mt-1 text-sm text-base-content/60">{tr("Report schema")}: {String(validation.report_schema ?? "")}</div>
+              <div key={idx} className="rounded-box border-base-300 bg-base-100 border p-3">
+                <div className="text-sm font-semibold">
+                  {tr("Release {v}", { v: String(r?.app_version ?? "") })}
+                </div>
+                <div className="text-base-content/60 mt-1.5 text-sm">
+                  {tr("CLI")}: {String(validation.cli_command ?? "")}
+                </div>
+                <div className="text-base-content/60 mt-1 text-sm">
+                  {tr("Report schema")}: {String(validation.report_schema ?? "")}
+                </div>
                 {checks.length ? (
                   <div className="mt-2 text-sm">
                     <div className="mb-1.5 text-sm font-semibold">{tr("Checks")}</div>

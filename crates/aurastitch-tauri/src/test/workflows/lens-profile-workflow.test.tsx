@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -136,12 +136,30 @@ describe("App (lens profiles)", () => {
       if (cmd === "project_get") return Promise.resolve(makeStateWithLensProfiles());
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "lens_profiles_get_status") {
         return Promise.resolve({
-          profiles: [{ id: "p1", name: "Profile 1", version: 1, kind: "PinholeRadtan", payload_hash: "new", source: "opencv", scope: "project" }],
-          lens_groups: [{ lens_group_id: "g1", binding: { profile_id: "p1", locked: false, applied_payload_hash: "old" }, status: "out_of_sync", profile: { id: "p1", name: "Profile 1", source: "opencv", payload_hash: "new" } }],
+          profiles: [
+            {
+              id: "p1",
+              name: "Profile 1",
+              version: 1,
+              kind: "PinholeRadtan",
+              payload_hash: "new",
+              source: "opencv",
+              scope: "project",
+            },
+          ],
+          lens_groups: [
+            {
+              lens_group_id: "g1",
+              binding: { profile_id: "p1", locked: false, applied_payload_hash: "old" },
+              status: "out_of_sync",
+              profile: { id: "p1", name: "Profile 1", source: "opencv", payload_hash: "new" },
+            },
+          ],
         });
       }
       return Promise.reject(new Error(`unexpected command ${cmd}`));
@@ -150,7 +168,7 @@ describe("App (lens profiles)", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Open Lens Settings panel" }));
@@ -170,12 +188,30 @@ describe("App (lens profiles)", () => {
       if (cmd === "project_get") return Promise.resolve(makeStateWithLensProfiles());
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "lens_profiles_get_status") {
         return Promise.resolve({
-          profiles: [{ id: "p1", name: "Profile 1", version: 1, kind: "PinholeRadtan", payload_hash: "new", source: "opencv", scope: "project" }],
-          lens_groups: [{ lens_group_id: "g1", binding: { profile_id: "p1", locked: false, applied_payload_hash: "old" }, status: "out_of_sync", profile: { id: "p1", name: "Profile 1", source: "opencv", payload_hash: "new" } }],
+          profiles: [
+            {
+              id: "p1",
+              name: "Profile 1",
+              version: 1,
+              kind: "PinholeRadtan",
+              payload_hash: "new",
+              source: "opencv",
+              scope: "project",
+            },
+          ],
+          lens_groups: [
+            {
+              lens_group_id: "g1",
+              binding: { profile_id: "p1", locked: false, applied_payload_hash: "old" },
+              status: "out_of_sync",
+              profile: { id: "p1", name: "Profile 1", source: "opencv", payload_hash: "new" },
+            },
+          ],
         });
       }
       if (cmd === "project_lens_profile_reapply_bindings") {
@@ -188,7 +224,7 @@ describe("App (lens profiles)", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Open Lens Settings panel" }));
@@ -197,7 +233,9 @@ describe("App (lens profiles)", () => {
     const confirm = await screen.findByRole("dialog", { name: /Reapply out-of-sync profiles/i });
     fireEvent.click(within(confirm).getByRole("button", { name: /^Reapply$/i }));
     await waitFor(() => {
-      expect(invokeMock.mock.calls.some((c) => c[0] === "project_lens_profile_reapply_bindings")).toBe(true);
+      expect(
+        invokeMock.mock.calls.some((c) => c[0] === "project_lens_profile_reapply_bindings"),
+      ).toBe(true);
     });
   });
 });

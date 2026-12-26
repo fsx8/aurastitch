@@ -1,9 +1,7 @@
 import React from "react";
-import { useTr } from "../../i18n";
-import { useAppStore } from "../../app/store";
 import { useShallow } from "zustand/react/shallow";
-import { appInvoke } from "../../runtime";
-import { useDialogs } from "../../components/dialogs/useDialogs";
+import { useSerializedDependency } from "../../app/hooks/useSerializedDependency";
+import { useAppStore } from "../../app/store";
 import type {
   MetadataPlacementModeV1,
   PhotometricSettingsV1,
@@ -12,12 +10,14 @@ import type {
   ProjectStateResponse,
   StereoSettingsV1,
 } from "../../app/types";
-import { RigStereoPanel } from "./sourceImages/RigStereoPanel";
-import { useSerializedDependency } from "../../app/hooks/useSerializedDependency";
+import { useDialogs } from "../../components/dialogs/useDialogs";
+import { useTr } from "../../i18n";
+import { appInvoke } from "../../runtime";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDisclosure } from "../widgets/PtDisclosure";
 import { PtDropdown } from "../widgets/PtDropdown";
+import { RigStereoPanel } from "./sourceImages/RigStereoPanel";
 
 /**
  * Project Settings panel: the "'Align
@@ -45,7 +45,7 @@ export function ProjectSettingsPanel() {
       selectedImageIds: store.selectedImageIds,
       applyProjectState: store.applyProjectState,
       setError: store.setError,
-    }))
+    })),
   );
   const project = state?.project ?? null;
 
@@ -55,7 +55,7 @@ export function ProjectSettingsPanel() {
   const stereoKey = useSerializedDependency(project?.stereo ?? null);
   const [rigDraft, setRigDraft] = React.useState<ProjectRigV1 | null>(project?.rig ?? null);
   const [stereoDraft, setStereoDraft] = React.useState<StereoSettingsV1 | null>(
-    project?.stereo ?? null
+    project?.stereo ?? null,
   );
   const [rigInstanceIndex, setRigInstanceIndex] = React.useState(0);
   const [extrasOpen, setExtrasOpen] = React.useState(false);
@@ -82,9 +82,9 @@ export function ProjectSettingsPanel() {
           },
         ],
       });
-      return values ? values.value ?? "" : null;
+      return values ? (values.value ?? "") : null;
     },
-    [dialogs]
+    [dialogs],
   );
 
   if (!project || !state) {
@@ -105,7 +105,7 @@ export function ProjectSettingsPanel() {
   const unconditional = (what: string) =>
     tr(
       "AuraStitch performs this unconditionally during alignment: {what}. (Disabled = not a setting.)",
-      { what }
+      { what },
     );
 
   const commitPlacement = async (patch: {
@@ -119,28 +119,28 @@ export function ProjectSettingsPanel() {
       if (patch.enabled !== undefined) {
         const nextState = await appInvoke<ProjectStateResponse>(
           "project_set_metadata_placement_project_enabled",
-          { enabled: patch.enabled }
+          { enabled: patch.enabled },
         );
         applyProjectState(nextState);
       }
       if (patch.already_positioned_mode !== undefined) {
         const nextState = await appInvoke<ProjectStateResponse>(
           "project_set_metadata_placement_already_positioned_mode",
-          { mode: patch.already_positioned_mode }
+          { mode: patch.already_positioned_mode },
         );
         applyProjectState(nextState);
       }
       if (patch.auto_level !== undefined) {
         const nextState = await appInvoke<ProjectStateResponse>(
           "project_set_metadata_placement_auto_level",
-          { enabled: patch.auto_level }
+          { enabled: patch.auto_level },
         );
         applyProjectState(nextState);
       }
       if (patch.level_from_lines !== undefined) {
         const nextState = await appInvoke<ProjectStateResponse>(
           "project_set_metadata_placement_level_from_lines",
-          { enabled: patch.level_from_lines }
+          { enabled: patch.level_from_lines },
         );
         applyProjectState(nextState);
       }
@@ -227,7 +227,7 @@ export function ProjectSettingsPanel() {
             checked={placement.auto_level !== false}
             onChange={(checked) => void commitPlacement({ auto_level: checked })}
             title={tr(
-              "When yaw/pitch/roll priors exist for every image, rotates the solved world so the average prior-derived horizon is level. Changing it invalidates the stored camera solution (the inputs fingerprint changes), so the next align/render re-solves."
+              "When yaw/pitch/roll priors exist for every image, rotates the solved world so the average prior-derived horizon is level. Changing it invalidates the stored camera solution (the inputs fingerprint changes), so the next align/render re-solves.",
             )}
           />
           <PtCheckbox
@@ -236,7 +236,7 @@ export function ProjectSettingsPanel() {
             disabled={placement.auto_level === false}
             onChange={(checked) => void commitPlacement({ level_from_lines: checked })}
             title={tr(
-              "During alignment, look for a consistent sea horizon or upright structures if orientation metadata is unavailable."
+              "During alignment, look for a consistent sea horizon or upright structures if orientation metadata is unavailable.",
             )}
           />
           <PtCheckbox
@@ -245,7 +245,7 @@ export function ProjectSettingsPanel() {
             disabled
             onChange={() => {}}
             title={tr(
-              "Driven by straighten constraints (post-solve leveling); the constraint editor ships with the Control Points panel."
+              "Driven by straighten constraints (post-solve leveling); the constraint editor ships with the Control Points panel.",
             )}
           />
           <PtCheckbox
@@ -265,7 +265,9 @@ export function ProjectSettingsPanel() {
           <PtCheckbox
             label={tr("Perform automatic exposure and color adjustment")}
             checked={exposureAdjusted}
-            onChange={(checked) => void commitPhotometric({ exposure_comp: checked ? "on" : "off" })}
+            onChange={(checked) =>
+              void commitPhotometric({ exposure_comp: checked ? "on" : "off" })
+            }
           />
           <PtCheckbox
             label={tr("but only if alignment was successful")}
@@ -288,9 +290,9 @@ export function ProjectSettingsPanel() {
           label={tr("Store relative paths of source images in project file")}
           checked
           disabled
-            onChange={() => {}}
+          onChange={() => {}}
           title={tr(
-            "AuraStitch always relativizes source-image paths against the project directory when aligning."
+            "AuraStitch always relativizes source-image paths against the project directory when aligning.",
           )}
         />
         <div className="pt-meta-note">
@@ -306,28 +308,40 @@ export function ProjectSettingsPanel() {
           label={tr("Physically rotate images with EXIF Orientation tag upon loading")}
           checked
           disabled
-            onChange={() => {}}
+          onChange={() => {}}
           title={unconditional(tr("EXIF orientation is honored at ingest"))}
         />
         <PtCheckbox
-          label={tr("Automatically initialize the lens settings using EXIF data when adding images")}
+          label={tr(
+            "Automatically initialize the lens settings using EXIF data when adding images",
+          )}
           checked
           disabled
-            onChange={() => {}}
-          title={unconditional(tr("lens/camera metadata initializes from EXIF and the sensor database"))}
+          onChange={() => {}}
+          title={unconditional(
+            tr("lens/camera metadata initializes from EXIF and the sensor database"),
+          )}
         />
         <PtCheckbox
-          label={tr("Set the panorama to 360° equirectangular projection when loading a wide angle or spherical image")}
+          label={tr(
+            "Set the panorama to 360° equirectangular projection when loading a wide angle or spherical image",
+          )}
           checked
           disabled
-            onChange={() => {}}
-          title={unconditional(tr("spherical/wide inputs default to the equirectangular projection"))}
+          onChange={() => {}}
+          title={unconditional(
+            tr("spherical/wide inputs default to the equirectangular projection"),
+          )}
         />
         <PtCheckbox
-          label={tr("Position images automatically using metadata from the camera's orientation sensor")}
+          label={tr(
+            "Position images automatically using metadata from the camera's orientation sensor",
+          )}
           checked={placement.enabled !== false}
           onChange={(checked) => void commitPlacement({ enabled: checked })}
-          title={tr("Same switch as 'Roughly arrange images first' — the metadata placement priors.")}
+          title={tr(
+            "Same switch as 'Roughly arrange images first' — the metadata placement priors.",
+          )}
         />
       </div>
 
@@ -339,20 +353,20 @@ export function ProjectSettingsPanel() {
         onToggle={setExtrasOpen}
         bodyClassName="pt-lens-extras-body"
       >
-          <RigStereoPanel
-            state={state}
-            selectedImageIds={selectedImageIds}
-            rigDraft={rigDraft}
-            setRigDraft={setRigDraft}
-            rigInstanceIndex={rigInstanceIndex}
-            setRigInstanceIndex={setRigInstanceIndex}
-            stereoDraft={stereoDraft}
-            setStereoDraft={setStereoDraft}
-            requestSingleField={requestSingleField}
-            onError={setError}
-            onUpdateState={applyProjectState}
-            tr={tr}
-          />
+        <RigStereoPanel
+          state={state}
+          selectedImageIds={selectedImageIds}
+          rigDraft={rigDraft}
+          setRigDraft={setRigDraft}
+          rigInstanceIndex={rigInstanceIndex}
+          setRigInstanceIndex={setRigInstanceIndex}
+          stereoDraft={stereoDraft}
+          setStereoDraft={setStereoDraft}
+          requestSingleField={requestSingleField}
+          onError={setError}
+          onUpdateState={applyProjectState}
+          tr={tr}
+        />
       </PtDisclosure>
     </div>
   );

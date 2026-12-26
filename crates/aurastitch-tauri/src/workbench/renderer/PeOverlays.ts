@@ -9,14 +9,14 @@
  * points). Overlays never trigger IPC.
  */
 
+import type { AuraProjectV1, CpListEntry } from "../../app/types";
+import { cpChipColor, cpPairNumbering } from "../cpColors";
+import type { SeamStroke } from "../panoramaEditor/seam/seamTool";
+import { imageCenterWorld } from "./core/Renderer";
+import type { SceneImage } from "./core/Scene";
 import { bearingFromPixel } from "./math/lens";
 import { normalize3, yawPitchDegForWorldDir, type Vec3 } from "./math/projections";
 import type { PeEngine } from "./PeEngine";
-import type { SceneImage } from "./core/Scene";
-import { imageCenterWorld } from "./core/Renderer";
-import type { AuraProjectV1, CpListEntry } from "../../app/types";
-import type { SeamStroke } from "../panoramaEditor/seam/seamTool";
-import { cpChipColor, cpPairNumbering } from "../cpColors";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -109,7 +109,10 @@ export class PeOverlayRenderer {
     const polyline = (points: Array<[number, number]>, cls: string, close: boolean): void => {
       if (points.length < 2) return;
       const el = document.createElementNS(SVG_NS, close ? "polygon" : "polyline");
-      el.setAttribute("points", points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+      el.setAttribute(
+        "points",
+        points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
+      );
       el.setAttribute("class", cls);
       add(el);
     };
@@ -165,7 +168,7 @@ export class PeOverlayRenderer {
           circle.setAttribute("r", String(r));
           circle.setAttribute(
             "class",
-            data.pendingSeamStroke.erase ? "pe-overlay-seam-dab-erase" : "pe-overlay-seam-dab"
+            data.pendingSeamStroke.erase ? "pe-overlay-seam-dab-erase" : "pe-overlay-seam-dab",
           );
           group.appendChild(circle);
         }
@@ -175,7 +178,6 @@ export class PeOverlayRenderer {
 
     // ---- horizon (pitch-0 great circle) + grid ----
     if (data.showHorizon) {
-      const pts: Array<[number, number]> = [];
       let penDown = false;
       let current: Array<[number, number]> = [];
       for (let i = 0; i <= 144; i++) {
@@ -192,7 +194,6 @@ export class PeOverlayRenderer {
         }
       }
       if (current.length > 1) polyline(current, "pe-overlay-horizon", false);
-      void pts;
     }
     if (data.showGrid) {
       const density = Math.max(2, data.gridDensity);
@@ -250,7 +251,7 @@ export class PeOverlayRenderer {
           const rect = document.createElementNS(SVG_NS, "polygon");
           rect.setAttribute(
             "points",
-            corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
+            corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
           );
           rect.setAttribute("class", "pe-overlay-grid-missing");
           rect.setAttribute("data-testid", "pe-overlay-grid-missing");
@@ -267,7 +268,8 @@ export class PeOverlayRenderer {
       if (!image || !image.enabled || !image.visible) return;
       if (drawOutlines) {
         const outline = imageOutlineCanvas(engine, image);
-        if (outline) polyline(outline, svgSeamFallback ? "pe-overlay-seam" : "pe-overlay-outline", true);
+        if (outline)
+          polyline(outline, svgSeamFallback ? "pe-overlay-seam" : "pe-overlay-outline", true);
       }
       if (data.showMarkers) {
         const c = toCanvas(imageCenterWorld(image));
@@ -297,7 +299,7 @@ export class PeOverlayRenderer {
       const listed = data.controlPoints;
       if (listed && listed.length > 0) {
         const nums = cpPairNumbering(
-          listed.map((cp) => ({ image_i: cp.image_i, image_j: cp.image_j }))
+          listed.map((cp) => ({ image_i: cp.image_i, image_j: cp.image_j })),
         );
         for (let position = 0; position < listed.length; position += 1) {
           const cp = listed[position];
@@ -316,7 +318,7 @@ export class PeOverlayRenderer {
           const color = cpChipColor(
             Math.min(cp.image_i, cp.image_j),
             Math.max(cp.image_i, cp.image_j),
-            num
+            num,
           );
           for (const c of [ci, cj]) {
             const group = document.createElementNS(SVG_NS, "g");
@@ -406,7 +408,8 @@ export class PeOverlayRenderer {
             handle.setAttribute("width", "6");
             handle.setAttribute("height", "6");
             handle.setAttribute("class", "pe-overlay-crop-handle");
-            handle.dataset.cropHandle = hx < 0.5 && hy < 0.5 ? "tl" : hx >= 0.5 && hy < 0.5 ? "tr" : hx < 0.5 ? "bl" : "br";
+            handle.dataset.cropHandle =
+              hx < 0.5 && hy < 0.5 ? "tl" : hx >= 0.5 && hy < 0.5 ? "tr" : hx < 0.5 ? "bl" : "br";
             add(handle);
           }
         }

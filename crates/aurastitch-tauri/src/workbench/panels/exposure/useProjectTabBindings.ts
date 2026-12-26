@@ -1,7 +1,7 @@
 import React from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { HelpId } from "../../../help/registry";
 import { useAppStore } from "../../../app/store";
+import type { HelpId } from "../../../help/registry";
 
 export function useProjectTabBindings(helpId: HelpId) {
   const { state, applyProjectState, setError, setHelpId, setHelpOpen } = useAppStore(
@@ -11,7 +11,7 @@ export function useProjectTabBindings(helpId: HelpId) {
       setError: store.setError,
       setHelpId: store.setHelpId,
       setHelpOpen: store.setHelpOpen,
-    }))
+    })),
   );
 
   const onHelp = React.useCallback(() => {

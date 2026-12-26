@@ -1,31 +1,24 @@
-import type { I18nVars } from "../../i18n";
 import React from "react";
-import type { DialogApi } from "../../components/dialogs/useDialogs";
 import { builtinCommands, isCommandEnabled } from "../../commands/builtin";
 import type { CommandContext, CommandSnapshot } from "../../commands/types";
+import type { DialogApi } from "../../components/dialogs/useDialogs";
 import type { HelpId } from "../../help/registry";
+import type { I18nVars } from "../../i18n";
 import type { WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
 import { appListen } from "../../runtime";
-import {
-  eventToKeyCombo,
-  routeNativeEditUndoToEditable,
-  shouldIgnoreGlobalShortcut,
-} from "../../shortcuts/keys";
 import {
   computeEffectiveKeymap,
   emptyKeymapOverrides,
   type KeymapOverridesV1,
 } from "../../shortcuts/keymap";
-import type {
-  UiMode,
-  UiModeTabId,
-} from "../../uiMode";
+import {
+  eventToKeyCombo,
+  routeNativeEditUndoToEditable,
+  shouldIgnoreGlobalShortcut,
+} from "../../shortcuts/keys";
+import type { UiMode, UiModeTabId } from "../../uiMode";
 import type { AppStoreActions, EditorDetailApi } from "../store";
-import type {
-  AuraProjectV1,
-  BatchListDetailResponse,
-  ProjectStateResponse,
-} from "../types";
+import type { AuraProjectV1, BatchListDetailResponse, ProjectStateResponse } from "../types";
 import { useAppCommandActions } from "./useAppCommandActions";
 
 function enabledCount(project: AuraProjectV1) {
@@ -81,8 +74,15 @@ export function useAppCommandSystem(props: {
   setCameraDatabaseOpen: (value: boolean) => void;
   setRecipesOpen: (value: boolean) => void;
   setAuraDialogOpen: (
-    id: "job_history" | "diagnostics" | "external_tools" | "hooks" | "plugins_adapters" | "cache" | "fix_output_metadata",
-    open: boolean
+    id:
+      | "job_history"
+      | "diagnostics"
+      | "external_tools"
+      | "hooks"
+      | "plugins_adapters"
+      | "cache"
+      | "fix_output_metadata",
+    open: boolean,
   ) => void;
   upsertJob: AppStoreActions["upsertJob"];
   resetTransientUi: () => void;
@@ -281,9 +281,9 @@ export function useAppCommandSystem(props: {
           },
         ],
       });
-      return values ? values.value ?? "" : null;
+      return values ? (values.value ?? "") : null;
     },
-    [dialogs]
+    [dialogs],
   );
 
   const requestPathField = React.useCallback(
@@ -300,7 +300,7 @@ export function useAppCommandSystem(props: {
         type: "text",
         validate: (value) => (!value.trim() ? tr("Path is required") : null),
       }),
-    [requestSingleField, tr]
+    [requestSingleField, tr],
   );
 
   const requestTextBlock = React.useCallback(
@@ -317,7 +317,7 @@ export function useAppCommandSystem(props: {
         ...opts,
         type: "textarea",
       }),
-    [requestSingleField]
+    [requestSingleField],
   );
 
   const commandActions = useAppCommandActions({
@@ -369,7 +369,7 @@ export function useAppCommandSystem(props: {
       getSnapshot: getCommandSnapshot,
       actions: commandActions,
     }),
-    [getCommandSnapshot, commandActions]
+    [getCommandSnapshot, commandActions],
   );
 
   const renderCommandCtx = React.useMemo<CommandContext>(
@@ -377,15 +377,18 @@ export function useAppCommandSystem(props: {
       getSnapshot: () => renderSnapshot,
       actions: commandActions,
     }),
-    [commandActions, renderSnapshot]
+    [commandActions, renderSnapshot],
   );
 
   const commands = React.useMemo(() => builtinCommands(), []);
   const effectiveKeymap = React.useMemo(
     () => computeEffectiveKeymap(commands, keymapOverrides),
-    [commands, keymapOverrides]
+    [commands, keymapOverrides],
   );
-  const commandsById = React.useMemo(() => new Map(commands.map((command) => [command.id, command])), [commands]);
+  const commandsById = React.useMemo(
+    () => new Map(commands.map((command) => [command.id, command])),
+    [commands],
+  );
 
   React.useEffect(() => {
     let unlistenMenu: null | (() => void) = null;
@@ -413,7 +416,8 @@ export function useAppCommandSystem(props: {
         unlistenMenu();
       }
     };
-  }, [commandActions]);  React.useEffect(() => {
+  }, [commandActions]);
+  React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (paletteOpenRef.current || shortcutsOpenRef.current) return;
       if (shouldIgnoreGlobalShortcut(event)) return;
@@ -452,7 +456,7 @@ export function useAppCommandSystem(props: {
         setError(String(error));
       }
     },
-    [commandCtx, commandsById, setError]
+    [commandCtx, commandsById, setError],
   );
 
   // Native menu items with a cmd/ id prefix (see build_app_menu in
@@ -498,7 +502,7 @@ export function useAppCommandSystem(props: {
         },
       }));
     },
-    [setKeymapOverrides]
+    [setKeymapOverrides],
   );
 
   const unbindShortcut = React.useCallback(
@@ -511,7 +515,7 @@ export function useAppCommandSystem(props: {
         },
       }));
     },
-    [setKeymapOverrides]
+    [setKeymapOverrides],
   );
 
   const resetShortcuts = React.useCallback(() => {

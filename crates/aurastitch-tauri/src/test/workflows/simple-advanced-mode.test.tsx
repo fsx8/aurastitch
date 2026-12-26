@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -25,7 +25,8 @@ import App from "../../App";
 import { I18nProvider } from "../../i18n";
 import { openAuraStitchExtras } from "./openAuraStitchExtras";
 
-const ONE_BY_ONE_PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO3Z8h8AAAAASUVORK5CYII=";
+const ONE_BY_ONE_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO3Z8h8AAAAASUVORK5CYII=";
 
 function makeState(overrides: any = {}) {
   const baseProject = {
@@ -234,17 +235,32 @@ function makeState(overrides: any = {}) {
       photometric: { ...baseProject.photometric, ...(overrides.project?.photometric ?? {}) },
       optimize: { ...baseProject.optimize, ...(overrides.project?.optimize ?? {}) },
       output: { ...baseProject.output, ...(overrides.project?.output ?? {}) },
-      color_management: { ...baseProject.color_management, ...(overrides.project?.color_management ?? {}) },
+      color_management: {
+        ...baseProject.color_management,
+        ...(overrides.project?.color_management ?? {}),
+      },
       parallax: { ...baseProject.parallax, ...(overrides.project?.parallax ?? {}) },
-      metadata_placement: { ...baseProject.metadata_placement, ...(overrides.project?.metadata_placement ?? {}) },
+      metadata_placement: {
+        ...baseProject.metadata_placement,
+        ...(overrides.project?.metadata_placement ?? {}),
+      },
       editor: { ...baseProject.editor, ...(overrides.project?.editor ?? {}) },
       editor_ui: {
         ...baseProject.editor_ui,
         ...(overrides.project?.editor_ui ?? {}),
-        overlays: { ...baseProject.editor_ui.overlays, ...(overrides.project?.editor_ui?.overlays ?? {}) },
-        detail_viewer: { ...baseProject.editor_ui.detail_viewer, ...(overrides.project?.editor_ui?.detail_viewer ?? {}) },
+        overlays: {
+          ...baseProject.editor_ui.overlays,
+          ...(overrides.project?.editor_ui?.overlays ?? {}),
+        },
+        detail_viewer: {
+          ...baseProject.editor_ui.detail_viewer,
+          ...(overrides.project?.editor_ui?.detail_viewer ?? {}),
+        },
       },
-      control_point_assistant: { ...baseProject.control_point_assistant, ...(overrides.project?.control_point_assistant ?? {}) },
+      control_point_assistant: {
+        ...baseProject.control_point_assistant,
+        ...(overrides.project?.control_point_assistant ?? {}),
+      },
     },
     preferences: {
       ...basePreferences,
@@ -274,7 +290,8 @@ describe("simple vs advanced mode parity", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "settings_set_preferences") {
         currentState = makeState({ ...currentState, preferences: args.preferences });
@@ -286,7 +303,7 @@ describe("simple vs advanced mode parity", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     expect(await screen.findByLabelText("Switch to Simple mode")).toBeChecked();
@@ -302,7 +319,8 @@ describe("simple vs advanced mode parity", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "settings_set_preferences") {
         currentState = makeState({ ...currentState, preferences: args.preferences });
@@ -314,7 +332,7 @@ describe("simple vs advanced mode parity", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     expect(await screen.findByLabelText("Switch to Simple mode")).toBeChecked();
@@ -324,7 +342,10 @@ describe("simple vs advanced mode parity", () => {
     fireEvent.click(screen.getByLabelText("Switch to Advanced mode"));
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("settings_set_preferences", expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "advanced" }) }));
+      expect(invokeMock).toHaveBeenCalledWith(
+        "settings_set_preferences",
+        expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "advanced" }) }),
+      );
     });
 
     expect(await screen.findByLabelText("Switch to Advanced mode")).toBeChecked();
@@ -340,7 +361,9 @@ describe("simple vs advanced mode parity", () => {
     // no-reset deviation copy); OK switches the mode without
     // touching the project, and the advanced panels leave the sidebar.
     fireEvent.click(screen.getByLabelText("Switch to Simple mode"));
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent(/never resets or loses project data/);
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /never resets or loses project data/,
+    );
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(await screen.findByLabelText("Switch to Simple mode")).toBeChecked();
     expect(screen.queryByRole("button", { name: "Open Exposure panel" })).not.toBeInTheDocument();
@@ -349,7 +372,7 @@ describe("simple vs advanced mode parity", () => {
     });
     expect(invokeMock).toHaveBeenCalledWith(
       "settings_set_preferences",
-      expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "simple" }) })
+      expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "simple" }) }),
     );
   });
 
@@ -384,9 +407,40 @@ describe("simple vs advanced mode parity", () => {
             camera_metadata_override: null,
           },
         ],
-        rig: { version: 1, name: "stereo", slots: [{ id: "left", label: "Left", rotation_rig_from_cam: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation_rig: null, lock_rotation: true, lock_translation: true }], instances: [{ id: "capture0", slots: { left: 0 } }] },
-        stereo: { enabled: true, baseline_m: 0.064, left_slot_id: "left", right_slot_id: "left", convergence: { mode: "parallel" }, lock_seams_across_eyes: true },
-        metadata_placement: { enabled: false, already_positioned_mode: "off", detected_already_positioned: false, detection_reason: null, images: { "0": { enabled: false } } },
+        rig: {
+          version: 1,
+          name: "stereo",
+          slots: [
+            {
+              id: "left",
+              label: "Left",
+              rotation_rig_from_cam: [
+                [1, 0, 0],
+                [0, 1, 0],
+                [0, 0, 1],
+              ],
+              translation_rig: null,
+              lock_rotation: true,
+              lock_translation: true,
+            },
+          ],
+          instances: [{ id: "capture0", slots: { left: 0 } }],
+        },
+        stereo: {
+          enabled: true,
+          baseline_m: 0.064,
+          left_slot_id: "left",
+          right_slot_id: "left",
+          convergence: { mode: "parallel" },
+          lock_seams_across_eyes: true,
+        },
+        metadata_placement: {
+          enabled: false,
+          already_positioned_mode: "off",
+          detected_already_positioned: false,
+          detection_reason: null,
+          images: { "0": { enabled: false } },
+        },
       },
     });
     const projectJsonBefore = JSON.stringify(currentState.project);
@@ -396,11 +450,16 @@ describe("simple vs advanced mode parity", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 8000, height: 4000 });
       if (cmd === "settings_set_preferences") {
-        currentState = makeState({ ...currentState, preferences: args.preferences, project: currentState.project });
+        currentState = makeState({
+          ...currentState,
+          preferences: args.preferences,
+          project: currentState.project,
+        });
         return Promise.resolve({ preferences: currentState.preferences });
       }
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
@@ -409,14 +468,16 @@ describe("simple vs advanced mode parity", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Open Source Images panel" }));
     await screen.findByTestId("source-images-panel");
 
     // Simple mode hides the advanced AuraStitch extras behind the
     // indicator; the table itself stays.
-    expect(await screen.findByText(/Hidden advanced alignment settings are active/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Hidden advanced alignment settings are active/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText("AuraStitch extras")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Link Exposure" })).not.toBeInTheDocument();
 
@@ -441,7 +502,12 @@ describe("simple vs advanced mode parity", () => {
       preferences: { ui_mode: "simple" },
       project: {
         output: { ldr_profile: "display_p3", hdr_profile: "linear_rec2020" },
-        color_management: { enabled: true, ocio_config: "/cfg.ocio", display: "sRGB", view: "ACES 1.0 SDR-video" },
+        color_management: {
+          enabled: true,
+          ocio_config: "/cfg.ocio",
+          display: "sRGB",
+          view: "ACES 1.0 SDR-video",
+        },
       },
     });
 
@@ -450,10 +516,15 @@ describe("simple vs advanced mode parity", () => {
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "settings_set_preferences") {
-        currentState = makeState({ ...currentState, preferences: args.preferences, project: currentState.project });
+        currentState = makeState({
+          ...currentState,
+          preferences: args.preferences,
+          project: currentState.project,
+        });
         return Promise.resolve({ preferences: currentState.preferences });
       }
       if (cmd === "project_undo") return Promise.resolve(currentState);
@@ -464,7 +535,7 @@ describe("simple vs advanced mode parity", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // Simple mode: advanced editor state (color management, custom output
@@ -485,7 +556,9 @@ describe("simple vs advanced mode parity", () => {
 
     // Mod+5 (Go: Exposure) still routes after the mode switch.
     fireEvent.keyDown(window, { key: "5", ctrlKey: true });
-    expect(await screen.findByRole("button", { name: "Apply Photometric Settings" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Apply Photometric Settings" }),
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "z", ctrlKey: true });
     fireEvent.keyDown(window, { key: "Z", ctrlKey: true, shiftKey: true });

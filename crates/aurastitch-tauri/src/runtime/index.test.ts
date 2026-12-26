@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 
 // The preview seam's desktop branch parses the binary
 // frames produced by src-tauri (fixed dims header, meta envelope, raw PNG) and
@@ -12,12 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => path,
 }));
 
-import {
-  appPreviewImage,
-  appPreviewImages,
-  revokePreviewUrl,
-  retainPreviewUrl,
-} from "./index";
+import { appPreviewImage, appPreviewImages, revokePreviewUrl, retainPreviewUrl } from "./index";
 
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -104,7 +99,7 @@ describe("appPreviewImage seam", () => {
 
     const result = await appPreviewImage<{ width: number; warnings: string[] }>(
       "editor_render_preview",
-      { max_dimension: 2048 }
+      { max_dimension: 2048 },
     );
 
     expect(result.url).toMatch(/^blob:mock-/);

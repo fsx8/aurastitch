@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
+  themes:
+    light --default,
+    dark --prefersdark;
 }
 
 /* ---------------------------------------------------------------------------
@@ -240,14 +242,14 @@ input[type="range"]:focus-visible {
 }
 
 .as-app-shell {
-  @apply flex h-screen flex-col bg-base-100 text-base-content;
+  @apply bg-base-100 text-base-content flex h-screen flex-col;
 }
 
 .as-topbar {
   /* z-30 keeps the topbar (and its dropdown menus) above the workspace body:
      backdrop-blur creates a stacking context, so an inner z-index alone
      cannot lift the dropdown over page content. */
-  @apply relative z-30 border-b border-base-300/40 bg-base-100 px-4 py-2;
+  @apply border-base-300/40 bg-base-100 relative z-30 border-b px-4 py-2;
 }
 
 .as-topbar-shell {
@@ -259,15 +261,15 @@ input[type="range"]:focus-visible {
 }
 
 .as-topbar-meta {
-  @apply mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/55;
+  @apply text-base-content/55 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs;
 }
 
 .as-topbar-brand {
-  @apply text-[15px] font-semibold tracking-[-0.01em] text-base-content;
+  @apply text-base-content text-[15px] font-semibold tracking-[-0.01em];
 }
 
 .as-topbar-project {
-  @apply truncate text-sm text-base-content/55;
+  @apply text-base-content/55 truncate text-sm;
 }
 
 .as-topbar-actions {
@@ -279,89 +281,241 @@ input[type="range"]:focus-visible {
 }
 
 .as-header-chip {
-  @apply inline-flex items-center rounded-full bg-base-300/80 px-2 py-0.5 text-[11px] font-medium text-base-content/70;
+  @apply bg-base-300/80 text-base-content/70 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium;
 }
 
 .as-sidebar {
-  @apply flex h-full flex-col overflow-auto border-r border-base-300/40 bg-base-100 p-3;
+  @apply border-base-300/40 bg-base-100 flex h-full flex-col overflow-auto border-r p-3;
 }
 
-.as-sidebar-width-220 { width: 220px; }
-.as-sidebar-width-224 { width: 224px; }
-.as-sidebar-width-228 { width: 228px; }
-.as-sidebar-width-232 { width: 232px; }
-.as-sidebar-width-236 { width: 236px; }
-.as-sidebar-width-240 { width: 240px; }
-.as-sidebar-width-244 { width: 244px; }
-.as-sidebar-width-248 { width: 248px; }
-.as-sidebar-width-252 { width: 252px; }
-.as-sidebar-width-256 { width: 256px; }
-.as-sidebar-width-260 { width: 260px; }
-.as-sidebar-width-264 { width: 264px; }
-.as-sidebar-width-268 { width: 268px; }
-.as-sidebar-width-272 { width: 272px; }
-.as-sidebar-width-276 { width: 276px; }
-.as-sidebar-width-280 { width: 280px; }
-.as-sidebar-width-284 { width: 284px; }
-.as-sidebar-width-288 { width: 288px; }
-.as-sidebar-width-292 { width: 292px; }
-.as-sidebar-width-296 { width: 296px; }
-.as-sidebar-width-300 { width: 300px; }
-.as-sidebar-width-304 { width: 304px; }
-.as-sidebar-width-308 { width: 308px; }
-.as-sidebar-width-312 { width: 312px; }
-.as-sidebar-width-316 { width: 316px; }
-.as-sidebar-width-320 { width: 320px; }
-.as-sidebar-width-324 { width: 324px; }
-.as-sidebar-width-328 { width: 328px; }
-.as-sidebar-width-332 { width: 332px; }
-.as-sidebar-width-336 { width: 336px; }
-.as-sidebar-width-340 { width: 340px; }
-.as-sidebar-width-344 { width: 344px; }
-.as-sidebar-width-348 { width: 348px; }
-.as-sidebar-width-352 { width: 352px; }
-.as-sidebar-width-356 { width: 356px; }
-.as-sidebar-width-360 { width: 360px; }
-.as-sidebar-width-364 { width: 364px; }
-.as-sidebar-width-368 { width: 368px; }
-.as-sidebar-width-372 { width: 372px; }
-.as-sidebar-width-376 { width: 376px; }
-.as-sidebar-width-380 { width: 380px; }
-.as-sidebar-width-384 { width: 384px; }
-.as-sidebar-width-388 { width: 388px; }
-.as-sidebar-width-392 { width: 392px; }
-.as-sidebar-width-396 { width: 396px; }
-.as-sidebar-width-400 { width: 400px; }
-.as-sidebar-width-404 { width: 404px; }
-.as-sidebar-width-408 { width: 408px; }
-.as-sidebar-width-412 { width: 412px; }
-.as-sidebar-width-416 { width: 416px; }
-.as-sidebar-width-420 { width: 420px; }
-.as-sidebar-width-424 { width: 424px; }
-.as-sidebar-width-428 { width: 428px; }
-.as-sidebar-width-432 { width: 432px; }
-.as-sidebar-width-436 { width: 436px; }
-.as-sidebar-width-440 { width: 440px; }
-.as-sidebar-width-444 { width: 444px; }
-.as-sidebar-width-448 { width: 448px; }
-.as-sidebar-width-452 { width: 452px; }
-.as-sidebar-width-456 { width: 456px; }
-.as-sidebar-width-460 { width: 460px; }
-.as-sidebar-width-464 { width: 464px; }
-.as-sidebar-width-468 { width: 468px; }
-.as-sidebar-width-472 { width: 472px; }
-.as-sidebar-width-476 { width: 476px; }
-.as-sidebar-width-480 { width: 480px; }
-.as-sidebar-width-484 { width: 484px; }
-.as-sidebar-width-488 { width: 488px; }
-.as-sidebar-width-492 { width: 492px; }
-.as-sidebar-width-496 { width: 496px; }
-.as-sidebar-width-500 { width: 500px; }
-.as-sidebar-width-504 { width: 504px; }
-.as-sidebar-width-508 { width: 508px; }
-.as-sidebar-width-512 { width: 512px; }
-.as-sidebar-width-516 { width: 516px; }
-.as-sidebar-width-520 { width: 520px; }
+.as-sidebar-width-220 {
+  width: 220px;
+}
+.as-sidebar-width-224 {
+  width: 224px;
+}
+.as-sidebar-width-228 {
+  width: 228px;
+}
+.as-sidebar-width-232 {
+  width: 232px;
+}
+.as-sidebar-width-236 {
+  width: 236px;
+}
+.as-sidebar-width-240 {
+  width: 240px;
+}
+.as-sidebar-width-244 {
+  width: 244px;
+}
+.as-sidebar-width-248 {
+  width: 248px;
+}
+.as-sidebar-width-252 {
+  width: 252px;
+}
+.as-sidebar-width-256 {
+  width: 256px;
+}
+.as-sidebar-width-260 {
+  width: 260px;
+}
+.as-sidebar-width-264 {
+  width: 264px;
+}
+.as-sidebar-width-268 {
+  width: 268px;
+}
+.as-sidebar-width-272 {
+  width: 272px;
+}
+.as-sidebar-width-276 {
+  width: 276px;
+}
+.as-sidebar-width-280 {
+  width: 280px;
+}
+.as-sidebar-width-284 {
+  width: 284px;
+}
+.as-sidebar-width-288 {
+  width: 288px;
+}
+.as-sidebar-width-292 {
+  width: 292px;
+}
+.as-sidebar-width-296 {
+  width: 296px;
+}
+.as-sidebar-width-300 {
+  width: 300px;
+}
+.as-sidebar-width-304 {
+  width: 304px;
+}
+.as-sidebar-width-308 {
+  width: 308px;
+}
+.as-sidebar-width-312 {
+  width: 312px;
+}
+.as-sidebar-width-316 {
+  width: 316px;
+}
+.as-sidebar-width-320 {
+  width: 320px;
+}
+.as-sidebar-width-324 {
+  width: 324px;
+}
+.as-sidebar-width-328 {
+  width: 328px;
+}
+.as-sidebar-width-332 {
+  width: 332px;
+}
+.as-sidebar-width-336 {
+  width: 336px;
+}
+.as-sidebar-width-340 {
+  width: 340px;
+}
+.as-sidebar-width-344 {
+  width: 344px;
+}
+.as-sidebar-width-348 {
+  width: 348px;
+}
+.as-sidebar-width-352 {
+  width: 352px;
+}
+.as-sidebar-width-356 {
+  width: 356px;
+}
+.as-sidebar-width-360 {
+  width: 360px;
+}
+.as-sidebar-width-364 {
+  width: 364px;
+}
+.as-sidebar-width-368 {
+  width: 368px;
+}
+.as-sidebar-width-372 {
+  width: 372px;
+}
+.as-sidebar-width-376 {
+  width: 376px;
+}
+.as-sidebar-width-380 {
+  width: 380px;
+}
+.as-sidebar-width-384 {
+  width: 384px;
+}
+.as-sidebar-width-388 {
+  width: 388px;
+}
+.as-sidebar-width-392 {
+  width: 392px;
+}
+.as-sidebar-width-396 {
+  width: 396px;
+}
+.as-sidebar-width-400 {
+  width: 400px;
+}
+.as-sidebar-width-404 {
+  width: 404px;
+}
+.as-sidebar-width-408 {
+  width: 408px;
+}
+.as-sidebar-width-412 {
+  width: 412px;
+}
+.as-sidebar-width-416 {
+  width: 416px;
+}
+.as-sidebar-width-420 {
+  width: 420px;
+}
+.as-sidebar-width-424 {
+  width: 424px;
+}
+.as-sidebar-width-428 {
+  width: 428px;
+}
+.as-sidebar-width-432 {
+  width: 432px;
+}
+.as-sidebar-width-436 {
+  width: 436px;
+}
+.as-sidebar-width-440 {
+  width: 440px;
+}
+.as-sidebar-width-444 {
+  width: 444px;
+}
+.as-sidebar-width-448 {
+  width: 448px;
+}
+.as-sidebar-width-452 {
+  width: 452px;
+}
+.as-sidebar-width-456 {
+  width: 456px;
+}
+.as-sidebar-width-460 {
+  width: 460px;
+}
+.as-sidebar-width-464 {
+  width: 464px;
+}
+.as-sidebar-width-468 {
+  width: 468px;
+}
+.as-sidebar-width-472 {
+  width: 472px;
+}
+.as-sidebar-width-476 {
+  width: 476px;
+}
+.as-sidebar-width-480 {
+  width: 480px;
+}
+.as-sidebar-width-484 {
+  width: 484px;
+}
+.as-sidebar-width-488 {
+  width: 488px;
+}
+.as-sidebar-width-492 {
+  width: 492px;
+}
+.as-sidebar-width-496 {
+  width: 496px;
+}
+.as-sidebar-width-500 {
+  width: 500px;
+}
+.as-sidebar-width-504 {
+  width: 504px;
+}
+.as-sidebar-width-508 {
+  width: 508px;
+}
+.as-sidebar-width-512 {
+  width: 512px;
+}
+.as-sidebar-width-516 {
+  width: 516px;
+}
+.as-sidebar-width-520 {
+  width: 520px;
+}
 
 .as-sidebar-section {
   @apply mt-4 flex flex-col gap-2 first:mt-0;
@@ -374,7 +528,7 @@ input[type="range"]:focus-visible {
 /* Rail group labels are the only tracked uppercase in the app: they name
    groups in a list, the way RAW editors label library sections. */
 .as-sidebar-title {
-  @apply mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+  @apply text-base-content/40 mb-1 text-[10px] font-medium tracking-[0.14em] uppercase;
 }
 
 /* The main region is the page-like scroll area: a flex column so the active
@@ -389,11 +543,11 @@ input[type="range"]:focus-visible {
 }
 
 .as-workspace-header {
-  @apply mb-4 border-b border-base-300/40 pb-3;
+  @apply border-base-300/40 mb-4 border-b pb-3;
 }
 
 .as-workspace-header-utility {
-  @apply border-b border-base-300/40 px-0 py-0 pb-3;
+  @apply border-base-300/40 border-b px-0 py-0 pb-3;
 }
 
 .as-step-grid {
@@ -405,7 +559,7 @@ input[type="range"]:focus-visible {
 }
 
 .as-step-aside {
-  @apply min-w-0 flex flex-col gap-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-7rem)] xl:self-start xl:overflow-auto;
+  @apply flex min-w-0 flex-col gap-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-7rem)] xl:self-start xl:overflow-auto;
 }
 
 /* Refine variant: instead of the sticky-within-page hack, the workspace fills
@@ -495,19 +649,19 @@ input[type="range"]:focus-visible {
 }
 
 .as-step-panel-aside {
-  @apply rounded-xl bg-base-200 p-4;
+  @apply bg-base-200 rounded-xl p-4;
 }
 
 .as-inspector-note {
-  @apply min-w-0 rounded-xl bg-base-200/70 p-4;
+  @apply bg-base-200/70 min-w-0 rounded-xl p-4;
 }
 
 .as-panel {
-  @apply rounded-xl bg-base-200;
+  @apply bg-base-200 rounded-xl;
 }
 
 .as-panel-soft {
-  @apply rounded-xl bg-base-200/70;
+  @apply bg-base-200/70 rounded-xl;
 }
 
 .as-panel-body {
@@ -516,15 +670,15 @@ input[type="range"]:focus-visible {
 
 /* Panel headings: quiet, sentence case; hierarchy comes from size/weight. */
 .as-kicker {
-  @apply text-[11px] font-semibold text-base-content/50;
+  @apply text-base-content/50 text-[11px] font-semibold;
 }
 
 .as-section-title {
-  @apply text-[17px] font-semibold tracking-[-0.01em] text-base-content;
+  @apply text-base-content text-[17px] font-semibold tracking-[-0.01em];
 }
 
 .as-section-copy {
-  @apply text-sm leading-6 text-base-content/70;
+  @apply text-base-content/70 text-sm leading-6;
 }
 
 .as-stack {
@@ -540,7 +694,7 @@ input[type="range"]:focus-visible {
 }
 
 .as-field-label {
-  @apply text-sm font-medium text-base-content/75;
+  @apply text-base-content/75 text-sm font-medium;
 }
 
 .as-toolbar {
@@ -560,19 +714,19 @@ input[type="range"]:focus-visible {
 }
 
 .as-toolbar-cluster-label {
-  @apply text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+  @apply text-base-content/40 text-[10px] font-medium tracking-[0.14em] uppercase;
 }
 
 .as-toolbar-summary {
-  @apply ml-auto text-xs text-base-content/55;
+  @apply text-base-content/55 ml-auto text-xs;
 }
 
 .as-chip-row {
-  @apply inline-flex items-center gap-2 rounded-full bg-base-300/60 px-2 py-1 text-xs;
+  @apply bg-base-300/60 inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs;
 }
 
 .as-progress-strip {
-  @apply border-b border-base-300/40 pb-2;
+  @apply border-base-300/40 border-b pb-2;
 }
 
 .as-progress-strip-head {
@@ -580,7 +734,7 @@ input[type="range"]:focus-visible {
 }
 
 .as-progress-step {
-  @apply inline-flex min-w-[7rem] flex-col items-start gap-0.5 border-0 border-b-2 border-transparent rounded-none bg-transparent px-0 pb-1 pt-0 text-xs text-base-content/55;
+  @apply text-base-content/55 inline-flex min-w-[7rem] flex-col items-start gap-0.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 pt-0 pb-1 text-xs;
 }
 
 .as-progress-step-active {
@@ -608,15 +762,15 @@ input[type="range"]:focus-visible {
 }
 
 .as-empty {
-  @apply rounded-xl border border-dashed border-base-300/70 bg-base-100/50 px-4 py-6 text-center text-sm text-base-content/50;
+  @apply border-base-300/70 bg-base-100/50 text-base-content/50 rounded-xl border border-dashed px-4 py-6 text-center text-sm;
 }
 
 .as-empty-state {
-  @apply mb-4 rounded-xl border border-dashed border-base-300/60 bg-base-100/40 px-4 py-4;
+  @apply border-base-300/60 bg-base-100/40 mb-4 rounded-xl border border-dashed px-4 py-4;
 }
 
 .as-prose-pre {
-  @apply overflow-x-auto rounded-xl bg-base-300/40 p-4 text-sm;
+  @apply bg-base-300/40 overflow-x-auto rounded-xl p-4 text-sm;
 }
 
 .as-data-grid {
@@ -624,7 +778,7 @@ input[type="range"]:focus-visible {
 }
 
 .as-table-wrap {
-  @apply overflow-x-auto rounded-xl border border-base-300/50 bg-base-200;
+  @apply border-base-300/50 bg-base-200 overflow-x-auto rounded-xl border;
 }
 
 .as-virtual-table-wrap {
@@ -648,11 +802,11 @@ input[type="range"]:focus-visible {
 }
 
 .as-mode-indicator {
-  @apply border-b border-base-300/40 pb-2 text-sm text-base-content/66;
+  @apply border-base-300/40 text-base-content/66 border-b pb-2 text-sm;
 }
 
 .as-mode-indicator-alert {
-  @apply rounded-lg bg-warning/10 px-3 py-2;
+  @apply bg-warning/10 rounded-lg px-3 py-2;
 }
 
 .as-inline-warning {
@@ -684,23 +838,23 @@ input[type="range"]:focus-visible {
 }
 
 .as-tab-button {
-  @apply inline-flex min-h-10 items-center justify-start rounded-lg border border-transparent px-3 py-2 text-left text-sm font-medium transition normal-case hover:bg-base-300/50;
+  @apply hover:bg-base-300/50 inline-flex min-h-10 items-center justify-start rounded-lg border border-transparent px-3 py-2 text-left text-sm font-medium normal-case transition;
 }
 
 .as-tab-button-active {
-  @apply border-transparent bg-base-300 text-base-content hover:bg-base-300;
+  @apply bg-base-300 text-base-content hover:bg-base-300 border-transparent;
 }
 
 .as-workflow-step {
-  @apply inline-flex min-h-12 items-start rounded-lg border border-transparent bg-transparent px-3 py-2.5 text-left text-sm font-medium transition normal-case hover:bg-base-300/50;
+  @apply hover:bg-base-300/50 inline-flex min-h-12 items-start rounded-lg border border-transparent bg-transparent px-3 py-2.5 text-left text-sm font-medium normal-case transition;
 }
 
 .as-workflow-step-active {
-  @apply border-transparent bg-base-300;
+  @apply bg-base-300 border-transparent;
 }
 
 .as-step-badge {
-  @apply inline-flex items-center rounded-full bg-base-300/80 px-2 py-0.5 text-[11px] font-medium text-base-content/65;
+  @apply bg-base-300/80 text-base-content/65 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium;
 }
 
 .as-step-badge-warning {
@@ -716,7 +870,7 @@ input[type="range"]:focus-visible {
 }
 
 .as-inspector-section {
-  @apply rounded-xl bg-base-200 p-3;
+  @apply bg-base-200 rounded-xl p-3;
 }
 
 .as-inspector-section-active {
@@ -732,24 +886,24 @@ input[type="range"]:focus-visible {
 }
 
 .as-tool-tab {
-  @apply inline-flex min-h-9 items-center justify-center rounded-lg border border-transparent bg-base-300/40 px-3 py-1.5 text-sm font-medium text-base-content/65 transition normal-case hover:bg-base-300/70 hover:text-base-content;
+  @apply bg-base-300/40 text-base-content/65 hover:bg-base-300/70 hover:text-base-content inline-flex min-h-9 items-center justify-center rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium normal-case transition;
 }
 
 .as-tool-tab-active {
-  @apply border-transparent bg-base-300 text-base-content;
+  @apply bg-base-300 text-base-content border-transparent;
 }
 
 .as-view-toggle {
-  @apply inline-flex items-center gap-1 rounded-full bg-base-300/50 p-1;
+  @apply bg-base-300/50 inline-flex items-center gap-1 rounded-full p-1;
 }
 
 .as-control-field {
-  @apply flex items-center gap-2 text-xs text-base-content/70;
+  @apply text-base-content/70 flex items-center gap-2 text-xs;
 }
 
 .as-control-field input,
 .as-control-field select {
-  @apply h-8 rounded-lg border border-base-300/60 bg-base-100 px-2.5 text-sm text-base-content shadow-none outline-none;
+  @apply border-base-300/60 bg-base-100 text-base-content h-8 rounded-lg border px-2.5 text-sm shadow-none outline-none;
 }
 
 .as-control-field select {
@@ -757,11 +911,11 @@ input[type="range"]:focus-visible {
 }
 
 .as-control-field-inline input {
-  @apply h-4 w-4 rounded border-base-300/60 bg-base-100 align-middle shadow-none outline-none;
+  @apply border-base-300/60 bg-base-100 h-4 w-4 rounded align-middle shadow-none outline-none;
 }
 
 .as-editor-controls {
-  @apply mb-3 flex flex-col gap-2.5 border-b border-base-300/40 pb-3;
+  @apply border-base-300/40 mb-3 flex flex-col gap-2.5 border-b pb-3;
 }
 
 .as-editor-controls-main {
@@ -798,11 +952,11 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-export-summary {
-  @apply rounded-xl bg-base-200 px-4 py-4;
+  @apply bg-base-200 rounded-xl px-4 py-4;
 }
 
 .as-operations-tray {
-  @apply border-t border-base-300/40 bg-base-100;
+  @apply border-base-300/40 bg-base-100 border-t;
 }
 
 .as-operations-bar {
@@ -810,11 +964,11 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-operations-summary {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-content/60;
+  @apply text-base-content/60 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm;
 }
 
 .as-operations-stat {
-  @apply text-xs font-medium text-base-content/50;
+  @apply text-base-content/50 text-xs font-medium;
 }
 
 .as-operations-stat-active {
@@ -838,7 +992,7 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-utility-page-header {
-  @apply mb-4 border-b border-base-300/40 pb-3;
+  @apply border-base-300/40 mb-4 border-b pb-3;
 }
 
 .as-utility-surface {
@@ -846,7 +1000,7 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-dropzone {
-  @apply rounded-xl border-2 border-dashed border-base-300/70 bg-base-100/40 p-4 transition-colors;
+  @apply border-base-300/70 bg-base-100/40 rounded-xl border-2 border-dashed p-4 transition-colors;
 }
 
 .as-dropzone-active {
@@ -854,11 +1008,11 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-workspace-hero {
-  @apply mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-base-300/40 pb-3;
+  @apply border-base-300/40 mb-3 flex flex-wrap items-start justify-between gap-3 border-b pb-3;
 }
 
 .as-workspace-copy {
-  @apply max-w-2xl text-sm leading-6 text-base-content/66;
+  @apply text-base-content/66 max-w-2xl text-sm leading-6;
 }
 
 .as-workspace-body-header {
@@ -866,11 +1020,11 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-workspace-section-label {
-  @apply text-[10px] font-medium uppercase tracking-[0.14em] text-base-content/40;
+  @apply text-base-content/40 text-[10px] font-medium tracking-[0.14em] uppercase;
 }
 
 .as-support-panel {
-  @apply rounded-xl bg-base-200 p-4;
+  @apply bg-base-200 rounded-xl p-4;
 }
 
 .as-support-disclosure > summary {
@@ -886,7 +1040,7 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
 }
 
 .as-compare-mode-inline {
-  @apply mb-2 flex flex-wrap items-center gap-2 border-l-2 border-primary/40 bg-transparent px-3 py-1.5 text-sm text-base-content/68;
+  @apply border-primary/40 text-base-content/68 mb-2 flex flex-wrap items-center gap-2 border-l-2 bg-transparent px-3 py-1.5 text-sm;
 }
 
 .as-copy-buffer {
@@ -905,7 +1059,7 @@ details.as-editor-dropdown > .as-editor-dropdown-panel {
   }
 
   .as-sidebar {
-    @apply h-auto w-full flex-row overflow-x-auto overflow-y-hidden border-r-0 border-t border-base-300/40 px-0 py-2;
+    @apply border-base-300/40 h-auto w-full flex-row overflow-x-auto overflow-y-hidden border-t border-r-0 px-0 py-2;
     order: 2;
     margin-top: 1rem;
     scroll-snap-type: x proximity;
@@ -1032,7 +1186,7 @@ html.as-theme-switching *::after {
    styled selects and checkboxes instead of rendering as bare text. */
 .as-preferences-panel input[type="text"],
 .as-preferences-panel input[type="number"] {
-  @apply h-8 rounded-lg border border-base-300/60 bg-base-100 px-2.5 text-sm text-base-content shadow-none outline-none;
+  @apply border-base-300/60 bg-base-100 text-base-content h-8 rounded-lg border px-2.5 text-sm shadow-none outline-none;
 }
 
 /* -------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 function sourceDir(): string {
   return path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,7 +43,9 @@ function extractKeysFromFile(contents: string): string[] {
 }
 
 function extractSourceKeys(): string[] {
-  const files = walk(sourceDir()).filter((filePath) => filePath.endsWith(".ts") || filePath.endsWith(".tsx"));
+  const files = walk(sourceDir()).filter(
+    (filePath) => filePath.endsWith(".ts") || filePath.endsWith(".tsx"),
+  );
   const keys = new Set<string>();
   for (const filePath of files) {
     const text = fs.readFileSync(filePath, "utf8");

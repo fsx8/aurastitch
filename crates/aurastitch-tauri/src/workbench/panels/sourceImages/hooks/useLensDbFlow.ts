@@ -1,8 +1,5 @@
-import type { I18nVars } from "../../../../i18n";
-import { appInvoke } from "../../../../app/runtime";
 import React from "react";
-import type { DialogApi } from "../../../../components/dialogs/useDialogs";
-import { errorMessage } from "../../../../lib/errors";
+import { appInvoke } from "../../../../app/runtime";
 import type {
   LensDbAutoMatchResponse,
   LensDbProjectDecisionV1,
@@ -13,6 +10,9 @@ import type {
   ProjectImageV1,
   ProjectStateResponse,
 } from "../../../../app/types";
+import type { DialogApi } from "../../../../components/dialogs/useDialogs";
+import type { I18nVars } from "../../../../i18n";
+import { errorMessage } from "../../../../lib/errors";
 import type {
   LensDbSaveAudit,
   LensDbSaveContext,
@@ -35,8 +35,7 @@ export function useLensDbFlow(args: {
   }>(null);
   const [lensDbSaveOpen, setLensDbSaveOpen] = React.useState(false);
   const [lensDbSaveDraft, setLensDbSaveDraft] = React.useState<LensDbSaveDraft | null>(null);
-  const [lensDbSaveContext, setLensDbSaveContext] =
-    React.useState<LensDbSaveContext | null>(null);
+  const [lensDbSaveContext, setLensDbSaveContext] = React.useState<LensDbSaveContext | null>(null);
   const [lensDbSavePreview, setLensDbSavePreview] =
     React.useState<LensDbSavePreviewResponse | null>(null);
   const [lensDbSaveBusy, setLensDbSaveBusy] = React.useState(false);
@@ -108,7 +107,7 @@ export function useLensDbFlow(args: {
     const ok = await args.dialogs.confirm({
       title: args.tr("Persist decision"),
       message: args.tr(
-        "Persist a no-match decision for this lens group? This prevents auto-match from re-prompting on reopen."
+        "Persist a no-match decision for this lens group? This prevents auto-match from re-prompting on reopen.",
       ),
       danger: false,
       confirmText: args.tr("Persist"),
@@ -143,7 +142,7 @@ export function useLensDbFlow(args: {
       } else if (outcome.status === "ambiguous") {
         const index = Math.max(
           0,
-          Math.min(outcome.candidates.length - 1, lensDbReview.selected_idx)
+          Math.min(outcome.candidates.length - 1, lensDbReview.selected_idx),
         );
         resolved = {
           candidate: outcome.candidates[index],
@@ -245,7 +244,7 @@ export function useLensDbFlow(args: {
     const ok = await args.dialogs.confirm({
       title: args.tr("Commit lens DB save"),
       message: args.tr(
-        "Write these changes to the global lens DB? A backup will be created when needed."
+        "Write these changes to the global lens DB? A backup will be created when needed.",
       ),
       confirmText: args.tr("Commit"),
       cancelText: args.tr("Cancel"),

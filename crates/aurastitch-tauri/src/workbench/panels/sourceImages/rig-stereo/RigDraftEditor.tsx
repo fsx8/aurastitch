@@ -1,7 +1,7 @@
 import React from "react";
-import { cn } from "../../../../lib/ui";
-import { fileName } from "../../../../lib/tabShared";
 import type { ProjectImageV1, ProjectRigV1 } from "../../../../app/types";
+import { fileName } from "../../../../lib/tabShared";
+import { cn } from "../../../../lib/ui";
 
 type RigDraftEditorProps = {
   rigDraft: ProjectRigV1;
@@ -20,7 +20,7 @@ export function RigDraftEditor({
 }: RigDraftEditorProps) {
   return (
     <div className="mt-3 flex flex-col gap-2.5">
-      <label className="text-xs text-base-content/70">
+      <label className="text-base-content/70 text-xs">
         Rig name
         <input
           className="input input-bordered mt-1 w-full"
@@ -30,9 +30,13 @@ export function RigDraftEditor({
       </label>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-base-content/70">
+        <label className="text-base-content/70 text-xs">
           Instance
-          <select className="select select-bordered select-sm ml-2" value={String(rigInstanceIndex)} onChange={(e) => setRigInstanceIndex(Number(e.target.value))}>
+          <select
+            className="select select-bordered select-sm ml-2"
+            value={String(rigInstanceIndex)}
+            onChange={(e) => setRigInstanceIndex(Number(e.target.value))}
+          >
             {rigDraft.instances.map((instance, index) => (
               <option key={instance.id + index} value={index}>
                 {index}: {instance.id}
@@ -58,7 +62,9 @@ export function RigDraftEditor({
           disabled={rigDraft.instances.length <= 1}
           onClick={() => {
             const next = { ...rigDraft };
-            next.instances = next.instances.filter((_instance, index) => index !== rigInstanceIndex);
+            next.instances = next.instances.filter(
+              (_instance, index) => index !== rigInstanceIndex,
+            );
             setRigDraft(next);
             setRigInstanceIndex(0);
           }}
@@ -67,7 +73,7 @@ export function RigDraftEditor({
         </button>
       </div>
 
-      <div className="text-xs font-bold text-base-content/70">Slot assignments</div>
+      <div className="text-base-content/70 text-xs font-bold">Slot assignments</div>
       <div className="grid items-center gap-2 md:grid-cols-[140px_minmax(0,1fr)]">
         {rigDraft.slots.map((slot) => {
           const instance = rigDraft.instances[rigInstanceIndex];
@@ -75,7 +81,11 @@ export function RigDraftEditor({
           const missing = current === undefined;
           return (
             <React.Fragment key={slot.id}>
-              <div className={cn("font-mono text-xs", missing ? "text-error" : "text-base-content/80")}>{slot.id}</div>
+              <div
+                className={cn("font-mono text-xs", missing ? "text-error" : "text-base-content/80")}
+              >
+                {slot.id}
+              </div>
               <select
                 className="select select-bordered select-sm w-full"
                 value={current === undefined ? "" : String(current)}
@@ -87,7 +97,9 @@ export function RigDraftEditor({
                   if (value === "") delete slotsMap[slot.id];
                   else slotsMap[slot.id] = Number(value);
                   nextInstance.slots = slotsMap;
-                  next.instances = next.instances.map((item, index) => (index === rigInstanceIndex ? nextInstance : item));
+                  next.instances = next.instances.map((item, index) =>
+                    index === rigInstanceIndex ? nextInstance : item,
+                  );
                   setRigDraft(next);
                 }}
               >
@@ -103,10 +115,10 @@ export function RigDraftEditor({
         })}
       </div>
 
-      <div className="mt-1.5 text-xs font-bold text-base-content/70">Slots</div>
+      <div className="text-base-content/70 mt-1.5 text-xs font-bold">Slots</div>
       <div className="flex flex-col gap-2.5">
         {rigDraft.slots.map((slot, slotIndex) => (
-          <div key={slot.id} className="rounded-box border border-base-300 bg-base-100 p-2.5">
+          <div key={slot.id} className="rounded-box border-base-300 bg-base-100 border p-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <div className="font-mono text-xs font-bold">{slot.id}</div>
               <input
@@ -114,30 +126,36 @@ export function RigDraftEditor({
                 value={slot.label}
                 onChange={(e) => {
                   const next = { ...rigDraft };
-                  next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, label: e.target.value } : item));
+                  next.slots = next.slots.map((item, index) =>
+                    index === slotIndex ? { ...item, label: e.target.value } : item,
+                  );
                   setRigDraft(next);
                 }}
                 placeholder="Label"
               />
-              <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+              <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
                 <input
                   type="checkbox"
                   checked={slot.lock_rotation}
                   onChange={(e) => {
                     const next = { ...rigDraft };
-                    next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, lock_rotation: e.target.checked } : item));
+                    next.slots = next.slots.map((item, index) =>
+                      index === slotIndex ? { ...item, lock_rotation: e.target.checked } : item,
+                    );
                     setRigDraft(next);
                   }}
                 />
                 Lock rot
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+              <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
                 <input
                   type="checkbox"
                   checked={slot.lock_translation}
                   onChange={(e) => {
                     const next = { ...rigDraft };
-                    next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, lock_translation: e.target.checked } : item));
+                    next.slots = next.slots.map((item, index) =>
+                      index === slotIndex ? { ...item, lock_translation: e.target.checked } : item,
+                    );
                     setRigDraft(next);
                   }}
                 />
@@ -162,7 +180,7 @@ export function RigDraftEditor({
             </div>
 
             <div className="mt-2 flex flex-wrap gap-2">
-              <label className="text-[11px] text-base-content/60">
+              <label className="text-base-content/60 text-[11px]">
                 Translation (rig)
                 <div className="mt-1 flex gap-1.5">
                   {([0, 1, 2] as const).map((axis) => (
@@ -174,10 +192,16 @@ export function RigDraftEditor({
                       value={(slot.translation_rig ?? [0, 0, 0])[axis]}
                       onChange={(e) => {
                         const value = Number(e.target.value);
-                        const translation = [...(slot.translation_rig ?? [0, 0, 0])] as [number, number, number];
+                        const translation = [...(slot.translation_rig ?? [0, 0, 0])] as [
+                          number,
+                          number,
+                          number,
+                        ];
                         translation[axis] = value;
                         const next = { ...rigDraft };
-                        next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, translation_rig: translation } : item));
+                        next.slots = next.slots.map((item, index) =>
+                          index === slotIndex ? { ...item, translation_rig: translation } : item,
+                        );
                         setRigDraft(next);
                       }}
                     />
@@ -186,7 +210,9 @@ export function RigDraftEditor({
                     className="btn btn-sm"
                     onClick={() => {
                       const next = { ...rigDraft };
-                      next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, translation_rig: null } : item));
+                      next.slots = next.slots.map((item, index) =>
+                        index === slotIndex ? { ...item, translation_rig: null } : item,
+                      );
                       setRigDraft(next);
                     }}
                   >
@@ -196,9 +222,15 @@ export function RigDraftEditor({
               </label>
             </div>
 
-            <div className="mt-2 text-[11px] text-base-content/60">Rotation (rig_from_cam)</div>
+            <div className="text-base-content/60 mt-2 text-[11px]">Rotation (rig_from_cam)</div>
             <div className="mt-1 grid gap-1.5 sm:grid-cols-3">
-              {(slot.rotation_rig_from_cam ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]]).flatMap((row, rowIndex) =>
+              {(
+                slot.rotation_rig_from_cam ?? [
+                  [1, 0, 0],
+                  [0, 1, 0],
+                  [0, 0, 1],
+                ]
+              ).flatMap((row, rowIndex) =>
                 row.map((value, columnIndex) => (
                   <input
                     key={`${rowIndex}-${columnIndex}`}
@@ -208,14 +240,22 @@ export function RigDraftEditor({
                     value={value}
                     onChange={(e) => {
                       const nextValue = Number(e.target.value);
-                      const matrix = (slot.rotation_rig_from_cam ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]]).map((matrixRow) => matrixRow.slice());
+                      const matrix = (
+                        slot.rotation_rig_from_cam ?? [
+                          [1, 0, 0],
+                          [0, 1, 0],
+                          [0, 0, 1],
+                        ]
+                      ).map((matrixRow) => matrixRow.slice());
                       matrix[rowIndex][columnIndex] = nextValue;
                       const next = { ...rigDraft };
-                      next.slots = next.slots.map((item, index) => (index === slotIndex ? { ...item, rotation_rig_from_cam: matrix } : item));
+                      next.slots = next.slots.map((item, index) =>
+                        index === slotIndex ? { ...item, rotation_rig_from_cam: matrix } : item,
+                      );
                       setRigDraft(next);
                     }}
                   />
-                ))
+                )),
               )}
             </div>
           </div>

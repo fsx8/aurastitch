@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildRectFromPoints, toImageCoord } from "./geometry";
 
 describe("mask geometry", () => {
@@ -22,7 +22,7 @@ describe("mask geometry", () => {
         rectHeight: 100,
         imageWidth: 4000,
         imageHeight: 2000,
-      })
+      }),
     ).toEqual({
       cx: 2000,
       cy: 1199,

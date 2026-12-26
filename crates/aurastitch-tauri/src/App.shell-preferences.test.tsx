@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { fileWithPath, invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 async function openSettings() {
@@ -16,11 +16,20 @@ async function okPreferences() {
 describe("App (shell / preferences + batch)", () => {
   it("saves manual monitor ICC preview preferences", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
@@ -43,7 +52,8 @@ describe("App (shell / preferences + batch)", () => {
           warnings: [],
         });
       }
-      if (cmd === "settings_set_preferences") return Promise.resolve({ version: 1, preferences: args?.preferences });
+      if (cmd === "settings_set_preferences")
+        return Promise.resolve({ version: 1, preferences: args?.preferences });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
 
@@ -72,16 +82,36 @@ describe("App (shell / preferences + batch)", () => {
 
   it("saves specific gpu and scratch preferences", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
-      if (cmd === "settings_list_gpu_devices") return Promise.resolve([{ id: "vulkan:10de:1b80:RTX 1080", name: "RTX 1080", backend: "Vulkan", device_type: "DiscreteGpu", vendor: 4318, device: 7040 }]);
+      if (cmd === "settings_list_gpu_devices")
+        return Promise.resolve([
+          {
+            id: "vulkan:10de:1b80:RTX 1080",
+            name: "RTX 1080",
+            backend: "Vulkan",
+            device_type: "DiscreteGpu",
+            vendor: 4318,
+            device: 7040,
+          },
+        ]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "settings_set_preferences") return Promise.resolve({ version: 1, preferences: args?.preferences });
+      if (cmd === "settings_set_preferences")
+        return Promise.resolve({ version: 1, preferences: args?.preferences });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
 
@@ -113,16 +143,26 @@ describe("App (shell / preferences + batch)", () => {
 
   it("persists language preference", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "settings_set_preferences") return Promise.resolve({ version: 1, preferences: args?.preferences });
+      if (cmd === "settings_set_preferences")
+        return Promise.resolve({ version: 1, preferences: args?.preferences });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
 
@@ -143,12 +183,23 @@ describe("App (shell / preferences + batch)", () => {
 
   it("shows adapter switch confirmation before changing blend adapters", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
@@ -212,16 +263,26 @@ describe("App (shell / preferences + batch)", () => {
 
   it("keeps cache action row wrap-friendly for long strings", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "settings_set_preferences") return Promise.resolve({ version: 1, preferences: args?.preferences });
+      if (cmd === "settings_set_preferences")
+        return Promise.resolve({ version: 1, preferences: args?.preferences });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
 
@@ -238,16 +299,26 @@ describe("App (shell / preferences + batch)", () => {
     state.preferences.ui_mode = "simple";
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "settings_set_preferences") return Promise.resolve({ version: 1, preferences: args?.preferences });
+      if (cmd === "settings_set_preferences")
+        return Promise.resolve({ version: 1, preferences: args?.preferences });
       if (cmd === "image_dimensions") return Promise.resolve({ width: 10, height: 10 });
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
@@ -257,18 +328,33 @@ describe("App (shell / preferences + batch)", () => {
     expect((await screen.findAllByText(/\[\[/)).length).toBeGreaterThan(0);
     // Sidebar aria-labels interpolate the plain panel label into the
     // pseudo-locale template; the panel heading pseudoizes the label itself.
-    fireEvent.click(screen.getAllByRole("button", { name: /OOpeen \[\[ Soouurcee IImaagees \]\] paaneel/ })[0]);
-    expect((await screen.findAllByRole("heading", { name: /Soouurcee IImaagees/ })).length).toBeGreaterThan(0);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /OOpeen \[\[ Soouurcee IImaagees \]\] paaneel/ })[0],
+    );
+    expect(
+      (await screen.findAllByRole("heading", { name: /Soouurcee IImaagees/ })).length,
+    ).toBeGreaterThan(0);
   });
 
   it("can configure stereo settings with comfort warnings from Source Images", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_set_stereo") {
         const s = makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], true);
@@ -304,16 +390,25 @@ describe("App (shell / preferences + batch)", () => {
 
   it("opens dropped project files in a new window", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "app_plan_open_paths") {
-        return Promise.resolve({ image_paths: [], project_paths: ["/tmp/project.json"], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: ["/tmp/project.json"],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       }
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
@@ -325,27 +420,41 @@ describe("App (shell / preferences + batch)", () => {
     });
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("app_open_path_in_new_window", { path: "/tmp/project.json" });
+      expect(invokeMock).toHaveBeenCalledWith("app_open_path_in_new_window", {
+        path: "/tmp/project.json",
+      });
     });
     expect(invokeMock.mock.calls.some((c) => c[0] === "project_add_images")).toBe(false);
   });
 
   it("opens Batch Center when a batch list is dropped", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "app_plan_open_paths") {
         return Promise.resolve({
           image_paths: [],
           project_paths: [],
           viewer_paths: [],
-          batch_lists: [{ path: "/tmp/batch_state.json", total_jobs: 4, pending_jobs: 2, running_jobs: 1, done_jobs: 1, failed_jobs: 0, recovery_note: null }],
+          batch_lists: [
+            {
+              path: "/tmp/batch_state.json",
+              total_jobs: 4,
+              pending_jobs: 2,
+              running_jobs: 1,
+              done_jobs: 1,
+              failed_jobs: 0,
+              recovery_note: null,
+            },
+          ],
           unsupported_paths: [],
           errors: [],
         });
@@ -360,7 +469,16 @@ describe("App (shell / preferences + batch)", () => {
           failed_jobs: 0,
           recovery_note: null,
           jobs: [
-            { id: "job-1", project_path: "/tmp/p0.json", output_dir: "/tmp/out0", status: "pending", attempts: 0, last_error: null, started_at: null, finished_at: null },
+            {
+              id: "job-1",
+              project_path: "/tmp/p0.json",
+              output_dir: "/tmp/out0",
+              status: "pending",
+              attempts: 0,
+              last_error: null,
+              started_at: null,
+              finished_at: null,
+            },
           ],
         });
       }
@@ -373,19 +491,23 @@ describe("App (shell / preferences + batch)", () => {
       dataTransfer: { files: [fileWithPath("batch_state.json", "/tmp/batch_state.json")] },
     });
 
-    await waitFor(() => expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"));
+    await waitFor(() =>
+      expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"),
+    );
     await waitFor(() => expect(screen.queryByLabelText("batch-drop-summary")).toBeNull());
   });
 
   it("keeps valid dropped batch lists visible while surfacing invalid-list errors", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "project_get") return Promise.resolve(makeState([]));
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "app_plan_open_paths") {
         return Promise.resolve({
@@ -393,11 +515,29 @@ describe("App (shell / preferences + batch)", () => {
           project_paths: [],
           viewer_paths: [],
           batch_lists: [
-            { path: "/tmp/a.batch.json", total_jobs: 2, pending_jobs: 2, running_jobs: 0, done_jobs: 0, failed_jobs: 0, recovery_note: null },
-            { path: "/tmp/b.batch.json", total_jobs: 1, pending_jobs: 0, running_jobs: 0, done_jobs: 1, failed_jobs: 0, recovery_note: "Recovered newer temp batch-state snapshot." },
+            {
+              path: "/tmp/a.batch.json",
+              total_jobs: 2,
+              pending_jobs: 2,
+              running_jobs: 0,
+              done_jobs: 0,
+              failed_jobs: 0,
+              recovery_note: null,
+            },
+            {
+              path: "/tmp/b.batch.json",
+              total_jobs: 1,
+              pending_jobs: 0,
+              running_jobs: 0,
+              done_jobs: 1,
+              failed_jobs: 0,
+              recovery_note: "Recovered newer temp batch-state snapshot.",
+            },
           ],
           unsupported_paths: [],
-          errors: ["read /tmp/broken.batch.json: parse batch state (primary): expected value at line 1 column 3"],
+          errors: [
+            "read /tmp/broken.batch.json: parse batch state (primary): expected value at line 1 column 3",
+          ],
         });
       }
       if (cmd === "batch_list_get") {
@@ -438,9 +578,13 @@ describe("App (shell / preferences + batch)", () => {
       },
     });
 
-    await waitFor(() => expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"));
+    await waitFor(() =>
+      expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"),
+    );
     await waitFor(() => expect(screen.queryByLabelText("batch-drop-summary")).toBeNull());
-    expect(await screen.findByText(/Recovered newer temp batch-state snapshot/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Recovered newer temp batch-state snapshot/),
+    ).toBeInTheDocument();
     expect(await screen.findByText(/broken\.batch\.json/)).toBeInTheDocument();
   });
 
@@ -448,15 +592,25 @@ describe("App (shell / preferences + batch)", () => {
     const state = makeState([]);
     state.recent_files = [{ path: "/tmp/recent.batch.json", kind: "batch_list" }];
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "batch_list_get") {
         return Promise.resolve({
           path: "/tmp/recent.batch.json",
@@ -478,6 +632,8 @@ describe("App (shell / preferences + batch)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Recent Projects..." }));
 
     fireEvent.click(await screen.findByText("/tmp/recent.batch.json"));
-    await waitFor(() => expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"));
+    await waitFor(() =>
+      expect(localStorage.getItem("aurastitch.tab.untitled")).toBe("batch_stitcher"),
+    );
   });
 });

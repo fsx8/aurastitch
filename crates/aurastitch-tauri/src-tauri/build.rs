@@ -1,6 +1,6 @@
 fn main() {
     // Icon assets are real, committed files (icons/icon.svg is the canonical
-    // source; the raster set is generated with `npx tauri icon`). If the icon
+    // source; the raster set is generated with `pnpm tauri icon`). If the icon
     // ever changes, regenerate the set from that SVG rather than hand-editing
     // individual PNGs/ico/icns.
     ensure_cli_resource();

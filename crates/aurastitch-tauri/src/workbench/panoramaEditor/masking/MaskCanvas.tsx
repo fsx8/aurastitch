@@ -1,7 +1,7 @@
-import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../../app/runtime";
 import React, { useEffect, useRef, useState } from "react";
-import type { ExclusionRectV1, ProjectStateResponse } from "../../../app/types";
 import { usePreviewUrlSlot } from "../../../app/hooks/usePreviewUrlSlot";
+import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../../app/runtime";
+import type { ExclusionRectV1, ProjectStateResponse } from "../../../app/types";
 import { buildRectFromPoints, toImageCoord } from "./geometry";
 import { useMaskStrokeSession } from "./useMaskStrokeSession";
 
@@ -61,22 +61,26 @@ export function MaskCanvas(props: {
       original_height: number;
       preview_width: number;
       preview_height: number;
-    }>("load_image_preview", { path: imagePath, max_dimension: 2048 }).then((preview) => {
-      if (!current) {
-        revokePreviewUrl(preview.url);
-        return;
-      }
-      assignBaseUrl(preview.url);
-      setDims({
-        w: preview.original_width,
-        h: preview.original_height,
-        pw: preview.preview_width,
-        ph: preview.preview_height,
+    }>("load_image_preview", { path: imagePath, max_dimension: 2048 })
+      .then((preview) => {
+        if (!current) {
+          revokePreviewUrl(preview.url);
+          return;
+        }
+        assignBaseUrl(preview.url);
+        setDims({
+          w: preview.original_width,
+          h: preview.original_height,
+          pw: preview.preview_width,
+          ph: preview.preview_height,
+        });
+      })
+      .catch((error) => {
+        if (current) onError(String(error));
       });
-    }).catch((error) => {
-      if (current) onError(String(error));
-    });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [assignBaseUrl, imagePath, onError]);
 
   useEffect(() => {
@@ -89,8 +93,18 @@ export function MaskCanvas(props: {
       .catch((error) => {
         if (current) onError(String(error));
       });
-    return () => { current = false; };
-  }, [assignOverlayUrl, committedStroke, imageId, onError, opacity, props.maskAssetPath, props.overlayRefreshKey]);
+    return () => {
+      current = false;
+    };
+  }, [
+    assignOverlayUrl,
+    committedStroke,
+    imageId,
+    onError,
+    opacity,
+    props.maskAssetPath,
+    props.overlayRefreshKey,
+  ]);
 
   function eventToImageCoord(event: { clientX: number; clientY: number }) {
     if (!dims) return null;
@@ -131,7 +145,10 @@ export function MaskCanvas(props: {
     rectStartRef.current = null;
     setRectPreview(null);
 
-    const nextRects = [...(cpExclusionRects ?? []), buildRectFromPoints(start, { x: currentX, y: currentY })];
+    const nextRects = [
+      ...(cpExclusionRects ?? []),
+      buildRectFromPoints(start, { x: currentX, y: currentY }),
+    ];
     try {
       const nextState = await appInvoke<ProjectStateResponse>("project_set_cp_exclusion_rects", {
         image_id: imageId,
@@ -220,20 +237,21 @@ export function MaskCanvas(props: {
 
   if (!baseUrl || !dims) {
     return (
-      <div className="flex h-[25rem] items-center justify-center text-sm text-base-content/60">
+      <div className="text-base-content/60 flex h-[25rem] items-center justify-center text-sm">
         Loading image...
       </div>
     );
   }
 
-  const overlayImage = props.showSuggestion && props.suggestOverlayUrl ? props.suggestOverlayUrl : overlayUrl;
+  const overlayImage =
+    props.showSuggestion && props.suggestOverlayUrl ? props.suggestOverlayUrl : overlayUrl;
   const rects = props.cpExclusionRects ?? [];
   const showCpOverlay = !!props.cpExcludeFromMaskRed || rects.length > 0 || rectPreview !== null;
 
   const surface = (
     <div
       data-testid="mask-canvas-surface"
-      className="relative cursor-crosshair select-none touch-none"
+      className="relative cursor-crosshair touch-none select-none"
       onMouseDown={(e) => void handleMouseDown(e)}
       onMouseMove={(e) => void handleMouseMove(e)}
       onMouseUp={(e) => void handleMouseUp(e)}
@@ -246,19 +264,25 @@ export function MaskCanvas(props: {
       onTouchMove={(e) => void handleTouch(e)}
       onTouchEnd={() => void handleTouchEnd()}
     >
-      <img src={baseUrl} alt="source" width={dims.pw} height={dims.ph} className="pt-mask-raster pointer-events-none block h-auto w-full" />
+      <img
+        src={baseUrl}
+        alt="source"
+        width={dims.pw}
+        height={dims.ph}
+        className="pt-mask-raster pointer-events-none block h-auto w-full"
+      />
       <canvas
         ref={previewCanvasRef}
         width={dims.pw}
         height={dims.ph}
         data-testid="mask-stroke-preview"
-        className="pointer-events-none absolute left-0 top-0 h-auto w-full"
+        className="pointer-events-none absolute top-0 left-0 h-auto w-full"
       />
       {overlayImage ? (
         <img
           src={overlayImage}
           alt="mask-overlay"
-          className="pointer-events-none absolute left-0 top-0 h-auto w-full"
+          className="pointer-events-none absolute top-0 left-0 h-auto w-full"
         />
       ) : null}
 
@@ -270,7 +294,7 @@ export function MaskCanvas(props: {
             height="100%"
             viewBox={`0 0 ${dims.w} ${dims.h}`}
             preserveAspectRatio="none"
-            className="pointer-events-none absolute left-0 top-0"
+            className="pointer-events-none absolute top-0 left-0"
           >
             {rects.map((rect, index) => (
               <rect
@@ -297,9 +321,9 @@ export function MaskCanvas(props: {
               />
             ) : null}
           </svg>
-          <div className="pointer-events-none absolute left-2.5 top-2.5 rounded-box border border-base-300 bg-base-100/90 px-3 py-2 text-xs text-base-content shadow">
+          <div className="rounded-box border-base-300 bg-base-100/90 text-base-content pointer-events-none absolute top-2.5 left-2.5 border px-3 py-2 text-xs shadow">
             <div className="font-semibold">CP Exclusion</div>
-            <div className="mt-1 text-base-content/70">
+            <div className="text-base-content/70 mt-1">
               {props.cpExcludeFromMaskRed
                 ? `Mask Red enabled (thr ${props.cpMaskRedThreshold ?? 128})`
                 : "Mask Red disabled"}
@@ -308,12 +332,19 @@ export function MaskCanvas(props: {
           </div>
         </>
       ) : null}
-      <canvas ref={canvasRef} width={dims.pw} height={dims.ph} className="absolute left-0 top-0 h-auto w-full opacity-0" />
+      <canvas
+        ref={canvasRef}
+        width={dims.pw}
+        height={dims.ph}
+        className="absolute top-0 left-0 h-auto w-full opacity-0"
+      />
     </div>
   );
   return props.fitAvailableSpace ? (
     <div className="pt-mask-fit" data-testid="mask-canvas-fit">
       {surface}
     </div>
-  ) : surface;
+  ) : (
+    surface
+  );
 }

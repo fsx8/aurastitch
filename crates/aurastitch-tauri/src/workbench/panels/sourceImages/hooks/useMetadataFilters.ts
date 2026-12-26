@@ -4,7 +4,7 @@ import { filterMetadataImages } from "../metadataFilters";
 
 export function useMetadataFilters(
   images: ProjectImageV1[],
-  lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>
+  lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>,
 ) {
   const [metaFilterText, setMetaFilterText] = React.useState("");
   const [metaFilterMissing, setMetaFilterMissing] = React.useState(false);

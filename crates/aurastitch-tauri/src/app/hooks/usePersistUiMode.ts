@@ -1,13 +1,9 @@
 import React from "react";
 import { appInvoke } from "../../runtime";
+import type { UiMode } from "../../uiMode";
 import { normalizePreferences } from "../preferences";
 import { useAppStoreApi, type AppStoreActions } from "../store";
-import type {
-  PreferencesV1,
-  ProjectStateResponse,
-  SettingsPreferencesResponse,
-} from "../types";
-import type { UiMode } from "../../uiMode";
+import type { PreferencesV1, ProjectStateResponse, SettingsPreferencesResponse } from "../types";
 
 type UsePersistUiModeArgs = {
   prefsDraft: PreferencesV1 | null;
@@ -32,7 +28,10 @@ export function usePersistUiMode({
       // (the mode-switch settle sequence persists the ack and the mode).
       const store = storeApi.getState();
       const currentPrefs = normalizePreferences(
-        store.prefsDraft ?? store.projectState?.preferences ?? prefsDraft ?? projectState?.preferences
+        store.prefsDraft ??
+          store.projectState?.preferences ??
+          prefsDraft ??
+          projectState?.preferences,
       );
       if (currentPrefs.ui_mode === nextMode) return;
 
@@ -60,7 +59,7 @@ export function usePersistUiMode({
                 managed_defaults_warnings:
                   settings.managed_defaults_warnings ?? prev.managed_defaults_warnings,
               }
-            : prev
+            : prev,
         );
       } catch (error: unknown) {
         setPrefsDraft(currentPrefs);
@@ -68,6 +67,6 @@ export function usePersistUiMode({
         setError(String(error));
       }
     },
-    [prefsDraft, projectState, setError, setPrefsDraft, setProjectState, storeApi]
+    [prefsDraft, projectState, setError, setPrefsDraft, setProjectState, storeApi],
   );
 }

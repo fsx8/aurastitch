@@ -14,11 +14,11 @@ export function useAsyncErrorHandler(onError: AsyncErrorSink) {
       onError(message);
       return message;
     },
-    [onError]
+    [onError],
   );
 
   const runAsync = React.useCallback(
-    async <T,>(action: () => Promise<T>, options?: { clear?: boolean }) => {
+    async <T>(action: () => Promise<T>, options?: { clear?: boolean }) => {
       if (options?.clear) onError(null);
       try {
         return await action();
@@ -27,7 +27,7 @@ export function useAsyncErrorHandler(onError: AsyncErrorSink) {
         return null;
       }
     },
-    [handleError, onError]
+    [handleError, onError],
   );
 
   return {

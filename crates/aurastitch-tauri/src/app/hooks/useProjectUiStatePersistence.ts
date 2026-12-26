@@ -1,11 +1,11 @@
 import React from "react";
+import type { UiModeTabId } from "../../uiMode";
 import {
   DEFAULT_PROJECT_UI_STATE,
   loadProjectUiState,
   saveProjectUiState,
   type ProjectUiStateV1,
 } from "../projectUiState";
-import type { UiModeTabId } from "../../uiMode";
 
 type Args = {
   projectKey: string;
@@ -22,12 +22,7 @@ type Args = {
  * reused (see `projectUiState.ts`).
  */
 export function useProjectUiStatePersistence(args: Args) {
-  const {
-    projectKey,
-    latestKnownOutput,
-    exportLegacyQtvr,
-    setExportLegacyQtvr,
-  } = args;
+  const { projectKey, latestKnownOutput, exportLegacyQtvr, setExportLegacyQtvr } = args;
   const projectUiLoadedKeyRef = React.useRef<string | null>(null);
   const projectUiStateRef = React.useRef<ProjectUiStateV1>(DEFAULT_PROJECT_UI_STATE);
 
@@ -55,7 +50,8 @@ export function useProjectUiStatePersistence(args: Args) {
       version: 1,
       export: {
         legacy_qtvr: exportLegacyQtvr,
-        latest_output_path: latestKnownOutput?.trim() || projectUiStateRef.current.export.latest_output_path,
+        latest_output_path:
+          latestKnownOutput?.trim() || projectUiStateRef.current.export.latest_output_path,
       },
     };
 

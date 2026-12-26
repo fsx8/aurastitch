@@ -781,8 +781,8 @@ select.pt-input {
 
 /* Checkerboard canvas backing (PE/DV placeholders, preview surfaces). */
 .pt-checker {
-  background:
-    repeating-conic-gradient(var(--pt-checker-a) 0% 25%, var(--pt-checker-b) 0% 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(var(--pt-checker-a) 0% 25%, var(--pt-checker-b) 0% 50%) 0 0 /
+    16px 16px;
 }
 
 /* ----- Image Parameters table ------------------ */
@@ -1803,9 +1803,8 @@ td.pt-ip-cell .pt-ip-cell-text:not(.pt-ip-cell-disabled) {
   content: "";
   position: absolute;
   inset: 14px;
-  background:
-    repeating-conic-gradient(var(--pt-checker-a) 0% 25%, var(--pt-checker-b) 0% 50%)
-    0 0 / 16px 16px;
+  background: repeating-conic-gradient(var(--pt-checker-a) 0% 25%, var(--pt-checker-b) 0% 50%) 0 0 /
+    16px 16px;
   pointer-events: none;
 }
 

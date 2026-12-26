@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   rotationMatrixFromYawPitchRollDeg,
   yawPitchRollDegFromRotationMatrix,
@@ -29,7 +29,7 @@ type Fixture = {
 };
 
 const fixture = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "euler-fixture.json"), "utf8")
+  fs.readFileSync(path.join(__dirname, "euler-fixture.json"), "utf8"),
 ) as Fixture;
 
 function asMatrix(rows: number[]): RotationMatrix3 {
@@ -58,7 +58,11 @@ describe("euler TS mirror vs Rust fixture", () => {
 
   for (const [index, testCase] of fixture.cases.entries()) {
     it(`case ${index}: (${testCase.yaw}, ${testCase.pitch}, ${testCase.roll}) matches Rust`, () => {
-      const composed = rotationMatrixFromYawPitchRollDeg(testCase.yaw, testCase.pitch, testCase.roll);
+      const composed = rotationMatrixFromYawPitchRollDeg(
+        testCase.yaw,
+        testCase.pitch,
+        testCase.roll,
+      );
       expect(matrixMaxDiff(composed, asMatrix(testCase.matrix))).toBeLessThanOrEqual(1e-12);
 
       const [y2, p2, r2] = yawPitchRollDegFromRotationMatrix(asMatrix(testCase.matrix));

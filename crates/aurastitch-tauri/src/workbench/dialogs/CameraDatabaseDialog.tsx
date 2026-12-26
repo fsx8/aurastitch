@@ -143,9 +143,7 @@ export function CameraDatabaseDialog(props: {
             {entries.map((entry) => (
               <tr
                 key={entry.stable_id}
-                className={
-                  selectedId === entry.stable_id ? "pt-cameradb-row-selected" : undefined
-                }
+                className={selectedId === entry.stable_id ? "pt-cameradb-row-selected" : undefined}
                 onClick={() => setSelectedId(entry.stable_id)}
                 data-testid={`camera-db-row-${entry.stable_id}`}
               >

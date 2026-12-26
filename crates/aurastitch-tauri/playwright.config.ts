@@ -1,5 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
 
 // Golden-flow e2e against the browser-mock profile, and the
 // shell visual baselines. The specs drive the real browser shell over
@@ -18,14 +18,13 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:1420",
     trace: "retain-on-failure",
-    // Stable-font + animation-disabled settings for the visual baselines
-    // (applied as an injected stylesheet to every page).
-    stylePath: STABLE_VISUAL_CSS,
   },
   expect: {
     toHaveScreenshot: {
       animations: "disabled",
       caret: "hide",
+      // Stable fonts and no transitions while a baseline is taken.
+      stylePath: STABLE_VISUAL_CSS,
       // Generous global tolerance: the baselines track shell-chrome drift,
       // not sub-pixel rendering noise across machines.
       maxDiffPixelRatio: 0.02,
@@ -53,7 +52,7 @@ export default defineConfig({
       // optimization fires mid-suite page reloads that destroy in-flight
       // capture evaluates (the "Execution context was destroyed" race). The
       // parity gate therefore runs against the static preview build via
-      // `npm run test:gl-parity` (scripts/test-gl-parity.mjs sets GL_PARITY=1
+      // `pnpm run test:gl-parity` (scripts/test-gl-parity.mjs sets GL_PARITY=1
       // and serves `vite preview`); only that entrypoint is deterministic.
       name: "shots",
       testMatch: /shell-screenshots|pe-gl-render|pe-gl-parity/,
@@ -62,7 +61,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: "pnpm dev",
     url: "http://127.0.0.1:1420",
     // The GL-parity gate runner (scripts/test-gl-parity.mjs) starts its own
     // static preview on this port and then spawns Playwright with the

@@ -47,7 +47,7 @@ The full workspace includes the Tauri crate, which requires GLib/GTK/WebKitGTK s
 
 UI prerequisites:
 
-- `crates/aurastitch-tauri/` uses Vite/React; install JS deps with `npm ci`.
+- `crates/aurastitch-tauri/` uses React 19 (with the React Compiler) and Vite+ (`vp`), which runs dev server, build, tests, formatter and linter from `vite.config.ts`. It needs Node 26 (`.nvmrc`) and pnpm 12; install with `pnpm install`.
 
 Python bindings:
 
@@ -95,11 +95,12 @@ cargo run -p aurastitch-tests -- --dataset <dataset>
 cargo run -p aurastitch-tests -- --update-baseline
 
 # UI (from crates/aurastitch-tauri/)
-npm ci
-npm test
-npm run tauri dev
+pnpm install
+pnpm test
+pnpm run check   # format, lint and types; `pnpm run format` fixes the format
+pnpm tauri dev
 # or for UI debugging:
-npm run browser:dev
+pnpm run browser:dev
 
 # GPU kernels + GPU-accelerated render path (optional; requires a working WGPU adapter)
 cargo test -p aurastitch-gpu --features wgpu
@@ -160,7 +161,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Browser UI inspection notes:
 
-- Use `cd crates/aurastitch-tauri && npm run browser:dev` when you want to inspect the React frontend in Chrome, Playwright MCP, or Chrome MCP without launching the Tauri shell.
+- Use `cd crates/aurastitch-tauri && pnpm run browser:dev` when you want to inspect the React frontend in Chrome, Playwright MCP, or Chrome MCP without launching the Tauri shell.
 - The browser harness opens `http://127.0.0.1:1420/?mode=browser-mock&tab=source_images` by default; switch tabs by changing the `tab=` query parameter.
 - The `tab=` parameter selects the panel/workspace 1:1 (`normalizeUiTabId` in `crates/aurastitch-tauri/src/uiMode.ts`); `?tab=source_images` opens the Source Images panel.
 - This mode is only for frontend debugging and inspection with mocked native APIs. It is not a supported browser product runtime and should not drive architectural assumptions about shipping the app on the web.

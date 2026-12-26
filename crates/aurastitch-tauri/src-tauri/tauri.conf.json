@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "identifier": "dev.aurastitch.desktop",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "pnpm dev",
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420"
   },

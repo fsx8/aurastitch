@@ -11,11 +11,8 @@
  * keep flowing to the command system as before.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import {
-  routeNativeEditUndoToEditable,
-  shouldIgnoreGlobalShortcut,
-} from "./keys";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { routeNativeEditUndoToEditable, shouldIgnoreGlobalShortcut } from "./keys";
 
 function editable(target: Element): KeyboardEvent {
   return {
@@ -55,11 +52,15 @@ describe("shouldIgnoreGlobalShortcut: text-undo chords stay local", () => {
   it("ignores Mod+Shift+Z and Mod+Y inside editables (redo chords too)", () => {
     const input = focusable("input");
     expect(
-      shouldIgnoreGlobalShortcut({ ...editable(input), key: "Z", shiftKey: true } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({
+        ...editable(input),
+        key: "Z",
+        shiftKey: true,
+      } as unknown as KeyboardEvent),
     ).toBe(true);
     const textarea = focusable("textarea");
     expect(
-      shouldIgnoreGlobalShortcut({ ...editable(textarea), key: "y" } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({ ...editable(textarea), key: "y" } as unknown as KeyboardEvent),
     ).toBe(true);
   });
 
@@ -74,7 +75,7 @@ describe("shouldIgnoreGlobalShortcut: text-undo chords stay local", () => {
     const target = focusable("input");
     for (const key of ["a", "x", "c", "v"]) {
       expect(
-        shouldIgnoreGlobalShortcut({ ...editable(target), key } as unknown as KeyboardEvent)
+        shouldIgnoreGlobalShortcut({ ...editable(target), key } as unknown as KeyboardEvent),
       ).toBe(false);
     }
   });
@@ -82,28 +83,37 @@ describe("shouldIgnoreGlobalShortcut: text-undo chords stay local", () => {
   it("still lets other command chords through (Mod+S unchanged)", () => {
     const target = focusable("input");
     expect(
-      shouldIgnoreGlobalShortcut({ ...editable(target), key: "s" } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({ ...editable(target), key: "s" } as unknown as KeyboardEvent),
     ).toBe(false);
   });
 
   it("project undo still runs when NO editable has focus (unchanged)", () => {
     const body = document.body;
     expect(
-      shouldIgnoreGlobalShortcut({ ...editable(body), target: body } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({ ...editable(body), target: body } as unknown as KeyboardEvent),
     ).toBe(false);
   });
 
   it("Escape in an editable still reaches the command system (unchanged)", () => {
     const target = focusable("input");
     expect(
-      shouldIgnoreGlobalShortcut({ ...editable(target), key: "Escape", metaKey: false } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({
+        ...editable(target),
+        key: "Escape",
+        metaKey: false,
+      } as unknown as KeyboardEvent),
     ).toBe(false);
   });
 
   it("plain typing in an editable stays ignored (unchanged)", () => {
     const target = focusable("input");
     expect(
-      shouldIgnoreGlobalShortcut({ key: "k", metaKey: false, ctrlKey: false, target } as unknown as KeyboardEvent)
+      shouldIgnoreGlobalShortcut({
+        key: "k",
+        metaKey: false,
+        ctrlKey: false,
+        target,
+      } as unknown as KeyboardEvent),
     ).toBe(true);
   });
 });

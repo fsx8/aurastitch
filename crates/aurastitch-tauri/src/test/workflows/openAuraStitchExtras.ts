@@ -1,5 +1,5 @@
-import { expect } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect } from "vite-plus/test";
 
 /**
  * Expand the "AuraStitch extras" disclosure of the currently open panel and

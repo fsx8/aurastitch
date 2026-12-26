@@ -98,7 +98,9 @@ export function normalizeUiMode(value: string | null | undefined): UiMode {
 }
 
 function hasAnyRecordEntries(value: unknown): boolean {
-  return !!value && typeof value === "object" && Object.keys(value as Record<string, unknown>).length > 0;
+  return (
+    !!value && typeof value === "object" && Object.keys(value as Record<string, unknown>).length > 0
+  );
 }
 
 type ProjectLike = Partial<AuraProjectV1> | null | undefined;
@@ -124,8 +126,7 @@ function hasAdvancedSourceImageState(project: ProjectLike): boolean {
 }
 
 function hasAdvancedMaskingState(project: ProjectLike): boolean {
-  const cp: Partial<ControlPointAssistantSettingsV1> =
-    project?.control_point_assistant ?? {};
+  const cp: Partial<ControlPointAssistantSettingsV1> = project?.control_point_assistant ?? {};
   return !!(
     cp.exclude_from_mask_red ||
     Number(cp.mask_red_threshold ?? 128) !== 128 ||
@@ -137,12 +138,13 @@ function hasAdvancedMaskingState(project: ProjectLike): boolean {
 function hasAdvancedPhotometricState(project: ProjectLike): boolean {
   const photometric: Partial<PhotometricSettingsV1> = project?.photometric ?? {};
   const optimize: Partial<ProjectOptimizeV1> = project?.optimize ?? {};
-  const tonemap: Partial<NonNullable<PhotometricSettingsV1["tonemap"]>> =
-    photometric.tonemap ?? {};
+  const tonemap: Partial<NonNullable<PhotometricSettingsV1["tonemap"]>> = photometric.tonemap ?? {};
   const rawPreprocess: Partial<NonNullable<PhotometricSettingsV1["raw_preprocess"]>> =
     photometric.raw_preprocess ?? {};
-  const usesDefaultSeam = photometric.seam_mode === "graphcut" &&
-    photometric.seam_precision === -1 && photometric.seam_mincut_band === 8;
+  const usesDefaultSeam =
+    photometric.seam_mode === "graphcut" &&
+    photometric.seam_precision === -1 &&
+    photometric.seam_mincut_band === 8;
 
   return !!(
     String(photometric.exposure_comp ?? "on") !== "on" ||
@@ -200,7 +202,9 @@ function hasAdvancedEditorState(project: ProjectLike): boolean {
 
   return !!(
     String(project?.stitch_mode ?? "panorama") !== "panorama" ||
-    !["spherical", "equirectangular", ""].includes(String(editor.projection ?? "spherical").toLowerCase()) ||
+    !["spherical", "equirectangular", ""].includes(
+      String(editor.projection ?? "spherical").toLowerCase(),
+    ) ||
     Number(editor.view_offset_u ?? 0) !== 0 ||
     Number(editor.view_offset_v ?? 0) !== 0 ||
     color.enabled ||
@@ -220,8 +224,7 @@ function hasAdvancedEditorState(project: ProjectLike): boolean {
 }
 
 function hasAdvancedAlignmentState(project: ProjectLike): boolean {
-  const metadataPlacement: Partial<MetadataPlacementSettingsV1> =
-    project?.metadata_placement ?? {};
+  const metadataPlacement: Partial<MetadataPlacementSettingsV1> = project?.metadata_placement ?? {};
   return !!(
     project?.rig ||
     project?.stereo?.enabled ||
@@ -251,7 +254,8 @@ export function collectHiddenAdvancedIndicators(project: ProjectLike): AdvancedI
     indicators.push({
       id: "alignment",
       label: "Alignment overrides active",
-      detail: "Rig, stereo, metadata placement, or per-image grouping overrides stay active in Simple mode.",
+      detail:
+        "Rig, stereo, metadata placement, or per-image grouping overrides stay active in Simple mode.",
       tab: "source_images",
     });
   }
@@ -260,7 +264,8 @@ export function collectHiddenAdvancedIndicators(project: ProjectLike): AdvancedI
     indicators.push({
       id: "masking",
       label: "Masking rules active",
-      detail: "Mask/control-point exclusion settings remain active while the Masking tab is hidden.",
+      detail:
+        "Mask/control-point exclusion settings remain active while the Masking tab is hidden.",
       tab: "control_points",
     });
   }
@@ -296,7 +301,8 @@ export function collectHiddenAdvancedIndicators(project: ProjectLike): AdvancedI
     indicators.push({
       id: "editor",
       label: "Advanced editor state active",
-      detail: "Projection/output/color/parallax settings remain active even when advanced editor tools are hidden.",
+      detail:
+        "Projection/output/color/parallax settings remain active even when advanced editor tools are hidden.",
       tab: "preview",
     });
   }

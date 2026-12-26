@@ -77,8 +77,6 @@ type WorkspaceLayoutInput = Partial<WorkspaceLayoutV2> & {
   cp_table?: Partial<WorkspaceLayoutV2["cp_table"]>;
 };
 
-
-
 function clampSidebarWidthPx(w: number): number {
   if (!Number.isFinite(w)) return DEFAULT_WORKSPACE_LAYOUT.sidebar.width_px;
   const snapped = Math.round(w / SIDEBAR_WIDTH_STEP_PX) * SIDEBAR_WIDTH_STEP_PX;
@@ -112,16 +110,21 @@ function normalizeSidebar(input: WorkspaceLayoutInput): WorkspaceLayoutV2["sideb
         ? sidebar.width_px
         : typeof input.sidebar_width_px === "number"
           ? input.sidebar_width_px
-          : NaN
+          : NaN,
     ),
     sections: {
       workflow:
-        typeof sections.workflow === "boolean" ? sections.workflow : DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.workflow,
+        typeof sections.workflow === "boolean"
+          ? sections.workflow
+          : DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.workflow,
       recent_projects:
         typeof sections.recent_projects === "boolean"
           ? sections.recent_projects
           : DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.recent_projects,
-      jobs: typeof sections.jobs === "boolean" ? sections.jobs : DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.jobs,
+      jobs:
+        typeof sections.jobs === "boolean"
+          ? sections.jobs
+          : DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.jobs,
       preferences:
         typeof sections.preferences === "boolean"
           ? sections.preferences

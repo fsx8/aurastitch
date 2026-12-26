@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   appendPlane,
   appendPlaneRegion,
@@ -40,8 +40,8 @@ describe("parallax helpers", () => {
           planes: [{ axis: "z", priority: 0, regions: [] }],
         },
         0,
-        buildRectRegion({ u0: 0.2, v0: 0.3, u1: 0.8, v1: 0.9 })
-      )
+        buildRectRegion({ u0: 0.2, v0: 0.3, u1: 0.8, v1: 0.9 }),
+      ),
     ).toMatchObject({
       mode: "planes",
       planes: [
@@ -72,8 +72,8 @@ describe("parallax helpers", () => {
           planes: [{ axis: "z", priority: 0, regions: [regionA, regionB] }],
         },
         0,
-        0
-      )
+        0,
+      ),
     ).toMatchObject({
       planes: [{ regions: [regionB] }],
     });

@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
-import type { I18nVars } from "../../i18n";
-import type { UiMode, UiModeTabId } from "../../uiMode";
 import { isSimpleModePanel } from "../../app/hooks/useUiModeGate";
 import type { AuraProjectV1 } from "../../app/types";
+import type { I18nVars } from "../../i18n";
+import type { UiMode, UiModeTabId } from "../../uiMode";
 import type { PtIconProps } from "../icons";
 import {
   SidebarAssistantIcon,
@@ -35,19 +35,49 @@ export type PtPanelDef = {
 };
 
 export const PT_PANELS: PtPanelDef[] = [
-  { id: "project_assistant", label: "Project Assistant", icon: SidebarAssistantIcon, needsImages: false },
-  { id: "source_images", label: "Source Images", icon: SidebarSourceImagesIcon, needsImages: false },
+  {
+    id: "project_assistant",
+    label: "Project Assistant",
+    icon: SidebarAssistantIcon,
+    needsImages: false,
+  },
+  {
+    id: "source_images",
+    label: "Source Images",
+    icon: SidebarSourceImagesIcon,
+    needsImages: false,
+  },
   { id: "lens_settings", label: "Lens Settings", icon: SidebarLensSettingsIcon, needsImages: true },
   { id: "crop", label: "Crop", icon: SidebarCropIcon, needsImages: true },
   { id: "mask", label: "Mask", icon: SidebarMaskIcon, needsImages: true },
-  { id: "image_parameters", label: "Image Parameters", icon: SidebarImageParametersIcon, needsImages: true },
-  { id: "control_points", label: "Control Points", icon: SidebarControlPointsIcon, needsImages: true },
+  {
+    id: "image_parameters",
+    label: "Image Parameters",
+    icon: SidebarImageParametersIcon,
+    needsImages: true,
+  },
+  {
+    id: "control_points",
+    label: "Control Points",
+    icon: SidebarControlPointsIcon,
+    needsImages: true,
+  },
   { id: "optimizer", label: "Optimizer", icon: SidebarOptimizerIcon, needsImages: true },
   { id: "exposure", label: "Exposure", icon: SidebarExposureIcon, needsImages: true },
-  { id: "project_settings", label: "Project Settings", icon: SidebarProjectSettingsIcon, needsImages: false },
+  {
+    id: "project_settings",
+    label: "Project Settings",
+    icon: SidebarProjectSettingsIcon,
+    needsImages: false,
+  },
   { id: "preview", label: "Preview", icon: SidebarPreviewIcon, needsImages: true },
   { id: "metadata", label: "Metadata", icon: SidebarMetadataIcon, needsImages: true },
-  { id: "create_panorama", label: "Create Panorama", icon: SidebarCreatePanoramaIcon, needsImages: true },
+  {
+    id: "create_panorama",
+    label: "Create Panorama",
+    icon: SidebarCreatePanoramaIcon,
+    needsImages: true,
+  },
 ];
 
 export type PtPanelState = {
@@ -60,14 +90,12 @@ export type PtPanelState = {
 export function buildPtPanels(
   project: AuraProjectV1 | null | undefined,
   tr: (key: string, vars?: I18nVars) => string,
-  uiMode: UiMode = "advanced"
+  uiMode: UiMode = "advanced",
 ): PtPanelState[] {
   const hasImages = !!project && project.images.length > 0;
   // Simple mode: the reduced Project-Assistant-centric sidebar shows
   // the wizard flow surfaces only.
-  const visible = PT_PANELS.filter(
-    (panel) => uiMode !== "simple" || isSimpleModePanel(panel.id)
-  );
+  const visible = PT_PANELS.filter((panel) => uiMode !== "simple" || isSimpleModePanel(panel.id));
   return visible.map((panel) => ({
     id: panel.id,
     label: tr(panel.label),

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { HELP_REGISTRY, TAB_HELP_ID } from "./registry";
 
 describe("help registry", () => {
@@ -20,7 +20,7 @@ describe("help registry", () => {
       expect(t.docPath.endsWith(".md") || t.docPath.endsWith(".json")).toBe(true);
       // Make it hard to accidentally point at unversioned content.
       expect(
-        t.docPath.startsWith("docs/cookbook/") || t.docPath.startsWith("docs/compatibility/")
+        t.docPath.startsWith("docs/cookbook/") || t.docPath.startsWith("docs/compatibility/"),
       ).toBe(true);
       if (t.anchor != null) {
         expect(t.anchor.length).toBeGreaterThan(0);

@@ -10,9 +10,9 @@
  * commit resolves.
  */
 
-import React from "react";
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
 import { useCoalescedSlider, type CoalescedCommit } from "./useCoalescedSlider";
 
 function Harness(props: {
@@ -26,14 +26,7 @@ function Harness(props: {
     onDraftPreview: props.onDraftPreview,
   });
   return (
-    <input
-      type="range"
-      data-testid="slider"
-      min={0}
-      max={100}
-      step={1}
-      {...slider.sliderProps}
-    />
+    <input type="range" data-testid="slider" min={0} max={100} step={1} {...slider.sliderProps} />
   );
 }
 
@@ -148,7 +141,7 @@ describe("useCoalescedSlider: one gesture = one backend commit", () => {
       () =>
         new Promise<boolean>((resolve) => {
           resolveCommit = resolve;
-        })
+        }),
     );
     render(<Harness value={0} commit={commit} />);
 
@@ -239,7 +232,7 @@ describe("useCoalescedSlider: one gesture = one backend commit", () => {
       (value: number) =>
         new Promise<boolean>((resolve) => {
           resolvers.push(resolve);
-        })
+        }),
     );
     const onDraftPreview = vi.fn();
     render(<Harness value={0} commit={commit} onDraftPreview={onDraftPreview} />);
@@ -280,7 +273,7 @@ describe("useCoalescedSlider: one gesture = one backend commit", () => {
       (value: number) =>
         new Promise<boolean>((resolve) => {
           resolvers.push(resolve);
-        })
+        }),
     );
     const view = render(<Harness value={0} commit={commit} />);
 

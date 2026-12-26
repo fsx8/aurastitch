@@ -114,7 +114,7 @@ export class Scene {
  * yields NEITHER. (Review follow-up, 2026-10-01.)
  */
 export function seamMapIsValid(
-  map: { width: number; height: number; labels: number[] } | null
+  map: { width: number; height: number; labels: number[] } | null,
 ): map is { width: number; height: number; labels: number[] } {
   return !!map && map.width > 0 && map.height > 0 && map.labels.length === map.width * map.height;
 }

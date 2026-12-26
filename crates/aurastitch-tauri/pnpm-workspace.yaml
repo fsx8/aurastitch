@@ -1,0 +1,20 @@
+packages: []
+
+allowBuilds:
+  esbuild: true
+
+# Vite+ toolchain alias: keep ONE vite/vitest copy in the graph aligned
+# with vite-plus (floating — the lockfile pins the resolution; bump via
+# `pnpm up vite@* vitest@*`).
+overrides:
+  # oxc-transform-react: plugin-react declares a conservative peer cap while
+  # we float latest; silence the mismatch (pnpm 13 `:peer` form). A breaking
+  # transform surfaces as a build failure, not silently.
+  "oxc-transform-react:peer": ">=0.152"
+
+  vite@*: "catalog:"
+  vitest@*: "catalog:"
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest: 5.1.2
+  vite-plus: 1.12.0

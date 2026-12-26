@@ -75,7 +75,10 @@ export type EffectiveKeymap = {
   defaultConflicts: DefaultShortcutConflict[];
 };
 
-export function computeEffectiveKeymap(commands: CommandLike[], keymap: KeymapOverridesV1): EffectiveKeymap {
+export function computeEffectiveKeymap(
+  commands: CommandLike[],
+  keymap: KeymapOverridesV1,
+): EffectiveKeymap {
   const exists = new Set(commands.map((c) => c.id));
 
   const defaultKeyToCommand: Record<KeyCombo, string> = {};

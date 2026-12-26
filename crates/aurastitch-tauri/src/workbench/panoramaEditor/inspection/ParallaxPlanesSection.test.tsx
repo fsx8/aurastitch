@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
-import { ParallaxPlanesSection } from "./ParallaxPlanesSection";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PARALLAX_SETTINGS } from "./parallax";
+import { ParallaxPlanesSection } from "./ParallaxPlanesSection";
 
 function PlanesHarness(props: { onOpenRectDialog?: (planeIndex: number) => void }) {
   const [parallaxDraft, setParallaxDraft] = React.useState(DEFAULT_PARALLAX_SETTINGS);

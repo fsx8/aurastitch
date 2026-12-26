@@ -18,7 +18,7 @@ export function usePtCommandBridge(args: {
       if (commandId.startsWith("role:")) return;
       void runCommand(commandId);
     },
-    [runCommand]
+    [runCommand],
   );
 
   /** A menu entry is disabled when carried disabled or the snapshot says so. */
@@ -28,7 +28,7 @@ export function usePtCommandBridge(args: {
       if (entry.id.startsWith("role:")) return false;
       return enabledById[entry.id] === false;
     },
-    [enabledById]
+    [enabledById],
   );
 
   const formatAccel = React.useCallback((accel: string) => formatKeyCombo(accel), []);

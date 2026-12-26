@@ -1,8 +1,5 @@
-import { appInvoke } from "../../../app/runtime";
 import React from "react";
-import { errorMessage } from "../../../lib/errors";
-import { fileName } from "../../../lib/tabShared";
-import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
+import { appInvoke } from "../../../app/runtime";
 import type {
   ProjectRigV1,
   ProjectStateResponse,
@@ -10,6 +7,9 @@ import type {
   RigSlotV1,
   StereoSettingsV1,
 } from "../../../app/types";
+import { errorMessage } from "../../../lib/errors";
+import { fileName } from "../../../lib/tabShared";
+import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
 import { RigDraftEditor } from "./rig-stereo/RigDraftEditor";
 import { StereoWorkflowSection } from "./rig-stereo/StereoWorkflowSection";
 import type { RequestFieldOptions, TrFn } from "./rig-stereo/types";
@@ -23,7 +23,7 @@ const IDENTITY_ROTATION: number[][] = [
 
 function createRigDraft(
   imageIds: number[],
-  slotLabel: (imageId: number, index: number) => string
+  slotLabel: (imageId: number, index: number) => string,
 ): ProjectRigV1 {
   const slots: RigSlotV1[] = imageIds.map((imageId, index) => ({
     id: `s${index}`,
@@ -79,7 +79,11 @@ export function RigStereoPanel({
   const images = state.project.images;
   const currentRig = rigDraft ?? state.project.rig ?? null;
   const stereoValue = stereoDraft ?? { ...defaultStereoDraft(currentRig), enabled: false };
-  const stereoWarning = describeStereoConfigWarning(stereoValue, currentRig, state.project.editor.output_width);
+  const stereoWarning = describeStereoConfigWarning(
+    stereoValue,
+    currentRig,
+    state.project.editor.output_width,
+  );
 
   function handleEnableRigMode(enabled: boolean) {
     if (!enabled) {
@@ -105,7 +109,7 @@ export function RigStereoPanel({
       createRigDraft(chosen, (imageId, index) => {
         const image = images.find((item) => item.id === imageId);
         return fileName(image?.image.path ?? `slot${index}`);
-      })
+      }),
     );
     setRigInstanceIndex(0);
   }
@@ -136,7 +140,9 @@ export function RigStereoPanel({
   async function exportRig() {
     if (!rigDraft) return;
 
-    const suggested = state.project_path ? state.project_path.replace(/project\.json$/i, "rig.json") : "rig.json";
+    const suggested = state.project_path
+      ? state.project_path.replace(/project\.json$/i, "rig.json")
+      : "rig.json";
     const outPath =
       (await pickSaveFile({
         title: tr("Export rig"),
@@ -163,7 +169,9 @@ export function RigStereoPanel({
   }
 
   async function importRig() {
-    const suggested = state.project_path ? state.project_path.replace(/project\.json$/i, "rig.json") : "rig.json";
+    const suggested = state.project_path
+      ? state.project_path.replace(/project\.json$/i, "rig.json")
+      : "rig.json";
     const picked = await pickOpenFile({
       title: tr("Import rig"),
       multiple: false,
@@ -185,7 +193,9 @@ export function RigStereoPanel({
 
     onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_import_rig", { path: inPath.trim() });
+      const nextState = await appInvoke<ProjectStateResponse>("project_import_rig", {
+        path: inPath.trim(),
+      });
       onUpdateState(nextState);
     } catch (error: unknown) {
       onError(errorMessage(error));
@@ -195,7 +205,9 @@ export function RigStereoPanel({
   async function applyStereo() {
     onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_set_stereo", { stereo: stereoValue });
+      const nextState = await appInvoke<ProjectStateResponse>("project_set_stereo", {
+        stereo: stereoValue,
+      });
       onUpdateState(nextState);
     } catch (error: unknown) {
       onError(errorMessage(error));
@@ -205,7 +217,9 @@ export function RigStereoPanel({
   async function clearStereo() {
     onError(null);
     try {
-      const nextState = await appInvoke<ProjectStateResponse>("project_set_stereo", { stereo: null });
+      const nextState = await appInvoke<ProjectStateResponse>("project_set_stereo", {
+        stereo: null,
+      });
       onUpdateState(nextState);
       setStereoDraft(null);
     } catch (error: unknown) {
@@ -214,13 +228,19 @@ export function RigStereoPanel({
   }
 
   return (
-    <div className="mb-3 rounded-box border border-base-300 bg-base-100/80 p-3">
+    <div className="rounded-box border-base-300 bg-base-100/80 mb-3 border p-3">
       <div className="mb-1.5 text-sm font-bold">Multi-camera Rig</div>
-      <div className="mb-2.5 text-xs text-base-content/60">Define fixed slot transforms and per-instance slot assignments (M10-E4).</div>
+      <div className="text-base-content/60 mb-2.5 text-xs">
+        Define fixed slot transforms and per-instance slot assignments (M10-E4).
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-base-content/70">
-          <input type="checkbox" checked={!!rigDraft} onChange={(e) => handleEnableRigMode(e.target.checked)} />
+        <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
+          <input
+            type="checkbox"
+            checked={!!rigDraft}
+            onChange={(e) => handleEnableRigMode(e.target.checked)}
+          />
           Enable rig mode
         </label>
 

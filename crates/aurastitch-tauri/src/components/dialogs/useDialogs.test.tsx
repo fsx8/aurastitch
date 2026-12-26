@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import React, { useState } from "react";
+import { describe, expect, it } from "vite-plus/test";
 import { DialogsOutlet, DialogsProvider, useDialogs } from "./useDialogs";
 
 function Harness(props: { danger?: boolean }) {
@@ -23,7 +23,6 @@ function Harness(props: { danger?: boolean }) {
   );
 }
 
-
 function DontShowAgainHarness() {
   const dialogs = useDialogs();
   const [result, setResult] = useState<string>("(none)");
@@ -40,7 +39,9 @@ function DontShowAgainHarness() {
               defaultAction: "cancel",
               checkboxLabel: "Don't show again",
             })
-            .then((r) => setResult(`${r.confirmed ? "yes" : "no"}/${r.dontShowAgain ? "remember" : "forget"}`));
+            .then((r) =>
+              setResult(`${r.confirmed ? "yes" : "no"}/${r.dontShowAgain ? "remember" : "forget"}`),
+            );
         }}
       >
         Open remove
@@ -86,7 +87,7 @@ function renderWithDialogs(node: React.ReactNode) {
     <DialogsProvider>
       {node}
       <DialogsOutlet />
-    </DialogsProvider>
+    </DialogsProvider>,
   );
 }
 

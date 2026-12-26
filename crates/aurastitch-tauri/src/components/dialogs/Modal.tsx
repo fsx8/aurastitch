@@ -93,7 +93,7 @@ export function Modal(props: {
       role="dialog"
       aria-modal="true"
       aria-label={props.ariaLabel ?? props.title}
-      className="fixed inset-0 z-[10000] flex items-start justify-center bg-neutral/60 px-3 pb-3 pt-[10vh] backdrop-blur-sm"
+      className="bg-neutral/60 fixed inset-0 z-[10000] flex items-start justify-center px-3 pt-[10vh] pb-3 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) props.onClose();
       }}
@@ -107,17 +107,24 @@ export function Modal(props: {
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={cn("overflow-hidden rounded-xl border border-base-300/50 bg-base-200 shadow-2xl outline-none", widthClass)}
+        className={cn(
+          "overflow-hidden rounded-xl border border-base-300/50 bg-base-200 shadow-2xl outline-none",
+          widthClass,
+        )}
       >
-        <div className="flex flex-wrap items-center gap-3 border-b border-base-300/40 px-4 py-3">
+        <div className="border-base-300/40 flex flex-wrap items-center gap-3 border-b px-4 py-3">
           <div className="text-sm font-semibold">{props.title}</div>
           <div className="flex-1" />
-          <button onClick={props.onClose} className="btn btn-ghost btn-sm" aria-label="Close dialog">
+          <button
+            onClick={props.onClose}
+            className="btn btn-ghost btn-sm"
+            aria-label="Close dialog"
+          >
             Close
           </button>
         </div>
         {props.description ? (
-          <div className="px-4 pt-3 text-sm text-base-content/70">{props.description}</div>
+          <div className="text-base-content/70 px-4 pt-3 text-sm">{props.description}</div>
         ) : null}
         <div ref={contentRef}>
           <div className="p-4">{props.children}</div>

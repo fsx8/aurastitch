@@ -16,14 +16,30 @@ test.describe("Image Parameters panel", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Image Parameters" })).toBeVisible();
     const table = page.getByTestId("image-parameters-panel");
     await expect(table).toBeVisible();
-    for (const header of ["Image", "Warped", "Yaw", "Pitch", "Roll", "Exposure", "Aperture", "ISO", "EV", "Exp. offset", "White balance", "Flare", "Camera Curve"]) {
+    for (const header of [
+      "Image",
+      "Warped",
+      "Yaw",
+      "Pitch",
+      "Roll",
+      "Exposure",
+      "Aperture",
+      "ISO",
+      "EV",
+      "Exp. offset",
+      "White balance",
+      "Flare",
+      "Camera Curve",
+    ]) {
       await expect(table.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
     }
     // The first row carries the blue selection.
     await expect(table.locator("tr[data-image-id]").first()).toHaveClass(/pt-ip-row-selected/);
   });
 
-  test("EXIF columns are read-only text and flare is disabled with its tooltip", async ({ page }) => {
+  test("EXIF columns are read-only text and flare is disabled with its tooltip", async ({
+    page,
+  }) => {
     await boot(page, "image_parameters");
     const firstRow = page.locator("tr[data-image-id]").first();
     await expect(firstRow).toBeVisible();
@@ -34,7 +50,9 @@ test.describe("Image Parameters panel", () => {
     await expect(flare).toHaveText("0");
   });
 
-  test("double-click opens the full-precision inline editor and commits a pose", async ({ page }) => {
+  test("double-click opens the full-precision inline editor and commits a pose", async ({
+    page,
+  }) => {
     await boot(page, "image_parameters");
     const firstRow = page.locator("tr[data-image-id]").first();
     const yawCell = firstRow.locator("td").nth(3);

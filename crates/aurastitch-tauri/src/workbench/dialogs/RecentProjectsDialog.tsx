@@ -30,13 +30,13 @@ export function RecentProjectsDialog(props: {
                 <button
                   key={path}
                   onClick={() => void props.onOpenRecentProject(path)}
-                  className="rounded-box border border-base-300 bg-base-100 px-3 py-2 text-left text-sm shadow-sm transition hover:border-primary/30 hover:bg-primary/5"
+                  className="rounded-box border-base-300 bg-base-100 hover:border-primary/30 hover:bg-primary/5 border px-3 py-2 text-left text-sm shadow-sm transition"
                 >
                   {path}
                 </button>
               ))
             ) : (
-              <div className="text-sm text-base-content/45">{props.tr("(none)")}</div>
+              <div className="text-base-content/45 text-sm">{props.tr("(none)")}</div>
             )}
           </div>
         </section>
@@ -49,14 +49,16 @@ export function RecentProjectsDialog(props: {
                 <button
                   key={`${entry.kind}:${entry.path}`}
                   onClick={() => void props.onOpenRecentFile(entry)}
-                  className="rounded-box border border-base-300 bg-base-100 px-3 py-2 text-left text-sm shadow-sm transition hover:border-primary/30 hover:bg-primary/5"
+                  className="rounded-box border-base-300 bg-base-100 hover:border-primary/30 hover:bg-primary/5 border px-3 py-2 text-left text-sm shadow-sm transition"
                 >
                   <div className="truncate">{entry.path}</div>
-                  <div className="mt-1 text-xs text-base-content/55">{entry.kind.replace("_", " ")}</div>
+                  <div className="text-base-content/55 mt-1 text-xs">
+                    {entry.kind.replace("_", " ")}
+                  </div>
                 </button>
               ))
             ) : (
-              <div className="text-sm text-base-content/45">{props.tr("(none)")}</div>
+              <div className="text-base-content/45 text-sm">{props.tr("(none)")}</div>
             )}
           </div>
         </section>

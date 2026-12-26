@@ -18,11 +18,7 @@
  */
 
 /** Row-major 3x3 matrix `m[row][col]` (matches `CameraPose.rotation`). */
-export type Mat3 = [
-  [number, number, number],
-  [number, number, number],
-  [number, number, number],
-];
+export type Mat3 = [[number, number, number], [number, number, number], [number, number, number]];
 export type Vec3 = [number, number, number];
 
 /** The 13 engine projections (`Projection` in `aurastitch-core/src/types.rs`). */
@@ -154,7 +150,7 @@ function applyViewOffsetsForwardUv(
   u: number,
   v: number,
   offU: number,
-  offV: number
+  offV: number,
 ): [number, number] {
   const ou = Number.isFinite(offU) ? offU : 0;
   const ov = Number.isFinite(offV) ? offV : 0;
@@ -171,7 +167,7 @@ function applyViewOffsetsInverseUv(
   u: number,
   v: number,
   offU: number,
-  offV: number
+  offV: number,
 ): [number, number] {
   const ou = Number.isFinite(offU) ? offU : 0;
   const ov = Number.isFinite(offV) ? offV : 0;
@@ -222,7 +218,7 @@ export function worldDirForBaseOutput(
   y: number,
   rectilinearHfovDeg: number,
   offU: number,
-  offV: number
+  offV: number,
 ): Vec3 {
   const w = Math.max(2, baseW) - 1;
   const h = Math.max(2, baseH) - 1;
@@ -272,7 +268,7 @@ export function worldDirForBaseOutput(
         yEff,
         rectilinearHfovDeg,
         0,
-        0
+        0,
       );
       return mulMatVec(transpose3(ROT_X_90), d);
     }
@@ -286,7 +282,7 @@ export function worldDirForBaseOutput(
         yEff,
         rectilinearHfovDeg,
         0,
-        0
+        0,
       );
       return mulMatVec(transpose3(ROT_X_90), d);
     }
@@ -300,7 +296,7 @@ export function worldDirForBaseOutput(
         yEff,
         rectilinearHfovDeg,
         0,
-        0
+        0,
       );
       return mulMatVec(transpose3(ROT_X_90), d);
     }
@@ -324,9 +320,7 @@ export function worldDirForBaseOutput(
           ? (Math.max(1, Math.min(baseW, baseH)) - 1) * 0.5
           : Math.max(
               1e-9,
-              Math.sqrt(
-                (Math.max(1, baseW) - 1) ** 2 + (Math.max(1, baseH) - 1) ** 2
-              ) / 2
+              Math.sqrt((Math.max(1, baseW) - 1) ** 2 + (Math.max(1, baseH) - 1) ** 2) / 2,
             );
       const x = dx / rPx;
       const y = -dy / rPx;
@@ -357,7 +351,7 @@ export function worldDirForBaseOutput(
         yEff,
         rectilinearHfovDeg,
         0,
-        0
+        0,
       );
       return mulMatVec(ROT_X_90, d);
     }
@@ -375,9 +369,7 @@ export function worldDirForBaseOutput(
       const z = (-s * d + sqrtDisc) / (s + 1);
       const denom = Math.max(1e-12, d + z);
       const vec: Vec3 = [x * denom, y * denom, z];
-      return projection === "transverse_vedutismo"
-        ? mulMatVec(transpose3(ROT_X_90), vec)
-        : vec;
+      return projection === "transverse_vedutismo" ? mulMatVec(transpose3(ROT_X_90), vec) : vec;
     }
   }
 }
@@ -396,19 +388,13 @@ export function bearingFromPixelForProjection(
   wdirView: Vec3,
   rectilinearHfovDeg: number,
   offU: number,
-  offV: number
+  offV: number,
 ): [number, number] | null {
   const w = Math.max(2, baseW) - 1;
   const h = Math.max(2, baseH) - 1;
 
   const finishUv = (uRaw: number, vRaw: number): [number, number] => {
-    const [u0, v0] = applyViewOffsetsInverseUv(
-      projection,
-      uRaw,
-      vRaw,
-      offU,
-      offV
-    );
+    const [u0, v0] = applyViewOffsetsInverseUv(projection, uRaw, vRaw, offU, offV);
     return [u0 * w, v0 * h];
   };
 
@@ -419,10 +405,7 @@ export function bearingFromPixelForProjection(
       const lat = Math.asin(wdirView[1] / norm);
       const u = lon / TAU + 0.5;
       const latNorm = Math.min(1, Math.max(-1, lat / HALF_PI));
-      const t = tInvertCompression(
-        latNorm,
-        settings.equirectangular_compression
-      );
+      const t = tInvertCompression(latNorm, settings.equirectangular_compression);
       const v = 0.5 - t * 0.5;
       return finishUv(u, v);
     }
@@ -462,7 +445,7 @@ export function bearingFromPixelForProjection(
         wdir,
         rectilinearHfovDeg,
         offU,
-        offV
+        offV,
       );
     }
     case "transverse_cylindrical": {
@@ -475,7 +458,7 @@ export function bearingFromPixelForProjection(
         wdir,
         rectilinearHfovDeg,
         offU,
-        offV
+        offV,
       );
     }
     case "transverse_mercator": {
@@ -488,7 +471,7 @@ export function bearingFromPixelForProjection(
         wdir,
         rectilinearHfovDeg,
         offU,
-        offV
+        offV,
       );
     }
     case "rectilinear": {
@@ -519,9 +502,7 @@ export function bearingFromPixelForProjection(
           ? (Math.max(1, Math.min(baseW, baseH)) - 1) * 0.5
           : Math.max(
               1e-9,
-              Math.sqrt(
-                (Math.max(1, baseW) - 1) ** 2 + (Math.max(1, baseH) - 1) ** 2
-              ) / 2
+              Math.sqrt((Math.max(1, baseW) - 1) ** 2 + (Math.max(1, baseH) - 1) ** 2) / 2,
             );
       const u = 0.5 + (x * rPx) / w;
       const v = 0.5 - (y * rPx) / h;
@@ -551,7 +532,7 @@ export function bearingFromPixelForProjection(
         wdir,
         rectilinearHfovDeg,
         offU,
-        offV
+        offV,
       );
     }
     case "vedutismo":
@@ -593,9 +574,6 @@ export function yawPitchDegForWorldDir(worldDir: Vec3): [number, number] {
  * applies as its transpose to output directions
  * (`final_render_quality.rs:751-756`), then the result is normalized.
  */
-export function applyGlobalRotation(
-  globalRot: Mat3,
-  wdirView: Vec3
-): Vec3 {
+export function applyGlobalRotation(globalRot: Mat3, wdirView: Vec3): Vec3 {
   return normalize3(mulMatVec(transpose3(globalRot), wdirView));
 }

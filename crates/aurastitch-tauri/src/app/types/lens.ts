@@ -46,7 +46,12 @@ export type LensDbNoMatchV1 = {
 
 export type LensDbAutoMatchOutcomeV1 =
   | { status: "matched"; candidate: LensDbMatchCandidateV1; alternatives: LensDbMatchCandidateV1[] }
-  | { status: "ambiguous"; query: LensDbMatchQueryV1; candidates: LensDbMatchCandidateV1[]; guidance: string[] }
+  | {
+      status: "ambiguous";
+      query: LensDbMatchQueryV1;
+      candidates: LensDbMatchCandidateV1[];
+      guidance: string[];
+    }
   | { status: "no_match"; query: LensDbMatchQueryV1; reason: string; guidance: string[] };
 
 export type LensDbProjectDecisionV1 =

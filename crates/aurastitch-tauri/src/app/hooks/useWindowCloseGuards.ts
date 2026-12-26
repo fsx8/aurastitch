@@ -6,7 +6,9 @@ import type { ProjectStateResponse } from "../types";
 type CloseGuardDialogs = Pick<DialogApi, "confirm">;
 type CloseRequestEvent = { preventDefault?: () => void };
 type CloseGuardWindow = {
-  onCloseRequested?: (handler: (event: CloseRequestEvent) => void | Promise<void>) => Promise<() => void>;
+  onCloseRequested?: (
+    handler: (event: CloseRequestEvent) => void | Promise<void>,
+  ) => Promise<() => void>;
   destroy?: () => void | Promise<void>;
 };
 
@@ -64,21 +66,29 @@ export function useWindowCloseGuards({ tr, dialogs, stateRef }: UseWindowCloseGu
     // the app-quit path independently.
     if (typeof currentWindow.onCloseRequested === "function") {
       // Invoke on its Window receiver: Tauri's method calls this.listen.
-      void currentWindow.onCloseRequested(async (event) => {
-        if (appIsMacLikePlatform()) {
-          // Rust hides the main window on macOS; the session stays alive.
-          // Prevent Tauri's JS wrapper from destroying it after this callback.
+      void currentWindow
+        .onCloseRequested(async (event) => {
+          if (appIsMacLikePlatform()) {
+            // Rust hides the main window on macOS; the session stays alive.
+            // Prevent Tauri's JS wrapper from destroying it after this callback.
+            event.preventDefault?.();
+            return;
+          }
+          if (!stateRef.current?.dirty) return;
           event.preventDefault?.();
-          return;
-        }
-        if (!stateRef.current?.dirty) return;
-        event.preventDefault?.();
-        if (disposed || confirming) return;
-        confirming = true;
-        try {
-          if (await confirmLoss(false) && !disposed) await currentWindow.destroy?.();
-        } finally { confirming = false; }
-      }).then(stop => { if (disposed) stop(); else unlisten = stop; }).catch(() => {});
+          if (disposed || confirming) return;
+          confirming = true;
+          try {
+            if ((await confirmLoss(false)) && !disposed) await currentWindow.destroy?.();
+          } finally {
+            confirming = false;
+          }
+        })
+        .then((stop) => {
+          if (disposed) stop();
+          else unlisten = stop;
+        })
+        .catch(() => {});
     }
 
     void appListen("aurastitch://quit-requested", () => {
@@ -86,16 +96,31 @@ export function useWindowCloseGuards({ tr, dialogs, stateRef }: UseWindowCloseGu
       confirming = true;
       void (async () => {
         try {
-          if (await confirmLoss(true) && !disposed) await appInvoke("app_quit_confirmed");
-        } finally { confirming = false; }
+          if ((await confirmLoss(true)) && !disposed) await appInvoke("app_quit_confirmed");
+        } finally {
+          confirming = false;
+        }
       })().catch((error: unknown) => {
-        if (!disposed) void confirm({
-          title: tr("Error"), message: String(error),
-          confirmText: tr("OK"), cancelText: tr("OK"), defaultAction: "cancel",
-        });
+        if (!disposed)
+          void confirm({
+            title: tr("Error"),
+            message: String(error),
+            confirmText: tr("OK"),
+            cancelText: tr("OK"),
+            defaultAction: "cancel",
+          });
       });
-    }).then(stop => { if (disposed) stop(); else unlistenQuit = stop; }).catch(() => {});
+    })
+      .then((stop) => {
+        if (disposed) stop();
+        else unlistenQuit = stop;
+      })
+      .catch(() => {});
 
-    return () => { disposed = true; unlisten?.(); unlistenQuit?.(); };
+    return () => {
+      disposed = true;
+      unlisten?.();
+      unlistenQuit?.();
+    };
   }, [confirm, stateRef, tr]);
 }

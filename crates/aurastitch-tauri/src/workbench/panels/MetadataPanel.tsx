@@ -1,7 +1,7 @@
 import React from "react";
-import { useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
+import { useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtNumberField } from "../widgets/PtNumberField";
@@ -63,14 +63,11 @@ export function MetadataPanel() {
     : tr("No location was found in the source images.");
 
   const orientationLabel = hasOrientation
-    ? tr(
-        "Orientation from the source images: heading {h}°, pitch {p}°, roll {r}°.",
-        {
-          h: metadata?.heading_deg != null ? metadata.heading_deg : "—",
-          p: metadata?.pitch_deg != null ? metadata.pitch_deg : "—",
-          r: metadata?.roll_deg != null ? metadata.roll_deg : "—",
-        }
-      )
+    ? tr("Orientation from the source images: heading {h}°, pitch {p}°, roll {r}°.", {
+        h: metadata?.heading_deg != null ? metadata.heading_deg : "—",
+        p: metadata?.pitch_deg != null ? metadata.pitch_deg : "—",
+        r: metadata?.roll_deg != null ? metadata.roll_deg : "—",
+      })
     : tr("No orientation data was found in the source images.");
 
   return (
@@ -98,7 +95,7 @@ export function MetadataPanel() {
               <span className="pt-meta-note-hint">
                 {" "}
                 {tr(
-                  "GPS tags can be embedded on an export via Tools ▸ AuraStitch ▸ Fix Output Metadata."
+                  "GPS tags can be embedded on an export via Tools ▸ AuraStitch ▸ Fix Output Metadata.",
                 )}
               </span>
             ) : null}

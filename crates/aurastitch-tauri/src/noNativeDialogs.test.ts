@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { describe, expect, it } from "vite-plus/test";
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -23,7 +23,13 @@ describe("prompt-free regression gate", () => {
     const files = walk(root).filter((p) => {
       const ext = path.extname(p);
       if (!([".ts", ".tsx", ".js", ".jsx"] as const).includes(ext as any)) return false;
-      if (p.endsWith(".test.ts") || p.endsWith(".test.tsx") || p.endsWith(".test.js") || p.endsWith(".test.jsx")) return false;
+      if (
+        p.endsWith(".test.ts") ||
+        p.endsWith(".test.tsx") ||
+        p.endsWith(".test.js") ||
+        p.endsWith(".test.jsx")
+      )
+        return false;
       return true;
     });
 
@@ -35,7 +41,11 @@ describe("prompt-free regression gate", () => {
       const lines = txt.split(/\r?\n/g);
       for (let i = 0; i < lines.length; i++) {
         if (lines[i].match(re)) {
-          offenders.push({ file: path.relative(process.cwd(), f), line: i + 1, text: lines[i].trim() });
+          offenders.push({
+            file: path.relative(process.cwd(), f),
+            line: i + 1,
+            text: lines[i].trim(),
+          });
         }
       }
     }
@@ -48,7 +58,13 @@ describe("prompt-free regression gate", () => {
     const files = walk(root).filter((p) => {
       const ext = path.extname(p);
       if (!([".ts", ".tsx", ".js", ".jsx"] as const).includes(ext as any)) return false;
-      if (p.endsWith(".test.ts") || p.endsWith(".test.tsx") || p.endsWith(".test.js") || p.endsWith(".test.jsx")) return false;
+      if (
+        p.endsWith(".test.ts") ||
+        p.endsWith(".test.tsx") ||
+        p.endsWith(".test.js") ||
+        p.endsWith(".test.jsx")
+      )
+        return false;
       if (p.endsWith(path.join("components", "dialogs", "useDialogs.tsx"))) return false;
       if (p.endsWith(path.join("components", "dialogs", "PromptDialog.tsx"))) return false;
       return true;
@@ -62,7 +78,11 @@ describe("prompt-free regression gate", () => {
       const lines = txt.split(/\r?\n/g);
       for (let i = 0; i < lines.length; i++) {
         if (lines[i].match(re)) {
-          offenders.push({ file: path.relative(process.cwd(), f), line: i + 1, text: lines[i].trim() });
+          offenders.push({
+            file: path.relative(process.cwd(), f),
+            line: i + 1,
+            text: lines[i].trim(),
+          });
         }
       }
     }

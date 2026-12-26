@@ -1,13 +1,16 @@
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { UiModeTabId } from "../uiMode";
-import { normalizeUiTabId } from "../uiMode";
-import type { JobDetail, JobSummary, LaunchContextResponse, ProjectStateResponse, RecipeSummary } from "../app/types";
+import type {
+  JobDetail,
+  JobSummary,
+  LaunchContextResponse,
+  ProjectStateResponse,
+  RecipeSummary,
+} from "../app/types";
 import type { StitchMode } from "../app/types/editor";
 import type { ProjectOptimizeV1 } from "../app/types/editor";
-import type {
-  BatchListJobResponse,
-  ControlPointV1,
-} from "../app/types/project";
+import type { BatchListJobResponse, ControlPointV1 } from "../app/types/project";
+import type { UiModeTabId } from "../uiMode";
+import { normalizeUiTabId } from "../uiMode";
 import {
   rotationMatrixFromYawPitchRollDeg,
   yawPitchRollDegFromRotationMatrix,
@@ -182,7 +185,7 @@ const PROFILE_JOB_RESULT = {
       ],
     },
     null,
-    2
+    2,
   ),
 };
 const DEFAULT_LAUNCH_CONTEXT: LaunchContextResponse = {
@@ -258,7 +261,7 @@ function readGlParityFixture(searchParams: URLSearchParams): GlParityFixtureGlob
   const fixture = window.__GL_PARITY_FIXTURE__;
   if (!fixture || !Array.isArray(fixture.images) || !fixture.project) {
     throw new Error(
-      "gl-parity fixture requested (?fixture=gl-parity) but window.__GL_PARITY_FIXTURE__ is missing — open the page through e2e/pe-gl-parity.spec.ts"
+      "gl-parity fixture requested (?fixture=gl-parity) but window.__GL_PARITY_FIXTURE__ is missing — open the page through e2e/pe-gl-parity.spec.ts",
     );
   }
   return fixture;
@@ -366,14 +369,14 @@ function createLargeProjectState(): ProjectStateResponse {
               rotation: rotationMatrixFromYawPitchRollDeg(
                 ((index % 10) - 4.5) * 30,
                 ((index % 3) - 1) * 1.5,
-                ((index % 5) - 2) * 0.4
+                ((index % 5) - 2) * 0.4,
               ),
               focal_length_px: 1810,
               lens: null,
               ca: null,
               translation: null,
             },
-          ])
+          ]),
         ),
         inputs_hash: "browser-mock-solution-hash",
         mean_reprojection_error_px: 0.82,
@@ -453,7 +456,11 @@ function createLargeProjectState(): ProjectStateResponse {
           {
             id: "left",
             label: "Left",
-            rotation_rig_from_cam: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+            rotation_rig_from_cam: [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
             translation_rig: null,
             lock_rotation: true,
             lock_translation: true,
@@ -461,7 +468,11 @@ function createLargeProjectState(): ProjectStateResponse {
           {
             id: "right",
             label: "Right",
-            rotation_rig_from_cam: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+            rotation_rig_from_cam: [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
             translation_rig: null,
             lock_rotation: true,
             lock_translation: true,
@@ -480,7 +491,8 @@ function createLargeProjectState(): ProjectStateResponse {
         enabled: true,
         already_positioned_mode: "auto",
         detected_already_positioned: true,
-        detection_reason: "Detected already-positioned capture set from 148 metadata-tagged images.",
+        detection_reason:
+          "Detected already-positioned capture set from 148 metadata-tagged images.",
         images: Object.fromEntries(
           images
             .filter((image) => image.id % 8 === 0)
@@ -497,9 +509,10 @@ function createLargeProjectState(): ProjectStateResponse {
                   source_kind: "drone",
                   tags_used: ["drone-dji:GimbalYawDegree", "drone-dji:GimbalPitchDegree"],
                 },
-                warning: image.id % 24 === 0 ? "Metadata angle span is narrower than expected." : null,
+                warning:
+                  image.id % 24 === 0 ? "Metadata angle span is narrower than expected." : null,
               },
-            ])
+            ]),
         ),
       },
       photometric: {
@@ -667,9 +680,13 @@ function createJobs(): JobSummary[] {
       id: `job-${index + 1}`,
       kind,
       status,
-      progress: status === "succeeded" ? 1 : status === "running" ? 0.58 : status === "queued" ? 0 : 1,
+      progress:
+        status === "succeeded" ? 1 : status === "running" ? 0.58 : status === "queued" ? 0 : 1,
       started_at: `2026-03-22T${String(8 + (index % 10)).padStart(2, "0")}:${String((index * 7) % 60).padStart(2, "0")}:00Z`,
-      finished_at: status === "running" || status === "queued" ? null : `2026-03-22T${String(9 + (index % 10)).padStart(2, "0")}:${String((index * 7 + 5) % 60).padStart(2, "0")}:00Z`,
+      finished_at:
+        status === "running" || status === "queued"
+          ? null
+          : `2026-03-22T${String(9 + (index % 10)).padStart(2, "0")}:${String((index * 7 + 5) % 60).padStart(2, "0")}:00Z`,
       message:
         status === "running"
           ? "Blending overlap tiles"
@@ -691,11 +708,15 @@ function createJobDetails(jobs: JobSummary[]): Record<string, JobDetail> {
         logs: [
           { ts: "2026-03-22T09:10:00Z", level: "info", message: "Starting profile harness job." },
           { ts: "2026-03-22T09:10:04Z", level: "info", message: `Stage ${job.kind} prepared.` },
-          { ts: "2026-03-22T09:10:19Z", level: job.status === "failed" ? "error" : "info", message: job.message ?? "Job running." },
+          {
+            ts: "2026-03-22T09:10:19Z",
+            level: job.status === "failed" ? "error" : "info",
+            message: job.message ?? "Job running.",
+          },
         ],
         result_json: JSON.stringify(PROFILE_JOB_RESULT),
       },
-    ])
+    ]),
   );
 }
 
@@ -705,12 +726,22 @@ function createBatchJobs(): BatchListJob[] {
     name: `Capture ${String(index + 1).padStart(2, "0")}`,
     project_path: `/profile/batch/project-${String(index + 1).padStart(2, "0")}.aurastitch.json`,
     output_dir: `/profile/batch/out-${String(index + 1).padStart(2, "0")}`,
-    status: index % 5 === 0 ? "failed" : index % 4 === 0 ? "running" : index % 3 === 0 ? "pending" : "done",
+    status:
+      index % 5 === 0
+        ? "failed"
+        : index % 4 === 0
+          ? "running"
+          : index % 3 === 0
+            ? "pending"
+            : "done",
     attempts: index % 3,
     last_error: index % 5 === 0 ? "Lens metadata mismatch" : null,
     last_error_code: index % 5 === 0 ? "lens_metadata_mismatch" : null,
     started_at: `2026-03-22T${String(7 + (index % 6)).padStart(2, "0")}:00:00Z`,
-    finished_at: index % 4 === 0 || index % 3 === 0 ? null : `2026-03-22T${String(8 + (index % 6)).padStart(2, "0")}:20:00Z`,
+    finished_at:
+      index % 4 === 0 || index % 3 === 0
+        ? null
+        : `2026-03-22T${String(8 + (index % 6)).padStart(2, "0")}:20:00Z`,
   }));
 }
 
@@ -739,7 +770,8 @@ function createProfileData(): MutableProfileData {
         name: "Fast preview",
         description: "Speed-first profile for large capture sets",
         app_version_min: "0.1.0",
-        explanation_md: "Uses conservative overlap and reduced blend quality for preview iterations.",
+        explanation_md:
+          "Uses conservative overlap and reduced blend quality for preview iterations.",
       },
     ],
     lensDb: {
@@ -755,13 +787,33 @@ function createProfileData(): MutableProfileData {
               stable_id: "24mm-default",
               label: "24 mm",
               key: { focal_length_mm: 24 },
-              params: { fx: 6048, fy: 6048, cx: 4095.5, cy: 2730.5, k1: -0.018, k2: 0.001, k3: 0, p1: 0, p2: 0 },
+              params: {
+                fx: 6048,
+                fy: 6048,
+                cx: 4095.5,
+                cy: 2730.5,
+                k1: -0.018,
+                k2: 0.001,
+                k3: 0,
+                p1: 0,
+                p2: 0,
+              },
             },
             {
               stable_id: "35mm-default",
               label: "35 mm",
               key: { focal_length_mm: 35 },
-              params: { fx: 6048, fy: 6048, cx: 4095.5, cy: 2730.5, k1: -0.012, k2: 0, k3: 0, p1: 0, p2: 0 },
+              params: {
+                fx: 6048,
+                fy: 6048,
+                cx: 4095.5,
+                cy: 2730.5,
+                k1: -0.012,
+                k2: 0,
+                k3: 0,
+                p1: 0,
+                p2: 0,
+              },
             },
           ],
         },
@@ -776,7 +828,17 @@ function createProfileData(): MutableProfileData {
               stable_id: "default",
               label: null,
               key: { focal_length_mm: null },
-              params: { fx: 3800, fy: 3800, cx: 2047.5, cy: 1365.5, k1: -0.02, k2: 0, k3: 0, p1: 0, p2: 0 },
+              params: {
+                fx: 3800,
+                fy: 3800,
+                cx: 2047.5,
+                cy: 1365.5,
+                k1: -0.02,
+                k2: 0,
+                k3: 0,
+                p1: 0,
+                p2: 0,
+              },
             },
           ],
         },
@@ -793,8 +855,22 @@ function createProfileData(): MutableProfileData {
           origin: "factory",
           source: "Ricoh THETA V specifications (support.ricoh360.com); 1/2.3-inch CMOS x2",
         },
-        { stable_id: "samsung:sm-s911b", make: "samsung", model: "SM-S911B", sensor_diagonal_mm: 5.7, origin: "user", source: null },
-        { stable_id: "sony:ilce-7rm5", make: "Sony", model: "ILCE-7RM5", sensor_diagonal_mm: 43.3, origin: "user", source: null },
+        {
+          stable_id: "samsung:sm-s911b",
+          make: "samsung",
+          model: "SM-S911B",
+          sensor_diagonal_mm: 5.7,
+          origin: "user",
+          source: null,
+        },
+        {
+          stable_id: "sony:ilce-7rm5",
+          make: "Sony",
+          model: "ILCE-7RM5",
+          sensor_diagonal_mm: 43.3,
+          origin: "user",
+          source: null,
+        },
       ],
     },
     batchLists: {
@@ -890,10 +966,13 @@ function mockCpList(data: MutableProfileData, imageI?: number, imageJ?: number) 
     enabled: point.enabled !== false,
     weight: point.weight ?? 3,
     kind: "normal",
-    error_px: solutionAvailable ? mockCpErrorPx(point as { point_i: [number, number]; point_j: [number, number] }) : null,
+    error_px: solutionAvailable
+      ? mockCpErrorPx(point as { point_i: [number, number]; point_j: [number, number] })
+      : null,
   }));
   const filtered = points.filter((point) => {
-    if (imageI != null && imageJ != null) return point.image_i === imageI && point.image_j === imageJ;
+    if (imageI != null && imageJ != null)
+      return point.image_i === imageI && point.image_j === imageJ;
     if (imageI != null) return point.image_i === imageI || point.image_j === imageI;
     if (imageJ != null) return point.image_i === imageJ || point.image_j === imageJ;
     return true;
@@ -1065,13 +1144,23 @@ function createMockThumbPngBase64(imageId: number, warped: boolean): string {
     ctx.save();
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.rotate(((imageId % 5) - 2) * 0.06);
-    ctx.fillRect(-canvas.width / 2 + 9, -canvas.height / 2 + 6, canvas.width - 18, canvas.height - 12);
+    ctx.fillRect(
+      -canvas.width / 2 + 9,
+      -canvas.height / 2 + 6,
+      canvas.width - 18,
+      canvas.height - 12,
+    );
     ctx.restore();
   } else {
     ctx.fillStyle = `hsl(${hue} 32% 48%)`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = `hsl(${hue} 42% 28%)`;
-    ctx.fillRect(0, Math.round(canvas.height * 0.62), canvas.width, Math.round(canvas.height * 0.38));
+    ctx.fillRect(
+      0,
+      Math.round(canvas.height * 0.62),
+      canvas.width,
+      Math.round(canvas.height * 0.38),
+    );
   }
   const dataUrl = canvas.toDataURL("image/png");
   const comma = dataUrl.indexOf(",");
@@ -1162,7 +1251,8 @@ function createMockMaskPngBase64(data: MutableProfileData, imageId: number): str
  * (untouched projects keep byte-identical mock responses). */
 function createMaskOverlayResponseFor(data: MutableProfileData, args: Record<string, unknown>) {
   const mask = data.masks[Number(args.image_id ?? 0)];
-  const pngBase64 = mask?.loadedPngBase64 ?? createMockMaskPngBase64(data, Number(args.image_id ?? 0));
+  const pngBase64 =
+    mask?.loadedPngBase64 ?? createMockMaskPngBase64(data, Number(args.image_id ?? 0));
   if (pngBase64 === PROFILE_PREVIEW_PNG_BASE64) return createMaskOverlayResponse();
   return { png_base64: pngBase64 };
 }
@@ -1174,7 +1264,11 @@ function createMaskOverlayResponseFor(data: MutableProfileData, args: Record<str
  * `seam_constraints` marker so the tool surfaces react like the desktop
  * backend's (dirty flag included).
  */
-function handleSeamConstraintMutation(cmd: string, args: Record<string, unknown>, data: MutableProfileData) {
+function handleSeamConstraintMutation(
+  cmd: string,
+  args: Record<string, unknown>,
+  data: MutableProfileData,
+) {
   switch (cmd) {
     case "seam_constraint_get_overlay": {
       const constraints = data.state.project.seam_constraints;
@@ -1237,7 +1331,10 @@ function createMetadataFixPreview(path: string, args: Record<string, unknown>) {
     current: createMetadataSummary(),
     target: createMetadataSummary({
       gps:
-        args.lat_deg !== null && args.lat_deg !== undefined && args.lon_deg !== null && args.lon_deg !== undefined
+        args.lat_deg !== null &&
+        args.lat_deg !== undefined &&
+        args.lon_deg !== null &&
+        args.lon_deg !== undefined
           ? {
               lat_deg: Number(args.lat_deg),
               lon_deg: Number(args.lon_deg),
@@ -1253,7 +1350,13 @@ function createMetadataFixPreview(path: string, args: Record<string, unknown>) {
 }
 
 function createHelpPage(docPath: string) {
-  const title = (docPath.split("/").pop()?.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ") ?? "Help")
+  const title = (
+    docPath
+      .split("/")
+      .pop()
+      ?.replace(/\.[^.]+$/, "")
+      .replace(/[-_]/g, " ") ?? "Help"
+  )
     .split(" ")
     .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : word))
     .join(" ");
@@ -1304,7 +1407,8 @@ function createControlPointAssistantReport(state: ProjectStateResponse) {
               image_i: first.id,
               image_j: second.id,
               hint: "low_overlap",
-              reason: "Profile harness synthetic report: overlap confidence is low in the top-left sector.",
+              reason:
+                "Profile harness synthetic report: overlap confidence is low in the top-left sector.",
               num_keypoints_i: 482,
               num_keypoints_j: 501,
               num_raw_matches: 96,
@@ -1388,7 +1492,12 @@ function createLensDbAutoMatchResponse() {
   };
 }
 
-function createBatchBuilderPlan(inputDir: string, pattern: string, recursive: boolean, config: Record<string, unknown>) {
+function createBatchBuilderPlan(
+  inputDir: string,
+  pattern: string,
+  recursive: boolean,
+  config: Record<string, unknown>,
+) {
   const first = `${inputDir || "/profile/import"}/capture-001.dng`;
   const second = `${inputDir || "/profile/import"}/capture-002.dng`;
   const third = `${inputDir || "/profile/import"}/capture-003.dng`;
@@ -1427,7 +1536,13 @@ function createBatchBuilderPlan(inputDir: string, pattern: string, recursive: bo
     },
     diagnostics: {
       version: 1,
-      events: [{ kind: "info", group_id: "group-a", message: "Profile harness grouped images by timestamp." }],
+      events: [
+        {
+          kind: "info",
+          group_id: "group-a",
+          message: "Profile harness grouped images by timestamp.",
+        },
+      ],
     },
     jobs: [
       {
@@ -1471,13 +1586,17 @@ function installStorageSeed(tab: UiModeTabId, state: ProjectStateResponse) {
 
 function updateProjectState(
   data: MutableProfileData,
-  updater: (state: ProjectStateResponse) => ProjectStateResponse
+  updater: (state: ProjectStateResponse) => ProjectStateResponse,
 ) {
   data.state = updater(data.state);
   return clone(data.state);
 }
 
-function handleProjectMutation(cmd: string, args: Record<string, unknown>, data: MutableProfileData) {
+function handleProjectMutation(
+  cmd: string,
+  args: Record<string, unknown>,
+  data: MutableProfileData,
+) {
   switch (cmd) {
     case "project_set_metadata_placement_level_from_lines":
       return updateProjectState(data, (state) =>
@@ -1495,7 +1614,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               level_from_lines: Boolean(args.enabled),
             },
           },
-        })
+        }),
       );
     case "project_set_image_enabled":
       return updateProjectState(data, (state) =>
@@ -1504,10 +1623,12 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
           project: {
             ...state.project,
             images: state.project.images.map((image) =>
-              image.id === Number(args.image_id) ? { ...image, enabled: Boolean(args.enabled) } : image
+              image.id === Number(args.image_id)
+                ? { ...image, enabled: Boolean(args.enabled) }
+                : image,
             ),
           },
-        })
+        }),
       );
     case "project_set_images_enabled": {
       const ids = new Set(((args.image_ids as number[]) ?? []).map(Number));
@@ -1518,10 +1639,10 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
           project: {
             ...state.project,
             images: state.project.images.map((image) =>
-              ids.has(image.id) ? { ...image, enabled } : image
+              ids.has(image.id) ? { ...image, enabled } : image,
             ),
           },
-        })
+        }),
       );
     }
     case "metadata_set_output":
@@ -1534,19 +1655,19 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               ...state.project.metadata,
               use_source_gps:
                 args.use_source_gps === undefined
-                  ? state.project.metadata?.use_source_gps ?? null
+                  ? (state.project.metadata?.use_source_gps ?? null)
                   : (args.use_source_gps as boolean | null),
               use_source_orientation:
                 args.use_source_orientation === undefined
-                  ? state.project.metadata?.use_source_orientation ?? null
+                  ? (state.project.metadata?.use_source_orientation ?? null)
                   : (args.use_source_orientation as boolean | null),
               resolution_ppi:
                 args.resolution_ppi === undefined
-                  ? state.project.metadata?.resolution_ppi ?? null
+                  ? (state.project.metadata?.resolution_ppi ?? null)
                   : (args.resolution_ppi as number | null),
             },
           },
-        })
+        }),
       );
     case "project_set_image_viewpoint_correction":
       return updateProjectState(data, (state) =>
@@ -1557,10 +1678,10 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
             images: state.project.images.map((image) =>
               image.id === Number(args.image_id)
                 ? { ...image, viewpoint_correction: Boolean(args.enabled) }
-                : image
+                : image,
             ),
           },
-        })
+        }),
       );
     case "project_set_image_pose": {
       const poseImageId = Number(args.image_id);
@@ -1651,7 +1772,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
             ...state.project,
             images: state.project.images.filter((image) => !removed.has(image.id)),
           },
-        })
+        }),
       );
     }
     case "project_reorder_images":
@@ -1662,7 +1783,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
             ...state.project,
             images: reorderImagesByIds(state.project.images, (args.new_order as number[]) ?? []),
           },
-        })
+        }),
       );
     case "project_add_images": {
       const existingMax = Math.max(...data.state.project.images.map((image) => image.id), 0);
@@ -1687,7 +1808,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               })),
             ],
           },
-        })
+        }),
       );
     }
     case "project_set_photometric":
@@ -1700,9 +1821,10 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               (args.photometric as ProjectStateResponse["project"]["photometric"] | undefined) ??
               (args.settings as ProjectStateResponse["project"]["photometric"] | undefined) ??
               state.project.photometric,
-            optimize: (args.optimize as ProjectOptimizeV1 | null | undefined) ?? state.project.optimize,
+            optimize:
+              (args.optimize as ProjectOptimizeV1 | null | undefined) ?? state.project.optimize,
           },
-        })
+        }),
       );
     // The Create panel's Advanced output-color-space dropdown.
     // Backend semantics (`project_set_output_color_profiles`): a null
@@ -1743,7 +1865,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               hdr_workflow: "merge_to_hdr",
             },
           },
-        })
+        }),
       );
     case "project_set_control_point_assistant":
       return updateProjectState(data, (state) =>
@@ -1754,18 +1876,18 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
             control_point_assistant: {
               ...state.project.control_point_assistant,
               ...Object.fromEntries(
-                Object.entries(args).filter(([, value]) => value !== null && value !== undefined)
+                Object.entries(args).filter(([, value]) => value !== null && value !== undefined),
               ),
             },
           },
-        })
+        }),
       );
     // ---- control-point editing ----
     case "cp_list":
       return mockCpList(
         data,
         args.image_i == null ? undefined : Number(args.image_i),
-        args.image_j == null ? undefined : Number(args.image_j)
+        args.image_j == null ? undefined : Number(args.image_j),
       );
     case "cp_add": {
       const imageI = Number(args.image_i);
@@ -1805,7 +1927,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
           throw new Error("no control-point residuals available: align the project first");
         }
         deleteIndex = listed.reduce((worst, point) =>
-          (point.error_px ?? 0) > (worst.error_px ?? 0) ? point : worst
+          (point.error_px ?? 0) > (worst.error_px ?? 0) ? point : worst,
         ).index;
       }
       return updateProjectState(data, (state) => {
@@ -1831,7 +1953,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
           ...state,
           solution_stale: true,
           project: { ...state.project, control_points: null },
-        })
+        }),
       );
     case "cp_cleanup_non_adjacent": {
       // Mirrors the backend's CLI-cleanup filter: index distance, plus graph
@@ -1893,7 +2015,7 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
               ...state.project,
               control_points: kept.length > 0 ? { version: 1, points: kept } : null,
             },
-          })
+          }),
         ),
       };
     }
@@ -1904,7 +2026,9 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
         const cps = state.project.control_points;
         const errors =
           cps && cps.version === 1
-            ? cps.points.map((point) => mockCpErrorPx(point as { point_i: [number, number]; point_j: [number, number] }))
+            ? cps.points.map((point) =>
+                mockCpErrorPx(point as { point_i: [number, number]; point_j: [number, number] }),
+              )
             : [];
         const mean = errors.length > 0 ? errors.reduce((a, b) => a + b, 0) / errors.length : 0.4;
         const solution = state.project.camera_solution;
@@ -1923,7 +2047,13 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
       data.jobs = [synthetic, ...data.jobs];
       data.jobDetails[synthetic.id] = {
         job: synthetic,
-        logs: [{ ts: synthetic.started_at, level: "info", message: "Optimizer run queued (browser-mock)" }],
+        logs: [
+          {
+            ts: synthetic.started_at,
+            level: "info",
+            message: "Optimizer run queued (browser-mock)",
+          },
+        ],
         result_json: JSON.stringify(PROFILE_JOB_RESULT),
       };
       return synthetic.id;
@@ -1978,7 +2108,11 @@ function handleProjectMutation(cmd: string, args: Record<string, unknown>, data:
   }
 }
 
-function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: MutableProfileData) {
+function handleEditorMutation(
+  cmd: string,
+  args: Record<string, unknown>,
+  data: MutableProfileData,
+) {
   switch (cmd) {
     case "editor_set_output_size": {
       const width = Math.round(Number(args.width ?? 0));
@@ -1992,15 +2126,33 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
         const baseW = Math.max(1, editor.output_width);
         const baseH = Math.max(1, editor.output_height);
         const cropped = args.cropped === true && !!old && old.width > 0 && old.height > 0;
-        const newW = Math.min(16384, Math.max(1, Math.round(cropped ? width * baseW / old!.width : width)));
-        const newH = Math.min(16384, Math.max(1, Math.round(cropped ? height * baseH / old!.height : height)));
-        const crop = old ? (() => {
-          const x = Math.round(old.x * newW / baseW);
-          const y = Math.round(old.y * newH / baseH);
-          const w = cropped ? (width * baseW > 16384 * old.width ? Math.max(1, Math.round(old.width * newW / baseW)) : Math.min(width, newW)) : Math.round((old.x + old.width) * newW / baseW) - x;
-          const h = cropped ? (height * baseH > 16384 * old.height ? Math.max(1, Math.round(old.height * newH / baseH)) : Math.min(height, newH)) : Math.round((old.y + old.height) * newH / baseH) - y;
-          return w > 0 && h > 0 ? { x: Math.min(x, newW - w), y: Math.min(y, newH - h), width: w, height: h } : null;
-        })() : null;
+        const newW = Math.min(
+          16384,
+          Math.max(1, Math.round(cropped ? (width * baseW) / old!.width : width)),
+        );
+        const newH = Math.min(
+          16384,
+          Math.max(1, Math.round(cropped ? (height * baseH) / old!.height : height)),
+        );
+        const crop = old
+          ? (() => {
+              const x = Math.round((old.x * newW) / baseW);
+              const y = Math.round((old.y * newH) / baseH);
+              const w = cropped
+                ? width * baseW > 16384 * old.width
+                  ? Math.max(1, Math.round((old.width * newW) / baseW))
+                  : Math.min(width, newW)
+                : Math.round(((old.x + old.width) * newW) / baseW) - x;
+              const h = cropped
+                ? height * baseH > 16384 * old.height
+                  ? Math.max(1, Math.round((old.height * newH) / baseH))
+                  : Math.min(height, newH)
+                : Math.round(((old.y + old.height) * newH) / baseH) - y;
+              return w > 0 && h > 0
+                ? { x: Math.min(x, newW - w), y: Math.min(y, newH - h), width: w, height: h }
+                : null;
+            })()
+          : null;
         return markDirty({
           ...state,
           project: {
@@ -2025,8 +2177,13 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
               ...state.project.editor_ui,
               detail_viewer: {
                 ...state.project.editor_ui.detail_viewer,
-                mode: (args.mode as "zoom" | "perspective" | null) ?? state.project.editor_ui.detail_viewer.mode,
-                zoom: args.zoom == null ? state.project.editor_ui.detail_viewer.zoom : Number(args.zoom),
+                mode:
+                  (args.mode as "zoom" | "perspective" | null) ??
+                  state.project.editor_ui.detail_viewer.mode,
+                zoom:
+                  args.zoom == null
+                    ? state.project.editor_ui.detail_viewer.zoom
+                    : Number(args.zoom),
                 source_image_id:
                   args.source_image_id === undefined
                     ? state.project.editor_ui.detail_viewer.source_image_id
@@ -2034,13 +2191,14 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
               },
             },
           },
-        })
+        }),
       );
     case "editor_set_post_process_preview_mode":
       return updateProjectState(data, (state) => ({
         ...state,
         editor_preview_mode:
-          (args.preview_mode as ProjectStateResponse["editor_preview_mode"] | undefined) ?? state.editor_preview_mode,
+          (args.preview_mode as ProjectStateResponse["editor_preview_mode"] | undefined) ??
+          state.editor_preview_mode,
         project: {
           ...state.project,
           editor_ui: {
@@ -2048,8 +2206,8 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
             post_process: {
               ...(state.project.editor_ui.post_process ?? {}),
               preview_mode:
-                (args.preview_mode as "display_referred" | "true_hdr" | undefined)
-                ?? state.project.editor_ui.post_process?.preview_mode,
+                (args.preview_mode as "display_referred" | "true_hdr" | undefined) ??
+                state.project.editor_ui.post_process?.preview_mode,
             },
           },
         },
@@ -2068,7 +2226,7 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
               },
             },
           },
-        })
+        }),
       );
     case "editor_reset_crop":
       // Mirror the backend: clears editor.crop_rect and returns the full
@@ -2078,7 +2236,7 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
         markDirty({
           ...state,
           project: { ...state.project, editor: { ...state.project.editor, crop_rect: null } },
-        })
+        }),
       );
     case "editor_set_crop_rect":
       return updateProjectState(data, (state) =>
@@ -2091,7 +2249,7 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
               crop_rect: clone(args as ProjectStateResponse["project"]["editor"]["crop_rect"]),
             },
           },
-        })
+        }),
       );
     case "editor_set_rotation":
       // The backend command takes `yaw_deg`/`pitch_deg`/`roll_deg`; the
@@ -2107,12 +2265,16 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
               global_yaw_deg:
                 args.yaw_deg == null ? state.project.editor.global_yaw_deg : Number(args.yaw_deg),
               global_pitch_deg:
-                args.pitch_deg == null ? state.project.editor.global_pitch_deg : Number(args.pitch_deg),
+                args.pitch_deg == null
+                  ? state.project.editor.global_pitch_deg
+                  : Number(args.pitch_deg),
               global_roll_deg:
-                args.roll_deg == null ? state.project.editor.global_roll_deg : Number(args.roll_deg),
+                args.roll_deg == null
+                  ? state.project.editor.global_roll_deg
+                  : Number(args.roll_deg),
             },
           },
-        })
+        }),
       );
     case "editor_set_view_offset":
       return updateProjectState(data, (state) =>
@@ -2123,12 +2285,16 @@ function handleEditorMutation(cmd: string, args: Record<string, unknown>, data: 
             editor: {
               ...state.project.editor,
               view_offset_u:
-                args.view_offset_u == null ? state.project.editor.view_offset_u : Number(args.view_offset_u),
+                args.view_offset_u == null
+                  ? state.project.editor.view_offset_u
+                  : Number(args.view_offset_u),
               view_offset_v:
-                args.view_offset_v == null ? state.project.editor.view_offset_v : Number(args.view_offset_v),
+                args.view_offset_v == null
+                  ? state.project.editor.view_offset_v
+                  : Number(args.view_offset_v),
             },
           },
-        })
+        }),
       );
     default:
       if (cmd.startsWith("editor_")) {
@@ -2301,8 +2467,12 @@ function handleBatchMutation(cmd: string, args: Record<string, unknown>, data: M
             jobs: [job],
           };
       detail.total_jobs = detail.jobs.length;
-      detail.pending_jobs = detail.jobs.filter((candidate) => candidate.status === "pending").length;
-      detail.running_jobs = detail.jobs.filter((candidate) => candidate.status === "running").length;
+      detail.pending_jobs = detail.jobs.filter(
+        (candidate) => candidate.status === "pending",
+      ).length;
+      detail.running_jobs = detail.jobs.filter(
+        (candidate) => candidate.status === "running",
+      ).length;
       detail.done_jobs = detail.jobs.filter((candidate) => candidate.status === "done").length;
       detail.failed_jobs = detail.jobs.filter((candidate) => candidate.status === "failed").length;
       data.batchLists[path] = detail;
@@ -2350,10 +2520,12 @@ function handleBatchMutation(cmd: string, args: Record<string, unknown>, data: M
         {
           output_path: "/profile/batch/out-04/pano.jpg",
           output_dir: "/profile/batch/out-04",
-          run_report: { gpu: { warp_sampling: { used: true, selected_device_name: "Apple M3 Max" } } },
+          run_report: {
+            gpu: { warp_sampling: { used: true, selected_device_name: "Apple M3 Max" } },
+          },
         },
         null,
-        2
+        2,
       );
     case "batch_queue_start":
       data.queueStatusByPath[statePath] = {
@@ -2389,7 +2561,7 @@ function handleBatchMutation(cmd: string, args: Record<string, unknown>, data: M
                 ...job,
                 status: cmd === "batch_job_retry" ? "pending" : "failed",
               }
-            : job
+            : job,
         ),
       };
       return clone(data.batchLists[statePath]);
@@ -2432,836 +2604,870 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
   installStorageSeed(selectedTab, data.state);
   mockWindows("main");
   mockConvertFileSrc(inferMockOsName());
-  mockIPC((cmd, rawArgs) => {
-    const args = (rawArgs ?? {}) as Record<string, unknown>;
+  mockIPC(
+    (cmd, rawArgs) => {
+      const args = (rawArgs ?? {}) as Record<string, unknown>;
 
-    if (glParityFixture) {
-      // Fixture-scoped overrides ahead of the canned handlers: the texture
-      // seam serves the real generator PNGs (the renderer's principal points
-      // need the true 512×256 source size) and the read serves the
-      // engine's solved gains through the production shape.
-      if (cmd === "load_image_preview_by_id") {
-        const id = Number(args.image_id ?? 0);
-        const image = glParityFixture.images.find((candidate) => candidate.id === id);
-        if (!image) throw new Error(`gl-parity fixture: no image ${id}`);
-        return {
-          png_base64: image.pngBase64,
-          original_width: image.width,
-          original_height: image.height,
-          preview_width: image.width,
-          preview_height: image.height,
-        };
+      if (glParityFixture) {
+        // Fixture-scoped overrides ahead of the canned handlers: the texture
+        // seam serves the real generator PNGs (the renderer's principal points
+        // need the true 512×256 source size) and the read serves the
+        // engine's solved gains through the production shape.
+        if (cmd === "load_image_preview_by_id") {
+          const id = Number(args.image_id ?? 0);
+          const image = glParityFixture.images.find((candidate) => candidate.id === id);
+          if (!image) throw new Error(`gl-parity fixture: no image ${id}`);
+          return {
+            png_base64: image.pngBase64,
+            original_width: image.width,
+            original_height: image.height,
+            preview_width: image.width,
+            preview_height: image.height,
+          };
+        }
+        if (cmd === "editor_get_render_extras") {
+          return { gains: glParityFixture.gains, seam: null };
+        }
       }
-      if (cmd === "editor_get_render_extras") {
-        return { gains: glParityFixture.gains, seam: null };
-      }
-    }
 
-    switch (cmd) {
-      case "app_get_launch_context":
-        return clone(DEFAULT_LAUNCH_CONTEXT);
-      case "settings_get":
-        return {
-          preferences: clone(data.state.preferences),
-          preferences_sources: clone(data.state.preferences_sources ?? {}),
-          managed_defaults_path: data.state.managed_defaults_path ?? null,
-          managed_defaults_warnings: clone(data.state.managed_defaults_warnings ?? []),
-        };
-      case "settings_list_gpu_devices":
-        return clone(DEFAULT_GPU_DEVICES);
-      case "settings_get_monitor_preview_status":
-        return clone(DEFAULT_MONITOR_STATUS);
-      case "image_dimensions": {
-        const path = String(args.path ?? "");
-        const match = path.match(/capture-(\d+)/);
-        const index = Number(match?.[1] ?? "1");
-        return {
-          width: 8192,
-          height: index % 3 === 0 ? 5464 : 4096,
-        };
-      }
-      case "image_embedded_metadata_summary":
-        return {
-          format: "jpeg",
-          image_width: 8192,
-          image_height: 4096,
-          photosphere_equirect: true,
-          gps: null,
-          heading_deg: 0,
-          pitch_deg: 0,
-          roll_deg: 0,
-        };
-      case "editor_render_preview":
-        return {
-          png_base64: PROFILE_PREVIEW_PNG_BASE64,
-          width: 2048,
-          height: 1024,
-          warnings: [],
-        };
-      case "detail_view_render":
-        // Synthetic detail sample (512² patch) for the Detail Viewer
-        // window in the browser harness; the desktop command renders the
-        // real 1:1 crop.
-        return {
-          png_base64: createMockDetailPngBase64(),
-          width: 512,
-          height: 512,
-        };
-      case "detail_view_save_snapshot": {
-        // The harness has no pipeline render: hand back the same synthetic
-        // patch dimensions and echo the (dialog-provided) path so the save
-        // flow stays exercisable.
-        const outPath = String(args.out_path ?? "/profile/out/detail-snapshot.png");
-        dialogSaveCounter += 1;
-        return { width: 512, height: 512, path: outPath };
-      }
-      case "sample_pixel_color": {
-        // Deterministic synthetic sample (a mid-orange) so the Color sampler
-        // readout is exercisable in the browser harness; the desktop command
-        // renders the 9px linear window through the pipeline.
-        const u = Number(args.u ?? 0.5);
-        const v = Number(args.v ?? 0.5);
-        const r8 = Math.round(u * 255);
-        const g8 = 128;
-        const b8 = Math.round((1 - v) * 255);
-        return {
-          rgb8: [r8, g8, b8],
-          rgb_f32: [r8 / 255, g8 / 255, b8 / 255],
-          u,
-          v,
-          x_base: Math.round(u * 4000),
-          y_base: Math.round(v * 2000),
-          preview_mode: data.state.editor_preview_mode === "true_hdr" ? "true_hdr" : "display_referred",
-        };
-      }
-      case "editor_get_render_extras":
-        // Read: no solved gains in the mock (the renderer falls back to
-        // project overrides, else 1). A small synthetic SeamMap label map
-        // (two halves) exercises the seams-mode GL boundary rendering in the
-        // browser harness; the real desktop run publishes the pipeline's map.
-        return {
-          gains: null,
-          seam: {
-            width: 64,
-            height: 32,
-            labels: Array.from({ length: 64 * 32 }, (_, i) => (i % 64 < 32 ? 1 : 2)),
-          },
-        };
-      case "lens_profiles_get_status":
-        return {
-          profiles: [],
-          lens_groups: [],
-        };
-      case "project_get":
-        return clone(data.state);
-      case "project_save": {
-        const path = args.path == null ? null : String(args.path);
-        data.state = {
-          ...data.state,
-          dirty: false,
-          undo: {
-            ...data.state.undo,
-            can_undo: data.state.undo?.can_undo ?? false,
-            undo_len: data.state.undo?.undo_len ?? 0,
-          },
-          project_path: path ?? data.state.project_path,
-        };
-        return clone(data.state);
-      }
-      case "jobs_list":
-        return clone(advanceMockJobs(data.jobs, data));
-      case "job_get": {
-        const detail = data.jobDetails[String(args.job_id)];
-        if (!detail) return null;
-        const [advanced] = advanceMockJobs([detail.job], data);
-        return clone({ ...detail, job: advanced });
-      }
-      case "recipes_list_builtin":
-        return clone(data.recipes);
-      case "project_list_recovery_points":
-        return [];
-      case "cache_stats":
-        return {
-          cache_dir: "/profile/cache",
-          total_bytes: 2147483648,
-          bytes_by_namespace: {
-            preview: 734003200,
-            render: 939524096,
-            masks: 474480640,
-          },
-        };
-      case "app_register_session_target":
-      case "app_unregister_session_target":
-      case "app_open_path_in_new_window":
-      case "app_get_recent_files":
-      case "open_path":
-      case "open_containing_folder":
-      case "external_tools_open_path":
-        return cmd === "app_get_recent_files"
-          ? [
-              { path: PROFILE_PROJECT_PATH, kind: "project" },
-              { path: "/profile/viewer/pano-equirect.jpg", kind: "viewer" },
-            ]
-          : null;
-      case "external_tools_get_config":
-        return {
-          config_path: "/profile/config/external_tools.json",
-          data: {
-            version: 1,
-            editors: [
-              {
-                id: "ps",
-                name: "Photoshop",
-                executable: "/Applications/Adobe Photoshop 2025.app",
-                args: ["{path}"],
-              },
-              {
-                id: "affinity",
-                name: "Affinity Photo",
-                executable: "/Applications/Affinity Photo 2.app",
-                args: ["{path}"],
-              },
-            ],
-            presets: [
-              {
-                id: "layers-review",
-                name: "Layers Review",
-                editor_id: "ps",
-                out_dir: "/profile/roundtrip/layers-review",
-                open: "manifest",
-                kind: {
-                  type: "layers",
-                  downscale: 2,
-                  format: "tiff",
-                  layers_mode: "rgba",
-                  include_masks: true,
-                  include_seam: true,
-                  compression: "lzw",
-                  bigtiff: "auto",
-                  photoshop_bridge: true,
-                },
-              },
-            ],
-          },
-        };
-      case "external_tools_save_config":
-        return {
-          config_path: "/profile/config/external_tools.json",
-          data: clone(args.config),
-        };
-      case "roundtrip_reimport_handoff":
-      case "roundtrip_reimport_layers":
-        return {
-          changed: ["patches", "masks"],
-          preview_only: Boolean(args.dry_run),
-          summary: "Profile harness reimport report",
-        };
-      case "roundtrip_layers_bridge_photoshop":
-        return {
-          out: args.out_path ?? "/profile/roundtrip/photoshop_import.jsx",
-        };
-      case "help_get_page":
-        return createHelpPage(String(args.doc_path ?? "docs/browser-mock.md"));
-      case "help_get_asset_base64":
-        return {
-          asset_path: String(args.asset_path ?? "docs/assets/browser-mock.png"),
-          mime: "image/png",
-          base64: PROFILE_PREVIEW_PNG_BASE64,
-        };
-      case "open_external":
-        return null;
-      case "app_plan_open_paths":
-        return createOpenPathPlan(((args.paths as string[]) ?? []).filter(Boolean));
-      case "hooks_status":
-        return {
-          runtime_enabled: true,
-          acknowledged_risks: true,
-          allow_user_config: true,
-          allow_project_config: true,
-          user: {
-            path: "/profile/config/hooks.json",
-            exists: true,
-            enabled: true,
-            pre_hooks: 2,
-            post_hooks: 1,
-            error: null,
-          },
-          project: {
-            path: "/profile/project/hooks.json",
-            exists: true,
-            enabled: true,
-            pre_hooks: 1,
-            post_hooks: 1,
-            error: null,
-          },
-        };
-      case "hooks_validate_config":
-        return {
-          path: args.path,
-          valid: true,
-          issues: [],
-        };
-      case "hooks_preview_test":
-        return {
-          stage: args.stage,
-          hooks: [
-            { id: "preflight", command: "echo preflight", enabled: true },
-            { id: "archive", command: "echo archive", enabled: true },
-          ],
-        };
-      case "job_start_hooks_test":
-        return `hooks-${Date.now()}`;
-      case "plugins_inventory":
-        return {
-          items: [
-            {
-              kind: "blend",
-              id: "blend:smart-seam-v1",
-              available: true,
-              status: "ok",
-              message: "Pinned to verified binary",
-              deterministic_ready: true,
-              selected_by_project: false,
-              capabilities: ["multiband", "seam-cost"],
-              tool_ids: ["smartblend"],
-              tool_statuses: [
+      switch (cmd) {
+        case "app_get_launch_context":
+          return clone(DEFAULT_LAUNCH_CONTEXT);
+        case "settings_get":
+          return {
+            preferences: clone(data.state.preferences),
+            preferences_sources: clone(data.state.preferences_sources ?? {}),
+            managed_defaults_path: data.state.managed_defaults_path ?? null,
+            managed_defaults_warnings: clone(data.state.managed_defaults_warnings ?? []),
+          };
+        case "settings_list_gpu_devices":
+          return clone(DEFAULT_GPU_DEVICES);
+        case "settings_get_monitor_preview_status":
+          return clone(DEFAULT_MONITOR_STATUS);
+        case "image_dimensions": {
+          const path = String(args.path ?? "");
+          const match = path.match(/capture-(\d+)/);
+          const index = Number(match?.[1] ?? "1");
+          return {
+            width: 8192,
+            height: index % 3 === 0 ? 5464 : 4096,
+          };
+        }
+        case "image_embedded_metadata_summary":
+          return {
+            format: "jpeg",
+            image_width: 8192,
+            image_height: 4096,
+            photosphere_equirect: true,
+            gps: null,
+            heading_deg: 0,
+            pitch_deg: 0,
+            roll_deg: 0,
+          };
+        case "editor_render_preview":
+          return {
+            png_base64: PROFILE_PREVIEW_PNG_BASE64,
+            width: 2048,
+            height: 1024,
+            warnings: [],
+          };
+        case "detail_view_render":
+          // Synthetic detail sample (512² patch) for the Detail Viewer
+          // window in the browser harness; the desktop command renders the
+          // real 1:1 crop.
+          return {
+            png_base64: createMockDetailPngBase64(),
+            width: 512,
+            height: 512,
+          };
+        case "detail_view_save_snapshot": {
+          // The harness has no pipeline render: hand back the same synthetic
+          // patch dimensions and echo the (dialog-provided) path so the save
+          // flow stays exercisable.
+          const outPath = String(args.out_path ?? "/profile/out/detail-snapshot.png");
+          dialogSaveCounter += 1;
+          return { width: 512, height: 512, path: outPath };
+        }
+        case "sample_pixel_color": {
+          // Deterministic synthetic sample (a mid-orange) so the Color sampler
+          // readout is exercisable in the browser harness; the desktop command
+          // renders the 9px linear window through the pipeline.
+          const u = Number(args.u ?? 0.5);
+          const v = Number(args.v ?? 0.5);
+          const r8 = Math.round(u * 255);
+          const g8 = 128;
+          const b8 = Math.round((1 - v) * 255);
+          return {
+            rgb8: [r8, g8, b8],
+            rgb_f32: [r8 / 255, g8 / 255, b8 / 255],
+            u,
+            v,
+            x_base: Math.round(u * 4000),
+            y_base: Math.round(v * 2000),
+            preview_mode:
+              data.state.editor_preview_mode === "true_hdr" ? "true_hdr" : "display_referred",
+          };
+        }
+        case "editor_get_render_extras":
+          // Read: no solved gains in the mock (the renderer falls back to
+          // project overrides, else 1). A small synthetic SeamMap label map
+          // (two halves) exercises the seams-mode GL boundary rendering in the
+          // browser harness; the real desktop run publishes the pipeline's map.
+          return {
+            gains: null,
+            seam: {
+              width: 64,
+              height: 32,
+              labels: Array.from({ length: 64 * 32 }, (_, i) => (i % 64 < 32 ? 1 : 2)),
+            },
+          };
+        case "lens_profiles_get_status":
+          return {
+            profiles: [],
+            lens_groups: [],
+          };
+        case "project_get":
+          return clone(data.state);
+        case "project_save": {
+          const path = args.path == null ? null : String(args.path);
+          data.state = {
+            ...data.state,
+            dirty: false,
+            undo: {
+              ...data.state.undo,
+              can_undo: data.state.undo?.can_undo ?? false,
+              undo_len: data.state.undo?.undo_len ?? 0,
+            },
+            project_path: path ?? data.state.project_path,
+          };
+          return clone(data.state);
+        }
+        case "jobs_list":
+          return clone(advanceMockJobs(data.jobs, data));
+        case "job_get": {
+          const detail = data.jobDetails[String(args.job_id)];
+          if (!detail) return null;
+          const [advanced] = advanceMockJobs([detail.job], data);
+          return clone({ ...detail, job: advanced });
+        }
+        case "recipes_list_builtin":
+          return clone(data.recipes);
+        case "project_list_recovery_points":
+          return [];
+        case "cache_stats":
+          return {
+            cache_dir: "/profile/cache",
+            total_bytes: 2147483648,
+            bytes_by_namespace: {
+              preview: 734003200,
+              render: 939524096,
+              masks: 474480640,
+            },
+          };
+        case "app_register_session_target":
+        case "app_unregister_session_target":
+        case "app_open_path_in_new_window":
+        case "app_get_recent_files":
+        case "open_path":
+        case "open_containing_folder":
+        case "external_tools_open_path":
+          return cmd === "app_get_recent_files"
+            ? [
+                { path: PROFILE_PROJECT_PATH, kind: "project" },
+                { path: "/profile/viewer/pano-equirect.jpg", kind: "viewer" },
+              ]
+            : null;
+        case "external_tools_get_config":
+          return {
+            config_path: "/profile/config/external_tools.json",
+            data: {
+              version: 1,
+              editors: [
                 {
-                  tool_id: "smartblend",
-                  configured: true,
-                  executable: "/usr/local/bin/smartblend",
-                  executable_exists: true,
-                  pinned_version: "1.2.0",
-                  version_args: ["--version"],
-                  reported_version: "1.2.0",
-                  verified: true,
-                  message: null,
+                  id: "ps",
+                  name: "Photoshop",
+                  executable: "/Applications/Adobe Photoshop 2025.app",
+                  args: ["{path}"],
+                },
+                {
+                  id: "affinity",
+                  name: "Affinity Photo",
+                  executable: "/Applications/Affinity Photo 2.app",
+                  args: ["{path}"],
+                },
+              ],
+              presets: [
+                {
+                  id: "layers-review",
+                  name: "Layers Review",
+                  editor_id: "ps",
+                  out_dir: "/profile/roundtrip/layers-review",
+                  open: "manifest",
+                  kind: {
+                    type: "layers",
+                    downscale: 2,
+                    format: "tiff",
+                    layers_mode: "rgba",
+                    include_masks: true,
+                    include_seam: true,
+                    compression: "lzw",
+                    bigtiff: "auto",
+                    photoshop_bridge: true,
+                  },
                 },
               ],
             },
-            {
-              kind: "cpgen",
-              id: "cpgen:external-json-v1",
-              available: true,
-              status: "ok",
-              message: "Stable external CP generator",
-              deterministic_ready: true,
-              selected_by_project: true,
-              capabilities: ["json"],
-              tool_ids: ["cpgen-cli"],
-              tool_statuses: [
-                {
-                  tool_id: "cpgen-cli",
-                  configured: true,
-                  executable: "/usr/local/bin/cpgen-cli",
-                  executable_exists: true,
-                  pinned_version: "0.9.4",
-                  version_args: ["--version"],
-                  reported_version: "0.9.4",
-                  verified: true,
-                  message: null,
-                },
-              ],
+          };
+        case "external_tools_save_config":
+          return {
+            config_path: "/profile/config/external_tools.json",
+            data: clone(args.config),
+          };
+        case "roundtrip_reimport_handoff":
+        case "roundtrip_reimport_layers":
+          return {
+            changed: ["patches", "masks"],
+            preview_only: Boolean(args.dry_run),
+            summary: "Profile harness reimport report",
+          };
+        case "roundtrip_layers_bridge_photoshop":
+          return {
+            out: args.out_path ?? "/profile/roundtrip/photoshop_import.jsx",
+          };
+        case "help_get_page":
+          return createHelpPage(String(args.doc_path ?? "docs/browser-mock.md"));
+        case "help_get_asset_base64":
+          return {
+            asset_path: String(args.asset_path ?? "docs/assets/browser-mock.png"),
+            mime: "image/png",
+            base64: PROFILE_PREVIEW_PNG_BASE64,
+          };
+        case "open_external":
+          return null;
+        case "app_plan_open_paths":
+          return createOpenPathPlan(((args.paths as string[]) ?? []).filter(Boolean));
+        case "hooks_status":
+          return {
+            runtime_enabled: true,
+            acknowledged_risks: true,
+            allow_user_config: true,
+            allow_project_config: true,
+            user: {
+              path: "/profile/config/hooks.json",
+              exists: true,
+              enabled: true,
+              pre_hooks: 2,
+              post_hooks: 1,
+              error: null,
             },
-          ],
-        };
-      case "adapters_status":
-      case "adapters_save_project_config":
-        return {
-          user_config_path: "/profile/config/adapters.json",
-          project_config_path: "/profile/project/adapters.json",
-          project_config: clone(
-            (args.config as Record<string, unknown>) ?? {
-              version: 1,
-              allow_nondeterministic: false,
-              tools: {
-                smartblend: {
-                  executable: "/usr/local/bin/smartblend",
-                  pinned_version: "1.2.0",
-                  version_args: ["--version"],
-                },
-                "cpgen-cli": {
-                  executable: "/usr/local/bin/cpgen-cli",
-                  pinned_version: "0.9.4",
-                  version_args: ["--version"],
-                },
-              },
-            }
-          ),
-          effective_config: clone(
-            (args.config as Record<string, unknown>) ?? {
-              version: 1,
-              allow_nondeterministic: false,
-              tools: {
-                smartblend: {
-                  executable: "/usr/local/bin/smartblend",
-                  pinned_version: "1.2.0",
-                  version_args: ["--version"],
-                },
-                "cpgen-cli": {
-                  executable: "/usr/local/bin/cpgen-cli",
-                  pinned_version: "0.9.4",
-                  version_args: ["--version"],
-                },
-              },
-            }
-          ),
-        };
-      case "plugins_export_inventory_snapshot":
-        return {
-          out_path: args.out_path,
-        };
-      case "dialog_open_folder":
-        data.dialogs.calls.push({ command: cmd, args });
-        return "/profile/roundtrip/layers";
-      case "dialog_open_files": {
-        data.dialogs.calls.push({ command: cmd, args });
-        // Scriptable fake (window.__AURASTITCH_MOCK_DIALOGS__): a preset result
-        // (array, or null = scripted cancel) is consumed once; without one the
-        // canned synthetic file keeps the picker-driven flows (metadata fix
-        // path, imports) exercisable in the browser harness.
-        const nextOpen = data.dialogs.nextOpen;
-        data.dialogs.nextOpen = undefined;
-        if (nextOpen !== undefined) return nextOpen;
-        return ["/profile/out/pano-final.png"];
-      }
-      case "dialog_save_file": {
-        data.dialogs.calls.push({ command: cmd, args });
-        // One-shot scripted result first (null = cancel); otherwise a
-        // deterministic synthetic path so save flows (batch queues, manifests,
-        // exports) stay exercisable in the browser.
-        const nextSave = data.dialogs.nextSave;
-        data.dialogs.nextSave = undefined;
-        if (nextSave !== undefined) return nextSave;
-        dialogSaveCounter += 1;
-        const defaultPath = args.default_path == null ? "" : String(args.default_path);
-        const dir = defaultPath.includes("/") ? defaultPath.slice(0, defaultPath.lastIndexOf("/")) : "/profile/batch";
-        const filters = Array.isArray(args.filters) ? (args.filters as { extensions?: string[] }[]) : [];
-        const extension = filters[0]?.extensions?.[0] ?? "json";
-        return `${dir}/saved-${dialogSaveCounter}.${extension}`;
-      }
-      case "read_text_file":
-        return "{\n  \"profile_harness\": true,\n  \"note\": \"Synthetic file contents for diagnostics preview\"\n}";
-      case "cache_prune":
-        return {
-          cache_dir: "/profile/cache",
-          total_bytes: 1610612736,
-          bytes_by_namespace: {
-            preview: 536870912,
-            render: 751619276,
-            masks: 322122548,
-          },
-        };
-      case "cache_repair":
-        return {
-          report: { corrupt: [], missing_meta: 0 },
-          recomputed_preview: true,
-        };
-      case "metadata_fix_preview":
-      case "metadata_fix_apply":
-        return createMetadataFixPreview(String(args.path ?? ""), args);
-      case "cp_assistant_analyze":
-        return createControlPointAssistantReport(data.state);
-      case "load_image_preview":
-      case "mask_get_overlay":
-      case "mask_suggest_deghost_exclude_get_overlay":
-      case "mask_suggest_semantic_get_overlay":
-      case "mask_suggest_semantic_plugin_ids":
-        break;
-      case "project_estimate_response_curve":
-        return createResponseCurveEstimate(data.state, String(args.bracket_id ?? ""));
-      case "vignetting_get_preview":
-        // A synthetic vignetting-curve plot (black grid, yellow
-        // curve) matching the panel's plot style — the desktop command renders
-        // the real fitted curve from the lens group's vignetting params.
-        return {
-          png_base64: createVignettingCurvePngBase64(),
-        };
-      case "calibration_solve_lens_group":
-        return {
-          analysis: {
-            recommendation: { status: "ok", message: "Profile harness synthetic calibration preview." },
-            metrics: {
-              mean_reprojection_error_px: 0.82,
-              rms_reprojection_error_px: 1.04,
-              coverage: { min: 0.68, mean: 0.9 },
-            },
-          },
-          before_params: { fx: 1900, fy: 1900, k1: -0.02 },
-          profile_preview: {
-            id: "calib-preview",
-            name: `Preview ${String(args.lens_group_id ?? "lens-group")}`,
-            source: "browser-mock",
-            kind: "opencv_fisheye",
-            params: { fx: 1912, fy: 1910, k1: -0.018, k2: 0.001 },
-          },
-        };
-      case "calibration_save_profile": {
-        const profileId = `profile-${(data.state.project.lens_profiles?.length ?? 0) + 1}`;
-        data.state = markDirty({
-          ...data.state,
-          project: {
-            ...data.state.project,
-            lens_profiles: [
-              ...(data.state.project.lens_profiles ?? []),
-              {
-                id: profileId,
-                name: String(args.name ?? "Calibrated profile"),
-                source: "browser-mock",
-                kind: "opencv_fisheye",
-                params: { fx: 1912, fy: 1910, k1: -0.018, k2: 0.001 },
-              },
-            ],
-          },
-        });
-        return {
-          state: clone(data.state),
-          profile_id: profileId,
-        };
-      }
-      case "project_append_project":
-        data.state = markDirty(data.state);
-        return {
-          report: { appended: 6, source_path: args.path ?? "/profile/append.aurastitch.json" },
-          state: clone(data.state),
-        };
-      case "project_apply_recipe_file":
-      case "project_apply_builtin_recipe":
-        data.state = markDirty(data.state);
-        return {
-          recipe_id:
-            cmd === "project_apply_recipe_file"
-              ? String(args.recipe_path ?? "recipe-file")
-              : String(args.recipe_id ?? "builtin"),
-          changed: ["photometric", "output"],
-          state: clone(data.state),
-        };
-      case "project_get_source_pixel":
-        return [768, 512];
-      case "project_detail_to_base_coord":
-        return [Number(args.x ?? 0), Number(args.y ?? 0)];
-      case "project_get_wdir_at_uv":
-        return [0, 0, 1];
-      case "project_wdir_to_yaw_pitch":
-        return [0, 0];
-      case "project_lens_profile_apply_to_lens_group": {
-        // Approximate the backend apply: bind the picked profile to the group
-        // and return the full project state (the panel applies it wholesale;
-        // a missing handler used to blank the harness session).
-        const lensGroupId = String(args.lens_group_id ?? "");
-        const profileId = String(args.profile_id ?? "");
-        return updateProjectState(data, (state) =>
-          markDirty({
-            ...state,
             project: {
-              ...state.project,
-              lens_profile_bindings: {
-                ...state.project.lens_profile_bindings,
-                [lensGroupId]: { profile_id: profileId, locked: Boolean(args.locked) },
-              },
+              path: "/profile/project/hooks.json",
+              exists: true,
+              enabled: true,
+              pre_hooks: 1,
+              post_hooks: 1,
+              error: null,
             },
-          })
-        );
-      }
-      case "project_lens_db_auto_match":
-        return createLensDbAutoMatchResponse();
-      case "project_lens_db_prepare_save":
-        return {
-          global_db_path: "/profile/config/lens-db.json",
-          preview: {
-            target: {
-              mode: "create_variant",
-              entry_stable_id: "sony-fe-24-70-f28-gm2",
-              variant_stable_id: "24mm-browser-mock",
-            },
-            diffs: [{ field_path: "variants[24mm].k1", before: -0.02, after: -0.018 }],
-            compatibility: {
-              matching_project_ids: [PROFILE_PROJECT_PATH],
-              matching_lens_group_ids: ["lens-group-0"],
-              matching_image_ids: [0, 12, 24],
-            },
-            will_create_backup: true,
-            backup_id: "backup-001",
-          },
-        };
-      case "project_lens_db_commit_save":
-        return {
-          global_db_path: "/profile/config/lens-db.json",
-          backups: 1,
-        };
-      case "lens_db_list":
-        return {
-          global_db_path: "/profile/config/lens-db.json",
-          entries: clone(data.lensDb.entries),
-          backups: data.lensDb.backups,
-        };
-      case "lens_db_add_entry": {
-        let suffix = data.lensDb.entries.length + 1;
-        let stableId = `new-lens-${suffix}`;
-        while (data.lensDb.entries.some((entry) => entry.stable_id === stableId)) {
-          suffix += 1;
-          stableId = `new-lens-${suffix}`;
-        }
-        data.lensDb.entries = [
-          ...data.lensDb.entries,
-          {
-            stable_id: stableId,
-            display_name: `New lens ${suffix}`,
-            camera_make: null,
-            camera_model: "Unknown camera",
-            lens_model: "Unknown lens",
-            variants: [
+          };
+        case "hooks_validate_config":
+          return {
+            path: args.path,
+            valid: true,
+            issues: [],
+          };
+        case "hooks_preview_test":
+          return {
+            stage: args.stage,
+            hooks: [
+              { id: "preflight", command: "echo preflight", enabled: true },
+              { id: "archive", command: "echo archive", enabled: true },
+            ],
+          };
+        case "job_start_hooks_test":
+          return `hooks-${Date.now()}`;
+        case "plugins_inventory":
+          return {
+            items: [
               {
-                stable_id: "default",
-                label: null,
-                key: { focal_length_mm: null },
-                params: { fx: 3200, fy: 3200, cx: 2047.5, cy: 1365.5, k1: 0, k2: 0, k3: 0, p1: 0, p2: 0 },
+                kind: "blend",
+                id: "blend:smart-seam-v1",
+                available: true,
+                status: "ok",
+                message: "Pinned to verified binary",
+                deterministic_ready: true,
+                selected_by_project: false,
+                capabilities: ["multiband", "seam-cost"],
+                tool_ids: ["smartblend"],
+                tool_statuses: [
+                  {
+                    tool_id: "smartblend",
+                    configured: true,
+                    executable: "/usr/local/bin/smartblend",
+                    executable_exists: true,
+                    pinned_version: "1.2.0",
+                    version_args: ["--version"],
+                    reported_version: "1.2.0",
+                    verified: true,
+                    message: null,
+                  },
+                ],
+              },
+              {
+                kind: "cpgen",
+                id: "cpgen:external-json-v1",
+                available: true,
+                status: "ok",
+                message: "Stable external CP generator",
+                deterministic_ready: true,
+                selected_by_project: true,
+                capabilities: ["json"],
+                tool_ids: ["cpgen-cli"],
+                tool_statuses: [
+                  {
+                    tool_id: "cpgen-cli",
+                    configured: true,
+                    executable: "/usr/local/bin/cpgen-cli",
+                    executable_exists: true,
+                    pinned_version: "0.9.4",
+                    version_args: ["--version"],
+                    reported_version: "0.9.4",
+                    verified: true,
+                    message: null,
+                  },
+                ],
               },
             ],
-          },
-        ];
-        return {
-          global_db_path: "/profile/config/lens-db.json",
-          entry_stable_id: stableId,
-          backups: data.lensDb.backups,
-        };
-      }
-      case "lens_db_delete": {
-        const deleteId = String(args.entry_stable_id ?? "");
-        const entry = data.lensDb.entries.find((candidate) => candidate.stable_id === deleteId);
-        if (!entry) throw new Error(`lens DB entry not found: ${deleteId}`);
-        data.lensDb.entries = data.lensDb.entries.filter(
-          (candidate) => candidate.stable_id !== deleteId
-        );
-        data.lensDb.backups += entry.variants.length;
-        return {
-          global_db_path: "/profile/config/lens-db.json",
-          backups: data.lensDb.backups,
-        };
-      }
-      // ---- Camera Database over the camera-sensor store ----
-      case "camera_db_list":
-        return {
-          global_db_path: "/profile/config/camera_sensor_db.json",
-          entries: clone(data.cameraDb.entries),
-        };
-      case "camera_db_add": {
-        const make = String(args.make ?? "").trim();
-        const model = String(args.model ?? "").trim();
-        const diagonal = Number(args.sensor_diagonal_mm ?? 0);
-        if (!make || !model) throw new Error("camera make and model are required");
-        if (!Number.isFinite(diagonal) || diagonal <= 0) {
-          throw new Error("sensor_diagonal_mm must be finite and > 0");
-        }
-        const base = `${make}:${model}`.toLowerCase().replace(/\s+/g, "-");
-        let suffix = data.cameraDb.entries.length + 1;
-        let stableId = base;
-        while (data.cameraDb.entries.some((entry) => entry.stable_id === stableId)) {
-          suffix += 1;
-          stableId = `${base}-${suffix}`;
-        }
-        data.cameraDb.entries = [
-          ...data.cameraDb.entries,
-          { stable_id: stableId, make, model, sensor_diagonal_mm: diagonal, origin: "user", source: null },
-        ];
-        return {
-          global_db_path: "/profile/config/camera_sensor_db.json",
-          entries: clone(data.cameraDb.entries),
-        };
-      }
-      case "camera_db_remove": {
-        const removeId = String(args.stable_id ?? "");
-        const entry = data.cameraDb.entries.find((candidate) => candidate.stable_id === removeId);
-        if (!entry) throw new Error(`camera DB entry not found: ${removeId}`);
-        if (entry.origin === "factory") {
-          // Mirror the backend: removals only ever touch the user store.
-          throw new Error(`camera DB entry not found: ${removeId}`);
-        }
-        data.cameraDb.entries = data.cameraDb.entries.filter(
-          (candidate) => candidate.stable_id !== removeId
-        );
-        return {
-          global_db_path: "/profile/config/camera_sensor_db.json",
-          entries: clone(data.cameraDb.entries),
-        };
-      }
-      case "batch_builder_plan":
-        return createBatchBuilderPlan(
-          String(args.input_dir ?? "/profile/import"),
-          String(args.pattern ?? "*.jpg"),
-          Boolean(args.recursive),
-          (args.config as Record<string, unknown>) ?? {}
-        );
-      case "batch_builder_manifest_read":
-        return createBatchBuilderPlan("/profile/import", "*.jpg", true, { version: 1 });
-      case "batch_builder_manifest_write":
-        return null;
-      case "batch_builder_create_batch_list":
-        return {
-          version: 1,
-          state_path: String(args.state_path ?? "/profile/generated.batch.json"),
-          output_dir: String(args.output_dir ?? "/profile/generated-batch"),
-          jobs: 2,
-          summary_path: "/profile/generated-batch/summary.json",
-        };
-      case "project_export_ptgui":
-        return String(args.path ?? "/profile/panorama.pts");
-      case "project_save_as_template":
-        return `/profile/templates/${String(args.name ?? "template")}.json`;
-      case "project_reset_alignment": {
-        // Mirror the backend: drop the stored solution, keep control points.
-        data.state = { ...data.state };
-        const project = { ...data.state.project };
-        delete (project as Record<string, unknown>).camera_solution;
-        data.state = { ...data.state, project: project as typeof data.state.project };
-        return clone(data.state);
-      }
-      case "project_reload_images": {
-        // Mirror the backend: drop content hashes (forces re-hash + re-render
-        // of previews) and mark dirty. solution_stale flips via derivation.
-        data.state = {
-          ...data.state,
-          dirty: true,
-          solution_stale: true,
-          project: {
-            ...data.state.project,
-            images: data.state.project.images.map((image) => ({
-              ...image,
-              image: {
-                ...image.image,
-                content_hash: null,
-                hash_mtime: null,
+          };
+        case "adapters_status":
+        case "adapters_save_project_config":
+          return {
+            user_config_path: "/profile/config/adapters.json",
+            project_config_path: "/profile/project/adapters.json",
+            project_config: clone(
+              (args.config as Record<string, unknown>) ?? {
+                version: 1,
+                allow_nondeterministic: false,
+                tools: {
+                  smartblend: {
+                    executable: "/usr/local/bin/smartblend",
+                    pinned_version: "1.2.0",
+                    version_args: ["--version"],
+                  },
+                  "cpgen-cli": {
+                    executable: "/usr/local/bin/cpgen-cli",
+                    pinned_version: "0.9.4",
+                    version_args: ["--version"],
+                  },
+                },
               },
-            })),
-          },
-        };
-        return clone(data.state);
-      }
-      case "crash_reports_recent":
-        return [];
-      case "crash_report_read":
-        throw new Error("no such crash report");
-      case "updates_check_now":
-        // Mirror the real gate: the command refuses while the preference is
-        // off; on it reports up-to-date (the mock has no release host).
-        if (!data.state.preferences.updates?.auto_check) {
-          throw new Error(
-            "Automatic updates are disabled — enable them in Preferences first."
+            ),
+            effective_config: clone(
+              (args.config as Record<string, unknown>) ?? {
+                version: 1,
+                allow_nondeterministic: false,
+                tools: {
+                  smartblend: {
+                    executable: "/usr/local/bin/smartblend",
+                    pinned_version: "1.2.0",
+                    version_args: ["--version"],
+                  },
+                  "cpgen-cli": {
+                    executable: "/usr/local/bin/cpgen-cli",
+                    pinned_version: "0.9.4",
+                    version_args: ["--version"],
+                  },
+                },
+              },
+            ),
+          };
+        case "plugins_export_inventory_snapshot":
+          return {
+            out_path: args.out_path,
+          };
+        case "dialog_open_folder":
+          data.dialogs.calls.push({ command: cmd, args });
+          return "/profile/roundtrip/layers";
+        case "dialog_open_files": {
+          data.dialogs.calls.push({ command: cmd, args });
+          // Scriptable fake (window.__AURASTITCH_MOCK_DIALOGS__): a preset result
+          // (array, or null = scripted cancel) is consumed once; without one the
+          // canned synthetic file keeps the picker-driven flows (metadata fix
+          // path, imports) exercisable in the browser harness.
+          const nextOpen = data.dialogs.nextOpen;
+          data.dialogs.nextOpen = undefined;
+          if (nextOpen !== undefined) return nextOpen;
+          return ["/profile/out/pano-final.png"];
+        }
+        case "dialog_save_file": {
+          data.dialogs.calls.push({ command: cmd, args });
+          // One-shot scripted result first (null = cancel); otherwise a
+          // deterministic synthetic path so save flows (batch queues, manifests,
+          // exports) stay exercisable in the browser.
+          const nextSave = data.dialogs.nextSave;
+          data.dialogs.nextSave = undefined;
+          if (nextSave !== undefined) return nextSave;
+          dialogSaveCounter += 1;
+          const defaultPath = args.default_path == null ? "" : String(args.default_path);
+          const dir = defaultPath.includes("/")
+            ? defaultPath.slice(0, defaultPath.lastIndexOf("/"))
+            : "/profile/batch";
+          const filters = Array.isArray(args.filters)
+            ? (args.filters as { extensions?: string[] }[])
+            : [];
+          const extension = filters[0]?.extensions?.[0] ?? "json";
+          return `${dir}/saved-${dialogSaveCounter}.${extension}`;
+        }
+        case "read_text_file":
+          return '{\n  "profile_harness": true,\n  "note": "Synthetic file contents for diagnostics preview"\n}';
+        case "cache_prune":
+          return {
+            cache_dir: "/profile/cache",
+            total_bytes: 1610612736,
+            bytes_by_namespace: {
+              preview: 536870912,
+              render: 751619276,
+              masks: 322122548,
+            },
+          };
+        case "cache_repair":
+          return {
+            report: { corrupt: [], missing_meta: 0 },
+            recomputed_preview: true,
+          };
+        case "metadata_fix_preview":
+        case "metadata_fix_apply":
+          return createMetadataFixPreview(String(args.path ?? ""), args);
+        case "cp_assistant_analyze":
+          return createControlPointAssistantReport(data.state);
+        case "load_image_preview":
+        case "mask_get_overlay":
+        case "mask_suggest_deghost_exclude_get_overlay":
+        case "mask_suggest_semantic_get_overlay":
+        case "mask_suggest_semantic_plugin_ids":
+          break;
+        case "project_estimate_response_curve":
+          return createResponseCurveEstimate(data.state, String(args.bracket_id ?? ""));
+        case "vignetting_get_preview":
+          // A synthetic vignetting-curve plot (black grid, yellow
+          // curve) matching the panel's plot style — the desktop command renders
+          // the real fitted curve from the lens group's vignetting params.
+          return {
+            png_base64: createVignettingCurvePngBase64(),
+          };
+        case "calibration_solve_lens_group":
+          return {
+            analysis: {
+              recommendation: {
+                status: "ok",
+                message: "Profile harness synthetic calibration preview.",
+              },
+              metrics: {
+                mean_reprojection_error_px: 0.82,
+                rms_reprojection_error_px: 1.04,
+                coverage: { min: 0.68, mean: 0.9 },
+              },
+            },
+            before_params: { fx: 1900, fy: 1900, k1: -0.02 },
+            profile_preview: {
+              id: "calib-preview",
+              name: `Preview ${String(args.lens_group_id ?? "lens-group")}`,
+              source: "browser-mock",
+              kind: "opencv_fisheye",
+              params: { fx: 1912, fy: 1910, k1: -0.018, k2: 0.001 },
+            },
+          };
+        case "calibration_save_profile": {
+          const profileId = `profile-${(data.state.project.lens_profiles?.length ?? 0) + 1}`;
+          data.state = markDirty({
+            ...data.state,
+            project: {
+              ...data.state.project,
+              lens_profiles: [
+                ...(data.state.project.lens_profiles ?? []),
+                {
+                  id: profileId,
+                  name: String(args.name ?? "Calibrated profile"),
+                  source: "browser-mock",
+                  kind: "opencv_fisheye",
+                  params: { fx: 1912, fy: 1910, k1: -0.018, k2: 0.001 },
+                },
+              ],
+            },
+          });
+          return {
+            state: clone(data.state),
+            profile_id: profileId,
+          };
+        }
+        case "project_append_project":
+          data.state = markDirty(data.state);
+          return {
+            report: { appended: 6, source_path: args.path ?? "/profile/append.aurastitch.json" },
+            state: clone(data.state),
+          };
+        case "project_apply_recipe_file":
+        case "project_apply_builtin_recipe":
+          data.state = markDirty(data.state);
+          return {
+            recipe_id:
+              cmd === "project_apply_recipe_file"
+                ? String(args.recipe_path ?? "recipe-file")
+                : String(args.recipe_id ?? "builtin"),
+            changed: ["photometric", "output"],
+            state: clone(data.state),
+          };
+        case "project_get_source_pixel":
+          return [768, 512];
+        case "project_detail_to_base_coord":
+          return [Number(args.x ?? 0), Number(args.y ?? 0)];
+        case "project_get_wdir_at_uv":
+          return [0, 0, 1];
+        case "project_wdir_to_yaw_pitch":
+          return [0, 0];
+        case "project_lens_profile_apply_to_lens_group": {
+          // Approximate the backend apply: bind the picked profile to the group
+          // and return the full project state (the panel applies it wholesale;
+          // a missing handler used to blank the harness session).
+          const lensGroupId = String(args.lens_group_id ?? "");
+          const profileId = String(args.profile_id ?? "");
+          return updateProjectState(data, (state) =>
+            markDirty({
+              ...state,
+              project: {
+                ...state.project,
+                lens_profile_bindings: {
+                  ...state.project.lens_profile_bindings,
+                  [lensGroupId]: { profile_id: profileId, locked: Boolean(args.locked) },
+                },
+              },
+            }),
           );
         }
-        return "You are up to date (version 0.1.0).";
-      case "grid_inspect":
-      return {
-        has_solution: !!data.state.project.camera_solution,
-        rows: [],
-      };
-    case "project_snap_poses_to_grid":
-      // The mock project has no solved poses to snap; the real backend
-      // detects the grid, moves poses within tolerance and pushes an undo
-      // entry. Mirrors the response envelope.
-      return { state: data.state, snapped: 0 };
-    case "project_set_stitch_mode": {
-      // The PlanarMosaic suggestion's offered
-      // action. Mirrors the real command's envelope (full ProjectStateResponse
-      // with the flipped mode + dirty flag).
-      const raw = String(args.stitch_mode ?? "panorama");
-      const mode: StitchMode = raw === "planar_mosaic" || raw === "planar-mosaic" || raw === "mosaic" || raw === "collage"
-        ? "planar_mosaic"
-        : "panorama";
-      data.state = {
-        ...data.state,
-        dirty: true,
-        project: { ...data.state.project, stitch_mode: mode },
-      };
-      return clone(data.state);
-    }
-    case "job_cancel":
-        data.jobs = data.jobs.map((job) =>
-          job.id === String(args.job_id) ? { ...job, status: "canceled", message: "Canceled from profile harness" } : job
-        );
-        return null;
-      case "job_start_align":
-      case "job_start_create":
-      case "job_start_snapshot":
-      case "job_start_export_bottom_face":
-      case "job_start_external_tools_handoff": {
-        // Real backend job kinds (src-tauri/src/commands/jobs.rs start_job) so
-        // the TS filters (jobKinds.ts, the progress dialog) match.
-        const kind = cmd === "job_start_align" ? "align_images" : "create_panorama";
-        const synthetic = createSyntheticJob(kind, data.jobs);
-        data.jobs = [synthetic, ...data.jobs];
-        // The create job's result reports the picked main-output format's
-        // extension (the real backend honors it; the mock used to always
-        // claim .jpg) and the individual-layers bundle dir when requested
-        // (the real backend writes <stem>_layers/ next to the output).
-        const resultJson =
-          cmd === "job_start_create"
-            ? JSON.stringify({
-                ...PROFILE_JOB_RESULT,
-                output_path: `/profile/out/pano-final.${
-                  args.format === "jpeg"
-                    ? "jpg"
-                    : args.format === "tiff"
-                      ? "tif"
-                      : args.format === "exr"
-                        ? "exr"
-                        : args.format === "jxl" || args.format === "jxl16"
-                          ? "jxl"
-                          : args.format === "jp2" ||
-                              args.format === "psd" ||
-                              args.format === "psb"
-                            ? args.format
-                            : "png"
-                }`,
-                layers_dir: args.individual_layers ? "/profile/out/pano-final_layers" : null,
-              })
-            : JSON.stringify({
-                ...PROFILE_JOB_RESULT,
-                // The real align job result carries
-                // the structured PlanarMosaic suggestion + the solve's mean
-                // reprojection error (so the shell never string-matches
-                // run-report warnings).
-                suggest_planar_mosaic: planarSuggestSeed,
-                mean_reprojection_error_px: planarSuggestSeed ? 6.27 : 1.2,
-              });
-        data.jobDetails[synthetic.id] = {
-          job: synthetic,
-          logs: [{ ts: synthetic.started_at, level: "info", message: "Queued from profile harness" }],
-          result_json: resultJson,
-        };
-        return synthetic.id;
+        case "project_lens_db_auto_match":
+          return createLensDbAutoMatchResponse();
+        case "project_lens_db_prepare_save":
+          return {
+            global_db_path: "/profile/config/lens-db.json",
+            preview: {
+              target: {
+                mode: "create_variant",
+                entry_stable_id: "sony-fe-24-70-f28-gm2",
+                variant_stable_id: "24mm-browser-mock",
+              },
+              diffs: [{ field_path: "variants[24mm].k1", before: -0.02, after: -0.018 }],
+              compatibility: {
+                matching_project_ids: [PROFILE_PROJECT_PATH],
+                matching_lens_group_ids: ["lens-group-0"],
+                matching_image_ids: [0, 12, 24],
+              },
+              will_create_backup: true,
+              backup_id: "backup-001",
+            },
+          };
+        case "project_lens_db_commit_save":
+          return {
+            global_db_path: "/profile/config/lens-db.json",
+            backups: 1,
+          };
+        case "lens_db_list":
+          return {
+            global_db_path: "/profile/config/lens-db.json",
+            entries: clone(data.lensDb.entries),
+            backups: data.lensDb.backups,
+          };
+        case "lens_db_add_entry": {
+          let suffix = data.lensDb.entries.length + 1;
+          let stableId = `new-lens-${suffix}`;
+          while (data.lensDb.entries.some((entry) => entry.stable_id === stableId)) {
+            suffix += 1;
+            stableId = `new-lens-${suffix}`;
+          }
+          data.lensDb.entries = [
+            ...data.lensDb.entries,
+            {
+              stable_id: stableId,
+              display_name: `New lens ${suffix}`,
+              camera_make: null,
+              camera_model: "Unknown camera",
+              lens_model: "Unknown lens",
+              variants: [
+                {
+                  stable_id: "default",
+                  label: null,
+                  key: { focal_length_mm: null },
+                  params: {
+                    fx: 3200,
+                    fy: 3200,
+                    cx: 2047.5,
+                    cy: 1365.5,
+                    k1: 0,
+                    k2: 0,
+                    k3: 0,
+                    p1: 0,
+                    p2: 0,
+                  },
+                },
+              ],
+            },
+          ];
+          return {
+            global_db_path: "/profile/config/lens-db.json",
+            entry_stable_id: stableId,
+            backups: data.lensDb.backups,
+          };
+        }
+        case "lens_db_delete": {
+          const deleteId = String(args.entry_stable_id ?? "");
+          const entry = data.lensDb.entries.find((candidate) => candidate.stable_id === deleteId);
+          if (!entry) throw new Error(`lens DB entry not found: ${deleteId}`);
+          data.lensDb.entries = data.lensDb.entries.filter(
+            (candidate) => candidate.stable_id !== deleteId,
+          );
+          data.lensDb.backups += entry.variants.length;
+          return {
+            global_db_path: "/profile/config/lens-db.json",
+            backups: data.lensDb.backups,
+          };
+        }
+        // ---- Camera Database over the camera-sensor store ----
+        case "camera_db_list":
+          return {
+            global_db_path: "/profile/config/camera_sensor_db.json",
+            entries: clone(data.cameraDb.entries),
+          };
+        case "camera_db_add": {
+          const make = String(args.make ?? "").trim();
+          const model = String(args.model ?? "").trim();
+          const diagonal = Number(args.sensor_diagonal_mm ?? 0);
+          if (!make || !model) throw new Error("camera make and model are required");
+          if (!Number.isFinite(diagonal) || diagonal <= 0) {
+            throw new Error("sensor_diagonal_mm must be finite and > 0");
+          }
+          const base = `${make}:${model}`.toLowerCase().replace(/\s+/g, "-");
+          let suffix = data.cameraDb.entries.length + 1;
+          let stableId = base;
+          while (data.cameraDb.entries.some((entry) => entry.stable_id === stableId)) {
+            suffix += 1;
+            stableId = `${base}-${suffix}`;
+          }
+          data.cameraDb.entries = [
+            ...data.cameraDb.entries,
+            {
+              stable_id: stableId,
+              make,
+              model,
+              sensor_diagonal_mm: diagonal,
+              origin: "user",
+              source: null,
+            },
+          ];
+          return {
+            global_db_path: "/profile/config/camera_sensor_db.json",
+            entries: clone(data.cameraDb.entries),
+          };
+        }
+        case "camera_db_remove": {
+          const removeId = String(args.stable_id ?? "");
+          const entry = data.cameraDb.entries.find((candidate) => candidate.stable_id === removeId);
+          if (!entry) throw new Error(`camera DB entry not found: ${removeId}`);
+          if (entry.origin === "factory") {
+            // Mirror the backend: removals only ever touch the user store.
+            throw new Error(`camera DB entry not found: ${removeId}`);
+          }
+          data.cameraDb.entries = data.cameraDb.entries.filter(
+            (candidate) => candidate.stable_id !== removeId,
+          );
+          return {
+            global_db_path: "/profile/config/camera_sensor_db.json",
+            entries: clone(data.cameraDb.entries),
+          };
+        }
+        case "batch_builder_plan":
+          return createBatchBuilderPlan(
+            String(args.input_dir ?? "/profile/import"),
+            String(args.pattern ?? "*.jpg"),
+            Boolean(args.recursive),
+            (args.config as Record<string, unknown>) ?? {},
+          );
+        case "batch_builder_manifest_read":
+          return createBatchBuilderPlan("/profile/import", "*.jpg", true, { version: 1 });
+        case "batch_builder_manifest_write":
+          return null;
+        case "batch_builder_create_batch_list":
+          return {
+            version: 1,
+            state_path: String(args.state_path ?? "/profile/generated.batch.json"),
+            output_dir: String(args.output_dir ?? "/profile/generated-batch"),
+            jobs: 2,
+            summary_path: "/profile/generated-batch/summary.json",
+          };
+        case "project_export_ptgui":
+          return String(args.path ?? "/profile/panorama.pts");
+        case "project_save_as_template":
+          return `/profile/templates/${String(args.name ?? "template")}.json`;
+        case "project_reset_alignment": {
+          // Mirror the backend: drop the stored solution, keep control points.
+          data.state = { ...data.state };
+          const project = { ...data.state.project };
+          delete (project as Record<string, unknown>).camera_solution;
+          data.state = { ...data.state, project: project as typeof data.state.project };
+          return clone(data.state);
+        }
+        case "project_reload_images": {
+          // Mirror the backend: drop content hashes (forces re-hash + re-render
+          // of previews) and mark dirty. solution_stale flips via derivation.
+          data.state = {
+            ...data.state,
+            dirty: true,
+            solution_stale: true,
+            project: {
+              ...data.state.project,
+              images: data.state.project.images.map((image) => ({
+                ...image,
+                image: {
+                  ...image.image,
+                  content_hash: null,
+                  hash_mtime: null,
+                },
+              })),
+            },
+          };
+          return clone(data.state);
+        }
+        case "crash_reports_recent":
+          return [];
+        case "crash_report_read":
+          throw new Error("no such crash report");
+        case "updates_check_now":
+          // Mirror the real gate: the command refuses while the preference is
+          // off; on it reports up-to-date (the mock has no release host).
+          if (!data.state.preferences.updates?.auto_check) {
+            throw new Error("Automatic updates are disabled — enable them in Preferences first.");
+          }
+          return "You are up to date (version 0.1.0).";
+        case "grid_inspect":
+          return {
+            has_solution: !!data.state.project.camera_solution,
+            rows: [],
+          };
+        case "project_snap_poses_to_grid":
+          // The mock project has no solved poses to snap; the real backend
+          // detects the grid, moves poses within tolerance and pushes an undo
+          // entry. Mirrors the response envelope.
+          return { state: data.state, snapped: 0 };
+        case "project_set_stitch_mode": {
+          // The PlanarMosaic suggestion's offered
+          // action. Mirrors the real command's envelope (full ProjectStateResponse
+          // with the flipped mode + dirty flag).
+          const raw = String(args.stitch_mode ?? "panorama");
+          const mode: StitchMode =
+            raw === "planar_mosaic" ||
+            raw === "planar-mosaic" ||
+            raw === "mosaic" ||
+            raw === "collage"
+              ? "planar_mosaic"
+              : "panorama";
+          data.state = {
+            ...data.state,
+            dirty: true,
+            project: { ...data.state.project, stitch_mode: mode },
+          };
+          return clone(data.state);
+        }
+        case "job_cancel":
+          data.jobs = data.jobs.map((job) =>
+            job.id === String(args.job_id)
+              ? { ...job, status: "canceled", message: "Canceled from profile harness" }
+              : job,
+          );
+          return null;
+        case "job_start_align":
+        case "job_start_create":
+        case "job_start_snapshot":
+        case "job_start_export_bottom_face":
+        case "job_start_external_tools_handoff": {
+          // Real backend job kinds (src-tauri/src/commands/jobs.rs start_job) so
+          // the TS filters (jobKinds.ts, the progress dialog) match.
+          const kind = cmd === "job_start_align" ? "align_images" : "create_panorama";
+          const synthetic = createSyntheticJob(kind, data.jobs);
+          data.jobs = [synthetic, ...data.jobs];
+          // The create job's result reports the picked main-output format's
+          // extension (the real backend honors it; the mock used to always
+          // claim .jpg) and the individual-layers bundle dir when requested
+          // (the real backend writes <stem>_layers/ next to the output).
+          const resultJson =
+            cmd === "job_start_create"
+              ? JSON.stringify({
+                  ...PROFILE_JOB_RESULT,
+                  output_path: `/profile/out/pano-final.${
+                    args.format === "jpeg"
+                      ? "jpg"
+                      : args.format === "tiff"
+                        ? "tif"
+                        : args.format === "exr"
+                          ? "exr"
+                          : args.format === "jxl" || args.format === "jxl16"
+                            ? "jxl"
+                            : args.format === "jp2" ||
+                                args.format === "psd" ||
+                                args.format === "psb"
+                              ? args.format
+                              : "png"
+                  }`,
+                  layers_dir: args.individual_layers ? "/profile/out/pano-final_layers" : null,
+                })
+              : JSON.stringify({
+                  ...PROFILE_JOB_RESULT,
+                  // The real align job result carries
+                  // the structured PlanarMosaic suggestion + the solve's mean
+                  // reprojection error (so the shell never string-matches
+                  // run-report warnings).
+                  suggest_planar_mosaic: planarSuggestSeed,
+                  mean_reprojection_error_px: planarSuggestSeed ? 6.27 : 1.2,
+                });
+          data.jobDetails[synthetic.id] = {
+            job: synthetic,
+            logs: [
+              { ts: synthetic.started_at, level: "info", message: "Queued from profile harness" },
+            ],
+            result_json: resultJson,
+          };
+          return synthetic.id;
+        }
+        default:
+          break;
       }
-      default:
-        break;
-    }
 
-    const seamMutation = handleSeamConstraintMutation(cmd, args, data);
-    if (seamMutation !== undefined) {
-      return seamMutation;
-    }
+      const seamMutation = handleSeamConstraintMutation(cmd, args, data);
+      if (seamMutation !== undefined) {
+        return seamMutation;
+      }
 
-    const maskMutation = handleMaskMutation(cmd, args, data);
-    if (maskMutation !== undefined) {
-      return maskMutation;
-    }
+      const maskMutation = handleMaskMutation(cmd, args, data);
+      if (maskMutation !== undefined) {
+        return maskMutation;
+      }
 
-    const editorMutation = handleEditorMutation(cmd, args, data);
-    if (editorMutation !== undefined) {
-      return editorMutation;
-    }
+      const editorMutation = handleEditorMutation(cmd, args, data);
+      if (editorMutation !== undefined) {
+        return editorMutation;
+      }
 
-    const projectMutation = handleProjectMutation(cmd, args, data);
-    if (projectMutation !== undefined) {
-      return projectMutation;
-    }
+      const projectMutation = handleProjectMutation(cmd, args, data);
+      if (projectMutation !== undefined) {
+        return projectMutation;
+      }
 
-    const batchMutation = handleBatchMutation(cmd, args, data);
-    if (batchMutation !== undefined) {
-      return batchMutation;
-    }
+      const batchMutation = handleBatchMutation(cmd, args, data);
+      if (batchMutation !== undefined) {
+        return batchMutation;
+      }
 
-    console.warn(`[browser-mock] no mock registered for command ${cmd}`);
-    return null;
-  }, { shouldMockEvents: true });
+      console.warn(`[browser-mock] no mock registered for command ${cmd}`);
+      return null;
+    },
+    { shouldMockEvents: true },
+  );
 
   window.__AURASTITCH_PROFILE__ = {
     scenario,

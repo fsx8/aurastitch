@@ -1,6 +1,6 @@
 import React from "react";
-import { appInvoke } from "../runtime";
 import { useTr } from "../../i18n";
+import { appInvoke } from "../runtime";
 import { BatchBuilderConfigPanel } from "./batch-builder/BatchBuilderConfigPanel";
 import { BatchBuilderCreatePanel } from "./batch-builder/BatchBuilderCreatePanel";
 import { BatchBuilderDiagnosticsPanel } from "./batch-builder/BatchBuilderDiagnosticsPanel";
@@ -87,10 +87,13 @@ export function BatchBuilder() {
     next.manifest = normalizeManifest(next.manifest);
     setPlan(next);
     if (previousSelectedGroupId) {
-      const nextSelected = next.manifest.groups.find((group) => group.id === previousSelectedGroupId)
-        ?? (previousSelectedIndex >= 0 ? next.manifest.groups[Math.min(previousSelectedIndex, next.manifest.groups.length - 1)] : null)
-        ?? next.manifest.groups[0]
-        ?? null;
+      const nextSelected =
+        next.manifest.groups.find((group) => group.id === previousSelectedGroupId) ??
+        (previousSelectedIndex >= 0
+          ? next.manifest.groups[Math.min(previousSelectedIndex, next.manifest.groups.length - 1)]
+          : null) ??
+        next.manifest.groups[0] ??
+        null;
       setSelectedGroupId(nextSelected?.id ?? null);
     }
   }
@@ -188,7 +191,7 @@ export function BatchBuilder() {
         tr("Built {jobs} jobs. Batch queue: {path}", {
           jobs: response.jobs,
           path: response.state_path,
-        })
+        }),
       );
     } catch (error: unknown) {
       setError(errorMessage(error));
@@ -197,8 +200,12 @@ export function BatchBuilder() {
 
   return (
     <div className="as-utility-surface">
-      {error ? <pre className="as-status-note as-status-error mt-3 whitespace-pre-wrap">{error}</pre> : null}
-      {outputStatus ? <div className="as-status-note as-status-success mt-3">{outputStatus}</div> : null}
+      {error ? (
+        <pre className="as-status-note as-status-error mt-3 whitespace-pre-wrap">{error}</pre>
+      ) : null}
+      {outputStatus ? (
+        <div className="as-status-note as-status-success mt-3">{outputStatus}</div>
+      ) : null}
 
       <BatchBuilderConfigPanel
         tr={tr}
@@ -267,11 +274,7 @@ export function BatchBuilder() {
 
             <BatchBuilderCreatePanel tr={tr} onCreate={() => void buildBatchQueue()} />
 
-            <BatchBuilderDiagnosticsPanel
-              tr={tr}
-              plan={plan}
-              selectedGroupId={selectedGroupId}
-            />
+            <BatchBuilderDiagnosticsPanel tr={tr} plan={plan} selectedGroupId={selectedGroupId} />
           </div>
         </div>
       ) : null}

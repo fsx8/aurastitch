@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -48,7 +48,9 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
         projectImages.filter((image) => image.enabled).length >= 2
           ? {
               version: 1,
-              points: [{ image_i: 0, image_j: 1, point_i: [64, 64], point_j: [96, 64], enabled: true }],
+              points: [
+                { image_i: 0, image_j: 1, point_i: [64, 64], point_j: [96, 64], enabled: true },
+              ],
             }
           : null,
       photometric: { seam: "on", seam_mode: "graphcut" },
@@ -112,10 +114,12 @@ describe("smart masks UX", () => {
   it("renders Smart Mask Suggestions in the Panorama Editor window", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     invokeMock.mockImplementation((cmd: string) => {
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "mask_suggest_semantic_plugin_ids") return Promise.resolve(["semantic:empty-v1"]);
       if (cmd === "load_image_preview") {
@@ -148,7 +152,7 @@ describe("smart masks UX", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     // Masking lives in the Panorama Editor window's AuraStitch

@@ -1,9 +1,5 @@
 import React from "react";
-import type {
-  GroupingConfigV1,
-  GroupingPreset,
-  TrFn,
-} from "./types";
+import type { GroupingConfigV1, GroupingPreset, TrFn } from "./types";
 
 export function BatchBuilderConfigPanel(props: {
   tr: TrFn;
@@ -57,11 +53,9 @@ export function BatchBuilderConfigPanel(props: {
               checked={props.recursive}
               onChange={(e) => props.setRecursive(e.target.checked)}
             />
-            <span className="label-text text-sm text-base-content/80">
-              {tr("Recursive")}
-            </span>
+            <span className="label-text text-base-content/80 text-sm">{tr("Recursive")}</span>
           </label>
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Mode")}
             <select
               className="select select-bordered select-sm"
@@ -71,34 +65,28 @@ export function BatchBuilderConfigPanel(props: {
             >
               <option value="exif_time">EXIF-time</option>
               <option value="multi_camera_subdir">Multi-camera (subdir)</option>
-              <option value="multi_camera_filename_prefix">
-                Multi-camera (filename prefix)
-              </option>
+              <option value="multi_camera_filename_prefix">Multi-camera (filename prefix)</option>
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Min images")}
             <input
               className="input input-bordered input-sm w-20"
               type="number"
               value={cfg.min_images}
-              onChange={(e) =>
-                setCfg({ ...cfg, min_images: Number(e.target.value || 0) })
-              }
+              onChange={(e) => setCfg({ ...cfg, min_images: Number(e.target.value || 0) })}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Pano gap (s)")}
             <input
               className="input input-bordered input-sm w-24"
               type="number"
               value={cfg.pano_gap_seconds}
-              onChange={(e) =>
-                setCfg({ ...cfg, pano_gap_seconds: Number(e.target.value || 0) })
-              }
+              onChange={(e) => setCfg({ ...cfg, pano_gap_seconds: Number(e.target.value || 0) })}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Clock drift (s)")}
             <input
               className="input input-bordered input-sm w-24"
@@ -113,9 +101,9 @@ export function BatchBuilderConfigPanel(props: {
             />
           </label>
           <label
-            className="flex items-center gap-2 whitespace-nowrap text-sm text-base-content/80"
+            className="text-base-content/80 flex items-center gap-2 text-sm whitespace-nowrap"
             title={tr(
-              "RFC3339 timestamps keep their embedded timezone offsets. Timestamps without an offset use the selected naive-time handling above."
+              "RFC3339 timestamps keep their embedded timezone offsets. Timestamps without an offset use the selected naive-time handling above.",
             )}
           >
             {tr("Naive timestamps")}
@@ -137,9 +125,7 @@ export function BatchBuilderConfigPanel(props: {
               <input
                 className="input input-bordered input-sm w-full"
                 value={cfg.filename_prefix_delimiters}
-                onChange={(e) =>
-                  setCfg({ ...cfg, filename_prefix_delimiters: e.target.value })
-                }
+                onChange={(e) => setCfg({ ...cfg, filename_prefix_delimiters: e.target.value })}
               />
             </label>
             <label className="as-field">
@@ -159,7 +145,7 @@ export function BatchBuilderConfigPanel(props: {
           </div>
         ) : null}
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Bracket size override")}
             <input
               className="input input-bordered input-sm w-28"
@@ -172,7 +158,7 @@ export function BatchBuilderConfigPanel(props: {
               placeholder={tr("(auto)")}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-base-content/80">
+          <label className="text-base-content/80 flex items-center gap-2 text-sm">
             {tr("Bracket span (s)")}
             <input
               className="input input-bordered input-sm w-28"
@@ -188,7 +174,7 @@ export function BatchBuilderConfigPanel(props: {
           </label>
         </div>
 
-        <div className="mt-4 border-t border-base-300 pt-4">
+        <div className="border-base-300 mt-4 border-t pt-4">
           <div className="text-sm font-semibold">{tr("Presets")}</div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input

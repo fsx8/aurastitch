@@ -18,9 +18,9 @@ export function EditorAnnotationsPanel(props: {
   if (props.simpleMode) return null;
 
   return (
-    <div className="mt-2.5 rounded-box border border-base-300 p-2.5">
+    <div className="rounded-box border-base-300 mt-2.5 border p-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-1.5 text-xs text-base-content/70">Annotations</div>
+        <div className="text-base-content/70 mr-1.5 text-xs">Annotations</div>
         <button
           aria-label="ann-tool-off"
           onClick={() => props.onSetAnnotationTool("off")}
@@ -49,7 +49,7 @@ export function EditorAnnotationsPanel(props: {
         >
           Box
         </button>
-        <div className="text-[11px] text-base-content/55">
+        <div className="text-base-content/55 text-[11px]">
           {props.annotationTool === "off"
             ? "(click opens Detail Viewer; drag crops)"
             : props.annotationTool === "rect"
@@ -60,7 +60,7 @@ export function EditorAnnotationsPanel(props: {
 
       <div className="mt-2.5 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="text-xs text-base-content/70">
+          <label className="text-base-content/70 text-xs">
             Active layer
             <select
               aria-label="ann-active-layer"
@@ -83,14 +83,14 @@ export function EditorAnnotationsPanel(props: {
           >
             Add layer
           </button>
-          <div className="text-[11px] text-base-content/55">
+          <div className="text-base-content/55 text-[11px]">
             Deletions are recorded as tombstones for safe merges.
           </div>
         </div>
 
         <div className="flex flex-col gap-2">
           {props.doc.layers.map((layer) => (
-            <div key={layer.id} className="rounded-box border border-base-300 p-2">
+            <div key={layer.id} className="rounded-box border-base-300 border p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   aria-label={`ann-layer-select-${layer.id}`}
@@ -99,7 +99,7 @@ export function EditorAnnotationsPanel(props: {
                 >
                   Select
                 </button>
-                <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+                <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
                   <input
                     aria-label={`ann-layer-visible-${layer.id}`}
                     type="checkbox"
@@ -110,7 +110,7 @@ export function EditorAnnotationsPanel(props: {
                   />
                   Visible
                 </label>
-                <label className="flex items-center gap-1.5 text-xs text-base-content/70">
+                <label className="text-base-content/70 flex items-center gap-1.5 text-xs">
                   <input
                     aria-label={`ann-layer-locked-${layer.id}`}
                     type="checkbox"
@@ -144,15 +144,15 @@ export function EditorAnnotationsPanel(props: {
 
               <div className="mt-2">
                 {layer.annotations.length === 0 ? (
-                  <div className="text-xs text-base-content/50">(empty)</div>
+                  <div className="text-base-content/50 text-xs">(empty)</div>
                 ) : (
                   <div className="flex flex-col gap-1.5">
                     {layer.annotations.map((annotation) => (
                       <div key={annotation.id} className="flex items-center gap-2">
-                        <div className="font-mono text-[11px] text-base-content/70">
+                        <div className="text-base-content/70 font-mono text-[11px]">
                           {annotation.id.slice(0, 8)}
                         </div>
-                        <div className="flex-1 text-xs text-base-content/80">
+                        <div className="text-base-content/80 flex-1 text-xs">
                           {annotation.geometry.type === "note"
                             ? `Note: ${annotation.geometry.text}`
                             : annotation.geometry.type}

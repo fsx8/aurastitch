@@ -1,10 +1,10 @@
-import type { I18nVars } from "../../../i18n";
 import type {
   CameraMetadataOverrideV1,
   MetadataPlacementPriorV1,
   MetadataValueSource,
   ProjectImageV1,
 } from "../../../app/types";
+import type { I18nVars } from "../../../i18n";
 
 export function metadataSourceLabel(value?: MetadataValueSource | null) {
   return value ?? "missing";
@@ -29,9 +29,7 @@ export function fmtMetaNumber(value?: number | null, digits = 1) {
   return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "";
 }
 
-export function sameOverride(
-  values: Array<CameraMetadataOverrideV1 | null | undefined>
-) {
+export function sameOverride(values: Array<CameraMetadataOverrideV1 | null | undefined>) {
   if (values.length === 0) return null;
   const first = values[0] ?? null;
   const key = JSON.stringify(first ?? null);
@@ -40,12 +38,14 @@ export function sameOverride(
 
 export function metadataDisplayValue(
   image: ProjectImageV1,
-  field: "camera" | "lens" | "sensor" | "focal"
+  field: "camera" | "lens" | "sensor" | "focal",
 ) {
   const exif = image.exif ?? null;
   switch (field) {
     case "camera":
-      return `${String(exif?.make_name ?? "")} ${String(exif?.model_name ?? "")}`.trim() || "(missing)";
+      return (
+        `${String(exif?.make_name ?? "")} ${String(exif?.model_name ?? "")}`.trim() || "(missing)"
+      );
     case "lens":
       return String(exif?.lens_model ?? "") || "(missing)";
     case "sensor": {
@@ -62,7 +62,7 @@ export function metadataDisplayValue(
 
 export function metadataRawValue(
   image: ProjectImageV1,
-  field: "camera" | "lens" | "sensor" | "focal"
+  field: "camera" | "lens" | "sensor" | "focal",
 ) {
   const raw = image.source_metadata ?? null;
   if (!raw) return "(missing)";
@@ -85,7 +85,7 @@ export function metadataRawValue(
 
 export function metadataIndicators(
   image: ProjectImageV1,
-  tr: (key: string, vars?: I18nVars) => string
+  tr: (key: string, vars?: I18nVars) => string,
 ) {
   const exif = image.exif ?? null;
   return [

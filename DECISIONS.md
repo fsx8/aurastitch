@@ -2784,3 +2784,22 @@ the left edge of the panorama (`window_offset` in `panorama.rs`); the new
 **Known limit.** A gain below one turns clipped white into grey. Frames with
 blown-out sky therefore show grey patches (`real-library`, `real-lookout`);
 see `improvement_backlog.md`.
+
+## ADR-0055 — Vite+, pnpm and React 19 for the desktop frontend (2026-12-26)
+
+**Context.** The frontend used npm, Vite, Vitest, ESLint and `tsc` side by
+side, with no formatter, and React 18.
+
+**Decision.** Vite+ (`vp`) runs dev server, build, tests, formatter (oxfmt) and
+type-aware linter (oxlint) from one `vite.config.ts`. pnpm 12 and Node 26
+replace npm and Node 20. React 19 runs with the React Compiler, TypeScript is
+at 7. CI runs `pnpm run check`, `pnpm test` and the build.
+
+**Consequences.**
+- The compiler skips work when an object is the same as before. State from the
+  backend must arrive as a new object; test doubles must not change and return
+  the same one.
+- Test files that need their mocks first keep the harness import in its own
+  group at the top, so the import sorter leaves it there.
+- The formatter skips the fixtures the Rust generators write.
+- Accessibility findings are warnings for now; errors fail CI.

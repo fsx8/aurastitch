@@ -10,7 +10,7 @@ import { boot, mockUrl } from "./harness";
  * stable across runs (see `use.stylePath` in the config).
  *
  * The baselines under e2e/__screenshots__/workbench/ are shared review artifacts:
- * re-run `npm run e2e` and commit the refreshed files when the shell chrome
+ * re-run `pnpm run e2e` and commit the refreshed files when the shell chrome
  * or a panel's content changes intentionally (`--update-snapshots`), and
  * treat unexpected drift as a regression signal.
  */
@@ -23,7 +23,7 @@ test.describe("shell visual baselines", () => {
     await page.waitForFunction(
       () =>
         document.querySelectorAll(".pt-assistant-thumb img[src]").length >=
-        Math.min(12, document.querySelectorAll(".pt-assistant-thumb").length)
+        Math.min(12, document.querySelectorAll(".pt-assistant-thumb").length),
     );
     await expect(page).toHaveScreenshot("shell-project-assistant.png", { fullPage: false });
   });
@@ -128,7 +128,9 @@ test.describe("shell visual baselines", () => {
         </div>`;
       document.body.appendChild(layer);
     });
-    await expect(page.getByRole("alertdialog", { name: "Control points were edited" })).toBeVisible();
+    await expect(
+      page.getByRole("alertdialog", { name: "Control points were edited" }),
+    ).toBeVisible();
     await expect(page.locator(".pt-alert-backdrop")).toHaveScreenshot("shell-ptalert.png");
   });
 
@@ -150,7 +152,7 @@ test.describe("shell visual baselines", () => {
     await page.waitForFunction(
       () =>
         document.querySelectorAll(".pt-ip-thumb img[src]").length >=
-        2 * Math.min(4, document.querySelectorAll("tr[data-image-id]").length)
+        2 * Math.min(4, document.querySelectorAll("tr[data-image-id]").length),
     );
     await expect(page.locator(".pt-main")).toHaveScreenshot("image-parameters-table.png");
   });
@@ -162,7 +164,7 @@ test.describe("shell visual baselines", () => {
     await page.waitForFunction(
       () =>
         document.querySelectorAll(".pt-ip-thumb img[src]").length >=
-        2 * Math.min(4, document.querySelectorAll("tr[data-image-id]").length)
+        2 * Math.min(4, document.querySelectorAll("tr[data-image-id]").length),
     );
     await page.evaluate(() => {
       const el = document.querySelector(".pt-ip-scroll");
@@ -215,9 +217,7 @@ test.describe("shell visual baselines", () => {
     await expect(page.locator(".pt-main")).toHaveScreenshot("panel-project-settings.png");
   });
 
-  test("Project Settings panel scrolled to the extras section", async ({
-    page,
-  }) => {
+  test("Project Settings panel scrolled to the extras section", async ({ page }) => {
     await boot(page, "project_settings");
     await expect(page.getByTestId("project-settings-panel")).toBeVisible();
     // The panel's bottom content is
@@ -262,12 +262,10 @@ test.describe("shell visual baselines", () => {
     await expect(panel).toBeVisible();
     // Thumbnails load through the mocked preview seam before the capture.
     await page.waitForFunction(
-      () => document.querySelectorAll(".pt-cp-thumbs img[src]").length >= 4
+      () => document.querySelectorAll(".pt-cp-thumbs img[src]").length >= 4,
     );
     // The right-hand pair list fills from the mocked cp_list response.
-    await page.waitForFunction(
-      () => document.querySelectorAll(".pt-cp-list-row").length >= 2
-    );
+    await page.waitForFunction(() => document.querySelectorAll(".pt-cp-list-row").length >= 2);
     await expect(page.locator(".pt-main")).toHaveScreenshot("panel-control-points.png");
   });
 
@@ -281,7 +279,10 @@ test.describe("shell visual baselines", () => {
   test("Optimizer panel advanced", async ({ page }) => {
     await boot(page, "optimizer");
     await expect(page.getByTestId("optimizer-panel")).toBeVisible();
-    await page.getByTestId("optimizer-panel").getByText(/^Advanced/).click();
+    await page
+      .getByTestId("optimizer-panel")
+      .getByText(/^Advanced/)
+      .click();
     await expect(page.getByTestId("opt-global-matrix")).toBeVisible();
     await expect(page.getByTestId("opt-per-image")).toBeVisible();
     // The right-hand "Use control points of:" column must be inside
@@ -300,7 +301,7 @@ test.describe("shell visual baselines", () => {
     await expect(page.getByTestId("cp-table")).toBeVisible();
     // Rows arrive from the mocked cp_list response.
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-testid="cp-table-rows"] tbody tr').length >= 3
+      () => document.querySelectorAll('[data-testid="cp-table-rows"] tbody tr').length >= 3,
     );
     await expect(dock).toHaveScreenshot("cp-table-dock.png");
   });
@@ -328,7 +329,9 @@ test.describe("shell visual baselines", () => {
     // The plots load through the mocked preview seam + the stored curve.
     await page.waitForFunction(
       () =>
-        !!document.querySelector('[data-testid="vignetting-plot"], [data-testid="Camera response curve"]')
+        !!document.querySelector(
+          '[data-testid="vignetting-plot"], [data-testid="Camera response curve"]',
+        ),
     );
     await page.waitForTimeout(300);
     await expect(page.locator(".pt-main")).toHaveScreenshot("panel-exposure.png");

@@ -1,9 +1,9 @@
 import React from "react";
-import { k, useTr } from "../../i18n";
 import { useAppStore } from "../../app/store";
+import type { PreferencesV1, ProjectStateResponse } from "../../app/types";
+import { k, useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
 import { pickSaveFile } from "../../tauriDialogs";
-import type { PreferencesV1, ProjectStateResponse } from "../../app/types";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -33,7 +33,17 @@ import { fileNameOf } from "./PtPreviewThumb";
  * choices ride `job_start_create`'s validated format_options intake.
  */
 
-export type CreateFormat = "png" | "png16" | "jpeg" | "tiff" | "exr" | "jxl" | "jxl16" | "jp2" | "psd" | "psb";
+export type CreateFormat =
+  | "png"
+  | "png16"
+  | "jpeg"
+  | "tiff"
+  | "exr"
+  | "jxl"
+  | "jxl16"
+  | "jp2"
+  | "psd"
+  | "psb";
 
 type FormatEntry = {
   value: CreateFormat | "qtvr_legacy";
@@ -126,7 +136,7 @@ function jpegChromaLabel(chroma: CreateFormatOptionsState["jpegChroma"]): string
 /** Summary of what the engine actually emits for the format + options. */
 export function formatSettingsSummary(
   format: FormatEntry["value"],
-  options: CreateFormatOptionsState
+  options: CreateFormatOptionsState,
 ): string {
   switch (format) {
     case "qtvr_legacy":
@@ -245,8 +255,7 @@ export function CreatePanoramaPanel(props: {
   // The QTVR sidecar carries the legacy constraint (export/qtvr.rs): the
   // engine errors on non-2:1 spherical output, so warn up front.
   const qtvrUnsupported =
-    format === "qtvr_legacy" &&
-    !(project.editor.projection === "spherical" && outW === outH * 2);
+    format === "qtvr_legacy" && !(project.editor.projection === "spherical" && outW === outH * 2);
 
   const commitSize = async (width: number, height: number) => {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) return;
@@ -268,7 +277,7 @@ export function CreatePanoramaPanel(props: {
     setFixPercent(clamped);
     void commitSize(
       Math.max(1, Math.round((effectiveOptimum.w * clamped) / 100)),
-      Math.max(1, Math.round((effectiveOptimum.h * clamped) / 100))
+      Math.max(1, Math.round((effectiveOptimum.h * clamped) / 100)),
     );
   };
 
@@ -379,7 +388,7 @@ export function CreatePanoramaPanel(props: {
           min={1}
           step={1}
           title={tr(
-            "Output size in pixels. Setting it here fixes the output size and crop rectangle instead of the automatic framing."
+            "Output size in pixels. Setting it here fixes the output size and crop rectangle instead of the automatic framing.",
           )}
           onCommit={(value) => {
             setOptimum({ w: value, h: outH });
@@ -393,7 +402,7 @@ export function CreatePanoramaPanel(props: {
           min={1}
           step={1}
           title={tr(
-            "Output size in pixels. Setting it here fixes the output size and crop rectangle instead of the automatic framing."
+            "Output size in pixels. Setting it here fixes the output size and crop rectangle instead of the automatic framing.",
           )}
           onCommit={(value) => {
             setOptimum({ w: outW, h: value });
@@ -408,7 +417,9 @@ export function CreatePanoramaPanel(props: {
           min={1}
           max={400}
           step={1}
-          title={tr("Scales the output relative to the optimum size computed by Align (100% = optimum size).")}
+          title={tr(
+            "Scales the output relative to the optimum size computed by Align (100% = optimum size).",
+          )}
           onCommit={commitFixPercent}
         />
         <span className="pt-create-unit">{tr("% of optimum size")}</span>
@@ -428,14 +439,14 @@ export function CreatePanoramaPanel(props: {
             if (value !== "qtvr_legacy") setExportFormat(value as CreateFormat);
           }}
           title={tr(
-            "Lists the formats the engine can write. The main output uses the picked format (PNG, PNG 16-bit, JPEG, TIFF, EXR, JPEG XL, JPEG XL 16-bit, JPEG 2000); the QTVR entry adds the legacy .mov + .equirect.jpg sidecars (spherical 2:1 output only)."
+            "Lists the formats the engine can write. The main output uses the picked format (PNG, PNG 16-bit, JPEG, TIFF, EXR, JPEG XL, JPEG XL 16-bit, JPEG 2000); the QTVR entry adds the legacy .mov + .equirect.jpg sidecars (spherical 2:1 output only).",
           )}
         />
         <span className="pt-create-label">{tr("Settings:")}</span>
         <span
           className="pt-create-settings"
           title={tr(
-            "Summary of the engine's actual output settings for the selected format. JPEG quality and TIFF bit depth/compression are adjustable via Settings…"
+            "Summary of the engine's actual output settings for the selected format. JPEG quality and TIFF bit depth/compression are adjustable via Settings…",
           )}
         >
           <a
@@ -443,7 +454,7 @@ export function CreatePanoramaPanel(props: {
             role="button"
             tabIndex={0}
             title={tr(
-              "Summary of the engine's actual output settings for the selected format. JPEG quality and TIFF bit depth/compression are adjustable via Settings…"
+              "Summary of the engine's actual output settings for the selected format. JPEG quality and TIFF bit depth/compression are adjustable via Settings…",
             )}
           >
             {/* Locale-neutral on purpose: the summary embeds
@@ -453,12 +464,7 @@ export function CreatePanoramaPanel(props: {
             {formatSettingsSummary(format, formatOptions)}
           </a>
           {format === "jpeg" || format === "tiff" ? (
-            <a
-              className="pt-link"
-              role="button"
-              tabIndex={0}
-              onClick={() => setOptionsOpen(true)}
-            >
+            <a className="pt-link" role="button" tabIndex={0} onClick={() => setOptionsOpen(true)}>
               {tr("Settings…")}
             </a>
           ) : null}
@@ -498,20 +504,28 @@ export function CreatePanoramaPanel(props: {
           <span>{tr("Use default")}</span>
         </label>
         <PtButton onClick={() => void browseOutput()}>{tr("Browse...")}</PtButton>
-        <PtButton disabled={!latestOutputPath && !exportOutPath.trim()} onClick={() => void viewOutput()}>
+        <PtButton
+          disabled={!latestOutputPath && !exportOutPath.trim()}
+          onClick={() => void viewOutput()}
+        >
           {tr("View...")}
         </PtButton>
       </div>
 
       <div className="pt-create-row">
         <span className="pt-create-label">{tr("Output:")}</span>
-        <PtCheckbox label={tr("Blended panorama")} checked onChange={() => {}} title={tr("The blended panorama is always written.")} />
+        <PtCheckbox
+          label={tr("Blended panorama")}
+          checked
+          onChange={() => {}}
+          title={tr("The blended panorama is always written.")}
+        />
         <PtCheckbox
           label={tr("Individual layers")}
           checked={exportIndividualLayers}
           onChange={(checked) => setExportIndividualLayers(checked)}
           title={tr(
-            "Additionally writes an individual-layers bundle next to the main output: warped per-image 16-bit TIFF layers (rgb + alpha), patches, project masks, and a manifest.json (the external-editor round-trip format)."
+            "Additionally writes an individual-layers bundle next to the main output: warped per-image 16-bit TIFF layers (rgb + alpha), patches, project masks, and a manifest.json (the external-editor round-trip format).",
           )}
         />
         <PtCheckbox
@@ -522,7 +536,7 @@ export function CreatePanoramaPanel(props: {
           title={
             exportFormat === "tiff"
               ? tr(
-                  "Additionally writes one full-canvas 8-bit TIFF per exposure group next to the panorama (<name>_exposure_<n>.tif). Group bracketed exposures into separate exposure planes for HDR workflows; without bracketing a single plane is written. With Individual layers enabled, the planes are also added to the layers bundle as named layers (Exposure 1, Exposure 2, ...)."
+                  "Additionally writes one full-canvas 8-bit TIFF per exposure group next to the panorama (<name>_exposure_<n>.tif). Group bracketed exposures into separate exposure planes for HDR workflows; without bracketing a single plane is written. With Individual layers enabled, the planes are also added to the layers bundle as named layers (Exposure 1, Exposure 2, ...).",
                 )
               : tr("Exposure planes are only available for TIFF output.")
           }
@@ -535,7 +549,7 @@ export function CreatePanoramaPanel(props: {
           title={
             exportFormat === "tiff" || exportFormat === "exr"
               ? tr(
-                  "Save the exposure planes, converted to HDR format. The luminances will match those of the merged HDR panorama: one full-canvas 32-bit-float radiance TIFF per exposure group (<name>_exposure_<n>.tif). Use the Exposure/HDR tab's merge selector to merge the planes into the panorama."
+                  "Save the exposure planes, converted to HDR format. The luminances will match those of the merged HDR panorama: one full-canvas 32-bit-float radiance TIFF per exposure group (<name>_exposure_<n>.tif). Use the Exposure/HDR tab's merge selector to merge the planes into the panorama.",
                 )
               : tr("HDR exposure planes are only available for TIFF or EXR output.")
           }
@@ -545,7 +559,7 @@ export function CreatePanoramaPanel(props: {
       {qtvrUnsupported ? (
         <div className="pt-create-warning" data-testid="qtvr-unsupported-warning" role="alert">
           {tr(
-            "Legacy QTVR sidecars require spherical 2:1 equirectangular output — the current project will fail the sidecar step."
+            "Legacy QTVR sidecars require spherical 2:1 equirectangular output — the current project will fail the sidecar step.",
           )}
         </div>
       ) : null}
@@ -554,11 +568,7 @@ export function CreatePanoramaPanel(props: {
         <PtButton
           variant="default"
           disabled={!canCreate}
-          title={
-            canCreate
-              ? undefined
-              : tr("Need at least 2 enabled images to create a panorama")
-          }
+          title={canCreate ? undefined : tr("Need at least 2 enabled images to create a panorama")}
           onClick={() => void props.commandActions.job_create(exportOutPath.trim() || null)}
         >
           {tr("Create Panorama")}
@@ -578,12 +588,7 @@ export function CreatePanoramaPanel(props: {
           {tr("GPU acceleration: {mode}", {
             mode: tr(gpuModeLabel(projectState?.preferences?.gpu_default)),
           })}{" "}
-          <a
-            className="pt-link"
-            role="button"
-            tabIndex={0}
-            onClick={openAdvancedPreferences}
-          >
+          <a className="pt-link" role="button" tabIndex={0} onClick={openAdvancedPreferences}>
             {tr("Settings...")}
           </a>
         </span>
@@ -628,7 +633,7 @@ export function CreatePanoramaPanel(props: {
               value="default"
               disabled
               title={tr(
-                "The engine selects the resampling per projection; no interpolator override exists on the create path."
+                "The engine selects the resampling per projection; no interpolator override exists on the create path.",
               )}
               options={[{ value: "default", label: tr("Default") }]}
               onChange={() => {}}
@@ -650,9 +655,11 @@ export function CreatePanoramaPanel(props: {
             <span className="pt-create-label">{tr("Output color space:")}</span>
             <PtDropdown
               ariaLabel={tr("Output color space:")}
-              value={LDR_COLORSPACE_OPTIONS.some((option) => option.value === ldrProfile)
-                ? ldrProfile
-                : "srgb"}
+              value={
+                LDR_COLORSPACE_OPTIONS.some((option) => option.value === ldrProfile)
+                  ? ldrProfile
+                  : "srgb"
+              }
               options={LDR_COLORSPACE_OPTIONS.map((option) => ({
                 value: option.value,
                 label: tr(option.label),
@@ -674,7 +681,7 @@ export function CreatePanoramaPanel(props: {
                 setExportFormatOptions({ ...formatOptions, dither: value as CreateDitherChoice })
               }
               title={tr(
-                "8-bit output dithering. 'Default' keeps the project setting (off = historical rounding); an explicit choice is sent with the create job."
+                "8-bit output dithering. 'Default' keeps the project setting (off = historical rounding); an explicit choice is sent with the create job.",
               )}
             />
           </div>
@@ -686,7 +693,7 @@ export function CreatePanoramaPanel(props: {
               disabled
               onChange={() => {}}
               title={tr(
-                "The color pipeline always starts from the source images' color space; the dropdown selects the output conversion."
+                "The color pipeline always starts from the source images' color space; the dropdown selects the output conversion.",
               )}
             />
           </div>
@@ -737,9 +744,7 @@ function CreateFormatOptionsDialog(props: {
               min={1}
               max={100}
               step={1}
-              onCommit={(value) =>
-                setDraft((current) => ({ ...current, jpegQuality: value }))
-              }
+              onCommit={(value) => setDraft((current) => ({ ...current, jpegQuality: value }))}
               title={tr("JPEG encoder quality 1-100 (default 95).")}
             />
           </div>
@@ -780,9 +785,7 @@ function CreateFormatOptionsDialog(props: {
                     tiffBitDepth: value === "16" ? 16 : 8,
                   }))
                 }
-                title={tr(
-                  "16-bit output renders through the engine's 16-bit pipeline path."
-                )}
+                title={tr("16-bit output renders through the engine's 16-bit pipeline path.")}
               />
             </div>
             <div className="pt-expset-row">
@@ -801,7 +804,7 @@ function CreateFormatOptionsDialog(props: {
                   }))
                 }
                 title={tr(
-                  "Compression applies to 16-bit output; 8-bit TIFF is written uncompressed."
+                  "Compression applies to 16-bit output; 8-bit TIFF is written uncompressed.",
                 )}
               />
             </div>

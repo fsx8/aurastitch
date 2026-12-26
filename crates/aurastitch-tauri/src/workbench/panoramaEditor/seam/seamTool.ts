@@ -57,7 +57,7 @@ export function evaluateSeamToolGuard(input: SeamToolGuardInput): SeamToolGuard 
 export function constraintCanvasIsStale(
   constraints: { canvas_width: number; canvas_height: number } | null | undefined,
   baseWidth: number,
-  baseHeight: number
+  baseHeight: number,
 ): boolean {
   if (!constraints) return false;
   return constraints.canvas_width !== baseWidth || constraints.canvas_height !== baseHeight;
@@ -101,10 +101,7 @@ export function createSeamStrokeAccumulator(props: {
       if (dabs.length >= maxDabs) return false;
       if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
       const last = dabs[dabs.length - 1];
-      if (
-        last &&
-        Math.hypot(x - last.x, y - last.y) < minDistance
-      ) {
+      if (last && Math.hypot(x - last.x, y - last.y) < minDistance) {
         return true;
       }
       dabs.push({ x, y });
@@ -127,7 +124,11 @@ export function createSeamStrokeAccumulator(props: {
 /** IPC args for `seam_constraint_apply_stroke` (snake_case contract). Dabs
  * are already base-canvas px from the engine; they pass through as f64 and
  * the backend rounds. */
-export function seamStrokePayload(stroke: SeamStroke, baseWidth: number, baseHeight: number): {
+export function seamStrokePayload(
+  stroke: SeamStroke,
+  baseWidth: number,
+  baseHeight: number,
+): {
   image_id: number;
   dabs: SeamDab[];
   radius: number;

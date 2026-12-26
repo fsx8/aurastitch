@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AuraStitchViewer } from "../../../aurastitch-cli/assets/web_viewer/viewer.js";
 
-const Viewer = (AuraStitchViewer as any).__test.Viewer as new (opts: Record<string, unknown>) => any;
+const Viewer = (AuraStitchViewer as any).__test.Viewer as new (
+  opts: Record<string, unknown>,
+) => any;
 const resolveInitialView = (AuraStitchViewer as any).__test.resolveInitialView as (
   tourEntry: Record<string, unknown> | null,
   cfg: Record<string, unknown> | null,
@@ -22,7 +24,10 @@ function dispatchPointer(target: EventTarget, type: string, clientX: number, cli
   target.dispatchEvent(event);
 }
 
-function dispatchTouchMove(target: EventTarget, touches: Array<{ clientX: number; clientY: number }>) {
+function dispatchTouchMove(
+  target: EventTarget,
+  touches: Array<{ clientX: number; clientY: number }>,
+) {
   const event = new Event("touchmove");
   Object.defineProperty(event, "touches", { value: touches });
   target.dispatchEvent(event);

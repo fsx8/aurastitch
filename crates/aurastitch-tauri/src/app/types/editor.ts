@@ -9,7 +9,9 @@ export type ProjectionSettingsV1 = {
 
 export type StraightenConstraint =
   | { vertical_line: { image_idx: number; point_a: [number, number]; point_b: [number, number] } }
-  | { horizontal_line: { image_idx: number; point_a: [number, number]; point_b: [number, number] } };
+  | {
+      horizontal_line: { image_idx: number; point_a: [number, number]; point_b: [number, number] };
+    };
 
 export type EditorStateV1 = {
   global_yaw_deg: number;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { collectHiddenAdvancedIndicators, normalizeUiMode, normalizeUiTabId } from "./uiMode";
 
 function makeProject(overrides: any = {}) {
@@ -187,7 +187,14 @@ describe("uiMode helpers", () => {
       }),
     );
 
-    expect(indicators.map((indicator) => indicator.id)).toEqual(["alignment", "masking", "retouch", "photometric", "lens", "editor"]);
+    expect(indicators.map((indicator) => indicator.id)).toEqual([
+      "alignment",
+      "masking",
+      "retouch",
+      "photometric",
+      "lens",
+      "editor",
+    ]);
   });
 
   it("treats per-image overrides and response curves as advanced state", () => {
@@ -255,7 +262,7 @@ describe("uiMode helpers", () => {
             roll_rad: 0,
           },
         },
-      })
+      }),
     );
 
     expect(indicators.find((indicator) => indicator.id === "photometric")).toBeTruthy();

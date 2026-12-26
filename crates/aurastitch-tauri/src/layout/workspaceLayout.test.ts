@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   clampCpTableHeightPx,
   migrateWorkspaceLayout,
@@ -25,13 +25,18 @@ describe("workspace layout", () => {
     expect(layout.sidebar.sections.jobs).toBe(false);
     expect(layout.sidebar.sections.preferences).toBe(true);
     // Defaults filled.
-    expect(layout.sidebar.sections.workflow).toBe(DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.workflow);
+    expect(layout.sidebar.sections.workflow).toBe(
+      DEFAULT_WORKSPACE_LAYOUT.sidebar.sections.workflow,
+    );
     expect(layout.windows.panorama_editor.open).toBe(false);
     expect(layout.cp_table.open).toBe(false);
   });
 
   it("accepts a v1 shape, keeps its sidebar fields, and fills v2 defaults", () => {
-    const input = { version: 1, sidebar: { visible: true, width_px: 280, sections: { workflow: false } } };
+    const input = {
+      version: 1,
+      sidebar: { visible: true, width_px: 280, sections: { workflow: false } },
+    };
     const layout = migrateWorkspaceLayout(input);
     expect(layout.version).toBe(2);
     expect(layout.sidebar.sections.workflow).toBe(false);
@@ -52,7 +57,14 @@ describe("workspace layout", () => {
     };
     const layout = migrateWorkspaceLayout(JSON.parse(JSON.stringify(stored)));
     expect(layout.version).toBe(2);
-    expect(layout.windows.panorama_editor).toEqual({ open: true, x: 10, y: 20, width: 640, height: 480, z: 7 });
+    expect(layout.windows.panorama_editor).toEqual({
+      open: true,
+      x: 10,
+      y: 20,
+      width: 640,
+      height: 480,
+      z: 7,
+    });
     // Invalid frames are normalized to safe defaults.
     expect(layout.windows.detail_viewer.open).toBe(false);
     expect(layout.windows.detail_viewer.width).toBeGreaterThanOrEqual(240);

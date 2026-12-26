@@ -67,9 +67,7 @@ test("cache: stats render, prune and repair report results", async ({ page }) =>
   await expect(dialog.getByText(/Last check:/)).toContainText("corrupt=0");
 });
 
-test("external tools: seeded editors and preset render; dry run executes", async ({
-  page,
-}) => {
+test("external tools: seeded editors and preset render; dry run executes", async ({ page }) => {
   await boot(page, "source_images");
   await openToolsDialog(page, "External Tools");
 

@@ -10,19 +10,36 @@
  * commands.
  */
 
-import { bearingFromPixelForProjection, mulMatVec, worldDirForBaseOutput, yawPitchDegForWorldDir, type ProjectionId, type ProjectionSettings, type Vec3 } from "./math/projections";
-import { rotationMatrixFromYawPitchRollDeg, yawPitchRollDegFromRotationMatrix, type RotationMatrix3 } from "../math/euler";
-import { projectWorldDirToPixel } from "./math/lens";
-import { mulMat, transpose3 } from "./math/rotation";
-import { Scene, type DisplayMode, type SceneImage } from "./core/Scene";
-import { ViewModel } from "./core/ViewModel";
-import { Renderer, imageCenterWorld } from "./core/Renderer";
-import { TextureCache } from "./textures";
-import type { WebGL2 } from "./gl/backend";
-import { applyLivePoseDelta, applyProjectToScene, imageSizeRegistry, type RenderExtras } from "./interop";
 import type { ProjectStateResponse } from "../../app/types";
+import {
+  rotationMatrixFromYawPitchRollDeg,
+  yawPitchRollDegFromRotationMatrix,
+  type RotationMatrix3,
+} from "../math/euler";
 import type { SeamStroke, SeamStrokeAccumulator } from "../panoramaEditor/seam/seamTool";
 import { createSeamStrokeAccumulator } from "../panoramaEditor/seam/seamTool";
+import { Renderer, imageCenterWorld } from "./core/Renderer";
+import { Scene, type DisplayMode, type SceneImage } from "./core/Scene";
+import { ViewModel } from "./core/ViewModel";
+import type { WebGL2 } from "./gl/backend";
+import {
+  applyLivePoseDelta,
+  applyProjectToScene,
+  imageSizeRegistry,
+  type RenderExtras,
+} from "./interop";
+import { projectWorldDirToPixel } from "./math/lens";
+import {
+  bearingFromPixelForProjection,
+  mulMatVec,
+  worldDirForBaseOutput,
+  yawPitchDegForWorldDir,
+  type ProjectionId,
+  type ProjectionSettings,
+  type Vec3,
+} from "./math/projections";
+import { mulMat, transpose3 } from "./math/rotation";
+import { TextureCache } from "./textures";
 
 export type PeEngineCallbacks = {
   /** Debounced per-image pose commit (yaw/pitch/roll degrees). */
@@ -141,15 +158,17 @@ export class PeEngine {
   private primeTextures(): void {
     if (!this.textures) return;
     for (const image of this.scene.drawable()) {
-      void this.textures
-        .ensure({ imageId: image.id, maxDimension: 2048 })
-        .then((texture) => {
-          if (texture) this.renderer?.requestFrame();
-        });
+      void this.textures.ensure({ imageId: image.id, maxDimension: 2048 }).then((texture) => {
+        if (texture) this.renderer?.requestFrame();
+      });
     }
   }
 
-  syncProject(projectState: ProjectStateResponse | null, extras: RenderExtras | null, hiddenImageIds: Set<number> | null): void {
+  syncProject(
+    projectState: ProjectStateResponse | null,
+    extras: RenderExtras | null,
+    hiddenImageIds: Set<number> | null,
+  ): void {
     if (!projectState) return;
     applyProjectToScene(this.scene, projectState.project, extras, hiddenImageIds);
     this.primeTextures();
@@ -169,8 +188,7 @@ export class PeEngine {
   settled(): PeSettledState {
     return {
       zoom: this.viewModel.zoom,
-      draggingImageId:
-        this.gesture?.kind === "image" ? this.gesture.imageId : null,
+      draggingImageId: this.gesture?.kind === "image" ? this.gesture.imageId : null,
       interacting: this.gesture !== null,
     };
   }
@@ -194,7 +212,12 @@ export class PeEngine {
    * off-view. The rect may extend beyond the canvas on non-wrapping
    * projections — clamped to a sane range for drawing.
    */
-  cropRectToCanvas(rect: { x: number; y: number; width: number; height: number }): [number, number, number, number] | null {
+  cropRectToCanvas(rect: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }): [number, number, number, number] | null {
     const view = this.scene.view;
     const corners: Array<[number, number]> = [
       [rect.x, rect.y],
@@ -216,7 +239,7 @@ export class PeEngine {
         by,
         view.rectilinearHfovDeg,
         view.viewOffsetU,
-        view.viewOffsetV
+        view.viewOffsetV,
       );
       const world = transposeMulVec(view.globalRot, ray);
       const uv = this.worldToCanvasImpl(world, true);
@@ -227,12 +250,7 @@ export class PeEngine {
       y1 = Math.max(y1, uv[1]);
     }
     if (x0 === Infinity) return null;
-    return [
-      Math.max(-1, x0),
-      Math.max(-1, y0),
-      Math.min(2, x1),
-      Math.min(2, y1),
-    ];
+    return [Math.max(-1, x0), Math.max(-1, y0), Math.min(2, x1), Math.min(2, y1)];
   }
 
   /** World → raw canvas uv (pan/zoom window coordinates; NO wrap, NO
@@ -251,7 +269,7 @@ export class PeEngine {
       viewDir,
       view.rectilinearHfovDeg,
       view.viewOffsetU,
-      view.viewOffsetV
+      view.viewOffsetV,
     );
     if (!base) return null;
     // Texel-center convention, matching the GL forward map: canvas pixel x
@@ -331,7 +349,7 @@ export class PeEngine {
       ray,
       view.rectilinearHfovDeg,
       view.viewOffsetU,
-      view.viewOffsetV
+      view.viewOffsetV,
     );
     if (!base) return null;
     let bx = base[0];
@@ -348,10 +366,7 @@ export class PeEngine {
     const base = this.canvasPxToBasePx(x, y);
     if (!base) return null;
     const view = this.scene.view;
-    return [
-      (base[0] + 0.5) / Math.max(1, view.baseW),
-      (base[1] + 0.5) / Math.max(1, view.baseH),
-    ];
+    return [(base[0] + 0.5) / Math.max(1, view.baseW), (base[1] + 0.5) / Math.max(1, view.baseH)];
   }
 
   /** The in-flight seam stroke (for the live overlay's pending-dab circles);
@@ -389,7 +404,7 @@ export class PeEngine {
         by,
         view.rectilinearHfovDeg,
         view.viewOffsetU,
-        view.viewOffsetV
+        view.viewOffsetV,
       );
       const world = transposeMulVec(view.globalRot, ray);
       const uv = this.worldToCanvasRaw(world);
@@ -415,7 +430,9 @@ export class PeEngine {
    * Always includes k = 0; only k = 0 for non-wrapping projections, so
    * consumers draw exactly the visible tiles and nothing else.
    */
-  baseWrapCopyOffsets(affine: [number, number, number, number, number, number]): Array<[number, number]> {
+  baseWrapCopyOffsets(
+    affine: [number, number, number, number, number, number],
+  ): Array<[number, number]> {
     const canvas = this.canvas;
     if (!canvas) return [[0, 0]];
     const [a, b, c, d, e, f] = affine;
@@ -460,7 +477,7 @@ export class PeEngine {
       bv * view.baseH - 0.5,
       view.rectilinearHfovDeg,
       view.viewOffsetU,
-      view.viewOffsetV
+      view.viewOffsetV,
     );
     const composite = mulMat(this.viewModel.viewRotationMatrix(), view.globalRot);
     return transposeMulVec(composite, ray);
@@ -666,7 +683,10 @@ export class PeEngine {
         const ratio = Math.min(8, Math.max(0.02, dist / Math.max(1e-3, gesture.startDist)));
         const hfov = Math.min(
           179,
-          Math.max(1, 2 * Math.atan(Math.tan((gesture.startHfov * Math.PI) / 360) * ratio) * (180 / Math.PI))
+          Math.max(
+            1,
+            2 * Math.atan(Math.tan((gesture.startHfov * Math.PI) / 360) * ratio) * (180 / Math.PI),
+          ),
         );
         this.pendingRectHfov = hfov;
         this.requestFrame();
@@ -708,7 +728,9 @@ export class PeEngine {
     if (this.disposed) return;
     const wasGesture = this.gesture?.kind;
     if (wasGesture === "seamStroke") {
-      const stroke = (this.gesture as Extract<Gesture, { kind: "seamStroke" }>).accumulator.stroke();
+      const stroke = (
+        this.gesture as Extract<Gesture, { kind: "seamStroke" }>
+      ).accumulator.stroke();
       this.gesture = null;
       if (stroke) this.callbacks.onSeamStrokeCommit?.(stroke);
       this.callbacks.onSettledChange(this.settled());
@@ -816,7 +838,9 @@ export class PeEngine {
       this.poseCommitTimer = null;
       const image = this.scene.getImage(imageId);
       if (!image) return;
-      const [yaw, pitch, roll] = yawPitchRollDegFromRotationMatrix(image.rotWorldFromCam as RotationMatrix3);
+      const [yaw, pitch, roll] = yawPitchRollDegFromRotationMatrix(
+        image.rotWorldFromCam as RotationMatrix3,
+      );
       this.callbacks.onPoseCommit(imageId, yaw, pitch, roll);
     }, POSE_COMMIT_DEBOUNCE_MS);
   }
@@ -826,11 +850,7 @@ export class PeEngine {
   pendingCrop: CropRect | null | undefined;
   pendingRectHfov: number | null = null;
 
-  startCropGesture(
-    handle: "move" | "tl" | "tr" | "bl" | "br",
-    x: number,
-    y: number
-  ): void {
+  startCropGesture(handle: "move" | "tl" | "tr" | "bl" | "br", x: number, y: number): void {
     const crop = this.pendingCrop ?? this.currentCrop();
     if (!crop) return;
     const uv = this.canvasPxToBaseUv(x, y);
@@ -849,7 +869,10 @@ export class PeEngine {
     return this.scene.cropRect ?? null;
   }
 
-  private updateCropFromGesture(gesture: Extract<Gesture, { kind: "crop" }>, uv: [number, number]): void {
+  private updateCropFromGesture(
+    gesture: Extract<Gesture, { kind: "crop" }>,
+    uv: [number, number],
+  ): void {
     const dUv: [number, number] = [uv[0] - gesture.startUv[0], uv[1] - gesture.startUv[1]];
     const rect = { ...gesture.startRect };
     const dX = dUv[0] * gesture.baseW;
@@ -1030,8 +1053,7 @@ function bearingDelta(from: Vec3, to: Vec3): [number, number] | null {
   const nf = Math.hypot(from[0], from[1], from[2]);
   const nt = Math.hypot(to[0], to[1], to[2]);
   if (nf <= 0 || nt <= 0) return null;
-  const dot =
-    (from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) / (nf * nt);
+  const dot = (from[0] * to[0] + from[1] * to[1] + from[2] * to[2]) / (nf * nt);
   const angle = Math.acos(Math.min(1, Math.max(-1, dot)));
   if (angle < 1e-9) return [0, 0];
   // Decompose the rotation about the from×to axis into yaw/pitch deltas via

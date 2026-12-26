@@ -39,12 +39,7 @@ export function PtAlert(props: {
         if (event.target === event.currentTarget) props.onClose?.();
       }}
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={props.title}
-        className={cn("pt-alert")}
-      >
+      <div role="alertdialog" aria-modal="true" aria-label={props.title} className={cn("pt-alert")}>
         <div className="pt-alert-title">
           <Badge size={18} />
           <span>{props.title}</span>

@@ -40,7 +40,7 @@ installers + updater artifacts); publishing is always a human step.
 ### Cutting a release
 
 1. Bump `src-tauri/tauri.conf.json` `version`, then run
-   `npm run sync-version` inside `crates/aurastitch-tauri/` (keeps
+   `pnpm run sync-version` inside `crates/aurastitch-tauri/` (keeps
    `package.json` in lockstep) and commit both.
 2. Tag and push: `git tag v<version> && git push origin v<version>`
    (release.yml also supports `workflow_dispatch` for dry runs).
@@ -73,7 +73,7 @@ release.yml env, not committed credentials.
 
 - `createUpdaterArtifacts: true` means **any** bundled build needs the
   signing key env (local `tauri build` too). `tauri dev` and plain
-  `npm run build` (frontend only) are unaffected.
+  `pnpm run build` (frontend only) are unaffected.
 - Linux deb/rpm build on ubuntu-24.04 (the supported set in `OS_INTEGRATION.md`). Jammy 22.04 is best-effort — the webkitgtk-smoke container
   leg is the verdict mechanism; add a jammy container leg here if a jammy deb
   is ever needed.

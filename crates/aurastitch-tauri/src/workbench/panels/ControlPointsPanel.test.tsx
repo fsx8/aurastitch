@@ -1,10 +1,10 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../i18n";
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
-import { DialogsOutlet, DialogsProvider } from "../../components/dialogs/useDialogs";
 import type { CpListResponse, ProjectStateResponse } from "../../app/types";
+import { DialogsOutlet, DialogsProvider } from "../../components/dialogs/useDialogs";
+import { I18nProvider } from "../../i18n";
 import { ControlPointsPanel } from "./ControlPointsPanel";
 
 vi.mock("../../runtime", async (importOriginal) => {
@@ -139,7 +139,7 @@ afterEach(() => {
 describe("ControlPointsPanel", () => {
   it("renders dual thumbnail rows, the pair list and the tool row", async () => {
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "cp_list" ? cpResponse() : null
+      cmd === "cp_list" ? cpResponse() : null,
     );
     render(<Harness state={makeState()} />);
     // cp-list mounts before the async cp_list response lands (empty state
@@ -164,7 +164,7 @@ describe("ControlPointsPanel", () => {
 
   it("tints pair badges when a pair has CPs (derived from the response)", async () => {
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "cp_list" ? cpResponse() : null
+      cmd === "cp_list" ? cpResponse() : null,
     );
     render(<Harness state={makeState()} />);
     // The tint derives from the async cp_list response, which lands on a
@@ -173,7 +173,7 @@ describe("ControlPointsPanel", () => {
     // waitFor(cp-list) + immediate assert raced the response under parallel
     // scheduling and flaked.
     await waitFor(() =>
-      expect(screen.getByTestId("cp-badge-a-0").className).toContain("pt-cp-badge-cp")
+      expect(screen.getByTestId("cp-badge-a-0").className).toContain("pt-cp-badge-cp"),
     );
     // Images 0 and 1 form the selected pair (CPs exist): their badges tint.
     // Image 2's row-A badge stays untinted; it is computed in the same render
@@ -183,7 +183,7 @@ describe("ControlPointsPanel", () => {
 
   it("deletes a control point through cp_delete", async () => {
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "cp_list" ? cpResponse() : makeState()
+      cmd === "cp_list" ? cpResponse() : makeState(),
     );
     render(<Harness state={makeState()} />);
     await waitFor(() => expect(screen.getByTestId("cp-row-0")).toBeTruthy());
@@ -197,9 +197,7 @@ describe("ControlPointsPanel", () => {
 
   it("shows the em-dash posture when no solution is available", async () => {
     mockedInvoke.mockImplementation(async (cmd: string) =>
-      cmd === "cp_list"
-        ? { points: [], solution_available: false }
-        : null
+      cmd === "cp_list" ? { points: [], solution_available: false } : null,
     );
     render(<Harness state={makeState()} />);
     await waitFor(() => expect(screen.getByText("Distances: align first")).toBeTruthy());
@@ -228,7 +226,7 @@ describe("ControlPointsPanel", () => {
             lastError = error;
           }}
         />
-      </Harness>
+      </Harness>,
     );
     await waitFor(() => expect(screen.getByTestId("cp-row-0")).toBeTruthy());
 
@@ -252,8 +250,6 @@ describe("ControlPointsPanel", () => {
     });
     // The result readout lands on the status line; the session state from the
     // response is applied and the CP list refreshes.
-    await waitFor(() =>
-      expect(lastError).toBe("Cleanup removed 1 control points (3 → 2).")
-    );
+    await waitFor(() => expect(lastError).toBe("Cleanup removed 1 control points (3 → 2)."));
   });
 });

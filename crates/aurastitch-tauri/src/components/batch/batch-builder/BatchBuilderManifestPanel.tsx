@@ -14,9 +14,9 @@ export const BatchBuilderManifestPanel = React.memo(function BatchBuilderManifes
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold">{tr("Manifest")}</div>
-            <div className="mt-1 text-sm text-base-content/60">
+            <div className="text-base-content/60 mt-1 text-sm">
               {tr(
-                "Export a stable manifest for reproducibility, review, or support bundles. Imports stay strict so overrides are never reinterpreted silently."
+                "Export a stable manifest for reproducibility, review, or support bundles. Imports stay strict so overrides are never reinterpreted silently.",
               )}
             </div>
           </div>

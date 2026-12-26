@@ -1,13 +1,10 @@
-import React, { useEffect } from "react";
 import { act, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AppStoreProvider, useAppStore, useAppStoreApi, type AppStoreApi } from "../store";
-import {
-  PLANAR_SUGGESTION_WARNING_ID,
-  usePlanarSuggestion,
-} from "./usePlanarSuggestion";
+import React, { useEffect } from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderWithI18n } from "../../test/renderWithI18n";
+import { AppStoreProvider, useAppStore, useAppStoreApi, type AppStoreApi } from "../store";
 import type { JobDetail, JobSummary, ProjectStateResponse } from "../types";
+import { PLANAR_SUGGESTION_WARNING_ID, usePlanarSuggestion } from "./usePlanarSuggestion";
 
 /**
  * PlanarMosaic suggestion: a succeeded align job
@@ -99,7 +96,7 @@ function mountHarness() {
   renderWithI18n(
     <AppStoreProvider>
       <Harness />
-    </AppStoreProvider>
+    </AppStoreProvider>,
   );
 }
 
@@ -155,8 +152,9 @@ describe("usePlanarSuggestion", () => {
     // fingerprinted with this solve's mean error.
     const persisted = invokeCalls.find(([cmd]) => cmd === "settings_set_preferences");
     expect(persisted).toBeTruthy();
-    const acks = (persisted?.[1]?.preferences as { warning_acknowledgements: Record<string, string> })
-      .warning_acknowledgements;
+    const acks = (
+      persisted![1]!.preferences as { warning_acknowledgements: Record<string, string> }
+    ).warning_acknowledgements;
     expect(acks[PLANAR_SUGGESTION_WARNING_ID]).toBe("px:6.27");
   });
 

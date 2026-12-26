@@ -1,28 +1,23 @@
 import React from "react";
 import type { JobPluginRun, TrFn } from "./types";
 
-export function PluginRunsSummary(props: {
-  runs: JobPluginRun[];
-  tr: TrFn;
-}) {
+export function PluginRunsSummary(props: { runs: JobPluginRun[]; tr: TrFn }) {
   return (
     <div className="mt-1.5 grid gap-2">
       {props.runs.map((run, idx) => (
         <div
           key={`${run.plugin_id ?? idx}-${idx}`}
-          className="rounded-box border border-base-300 bg-base-200/70 p-2"
+          className="rounded-box border-base-300 bg-base-200/70 border p-2"
         >
           <div className="text-xs font-semibold">
             {String(run.kind ?? "plugin")} - {String(run.plugin_id ?? "unknown")}
           </div>
-          <div
-            className={`mt-1 text-xs ${run.deterministic ? "text-success" : "text-warning"}`}
-          >
+          <div className={`mt-1 text-xs ${run.deterministic ? "text-success" : "text-warning"}`}>
             {run.deterministic ? props.tr("Deterministic") : props.tr("Non-deterministic")}
             {run.non_determinism_reason ? ` - ${String(run.non_determinism_reason)}` : ""}
           </div>
           {run.input_digest_sha256 || run.output_digest_sha256 ? (
-            <div className="mt-1 grid gap-0.5 text-[10px] text-base-content/60">
+            <div className="text-base-content/60 mt-1 grid gap-0.5 text-[10px]">
               {run.input_digest_sha256 ? (
                 <div>
                   {props.tr("Inputs")}: {String(run.input_digest_sha256)}
@@ -40,7 +35,7 @@ export function PluginRunsSummary(props: {
               {run.tool_versions.map((tool, toolIdx: number) => (
                 <div
                   key={`${tool.tool_id ?? toolIdx}-${toolIdx}`}
-                  className="text-[10px] text-base-content/60"
+                  className="text-base-content/60 text-[10px]"
                 >
                   {String(tool.tool_id ?? "tool")}:{" "}
                   {tool.verified ? props.tr("verified") : props.tr("unverified")}

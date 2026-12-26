@@ -12,7 +12,7 @@
  *   math (the golden grid re-verifies the same values at 1e-9 each run).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   distortRadtan,
   fisheyeThetaMaxRad,
@@ -45,7 +45,7 @@ const RADTAN: LensParams = {
 
 /** Circular 180° on a 3:2 frame (mirrors model.rs's fisheye_params). */
 function fisheyeCirc180(): LensParams {
-  const f = 240 / ((180 * 0.5) * (Math.PI / 180));
+  const f = 240 / (180 * 0.5 * (Math.PI / 180));
   return {
     fx: f,
     fy: f,
@@ -64,12 +64,12 @@ function fisheyeCirc180(): LensParams {
 function fisheyeFull180(): LensParams {
   // Full-frame: the circle spans the sensor diagonal (hypot(320,240) = 400),
   // so f_eq is derived from 400, not the inscribed 240.
-  const f = 400 / ((180 * 0.5) * (Math.PI / 180));
+  const f = 400 / (180 * 0.5 * (Math.PI / 180));
   return { ...fisheyeCirc180(), fx: f, fy: f, fisheye: { format: "Fullframe", fov_deg: 180 } };
 }
 
 function fisheyeWide210(): LensParams {
-  const f = 400 / ((210 * 0.5) * (Math.PI / 180));
+  const f = 400 / (210 * 0.5 * (Math.PI / 180));
   return { ...fisheyeCirc180(), fx: f, fy: f, fisheye: { format: "Fullframe", fov_deg: 210 } };
 }
 
@@ -82,13 +82,12 @@ describe("lens model dispatch (ADR-0022)", () => {
 
   it("theta_max carries the Rust clamp + to_radians association", () => {
     expect(fisheyeThetaMaxRad(fisheyeCirc180())).toBeCloseTo(Math.PI / 2, 15);
-    expect(fisheyeThetaMaxRad({ ...RADTAN, fisheye: { format: "Circular", fov_deg: 0 } })).toBeCloseTo(
-      (1 * 0.5) * (Math.PI / 180),
-      15
-    );
     expect(
-      fisheyeThetaMaxRad({ ...RADTAN, fisheye: { format: "Fullframe", fov_deg: 500 } })
-    ).toBeCloseTo((359 * 0.5) * (Math.PI / 180), 15);
+      fisheyeThetaMaxRad({ ...RADTAN, fisheye: { format: "Circular", fov_deg: 0 } }),
+    ).toBeCloseTo(1 * 0.5 * (Math.PI / 180), 15);
+    expect(
+      fisheyeThetaMaxRad({ ...RADTAN, fisheye: { format: "Fullframe", fov_deg: 500 } }),
+    ).toBeCloseTo(359 * 0.5 * (Math.PI / 180), 15);
   });
 });
 
@@ -208,7 +207,7 @@ describe("equidistant fisheye projection", () => {
         wdir: at(70),
         translation: null,
         planeAxis: "z",
-      })
+      }),
     ).toBeNull();
     expect(
       projectWorldDirToPixel({
@@ -219,7 +218,7 @@ describe("equidistant fisheye projection", () => {
         wdir: at(50),
         translation: null,
         planeAxis: "z",
-      })
+      }),
     ).not.toBeNull();
   });
 });
@@ -257,13 +256,9 @@ describe("image-circle crop semantics (bearing_from_pixel side)", () => {
     // upgrade (residual-checked damped Newton replaced the
     // unguarded 10-step fixed-point loop — the pinned points are the
     // CONVERGED root, tighter than the old loop's iterate).
-    expect(distortRadtan(RADTAN, 0.1, 0.08)).toEqual([
-      0.09974720688000002,
-      0.07984040550400001,
-    ]);
+    expect(distortRadtan(RADTAN, 0.1, 0.08)).toEqual([0.09974720688000002, 0.07984040550400001]);
     expect(undistortRadtan(RADTAN, 0.12, -0.05)).toEqual([
-      0.12034844961766938,
-      -0.0501480278582129,
+      0.12034844961766938, -0.0501480278582129,
     ]);
   });
 });
@@ -340,14 +335,21 @@ describe("radtan valid-domain fold guard", () => {
     expect(proj(p, [0, 0, 1])).toEqual([319.5, 239.5]);
     // 30°: r_d = tan30°·0.9 = 0.51962… — in-frame hand-derived pixel.
     const px30 = proj(p, at(30))!;
-    expect(px30[0]).toBeCloseTo(319.5 + 512 * 30 * (Math.PI / 180) * 0 + 512 * Math.tan((30 * Math.PI) / 180) * 0.9, 9);
+    expect(px30[0]).toBeCloseTo(
+      319.5 + 512 * 30 * (Math.PI / 180) * 0 + 512 * Math.tan((30 * Math.PI) / 180) * 0.9,
+      9,
+    );
     expect(px30[1]).toBeCloseTo(239.5, 12);
     // 35° along +x stays inside the pixel rectangle (r_d ≈ 0.597 → u ≈ 625);
     // 44° is still in the monotone domain (helper check below) but its
     // landing leaves the rectangle, which the WRAPPER bounds-culls — the
     // engine's lens-level Some is exercised by the model.rs unit tests.
     const px35 = proj(p, at(35))!;
-    expect(px35[0]).toBeCloseTo(319.5 + 512 * Math.tan((35 * Math.PI) / 180) * (1 - 0.3 * Math.tan((35 * Math.PI) / 180) ** 2), 9);
+    expect(px35[0]).toBeCloseTo(
+      319.5 +
+        512 * Math.tan((35 * Math.PI) / 180) * (1 - 0.3 * Math.tan((35 * Math.PI) / 180) ** 2),
+      9,
+    );
     expect(radtanUndistortedPointInDomain(p, Math.tan((44 * Math.PI) / 180), 0)).toBe(true);
     // 47° is inside the mirrored-ghost band (past the monotone fold): the
     // TS port must reject exactly where the engine returns None.
@@ -357,7 +359,17 @@ describe("radtan valid-domain fold guard", () => {
   });
 
   it("pure tangential distortion folds and is rejected by the Jacobian guard", () => {
-    const p: LensParams = { fx: 512, fy: 512, cx: 319.5, cy: 239.5, k1: 0, k2: 0, k3: 0, p1: 0.25, p2: -0.25 };
+    const p: LensParams = {
+      fx: 512,
+      fy: 512,
+      cx: 319.5,
+      cy: 239.5,
+      k1: 0,
+      k2: 0,
+      k3: 0,
+      p1: 0.25,
+      p2: -0.25,
+    };
     // (0.3, 0.3): J11 = 0.7, J22 = 1.3, J12 = 0 — positive definite.
     expect(radtanUndistortedPointInDomain(p, 0.3, 0.3)).toBe(true);
     // (1.2, 1.2): J11 = 1 + 0.6 − 1.8 = −0.2 < 0 — tangential fold.
@@ -369,7 +381,17 @@ describe("radtan valid-domain fold guard", () => {
   });
 
   it("pincushion keeps the calibrated frame FOV (corner preimages project)", () => {
-    const p: LensParams = { fx: 512, fy: 512, cx: 319.5, cy: 239.5, k1: 0.3, k2: 0, k3: 0, p1: 0, p2: 0 };
+    const p: LensParams = {
+      fx: 512,
+      fy: 512,
+      cx: 319.5,
+      cy: 239.5,
+      k1: 0.3,
+      k2: 0,
+      k3: 0,
+      p1: 0,
+      p2: 0,
+    };
     // Independent 1D bisection of r·(1 + 0.3·r²) = corner radius, targeted
     // a hair INSIDE the corner (1 − 1e-9): the exact preimage sits on the
     // rectangle boundary and would ride the wrapper's fp-sensitive bounds
@@ -390,8 +412,18 @@ describe("radtan valid-domain fold guard", () => {
     // behavior, not a fold rejection).
     const cxn = 319.5 / 512;
     const cyn = 239.5 / 512;
-    const cornerDirs: [number, number][] = [[cxn, cyn], [-cxn, cyn], [cxn, -cyn], [-cxn, -cyn]];
-    const axisDirs: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const cornerDirs: [number, number][] = [
+      [cxn, cyn],
+      [-cxn, cyn],
+      [cxn, -cyn],
+      [-cxn, -cyn],
+    ];
+    const axisDirs: [number, number][] = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
     // (Axis rays land in-frame only up to the rectangle edges: horizontal
     // r_d ≤ 0.624 ↔ f ≤ 0.83, vertical r_d ≤ 0.468 ↔ f ≤ 0.66 — their
     // higher-f landings leave the pixel RECTANGLE and are bounds-culled by
@@ -415,7 +447,13 @@ describe("radtan valid-domain fold guard", () => {
   it("the inverse returns the monotone-branch bearing and null in the dead zone", () => {
     const p = barrel();
     const inv = (x: number, y: number) =>
-      bearingFromPixel({ intrinsics: { kind: "lens" as const, lens: p }, imgW: 640, imgH: 480, xPx: x, yPx: y });
+      bearingFromPixel({
+        intrinsics: { kind: "lens" as const, lens: p },
+        imgW: 640,
+        imgH: 480,
+        xPx: x,
+        yPx: y,
+      });
     // Dual-sheet pixel at distorted radius 0.65: the monotone-branch
     // preimage is r ≈ 0.812 < √(10/9) — the folded branch (r ≈ 1.27) must
     // never come back.
@@ -429,7 +467,7 @@ describe("radtan valid-domain fold guard", () => {
   });
 
   it("fisheye angle-domain fold: 210° + k1 = −0.3 rejects 80°, keeps 50°; clean lens keeps 100°", () => {
-    const fEq = 240 / ((210 * 0.5) * (Math.PI / 180));
+    const fEq = 240 / (210 * 0.5 * (Math.PI / 180));
     const wide: LensParams = {
       ...fisheyeCirc180(),
       fisheye: { format: "Circular", fov_deg: 210 },

@@ -30,17 +30,23 @@ export function defaultStereoDraft(rig: ProjectRigV1 | null): StereoSettingsV1 {
 export function describeStereoConfigWarning(
   stereo: StereoSettingsV1 | null,
   rig: ProjectRigV1 | null,
-  outputWidth: number | null | undefined
+  outputWidth: number | null | undefined,
 ): StereoConfigWarning | null {
   if (!stereo || !stereo.enabled) return null;
   if (!rig) {
-    return { level: "error", message: "Stereo rendering requires a rig with left/right slot assignments." };
+    return {
+      level: "error",
+      message: "Stereo rendering requires a rig with left/right slot assignments.",
+    };
   }
   if (!Number.isFinite(stereo.baseline_m) || stereo.baseline_m <= 0) {
     return { level: "error", message: "Baseline/IPD must be a positive finite value." };
   }
   if (!stereo.left_slot_id || !stereo.right_slot_id) {
-    return { level: "error", message: "Choose both left and right rig slots before enabling stereo." };
+    return {
+      level: "error",
+      message: "Choose both left and right rig slots before enabling stereo.",
+    };
   }
   if (stereo.left_slot_id === stereo.right_slot_id) {
     return { level: "error", message: "Left and right eyes must use different rig slots." };
@@ -51,7 +57,13 @@ export function describeStereoConfigWarning(
     return { level: "error", message: "The current rig is missing one or both stereo slot ids." };
   }
 
-  if ((rig.instances ?? []).some((instance) => instance.slots?.[stereo.left_slot_id] == null || instance.slots?.[stereo.right_slot_id] == null)) {
+  if (
+    (rig.instances ?? []).some(
+      (instance) =>
+        instance.slots?.[stereo.left_slot_id] == null ||
+        instance.slots?.[stereo.right_slot_id] == null,
+    )
+  ) {
     return { level: "error", message: "Every rig instance must assign both stereo slots." };
   }
 
@@ -66,7 +78,10 @@ export function describeStereoConfigWarning(
     } else {
       const distance = stereo.convergence?.distance_m;
       if (distance == null || !Number.isFinite(distance) || distance <= 0) {
-        return { level: "error", message: "Toe-in convergence needs a positive distance or an explicit yaw offset." };
+        return {
+          level: "error",
+          message: "Toe-in convergence needs a positive distance or an explicit yaw offset.",
+        };
       }
       yawDispDeg = (2 * Math.atan((0.5 * stereo.baseline_m) / distance) * 180) / Math.PI;
     }
@@ -88,7 +103,10 @@ export function describeStereoConfigWarning(
   }
 
   if (!stereo.lock_seams_across_eyes) {
-    return { level: "info", message: "Seam locking is disabled, so the two eyes may choose different seams." };
+    return {
+      level: "info",
+      message: "Seam locking is disabled, so the two eyes may choose different seams.",
+    };
   }
 
   return null;

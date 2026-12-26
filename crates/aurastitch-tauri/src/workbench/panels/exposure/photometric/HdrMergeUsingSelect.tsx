@@ -1,6 +1,6 @@
 import React from "react";
-import { useTr } from "../../../../i18n";
 import type { PhotometricSettingsV1 } from "../../../../app/types";
+import { useTr } from "../../../../i18n";
 import { parseHdrMergeUsing } from "./utils";
 
 type HdrMergeUsingSelectProps = {
@@ -20,7 +20,7 @@ export function HdrMergeUsingSelect({ draft, setDraft }: HdrMergeUsingSelectProp
   const tr = useTr();
   return (
     <label className="form-control mb-3">
-      <span className="label-text text-xs text-base-content/70">
+      <span className="label-text text-base-content/70 text-xs">
         {tr("Merge the exposure planes using:")}
       </span>
       <select
@@ -31,7 +31,7 @@ export function HdrMergeUsingSelect({ draft, setDraft }: HdrMergeUsingSelectProp
           setDraft({ ...draft, hdr_merge_using: parseHdrMergeUsing(e.target.value) })
         }
         title={tr(
-          "How HDR exposure planes are combined when the Create tab enables HDR exposure planes. True HDR merges the planes into a float radiance panorama; Exposure Fusion merges them directly into a tone-mapped low dynamic range image. Off keeps the planes as saved artifacts without merging."
+          "How HDR exposure planes are combined when the Create tab enables HDR exposure planes. True HDR merges the planes into a float radiance panorama; Exposure Fusion merges them directly into a tone-mapped low dynamic range image. Off keeps the planes as saved artifacts without merging.",
         )}
       >
         <option value="">{tr("(off — save planes without merging)")}</option>

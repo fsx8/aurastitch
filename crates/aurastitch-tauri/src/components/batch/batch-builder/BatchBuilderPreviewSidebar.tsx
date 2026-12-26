@@ -14,13 +14,13 @@ export const BatchBuilderPreviewSidebar = React.memo(function BatchBuilderPrevie
     <div className="as-panel">
       <div className="as-panel-body">
         <div className="text-sm font-semibold">{tr("Preview")}</div>
-        <div className="mt-1 text-sm text-base-content/60">
+        <div className="text-base-content/60 mt-1 text-sm">
           {tr("{count} groups, {unassigned} unassigned.", {
             count: plan.manifest.groups.length,
             unassigned: plan.manifest.unassigned.length,
           })}
         </div>
-        <div className="mt-1 text-xs text-base-content/50">
+        <div className="text-base-content/50 mt-1 text-xs">
           {tr("Review warnings and explanations before exporting or creating projects.")}
         </div>
 
@@ -41,7 +41,7 @@ export const BatchBuilderPreviewSidebar = React.memo(function BatchBuilderPrevie
             const slotKeys = sortedKeys(group.slots);
             const images = slotKeys.reduce(
               (count, slot) => count + (group.slots[slot]?.length ?? 0),
-              0
+              0,
             );
             const bracketCount = group.brackets?.length ?? 0;
             return (
@@ -49,8 +49,8 @@ export const BatchBuilderPreviewSidebar = React.memo(function BatchBuilderPrevie
                 key={group.id}
                 className={
                   selected
-                    ? "rounded-box border border-primary/30 bg-primary/10 p-3 text-left"
-                    : "rounded-box border border-base-300 bg-base-100 p-3 text-left"
+                    ? "rounded-box border-primary/30 bg-primary/10 border p-3 text-left"
+                    : "rounded-box border-base-300 bg-base-100 border p-3 text-left"
                 }
                 onClick={() => onSelectGroup(group.id)}
               >
@@ -61,15 +61,15 @@ export const BatchBuilderPreviewSidebar = React.memo(function BatchBuilderPrevie
                       ? group.capture_time
                       : group.id.slice(0, 10)}
                 </div>
-                <div className="mt-1 text-xs text-base-content/60">
-                  {images} {tr("images")} · {slotKeys.length} {tr("slots")} ·{" "}
-                  {bracketCount} {tr("brackets")}
+                <div className="text-base-content/60 mt-1 text-xs">
+                  {images} {tr("images")} · {slotKeys.length} {tr("slots")} · {bracketCount}{" "}
+                  {tr("brackets")}
                 </div>
               </button>
             );
           })}
           {plan.manifest.groups.length === 0 ? (
-            <div className="text-sm text-base-content/50">{tr("(no groups)")}</div>
+            <div className="text-base-content/50 text-sm">{tr("(no groups)")}</div>
           ) : null}
         </div>
       </div>

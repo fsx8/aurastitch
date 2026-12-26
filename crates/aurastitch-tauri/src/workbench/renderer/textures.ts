@@ -35,7 +35,10 @@ export class TextureCache {
     private gl: WebGL2,
     private budgetBytes: number = DEFAULT_BUDGET_BYTES,
     /** Fetches the PNG bytes for an image (binary seam; injectable for tests). */
-    private fetchPreview: (imageId: number, maxDimension: number) => Promise<{
+    private fetchPreview: (
+      imageId: number,
+      maxDimension: number,
+    ) => Promise<{
       url: string;
       revoke: () => void;
       /** Original source dimensions when the seam carries them. */
@@ -56,7 +59,7 @@ export class TextureCache {
       };
     },
     /** Notified with the source dimensions when first known. */
-    private onImageSize?: (imageId: number, width: number, height: number) => void
+    private onImageSize?: (imageId: number, width: number, height: number) => void,
   ) {}
 
   /** Resident byte total (diagnostics). */
@@ -101,7 +104,7 @@ export class TextureCache {
     try {
       const { url, revoke, originalWidth, originalHeight } = await this.fetchPreview(
         request.imageId,
-        request.maxDimension
+        request.maxDimension,
       );
       try {
         if (originalWidth && originalHeight) {
@@ -120,7 +123,7 @@ export class TextureCache {
           gl.SRGB8_ALPHA8,
           gl.RGBA,
           gl.UNSIGNED_BYTE,
-          image as TexImageSource
+          image as TexImageSource,
         );
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -150,7 +153,12 @@ export class TextureCache {
     }
   }
 
-  private decode(url: string): Promise<{ width: number; height: number; naturalWidth?: number; naturalHeight?: number } | null> {
+  private decode(url: string): Promise<{
+    width: number;
+    height: number;
+    naturalWidth?: number;
+    naturalHeight?: number;
+  } | null> {
     return new Promise((resolve) => {
       const image = new Image();
       image.onload = () => resolve(image);

@@ -1,14 +1,14 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { HooksSettingsPanel } from "./HooksSettingsPanel";
 import { renderWithI18n } from "../../test/renderWithI18n";
+import { HooksSettingsPanel } from "./HooksSettingsPanel";
 
 describe("HooksSettingsPanel", () => {
   beforeEach(() => {
@@ -22,7 +22,13 @@ describe("HooksSettingsPanel", () => {
           allow_user_config: true,
           allow_project_config: true,
           user: { path: "/tmp/hooks.json", exists: false },
-          project: { path: "/tmp/project/.aurastitch/hooks.json", exists: true, enabled: true, pre_hooks: 1, post_hooks: 0 },
+          project: {
+            path: "/tmp/project/.aurastitch/hooks.json",
+            exists: true,
+            enabled: true,
+            pre_hooks: 1,
+            post_hooks: 0,
+          },
         });
       }
       if (cmd === "hooks_preview_test") {
@@ -37,11 +43,16 @@ describe("HooksSettingsPanel", () => {
     renderWithI18n(
       <HooksSettingsPanel
         projectPath="/tmp/project/project.json"
-        hooks={{ enabled: true, acknowledged_risks: true, allow_user_config: true, allow_project_config: true }}
+        hooks={{
+          enabled: true,
+          acknowledged_risks: true,
+          allow_user_config: true,
+          allow_project_config: true,
+        }}
         onChange={() => {}}
         onSave={onSave}
         onError={() => {}}
-      />
+      />,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Preview test" }));

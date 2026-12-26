@@ -4,17 +4,17 @@
  * arrives, and per-image drag mutates `scene` directly between commits.
  */
 
-import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
-import type { CameraIntrinsics } from "./math/lens";
-import type { ProjectionId, ProjectionSettings } from "./math/projections";
 import type {
   AuraProjectV1,
   CameraPoseV1,
   ProjectionSettingsV1,
   ProjectStateResponse,
 } from "../../app/types";
+import { rotationMatrixFromYawPitchRollDeg } from "../math/euler";
 import { identityMatrix, Scene, type SceneImage } from "./core/Scene";
 import type { DisplayMode } from "./core/Scene";
+import type { CameraIntrinsics } from "./math/lens";
+import type { ProjectionId, ProjectionSettings } from "./math/projections";
 import type { Mat3 } from "./math/projections";
 
 export type RenderExtras = {
@@ -39,19 +39,22 @@ function poseRotation(pose: CameraPoseV1 | undefined): Mat3 {
 }
 
 function intrinsicsFor(pose: CameraPoseV1 | undefined, fallbackFocal: number): CameraIntrinsics {
-  const lens = pose?.lens as {
-    fx?: number;
-    fy?: number;
-    cx?: number;
-    cy?: number;
-    k1?: number;
-    k2?: number;
-    k3?: number;
-    p1?: number;
-    p2?: number;
-    kind?: unknown;
-    fisheye?: { format?: unknown; fov_deg?: unknown } | null;
-  } | null | undefined;
+  const lens = pose?.lens as
+    | {
+        fx?: number;
+        fy?: number;
+        cx?: number;
+        cy?: number;
+        k1?: number;
+        k2?: number;
+        k3?: number;
+        p1?: number;
+        p2?: number;
+        kind?: unknown;
+        fisheye?: { format?: unknown; fov_deg?: unknown } | null;
+      }
+    | null
+    | undefined;
   if (
     lens &&
     typeof lens.fx === "number" &&
@@ -68,7 +71,8 @@ function intrinsicsFor(pose: CameraPoseV1 | undefined, fallbackFocal: number): C
     const fisheye =
       fisheyeRaw && typeof fisheyeRaw.fov_deg === "number" && Number.isFinite(fisheyeRaw.fov_deg)
         ? {
-            format: fisheyeRaw.format === "Fullframe" ? ("Fullframe" as const) : ("Circular" as const),
+            format:
+              fisheyeRaw.format === "Fullframe" ? ("Fullframe" as const) : ("Circular" as const),
             fov_deg: fisheyeRaw.fov_deg,
           }
         : { format: "Circular" as const, fov_deg: 180 };
@@ -117,7 +121,7 @@ export function syncSceneFromProject(
   scene: Scene,
   projectState: ProjectStateResponse | null,
   extras: RenderExtras | null,
-  hiddenImageIds: Set<number> | null
+  hiddenImageIds: Set<number> | null,
 ): void {
   const project = projectState?.project ?? null;
   if (!project) return;
@@ -128,7 +132,7 @@ export function applyProjectToScene(
   scene: Scene,
   project: AuraProjectV1,
   extras: RenderExtras | null,
-  hiddenImageIds: Set<number> | null
+  hiddenImageIds: Set<number> | null,
 ): void {
   const editor = project.editor;
   const poses = project.camera_solution?.poses ?? {};
@@ -168,7 +172,7 @@ export function applyProjectToScene(
     globalRot: rotationMatrixFromYawPitchRollDeg(
       editor.global_yaw_deg,
       editor.global_pitch_deg,
-      editor.global_roll_deg
+      editor.global_roll_deg,
     ),
     viewOffsetU: editor.view_offset_u ?? 0,
     viewOffsetV: editor.view_offset_v ?? 0,
@@ -189,7 +193,7 @@ export function applyLivePoseDelta(
   scene: Scene,
   imageId: number,
   yawDeltaDeg: number,
-  pitchDeltaDeg: number
+  pitchDeltaDeg: number,
 ): void {
   const image = scene.getImage(imageId);
   if (!image) return;
@@ -262,7 +266,8 @@ export function normalizeProjectionId(value: string): ProjectionId {
     return "transverse_equirectangular";
   }
   if (dashed.includes("spherical") || dashed.includes("equirect")) return "spherical";
-  if (dashed.includes("stereographic")) return dashed.includes("down") ? "stereographic_down" : "stereographic";
+  if (dashed.includes("stereographic"))
+    return dashed.includes("down") ? "stereographic_down" : "stereographic";
   if (dashed.includes("vedut")) return "vedutismo";
   if (dashed.includes("merc")) return "mercator";
   if (dashed.includes("fullframe")) return "fullframe_fisheye";

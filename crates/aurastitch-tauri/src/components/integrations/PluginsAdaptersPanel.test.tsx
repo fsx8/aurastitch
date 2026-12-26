@@ -1,7 +1,7 @@
-import type { ProjectSelection } from "./plugins-adapters/types";
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { ProjectSelection } from "./plugins-adapters/types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -12,9 +12,8 @@ vi.mock("../../tauriDialogs", () => ({
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { PluginsAdaptersPanel } from "./PluginsAdaptersPanel";
 import { renderWithI18n } from "../../test/renderWithI18n";
-
+import { PluginsAdaptersPanel } from "./PluginsAdaptersPanel";
 
 function selection(): ProjectSelection {
   return {
@@ -92,7 +91,17 @@ describe("PluginsAdaptersPanel", () => {
         });
       }
       if (cmd === "project_set_control_point_assistant") {
-        return Promise.resolve({ preferences: { version: 1, hooks: { enabled: false, acknowledged_risks: false, allow_user_config: true, allow_project_config: true } } });
+        return Promise.resolve({
+          preferences: {
+            version: 1,
+            hooks: {
+              enabled: false,
+              acknowledged_risks: false,
+              allow_user_config: true,
+              allow_project_config: true,
+            },
+          },
+        });
       }
       return Promise.resolve(null);
     });
@@ -106,14 +115,19 @@ describe("PluginsAdaptersPanel", () => {
         onUpdateState={onUpdateState}
         onConfirm={vi.fn(async () => true)}
         onError={() => {}}
-      />
+      />,
     );
 
     await screen.findByRole("option", { name: "cpgen:external-json-v1" });
     const selects = screen.getAllByRole("combobox");
     fireEvent.change(selects[1], { target: { value: "cpgen:external-json-v1" } });
 
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith("project_set_control_point_assistant", expect.objectContaining({ generator_plugin: "cpgen:external-json-v1" })));
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        "project_set_control_point_assistant",
+        expect.objectContaining({ generator_plugin: "cpgen:external-json-v1" }),
+      ),
+    );
     expect(onUpdateState).toHaveBeenCalled();
   });
 
@@ -124,7 +138,7 @@ describe("PluginsAdaptersPanel", () => {
         onUpdateState={() => {}}
         onConfirm={vi.fn(async () => true)}
         onError={() => {}}
-      />
+      />,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Save adapter pins" }));

@@ -105,7 +105,7 @@ export function enqueueCoalescedCommit<T>(task: () => Promise<T>): Promise<T> {
   });
   commitChain = run.then(
     () => undefined,
-    () => undefined
+    () => undefined,
   );
   return run;
 }
@@ -180,7 +180,10 @@ export function useCoalescedSlider(options: {
       setDraftState(null);
       previewRef.current?.(null);
     };
-    enqueueCoalescedCommit(() => Promise.resolve(commitRef.current(committed))).then(settle, settle);
+    enqueueCoalescedCommit(() => Promise.resolve(commitRef.current(committed))).then(
+      settle,
+      settle,
+    );
   }, [detachPointerGuards, setDraftState]);
 
   React.useEffect(() => {
@@ -196,20 +199,17 @@ export function useCoalescedSlider(options: {
     previewRef.current?.(null);
   }, [detachPointerGuards, setDraftState]);
 
-  const beginGesture = React.useCallback(
-    (kind: "pointer" | "keyboard") => {
-      if (gestureRef.current) return;
-      gestureRef.current = kind;
-      startValueRef.current = draftRef.current ?? valueRef.current;
-      if (kind === "pointer" && window.PointerEvent) {
-        // Interruption fallback: a pointer released outside the input (or a
-        // canceled drag) must still close the gesture.
-        window.addEventListener("pointerup", endGestureRef.current);
-        window.addEventListener("pointercancel", endGestureRef.current);
-      }
-    },
-    []
-  );
+  const beginGesture = React.useCallback((kind: "pointer" | "keyboard") => {
+    if (gestureRef.current) return;
+    gestureRef.current = kind;
+    startValueRef.current = draftRef.current ?? valueRef.current;
+    if (kind === "pointer" && window.PointerEvent) {
+      // Interruption fallback: a pointer released outside the input (or a
+      // canceled drag) must still close the gesture.
+      window.addEventListener("pointerup", endGestureRef.current);
+      window.addEventListener("pointercancel", endGestureRef.current);
+    }
+  }, []);
 
   const tick = React.useCallback(
     (next: number) => {
@@ -236,7 +236,7 @@ export function useCoalescedSlider(options: {
       setDraftState(next);
       previewRef.current?.(next);
     },
-    [setDraftState]
+    [setDraftState],
   );
 
   // Unmount mid-gesture: commit the final value (never lose it). The cleanup

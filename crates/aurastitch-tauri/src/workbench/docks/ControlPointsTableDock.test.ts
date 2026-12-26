@@ -1,17 +1,51 @@
-import { describe, expect, it } from "vitest";
-import { buildDockRows, sortDockRows, type DockRow } from "./ControlPointsTableDock";
+import { describe, expect, it } from "vite-plus/test";
+import {
+  DEFAULT_CP_EDITOR_PREFERENCES,
+  getCpEditorPreferences,
+  setCpEditorPreferences,
+} from "../../app/cpEditorPreferences";
 import { cpColorIndex, cpPairNumbering } from "../cpColors";
-import { DEFAULT_CP_EDITOR_PREFERENCES, getCpEditorPreferences, setCpEditorPreferences } from "../../app/cpEditorPreferences";
 import { MENU_TREE } from "../shell/menuTree";
+import { buildDockRows, sortDockRows, type DockRow } from "./ControlPointsTableDock";
 
 /** Dock row model + the shared numbering/colors. */
 describe("Control Points table dock model", () => {
   const points = [
     // Pair (4,6): three points — Num restarts per pair.
-    { index: 0, image_i: 4, image_j: 6, point_i: [0, 0] as [number, number], point_j: [1, 1] as [number, number], enabled: true, weight: 3, kind: "normal", error_px: 1.9 },
-    { index: 1, image_i: 4, image_j: 6, point_i: [0, 0] as [number, number], point_j: [1, 1] as [number, number], enabled: true, weight: 3, kind: "normal", error_px: 2.9 },
+    {
+      index: 0,
+      image_i: 4,
+      image_j: 6,
+      point_i: [0, 0] as [number, number],
+      point_j: [1, 1] as [number, number],
+      enabled: true,
+      weight: 3,
+      kind: "normal",
+      error_px: 1.9,
+    },
+    {
+      index: 1,
+      image_i: 4,
+      image_j: 6,
+      point_i: [0, 0] as [number, number],
+      point_j: [1, 1] as [number, number],
+      enabled: true,
+      weight: 3,
+      kind: "normal",
+      error_px: 2.9,
+    },
     // Pair (2,3): reuses the same per-pair numbers.
-    { index: 2, image_i: 2, image_j: 3, point_i: [0, 0] as [number, number], point_j: [1, 1] as [number, number], enabled: true, weight: 3, kind: "normal", error_px: 2.1 },
+    {
+      index: 2,
+      image_i: 2,
+      image_j: 3,
+      point_i: [0, 0] as [number, number],
+      point_j: [1, 1] as [number, number],
+      enabled: true,
+      weight: 3,
+      kind: "normal",
+      error_px: 2.1,
+    },
   ];
 
   it("numbers points per pair and carries the response data", () => {
@@ -21,7 +55,7 @@ describe("Control Points table dock model", () => {
     expect(rows.every((row) => row.kind === "normal")).toBe(true);
   });
 
-  it("sorts distance descending by default ", () => {
+  it("sorts distance descending by default", () => {
     const rows = sortDockRows(buildDockRows(points), "distance", true);
     expect(rows.map((row) => row.error_px)).toEqual([2.9, 2.1, 1.9]);
     const ascending = sortDockRows(buildDockRows(points), "distance", false);
@@ -80,7 +114,7 @@ describe("menu tree E5 entries", () => {
         "cp.generate_all",
         "cp.delete_all",
         "cp.delete_worst",
-      ])
+      ]),
     );
     for (const item of menuItems(menu!.items)) {
       expect(item.disabled, `${item.id} must not be carried disabled`).toBeFalsy();
@@ -101,17 +135,26 @@ describe("menu tree E5 entries", () => {
 
   it("routes Tools ▸ Control Point Assistant live", () => {
     const tools = findMenu("tools");
-    const assistant = menuItems(tools!.items).find((item) => item.id === "tools.control_point_assistant");
+    const assistant = menuItems(tools!.items).find(
+      (item) => item.id === "tools.control_point_assistant",
+    );
     expect(assistant).toBeTruthy();
     expect(assistant!.disabled).toBeFalsy();
   });
 });
 
-function menuItems(items: Array<unknown>): Array<{ id: string; disabled?: boolean; disabledEpic?: string }> {
+function menuItems(
+  items: Array<unknown>,
+): Array<{ id: string; disabled?: boolean; disabledEpic?: string }> {
   const out: Array<{ id: string; disabled?: boolean; disabledEpic?: string }> = [];
   for (const entry of items) {
     if (entry === "separator") continue;
-    const item = entry as { id: string; disabled?: boolean; disabledEpic?: string; items?: unknown[] };
+    const item = entry as {
+      id: string;
+      disabled?: boolean;
+      disabledEpic?: string;
+      items?: unknown[];
+    };
     out.push(item);
     if (item.items) out.push(...menuItems(item.items));
   }

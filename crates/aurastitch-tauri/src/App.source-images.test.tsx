@@ -1,39 +1,48 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { fileWithPath, invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 describe("App (shell / source images)", () => {
   it("boots in Setup and can load images, align, and export", async () => {
-      invokeMock.mockImplementation((cmd: string, args?: any) => {
-        if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
-        if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
-        if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-        if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
-        if (cmd === "app_plan_open_paths") {
-          return Promise.resolve({ image_paths: args?.paths ?? [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
-        }
-        if (cmd === "project_get") return Promise.resolve(makeState([]));
-        if (cmd === "recipes_list_builtin") {
-          return Promise.resolve([
-            {
-              id: "fast_preview",
-              name: "Fast preview",
-              description: "Speed-first settings",
-              app_version_min: "0.1.0",
-              explanation_md: "test recipe",
-            },
-          ]);
-        }
-        if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-        if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
-        if (cmd === "jobs_list") return Promise.resolve([]);
-        if (cmd === "project_add_images") {
-          return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], true));
-        }
-        if (cmd === "job_start_align") return Promise.resolve("job-align-1");
-        if (cmd === "job_start_create") return Promise.resolve("job-create-1");
-        return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
-      });
+    invokeMock.mockImplementation((cmd: string, args?: any) => {
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
+      if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
+      if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
+      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([]));
+      if (cmd === "app_plan_open_paths") {
+        return Promise.resolve({
+          image_paths: args?.paths ?? [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
+      }
+      if (cmd === "project_get") return Promise.resolve(makeState([]));
+      if (cmd === "recipes_list_builtin") {
+        return Promise.resolve([
+          {
+            id: "fast_preview",
+            name: "Fast preview",
+            description: "Speed-first settings",
+            app_version_min: "0.1.0",
+            explanation_md: "test recipe",
+          },
+        ]);
+      }
+      if (cmd === "project_list_recovery_points") return Promise.resolve([]);
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "jobs_list") return Promise.resolve([]);
+      if (cmd === "project_add_images") {
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], true));
+      }
+      if (cmd === "job_start_align") return Promise.resolve("job-align-1");
+      if (cmd === "job_start_create") return Promise.resolve("job-create-1");
+      return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
+    });
 
     renderApp();
 
@@ -46,7 +55,9 @@ describe("App (shell / source images)", () => {
     // Drop on the shell root still imports source files (E1 shell-level drop).
     const shellRoot = screen.getByLabelText("app-drop-target");
     fireEvent.drop(shellRoot, {
-      dataTransfer: { files: [fileWithPath("a.png", "/abs/a.png"), fileWithPath("b.png", "/abs/b.png")] },
+      dataTransfer: {
+        files: [fileWithPath("a.png", "/abs/a.png"), fileWithPath("b.png", "/abs/b.png")],
+      },
     });
 
     await waitFor(() => {
@@ -84,26 +95,42 @@ describe("App (shell / source images)", () => {
         qtvr_legacy: false,
         format: "png",
         individual_layers: false,
-        format_options: { jpeg_quality: 95, jpeg_chroma: "444", tiff_bit_depth: 8, tiff_compression: "zip" },
+        format_options: {
+          jpeg_quality: 95,
+          jpeg_chroma: "444",
+          tiff_bit_depth: 8,
+          tiff_compression: "zip",
+        },
       });
     });
   });
 
   it("prompts before importing more images into an existing project", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([{ path: "/abs/existing.png" }]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState([{ path: "/abs/existing.png" }]));
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/existing.png" }]));
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_add_images") {
         return Promise.resolve(
-          makeState([{ path: "/abs/existing.png" }, { path: "/abs/new.png" }], true)
+          makeState([{ path: "/abs/existing.png" }, { path: "/abs/new.png" }], true),
         );
       }
       return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
@@ -138,12 +165,23 @@ describe("App (shell / source images)", () => {
 
   it("can toggle enabled on a source image", async () => {
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
-      if (cmd === "project_get") return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
+      if (cmd === "project_get")
+        return Promise.resolve(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_set_image_enabled") {
         const enabled = !!args?.enabled;
@@ -168,7 +206,10 @@ describe("App (shell / source images)", () => {
 
     fireEvent.click(include0);
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("project_set_image_enabled", { image_id: 0, enabled: false });
+      expect(invokeMock).toHaveBeenCalledWith("project_set_image_enabled", {
+        image_id: 0,
+        enabled: false,
+      });
     });
   });
 
@@ -195,7 +236,14 @@ describe("App (shell / source images)", () => {
         orientation: "exif",
       },
       matched_camera_sensor_db: { stable_id: "sony-ilce-7rm5", payload_hash: "abc" },
-      issues: [{ path: "/abs/a.png", field: "capture_time", source: "xmp", message: "/abs/a.png: malformed capture_time" }],
+      issues: [
+        {
+          path: "/abs/a.png",
+          field: "capture_time",
+          source: "xmp",
+          message: "/abs/a.png: malformed capture_time",
+        },
+      ],
     };
     state.project.images[0].source_metadata = {
       make_name: "Sony Corporation",
@@ -212,7 +260,8 @@ describe("App (shell / source images)", () => {
       enabled: true,
       already_positioned_mode: "auto",
       detected_already_positioned: true,
-      detection_reason: "Detected already-positioned drone set from 4 metadata-tagged images (yaw span 80.0deg)",
+      detection_reason:
+        "Detected already-positioned drone set from 4 metadata-tagged images (yaw span 80.0deg)",
       images: {
         0: {
           enabled: true,
@@ -231,11 +280,20 @@ describe("App (shell / source images)", () => {
     };
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 4000, height: 2000 });
@@ -270,7 +328,9 @@ describe("App (shell / source images)", () => {
     expect(screen.getByText(/DB match: sony-ilce-7rm5/)).toBeInTheDocument();
     expect(screen.getByText(/malformed capture_time/)).toBeInTheDocument();
     expect(screen.getByText(/Detected already-positioned drone set/)).toBeInTheDocument();
-    expect(screen.getByText(/tags drone-dji:GimbalYawDegree, drone-dji:GimbalPitchDegree/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/tags drone-dji:GimbalYawDegree, drone-dji:GimbalPitchDegree/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Explain" })[0]);
     expect(await screen.findByText(/Raw: Sony Corporation ILCE-7RM5/)).toBeInTheDocument();
     expect(screen.getByText(/abc/)).toBeInTheDocument();
@@ -287,7 +347,9 @@ describe("App (shell / source images)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     await waitFor(() => {
-      const called = invokeMock.mock.calls.some((c) => c[0] === "project_set_image_camera_override");
+      const called = invokeMock.mock.calls.some(
+        (c) => c[0] === "project_set_image_camera_override",
+      );
       expect(called).toBe(true);
     });
   });
@@ -313,14 +375,29 @@ describe("App (shell / source images)", () => {
       issues: [],
     };
     state.project.images[0].lens_group_id = "lg0";
-    state.project.images[1].camera_metadata_override = { camera_make: "Manual", camera_model: null, lens_name: null, sensor_width_mm: null, sensor_height_mm: null };
+    state.project.images[1].camera_metadata_override = {
+      camera_make: "Manual",
+      camera_model: null,
+      lens_name: null,
+      sensor_width_mm: null,
+      sensor_height_mm: null,
+    };
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 4000, height: 2000 });
@@ -361,7 +438,9 @@ describe("App (shell / source images)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     await waitFor(() => {
-      expect(invokeMock.mock.calls.some((c) => c[0] === "project_set_image_camera_override")).toBe(true);
+      expect(invokeMock.mock.calls.some((c) => c[0] === "project_set_image_camera_override")).toBe(
+        true,
+      );
     });
   });
 
@@ -371,7 +450,8 @@ describe("App (shell / source images)", () => {
       enabled: true,
       already_positioned_mode: "auto",
       detected_already_positioned: true,
-      detection_reason: "Detected already-positioned drone set from 3 metadata-tagged images (yaw span 60.0deg)",
+      detection_reason:
+        "Detected already-positioned drone set from 3 metadata-tagged images (yaw span 60.0deg)",
       images: {
         0: {
           enabled: true,
@@ -390,11 +470,20 @@ describe("App (shell / source images)", () => {
     };
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_set_metadata_placement_project_enabled") {
@@ -425,12 +514,19 @@ describe("App (shell / source images)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Disable project placement" }));
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("project_set_metadata_placement_project_enabled", { enabled: false });
+      expect(invokeMock).toHaveBeenCalledWith("project_set_metadata_placement_project_enabled", {
+        enabled: false,
+      });
     });
 
-    fireEvent.change(screen.getByLabelText("metadata-already-positioned-mode"), { target: { value: "off" } });
+    fireEvent.change(screen.getByLabelText("metadata-already-positioned-mode"), {
+      target: { value: "off" },
+    });
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("project_set_metadata_placement_already_positioned_mode", { mode: "off" });
+      expect(invokeMock).toHaveBeenCalledWith(
+        "project_set_metadata_placement_already_positioned_mode",
+        { mode: "off" },
+      );
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Disable image placement" }));
@@ -443,7 +539,10 @@ describe("App (shell / source images)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Force re-optimize" }));
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("job_start_align", { dual_fisheye: false, fisheye_model: null });
+      expect(invokeMock).toHaveBeenCalledWith("job_start_align", {
+        dual_fisheye: false,
+        fisheye_model: null,
+      });
     });
   });
 
@@ -461,11 +560,20 @@ describe("App (shell / source images)", () => {
     };
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "project_set_metadata_placement_image_enabled") {

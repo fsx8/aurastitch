@@ -4,15 +4,17 @@ Tauri v2 + React desktop app. The React frontend talks to a Tauri backend (`src-
 
 ## Dev
 
+Needs Node 26 (`.nvmrc`) and pnpm 12.
+
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run tauri dev
+pnpm install
+pnpm tauri dev
 ```
 
 On macOS, run `bash setup_env.sh` from the repo root first to install native dependencies used across the workspace.
 
-`npm run tauri dev` starts the Vite dev server automatically. For normal desktop development, do not start `npm run dev` separately.
+`pnpm tauri dev` starts the Vite dev server automatically. For normal desktop development, do not start `pnpm run dev` separately.
 
 ## Browser Dev Harness
 
@@ -20,8 +22,8 @@ For frontend-only work, you can open the app in a normal browser with a mocked d
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm run browser:dev
+pnpm install
+pnpm run browser:dev
 ```
 
 This opens the Vite dev server directly to:
@@ -46,7 +48,7 @@ Opening the plain Vite root URL in a browser is still not a supported runtime fo
 
 The UI has grown well past the MVP-B scaffold this README originally described:
 workflow workspaces (`src/app/`), a control point assistant, masking, export,
-diagnostics, and job center. `npm test` covers the components.
+diagnostics, and job center. `pnpm test` covers the components.
 
 ### Linux dependencies
 
@@ -73,6 +75,7 @@ export AURASTITCH_WGPU_PREVIEW_BIN=/abs/path/to/aurastitch-wgpu-preview
 
 ```bash
 cd crates/aurastitch-tauri
-npm ci
-npm test
+pnpm install
+pnpm run check
+pnpm test
 ```

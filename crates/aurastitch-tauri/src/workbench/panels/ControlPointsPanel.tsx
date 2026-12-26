@@ -1,18 +1,23 @@
 import React from "react";
-import { useTr } from "../../i18n";
+import { setCpEditorPreferences, useCpEditorPreferences } from "../../app/cpEditorPreferences";
 import { useAppStore } from "../../app/store";
-import { appInvoke, appPreviewImage, revokePreviewUrl, type PreviewImage } from "../../runtime";
 import type { CpListResponse, ProjectStateResponse } from "../../app/types";
 import { useDialogs } from "../../components/dialogs/useDialogs";
-import {
-  setCpEditorPreferences,
-  useCpEditorPreferences,
-} from "../../app/cpEditorPreferences";
+import { useTr } from "../../i18n";
+import { appInvoke, appPreviewImage, revokePreviewUrl, type PreviewImage } from "../../runtime";
 import { cpColorIndex, cpPairNumbering } from "../cpColors";
-import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
-import { ContrastIcon, CrosshairIcon, LinkIcon, RefreshIcon, ScissorsIcon, StarIcon, SunIcon } from "../icons";
+import {
+  ContrastIcon,
+  CrosshairIcon,
+  LinkIcon,
+  RefreshIcon,
+  ScissorsIcon,
+  StarIcon,
+  SunIcon,
+} from "../icons";
 import { PtButton } from "../widgets/PtButton";
 import { PtDropdown } from "../widgets/PtDropdown";
+import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
 
 /**
  * Control Points editor: dual thumbnail
@@ -371,10 +376,10 @@ export function ControlPointsPanel() {
   React.useEffect(() => {
     if (images.length >= 2) {
       setImageA((prev) =>
-        prev != null && images.some((img) => img.id === prev) ? prev : images[0]!.id
+        prev != null && images.some((img) => img.id === prev) ? prev : images[0]!.id,
       );
       setImageB((prev) =>
-        prev != null && images.some((img) => img.id === prev) ? prev : images[1]!.id
+        prev != null && images.some((img) => img.id === prev) ? prev : images[1]!.id,
       );
     }
     // `imagesKey` encodes the identity that matters here.
@@ -441,11 +446,11 @@ export function ControlPointsPanel() {
 
   const frameA = useSourceFrame(
     images.find((img) => img.id === imageA)?.image.path ?? null,
-    frameEpoch
+    frameEpoch,
   );
   const frameB = useSourceFrame(
     images.find((img) => img.id === imageB)?.image.path ?? null,
-    frameEpoch
+    frameEpoch,
   );
 
   if (!project || images.length === 0) {
@@ -453,7 +458,9 @@ export function ControlPointsPanel() {
   }
   if (images.length < 2) {
     return (
-      <div className="pt-panel-empty">{tr("Control points link two images: add at least two.")}</div>
+      <div className="pt-panel-empty">
+        {tr("Control points link two images: add at least two.")}
+      </div>
     );
   }
 
@@ -463,10 +470,10 @@ export function ControlPointsPanel() {
     .filter(
       ({ entry }) =>
         (entry.image_i === imageA && entry.image_j === imageB) ||
-        (entry.image_i === imageB && entry.image_j === imageA)
+        (entry.image_i === imageB && entry.image_j === imageA),
     );
   const pairNums = cpPairNumbering(
-    allEntries.map((entry) => ({ image_i: entry.image_i, image_j: entry.image_j }))
+    allEntries.map((entry) => ({ image_i: entry.image_i, image_j: entry.image_j })),
   );
 
   /** Whether a CP exists for the (unordered) image pair. */
@@ -474,13 +481,15 @@ export function ControlPointsPanel() {
     allEntries.some(
       (entry) =>
         (entry.image_i === a && entry.image_j === b) ||
-        (entry.image_i === b && entry.image_j === a)
+        (entry.image_i === b && entry.image_j === a),
     );
 
   const sortedPair = [...pairEntries];
   if (sortKey === "num") {
     sortedPair.sort((a, b) =>
-      sortDesc ? pairNums[b.position] - pairNums[a.position] : pairNums[a.position] - pairNums[b.position]
+      sortDesc
+        ? pairNums[b.position] - pairNums[a.position]
+        : pairNums[a.position] - pairNums[b.position],
     );
   } else {
     sortedPair.sort((a, b) => {
@@ -490,10 +499,7 @@ export function ControlPointsPanel() {
     });
   }
 
-  const commitAdd = async (
-    fi: { x: number; y: number },
-    fj: { x: number; y: number }
-  ) => {
+  const commitAdd = async (fi: { x: number; y: number }, fj: { x: number; y: number }) => {
     if (imageA == null || imageB == null) return;
     if (!frameA || !frameB || frameA.width === 0 || frameB.width === 0) return;
     setError(null);
@@ -570,7 +576,7 @@ export function ControlPointsPanel() {
     const values = await dialogs.form({
       title: tr("Cleanup non-adjacent control points"),
       description: tr(
-        "Removes control points that connect images beyond either limit (computed over the project's observations graph). Leave a field empty to skip that limit."
+        "Removes control points that connect images beyond either limit (computed over the project's observations graph). Leave a field empty to skip that limit.",
       ),
       fields: [
         {
@@ -622,7 +628,7 @@ export function ControlPointsPanel() {
           count: result.removed,
           before: result.before,
           after: result.after,
-        })
+        }),
       );
     } catch (error) {
       setError(String(error));
@@ -630,7 +636,7 @@ export function ControlPointsPanel() {
   };
 
   const lineCpTooltip = tr(
-    "Line control points have no solver semantics yet — enabling them would silently level the output instead of constraining the solve."
+    "Line control points have no solver semantics yet — enabling them would silently level the output instead of constraining the solve.",
   );
 
   const chipsFor = (side: "i" | "j") =>
@@ -641,7 +647,7 @@ export function ControlPointsPanel() {
       colorIdx: cpColorIndex(
         Math.min(entry.image_i, entry.image_j),
         Math.max(entry.image_i, entry.image_j),
-        pairNums[position]
+        pairNums[position],
       ),
       index: entry.index,
     }));
@@ -788,7 +794,7 @@ export function ControlPointsPanel() {
               {sortedPair.length === 0 ? (
                 <div className="pt-cp-list-empty">
                   {tr(
-                    "No control points on this pair yet — generate some (Control Points ▸ Generate Control Points) or click matching spots in both panes."
+                    "No control points on this pair yet — generate some (Control Points ▸ Generate Control Points) or click matching spots in both panes.",
                   )}
                 </div>
               ) : (
@@ -803,7 +809,7 @@ export function ControlPointsPanel() {
                       data-cp-idx={cpColorIndex(
                         Math.min(entry.image_i, entry.image_j),
                         Math.max(entry.image_i, entry.image_j),
-                        pairNums[position]
+                        pairNums[position],
                       )}
                     >
                       {pairNums[position]}
@@ -870,7 +876,9 @@ export function ControlPointsPanel() {
           {tr("Fit")}
         </PtButton>
         <div className="pt-cp-bottom-spacer" />
-        <span className="pt-cp-ev-label"><SunIcon size={14} /></span>
+        <span className="pt-cp-ev-label">
+          <SunIcon size={14} />
+        </span>
         <input
           type="range"
           min={-50}
@@ -922,7 +930,7 @@ export function ControlPointsPanel() {
           className="pt-cp-tool"
           aria-label={tr("Cleanup non-adjacent control points")}
           title={tr(
-            "Cleanup: remove control points between images that are too far apart (index or match-graph distance)."
+            "Cleanup: remove control points between images that are too far apart (index or match-graph distance).",
           )}
           onClick={() => void cleanupNonAdjacent()}
           data-testid="cp-tool-cleanup"
@@ -944,8 +952,7 @@ export function ControlPointsPanel() {
         >
           <ContrastIcon size={14} />
         </button>
-        <span className="pt-cp-type-label">{tr("CP type to add:")}</span
-        >
+        <span className="pt-cp-type-label">{tr("CP type to add:")}</span>
         <select
           className="pt-input pt-cp-type-select"
           value="normal"
@@ -969,7 +976,7 @@ export function ControlPointsPanel() {
           <span
             className="pt-cp-nosolution"
             title={tr(
-              "No camera solution: distances are unavailable until the project is aligned."
+              "No camera solution: distances are unavailable until the project is aligned.",
             )}
           >
             {tr("Distances: align first")}

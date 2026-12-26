@@ -1,6 +1,6 @@
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -59,7 +59,13 @@ function makeState(lensGroup: Record<string, unknown>): ProjectStateResponse {
       lens_groups: [lensGroup],
       lens_db_decisions: {},
       lens_group_camera_overrides: {},
-      metadata_placement: { enabled: true, already_positioned_mode: "auto", detected_already_positioned: false, detection_reason: null, images: {} },
+      metadata_placement: {
+        enabled: true,
+        already_positioned_mode: "auto",
+        detected_already_positioned: false,
+        detection_reason: null,
+        images: {},
+      },
       rig: null,
       stereo: null,
       editor: {
@@ -73,7 +79,10 @@ function makeState(lensGroup: Record<string, unknown>): ProjectStateResponse {
         output_height: 1024,
         rectilinear_hfov_deg: 90,
       },
-      editor_ui: { overlays: { grid_enabled: true, grid_density: 3, horizon_enabled: true }, detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null } },
+      editor_ui: {
+        overlays: { grid_enabled: true, grid_density: 3, horizon_enabled: true },
+        detail_viewer: { mode: "zoom", zoom: 4, source_image_id: null },
+      },
     },
     recent_projects: [],
     recent_files: [],
@@ -127,15 +136,26 @@ describe("Lens Settings: input lens-model (Type) dropdown", () => {
       },
     };
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "settings_set_restore_last_session") return Promise.resolve(makeState(PINHOLE_GROUP));
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "settings_set_restore_last_session")
+        return Promise.resolve(makeState(PINHOLE_GROUP));
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(makeState(PINHOLE_GROUP));
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "image_dimensions") return Promise.resolve({ width: 1920, height: 1280 });
-      if (cmd === "lens_profiles_get_status") return Promise.resolve({ lens_groups: [], profiles: [] });
+      if (cmd === "lens_profiles_get_status")
+        return Promise.resolve({ lens_groups: [], profiles: [] });
       if (cmd === "project_lens_group_set_model") {
         expect(args?.lens_group_id).toBe("lg0");
         expect(args?.model).toBe("fisheye-equidistant");
@@ -149,13 +169,15 @@ describe("Lens Settings: input lens-model (Type) dropdown", () => {
     render(
       <I18nProvider>
         <App />
-      </I18nProvider>
+      </I18nProvider>,
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Open Lens Settings panel" }));
     const panel = await screen.findByTestId("lens-settings-panel");
 
-    const typeSelect = within(panel).getByRole("combobox", { name: "Lens type" }) as HTMLSelectElement;
+    const typeSelect = within(panel).getByRole("combobox", {
+      name: "Lens type",
+    }) as HTMLSelectElement;
     const options = Array.from(typeSelect.options).map((o) => o.value);
     expect(options).toEqual(["rectilinear", "circular-fisheye", "fullframe-fisheye"]);
     expect(typeSelect.value).toBe("rectilinear");

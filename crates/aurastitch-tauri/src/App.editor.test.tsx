@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 /**
@@ -12,14 +12,24 @@ import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 describe("App (editor commands: PE window + Crop panel)", () => {
   it("switches projection and auto-crops from the Panorama Editor window", async () => {
     const baseState = makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], false);
-    const previewPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII="; // 1x1 png
+    const previewPng =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII="; // 1x1 png
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(baseState);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(baseState);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "editor_render_preview") {
@@ -46,7 +56,9 @@ describe("App (editor commands: PE window + Crop panel)", () => {
     const projection = await within(peWindow).findByRole("combobox");
     fireEvent.change(projection, { target: { value: "cylindrical" } });
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("editor_set_projection", { projection: "cylindrical" });
+      expect(invokeMock).toHaveBeenCalledWith("editor_set_projection", {
+        projection: "cylindrical",
+      });
     });
 
     // PE toolbar: auto crop (fit the crop rect to the content).
@@ -58,14 +70,24 @@ describe("App (editor commands: PE window + Crop panel)", () => {
 
   it("applies a numerical transform (yaw) through the PE section", async () => {
     const baseState = makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }], false);
-    const previewPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
+    const previewPng =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(baseState);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(baseState);
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "editor_render_preview") {
@@ -97,7 +119,7 @@ describe("App (editor commands: PE window + Crop panel)", () => {
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith(
         "editor_set_rotation",
-        expect.objectContaining({ yaw_deg: 5 })
+        expect.objectContaining({ yaw_deg: 5 }),
       );
     });
   });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   loadProjectUiState,
   migrateProjectUiState,
@@ -11,7 +11,7 @@ describe("projectUiState", () => {
       migrateProjectUiState({
         export: { legacy_qtvr: "sometimes", latest_output_path: 42 },
         operations_open: "later",
-      })
+      }),
     ).toEqual({
       version: 1,
       export: { legacy_qtvr: false, latest_output_path: null },
@@ -23,7 +23,7 @@ describe("projectUiState", () => {
       migrateProjectUiState({
         exportLegacyQtvr: true,
         export: { latest_output_path: "/tmp/out/pano.jpg" },
-      })
+      }),
     ).toEqual({
       version: 1,
       export: { legacy_qtvr: true, latest_output_path: "/tmp/out/pano.jpg" },

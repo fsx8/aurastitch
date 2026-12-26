@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
-import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { resetRecoveryPromptGateForTests } from "./app/recoveryPromptGate";
+import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
 /**
  * The untitled-autosave recovery prompt used a

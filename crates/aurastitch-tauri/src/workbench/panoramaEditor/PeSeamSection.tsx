@@ -8,10 +8,11 @@
  */
 
 import React from "react";
+import type { ProjectImageV1, ProjectStateResponse } from "../../app/types";
 import { k, useTr } from "../../i18n";
-import { appInvoke } from "../../runtime";
 import { errorMessage } from "../../lib/errors";
 import { pathBaseName } from "../../lib/paths";
+import { appInvoke } from "../../runtime";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -21,7 +22,6 @@ import {
   evaluateSeamToolGuard,
   type SeamToolBlock,
 } from "./seam/seamTool";
-import type { ProjectImageV1, ProjectStateResponse } from "../../app/types";
 
 export type PeSeamSectionProps = {
   projectState: ProjectStateResponse;
@@ -43,11 +43,11 @@ function blockHintKey(block: SeamToolBlock): string {
   switch (block.kind) {
     case "seam-off":
       return k(
-        "Seam finding is off, so there is no seam to edit. Enable it to paint seam constraints."
+        "Seam finding is off, so there is no seam to edit. Enable it to paint seam constraints.",
       );
     case "simple-mode":
       return k(
-        "Seam constraints require the optimum seam mode (seam mode: graphcut). The simple finder ignores them."
+        "Seam constraints require the optimum seam mode (seam mode: graphcut). The simple finder ignores them.",
       );
     case "no-images":
       return k("No images to constrain yet.");
@@ -73,7 +73,7 @@ export function PeSeamSection(props: PeSeamSectionProps) {
   const canvasStale = constraintCanvasIsStale(
     constraints,
     editor.output_width,
-    editor.output_height
+    editor.output_height,
   );
 
   // Buttons disable while their photometric invoke is in flight (a double
@@ -184,7 +184,7 @@ export function PeSeamSection(props: PeSeamSectionProps) {
       <div className="pe-disclosure">
         ⓘ{" "}
         {tr(
-          "Paint on the canvas with the Seam tool: strokes pin output pixels to the selected image; the seam re-solves around them (one undo entry per stroke)."
+          "Paint on the canvas with the Seam tool: strokes pin output pixels to the selected image; the seam re-solves around them (one undo entry per stroke).",
         )}
       </div>
       {canvasStale && constraints ? (
@@ -197,7 +197,7 @@ export function PeSeamSection(props: PeSeamSectionProps) {
               authoredH: constraints.canvas_height,
               baseW: editor.output_width,
               baseH: editor.output_height,
-            }
+            },
           )}
         </div>
       ) : null}

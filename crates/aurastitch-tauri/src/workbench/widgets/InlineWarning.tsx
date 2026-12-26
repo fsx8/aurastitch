@@ -12,7 +12,7 @@ export function InlineWarning(props: {
       className={cn(
         "as-inline-warning",
         props.tone === "blocked" ? "as-inline-warning-blocked" : "as-inline-warning-warning",
-        props.className
+        props.className,
       )}
     >
       {props.message}

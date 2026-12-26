@@ -17,17 +17,17 @@ import type {
   StitchMode,
 } from "./editor";
 import type {
-  CameraMetadataOverrideV1,
-  ExifSummaryV1,
-  MetadataPlacementSettingsV1,
-  ProjectMetadataV1,
-} from "./metadata";
-import type {
   LensDbProjectDecisionV1,
   LensGroupV1,
   LensProfileBindingV1,
   LensProfileV1,
 } from "./lens";
+import type {
+  CameraMetadataOverrideV1,
+  ExifSummaryV1,
+  MetadataPlacementSettingsV1,
+  ProjectMetadataV1,
+} from "./metadata";
 import type { PreferencesV1 } from "./preferences";
 
 export type RecoveryPointResponse = {

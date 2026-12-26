@@ -1,13 +1,33 @@
 import React from "react";
+import { useAppStore } from "../../app/store";
+import type { PlanarSuggestion, RecoveryPointResponse } from "../../app/types";
+import type { CommandActions } from "../../commands/types";
+import { BatchBuilderWizard } from "../../components/batch/BatchBuilderWizard";
+import type { HelpId } from "../../help/registry";
+import { helpIdForTab } from "../../help/registry";
 import type { I18nVars } from "../../i18n";
 import { useTr } from "../../i18n";
+import { clampCpTableHeightPx, type WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
+import { fileName } from "../../lib/tabShared";
 import type { UiMode, UiModeTabId } from "../../uiMode";
-import type { CommandActions } from "../../commands/types";
-import type { HelpId } from "../../help/registry";
-import {
-  clampCpTableHeightPx,
-  type WorkspaceLayoutV2,
-} from "../../layout/workspaceLayout";
+import { AboutDialog } from "../dialogs/AboutDialog";
+import { AuraDialogsLayer } from "../dialogs/AuraToolsDialogs";
+import { CameraDatabaseDialog } from "../dialogs/CameraDatabaseDialog";
+import { LensDatabaseDialog } from "../dialogs/LensDatabaseDialog";
+import { ControlPointsTableDock } from "../docks/ControlPointsTableDock";
+import { DetailViewerWindow } from "../panoramaEditor/DetailViewerWindow";
+import { PanoramaEditorWindow } from "../panoramaEditor/PanoramaEditorWindow";
+import { PtWindow } from "../widgets/PtWindow";
+import { HelpWindow } from "./HelpWindow";
+import { MainToolbar } from "./MainToolbar";
+import { PtMenuBar } from "./MenuBar";
+import type { PtMenuItem } from "./menuTree";
+import { PanelHost } from "./PanelHost";
+import type { PtPanelState } from "./panels";
+import { PlanarSuggestionBanner } from "./PlanarSuggestionBanner";
+import { RecipesWindow } from "./RecipesWindow";
+import { RecoveryWindow } from "./RecoveryWindow";
+import { SidebarNav } from "./SidebarNav";
 import {
   closePtWindow,
   focusPtWindow,
@@ -15,29 +35,6 @@ import {
   nextTopZ,
   resizePtWindow,
 } from "./windowsSlice";
-import type { PtPanelState } from "./panels";
-import { fileName } from "../../lib/tabShared";
-import type { PlanarSuggestion, RecoveryPointResponse } from "../../app/types";
-import { useAppStore } from "../../app/store";
-import { helpIdForTab } from "../../help/registry";
-import { PanelHost } from "./PanelHost";
-import { SidebarNav } from "./SidebarNav";
-import { MainToolbar } from "./MainToolbar";
-import { PtMenuBar } from "./MenuBar";
-import type { PtMenuItem } from "./menuTree";
-import { HelpWindow } from "./HelpWindow";
-import { RecoveryWindow } from "./RecoveryWindow";
-import { RecipesWindow } from "./RecipesWindow";
-import { AuraDialogsLayer } from "../dialogs/AuraToolsDialogs";
-import { LensDatabaseDialog } from "../dialogs/LensDatabaseDialog";
-import { CameraDatabaseDialog } from "../dialogs/CameraDatabaseDialog";
-import { BatchBuilderWizard } from "../../components/batch/BatchBuilderWizard";
-import { AboutDialog } from "../dialogs/AboutDialog";
-import { ControlPointsTableDock } from "../docks/ControlPointsTableDock";
-import { PlanarSuggestionBanner } from "./PlanarSuggestionBanner";
-import { PanoramaEditorWindow } from "../panoramaEditor/PanoramaEditorWindow";
-import { DetailViewerWindow } from "../panoramaEditor/DetailViewerWindow";
-import { PtWindow } from "../widgets/PtWindow";
 
 export type MainShellProps = {
   sourceImagesView: "list" | "thumbnails";
@@ -118,7 +115,7 @@ export function MainShell(props: MainShellProps) {
 
   const updateWindows = React.useCallback(
     (update: (layout: WorkspaceLayoutV2) => WorkspaceLayoutV2) => setLayout(update),
-    [setLayout]
+    [setLayout],
   );
 
   const focusWindow = (id: "panorama_editor" | "detail_viewer") =>
@@ -126,7 +123,10 @@ export function MainShell(props: MainShellProps) {
   const moveWindow = (id: "panorama_editor" | "detail_viewer", x: number, y: number) =>
     updateWindows((layout) => ({ ...layout, windows: movePtWindow(layout.windows, id, x, y) }));
   const resizeWindow = (id: "panorama_editor" | "detail_viewer", width: number, height: number) =>
-    updateWindows((layout) => ({ ...layout, windows: resizePtWindow(layout.windows, id, width, height) }));
+    updateWindows((layout) => ({
+      ...layout,
+      windows: resizePtWindow(layout.windows, id, width, height),
+    }));
   const closeWindow = (id: "panorama_editor" | "detail_viewer") =>
     updateWindows((layout) => ({ ...layout, windows: closePtWindow(layout.windows, id) }));
 

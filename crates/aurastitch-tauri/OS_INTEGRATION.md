@@ -106,11 +106,11 @@ section on real hardware before each Linux release:
 Known WebKitGTK fallback environment variables (set for a session, don't ship
 them as defaults):
 
-| Variable | When to use |
-|---|---|
-| `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Blank or black webview content, or corrupted compositing on NVIDIA/driver combinations (the most common modern breakage). |
-| `WEBKIT_DISABLE_COMPOSITING_MODE=1` | Older stacks where the DMABUF flag alone doesn't help; disables accelerated compositing entirely (slower scrolling). |
-| `WEBKIT_FORCE_SANDBOX=0` | Containers/CI without user namespaces; never on a user machine. |
+| Variable                            | When to use                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `WEBKIT_DISABLE_DMABUF_RENDERER=1`  | Blank or black webview content, or corrupted compositing on NVIDIA/driver combinations (the most common modern breakage). |
+| `WEBKIT_DISABLE_COMPOSITING_MODE=1` | Older stacks where the DMABUF flag alone doesn't help; disables accelerated compositing entirely (slower scrolling).      |
+| `WEBKIT_FORCE_SANDBOX=0`            | Containers/CI without user namespaces; never on a user machine.                                                           |
 
 ## Linux distribution policy
 

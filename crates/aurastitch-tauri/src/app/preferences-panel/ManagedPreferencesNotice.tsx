@@ -9,10 +9,12 @@ export function ManagedPreferencesNotice(props: {
   if (!props.anyManagedPreference) return null;
 
   return (
-    <div className="rounded-box border border-warning/30 bg-warning/10 p-2 text-[11px] text-warning">
+    <div className="rounded-box border-warning/30 bg-warning/10 text-warning border p-2 text-[11px]">
       {props.tr("Some preferences are managed by your admin.")}
       {props.managedDefaultsPath ? (
-        <div className="mt-1.5">{props.tr("Managed defaults: {path}", { path: props.managedDefaultsPath })}</div>
+        <div className="mt-1.5">
+          {props.tr("Managed defaults: {path}", { path: props.managedDefaultsPath })}
+        </div>
       ) : null}
       {props.managedDefaultsWarnings.length > 0 ? (
         <div className="mt-1.5 grid gap-1">

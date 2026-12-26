@@ -1,6 +1,6 @@
-import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { PtNumberField, formatPtNumber } from "./PtNumberField";
 
 describe("PtNumberField (full-precision editing)", () => {

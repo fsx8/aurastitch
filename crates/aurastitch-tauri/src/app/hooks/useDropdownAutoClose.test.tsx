@@ -1,6 +1,6 @@
-import React from "react";
-import { describe, expect, it } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it } from "vite-plus/test";
 import { useDropdownAutoClose } from "./useDropdownAutoClose";
 
 function Harness() {

@@ -27,22 +27,25 @@ type SeamEngine = {
 };
 
 async function paintStroke(page: Page, imageId = 0) {
-  await page.evaluate(({ imageId }) => {
-    const engine = (window as unknown as { __peEngine?: SeamEngine | null }).__peEngine;
-    if (!engine) throw new Error("__peEngine not mounted");
-    engine.onPointerDown({
-      button: 0,
-      x: 300,
-      y: 200,
-      shift: false,
-      tool: "seam",
-      seam: { imageId, erase: false, radius: 24 },
-    });
-    for (let i = 1; i <= 6; i++) {
-      engine.onPointerMove(300 + i * 10, 200 + i * 5);
-    }
-    engine.onPointerUp();
-  }, { imageId });
+  await page.evaluate(
+    ({ imageId }) => {
+      const engine = (window as unknown as { __peEngine?: SeamEngine | null }).__peEngine;
+      if (!engine) throw new Error("__peEngine not mounted");
+      engine.onPointerDown({
+        button: 0,
+        x: 300,
+        y: 200,
+        shift: false,
+        tool: "seam",
+        seam: { imageId, erase: false, radius: 24 },
+      });
+      for (let i = 1; i <= 6; i++) {
+        engine.onPointerMove(300 + i * 10, 200 + i * 5);
+      }
+      engine.onPointerUp();
+    },
+    { imageId },
+  );
 }
 
 test("seam tool: guard, enable, paint, constraints land", async ({ page }) => {
@@ -57,7 +60,7 @@ test("seam tool: guard, enable, paint, constraints land", async ({ page }) => {
   await expect(peWindow.getByTestId("pe-section-seam")).toBeVisible();
   await expect(peWindow.getByRole("button", { name: "Seams" })).toHaveAttribute(
     "aria-pressed",
-    "true"
+    "true",
   );
 
   // The browser-mock project ships with seam finding not "on": the honest

@@ -6,12 +6,12 @@
  */
 
 import React from "react";
-import { useTr } from "../../i18n";
-import { useDialogs } from "../../components/dialogs/useDialogs";
-import { EditorAnnotationsPanel } from "./annotations/EditorAnnotationsPanel";
-import { useAnnotationActions } from "./annotations/useAnnotationActions";
-import type { EditorAnnotationTool } from "./annotations/types";
 import type { ProjectStateResponse } from "../../app/types";
+import { useDialogs } from "../../components/dialogs/useDialogs";
+import { useTr } from "../../i18n";
+import { EditorAnnotationsPanel } from "./annotations/EditorAnnotationsPanel";
+import type { EditorAnnotationTool } from "./annotations/types";
+import { useAnnotationActions } from "./annotations/useAnnotationActions";
 
 export function AnnotationsPopover(props: {
   projectState: ProjectStateResponse;

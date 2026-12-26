@@ -12,17 +12,15 @@
  * app shell needed because none of these sections touch the zustand store.
  */
 
-import { invokeMock, makeState } from "../../test/appTestHarness";
-import type { ProjectStateResponse } from "../../app/types";
-import React from "react";
-import { describe, expect, it, beforeEach } from "vitest";
 import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { describe, expect, it, beforeEach } from "vite-plus/test";
+import type { ProjectStateResponse } from "../../app/types";
 import { I18nProvider } from "../../i18n";
+import { invokeMock, makeState } from "../../test/appTestHarness";
 import { PeSections } from "./PeSections";
 
-function makePhotometricState(
-  photometricOverrides: Record<string, unknown>
-): ProjectStateResponse {
+function makePhotometricState(photometricOverrides: Record<string, unknown>): ProjectStateResponse {
   const state = makeState([
     { path: "/abs/a.png", enabled: true },
     { path: "/abs/b.png", enabled: true },
@@ -46,7 +44,7 @@ function renderSections(
   state: ProjectStateResponse,
   options?: {
     onPhotometricDraftChange?: (photometric: unknown) => void;
-  }
+  },
 ) {
   const applied: ProjectStateResponse[] = [];
   const errors: string[] = [];
@@ -63,7 +61,7 @@ function renderSections(
         numericalFocusToken={0}
         onPhotometricDraftChange={options?.onPhotometricDraftChange as never}
       />
-    </I18nProvider>
+    </I18nProvider>,
   );
   return { view, applied, errors };
 }
@@ -71,9 +69,7 @@ function renderSections(
 /** The settings payload of the single `project_set_photometric` invoke. */
 async function lastPhotometricSettings(): Promise<Record<string, unknown>> {
   await waitFor(() => {
-    expect(
-      invokeMock.mock.calls.some(([cmd]) => cmd === "project_set_photometric")
-    ).toBe(true);
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "project_set_photometric")).toBe(true);
   });
   const calls = invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric");
   expect(calls).toHaveLength(1);
@@ -95,7 +91,7 @@ describe("PE section order + enable dots", () => {
   it("places the photometric sections between Numerical transform and Post Process", () => {
     const { view } = renderSections(null, makePhotometricState({}));
     const headers = Array.from(
-      view.getByTestId("pe-sidebar").querySelectorAll("button.pe-section-header")
+      view.getByTestId("pe-sidebar").querySelectorAll("button.pe-section-header"),
     ).map((header) => header.getAttribute("data-testid"));
     expect(headers).toEqual([
       "pe-section-display",
@@ -115,9 +111,7 @@ describe("PE section order + enable dots", () => {
     const off = makePhotometricState({ wb_kelvin: 0, wb_tint: 0 });
     const { view } = renderSections(null, off);
     const dotOn = (id: string) =>
-      view
-        .getByTestId(`pe-section-dot-${id}`)
-        .classList.contains("pe-section-dot-on");
+      view.getByTestId(`pe-section-dot-${id}`).classList.contains("pe-section-dot-on");
     // Fresh project: no HDR workflow, no fusion, neutral white balance.
     expect(dotOn("tone_mapping")).toBe(false);
     expect(dotOn("exposure_fusion")).toBe(false);
@@ -133,9 +127,7 @@ describe("PE section order + enable dots", () => {
     });
     const { view } = renderSections(null, on);
     const dotOn = (id: string) =>
-      view
-        .getByTestId(`pe-section-dot-${id}`)
-        .classList.contains("pe-section-dot-on");
+      view.getByTestId(`pe-section-dot-${id}`).classList.contains("pe-section-dot-on");
     expect(dotOn("tone_mapping")).toBe(true);
     expect(dotOn("exposure_fusion")).toBe(true);
     expect(dotOn("white_balance")).toBe(true);
@@ -144,12 +136,10 @@ describe("PE section order + enable dots", () => {
   it("exposure fusion dot also lights for the HDR exposure-fusion workflow", () => {
     const { view } = renderSections(
       null,
-      makePhotometricState({ hdr_workflow: "exposure_fusion", exposure_fusion: false })
+      makePhotometricState({ hdr_workflow: "exposure_fusion", exposure_fusion: false }),
     );
     expect(
-      view
-        .getByTestId("pe-section-dot-exposure_fusion")
-        .classList.contains("pe-section-dot-on")
+      view.getByTestId("pe-section-dot-exposure_fusion").classList.contains("pe-section-dot-on"),
     ).toBe(true);
   });
 
@@ -160,13 +150,13 @@ describe("PE section order + enable dots", () => {
     expect(
       within(on.view.container)
         .getByTestId("pe-section-dot-blending")
-        .classList.contains("pe-section-dot-on")
+        .classList.contains("pe-section-dot-on"),
     ).toBe(true);
     const off = renderSections(null, makePhotometricState({ seam: "off" }));
     expect(
       within(off.view.container)
         .getByTestId("pe-section-dot-blending")
-        .classList.contains("pe-section-dot-on")
+        .classList.contains("pe-section-dot-on"),
     ).toBe(false);
   });
 });
@@ -206,9 +196,9 @@ describe("Blending section (Find optimum seams)", () => {
 
   it("discloses that Blend Priority governs the crossfade while seam finding is off", () => {
     const { view } = renderSections("blending", makePhotometricState({ seam: "off" }));
-    expect(
-      view.getByTestId("pe-blending-seamfinding-note").textContent
-    ).toContain("Blend Priority");
+    expect(view.getByTestId("pe-blending-seamfinding-note").textContent).toContain(
+      "Blend Priority",
+    );
   });
 });
 
@@ -220,8 +210,12 @@ describe("White balance section", () => {
 
     const automatic = view.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement;
     expect(automatic.checked).toBe(false);
-    expect((view.getByTitle("Color temperature in Kelvin (1000-40000).") as HTMLInputElement).disabled).toBe(false);
-    expect((view.getByTitle("Green-magenta tint (-1 to 1).") as HTMLInputElement).disabled).toBe(false);
+    expect(
+      (view.getByTitle("Color temperature in Kelvin (1000-40000).") as HTMLInputElement).disabled,
+    ).toBe(false);
+    expect((view.getByTitle("Green-magenta tint (-1 to 1).") as HTMLInputElement).disabled).toBe(
+      false,
+    );
 
     commitNumberField(view, "Color temperature in Kelvin (1000-40000).", "6100");
     const settings = await lastPhotometricSettings();
@@ -239,13 +233,19 @@ describe("White balance section", () => {
 
     const automatic = view.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement;
     expect(automatic.checked).toBe(true);
-    expect((view.getByTitle("Color temperature in Kelvin (1000-40000).") as HTMLInputElement).disabled).toBe(true);
-    expect((view.getByTitle("Green-magenta tint (-1 to 1).") as HTMLInputElement).disabled).toBe(true);
+    expect(
+      (view.getByTitle("Color temperature in Kelvin (1000-40000).") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect((view.getByTitle("Green-magenta tint (-1 to 1).") as HTMLInputElement).disabled).toBe(
+      true,
+    );
 
     const manual = makePhotometricState({ wb_kelvin: 5500, wb_tint: 0 });
     const { view: view3 } = renderSections("white_balance", manual);
     const scope3 = within(view3.container);
-    expect((scope3.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement).checked).toBe(false);
+    expect((scope3.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement).checked).toBe(
+      false,
+    );
     primeSetPhotometric(manual);
     invokeMock.mock.calls.length = 0;
     fireEvent.click(scope3.getByRole("checkbox", { name: "Automatic" }));
@@ -258,7 +258,9 @@ describe("White balance section", () => {
     const state = makePhotometricState({ wb_kelvin: 0, wb_tint: 0 });
     primeSetPhotometric(state);
     const { view } = renderSections("white_balance", state);
-    expect((view.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement).checked).toBe(true);
+    expect((view.getByRole("checkbox", { name: "Automatic" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
     fireEvent.click(view.getByRole("checkbox", { name: "Automatic" }));
     const settings = await lastPhotometricSettings();
     expect(settings.wb_kelvin).toBe(5500);
@@ -305,7 +307,8 @@ describe("Tone mapping section", () => {
       expect(invokeMock.mock.calls.some(([cmd]) => cmd === "project_set_photometric")).toBe(true);
     });
     const calls = invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric");
-    const offSettings = (calls[calls.length - 1][1] as { settings: Record<string, unknown> }).settings;
+    const offSettings = (calls[calls.length - 1][1] as { settings: Record<string, unknown> })
+      .settings;
     expect(offSettings.hdr_workflow).toBe("none");
   });
 
@@ -318,7 +321,9 @@ describe("Tone mapping section", () => {
       expect((row.querySelector('input[type="range"]') as HTMLInputElement).disabled).toBe(true);
       expect((row.querySelector("input.pt-input") as HTMLInputElement).disabled).toBe(true);
     }
-    const autoBoost = view.getByRole("checkbox", { name: "Auto boost / reduce" }) as HTMLInputElement;
+    const autoBoost = view.getByRole("checkbox", {
+      name: "Auto boost / reduce",
+    }) as HTMLInputElement;
     expect(autoBoost.disabled).toBe(true);
     expect(autoBoost.checked).toBe(true);
     const compression = view.getByRole("slider", { name: "Compression:" }) as HTMLInputElement;
@@ -332,7 +337,14 @@ describe("Tone mapping section", () => {
   it("operator dropdown writes tonemap.operator", async () => {
     const state = makePhotometricState({
       hdr_workflow: "merge_to_hdr",
-      tonemap: { exposure: 0, contrast: 0, saturation: 1, gamma: 1, operator: "classic", white_point: 4 },
+      tonemap: {
+        exposure: 0,
+        contrast: 0,
+        saturation: 1,
+        gamma: 1,
+        operator: "classic",
+        white_point: 4,
+      },
     });
     primeSetPhotometric(state);
     const { view } = renderSections("tone_mapping", state);
@@ -350,7 +362,7 @@ describe("live-preview disclosures", () => {
     const { view } = renderSections("tone_mapping", makePhotometricState({}));
     const body = view.getByTestId("pe-tonemap-section").textContent ?? "";
     expect(body).toContain(
-      "Operator and param changes preview live over the last engine preview frame"
+      "Operator and param changes preview live over the last engine preview frame",
     );
     // The grayed display-parity placeholders keep their honest disclosure.
     expect(body).toContain("Grayed controls have no engine setting yet");
@@ -368,7 +380,9 @@ describe("live-preview disclosures", () => {
   it("exposure fusion stays honestly render-only (deliberately preview-inert)", () => {
     const { view } = renderSections("exposure_fusion", makePhotometricState({}));
     const body = view.getByTestId("pe-exposure-fusion-section").textContent ?? "";
-    expect(body).toContain("Applies at the next render; the Panorama Editor canvas does not preview it yet.");
+    expect(body).toContain(
+      "Applies at the next render; the Panorama Editor canvas does not preview it yet.",
+    );
   });
 });
 
@@ -395,14 +409,14 @@ describe("Exposure fusion section", () => {
     const slider = view.getByRole("slider", { name: "Sigma:" }) as HTMLInputElement;
     expect(slider.value).toBe("0.35");
     const field = view.getByTitle(
-      "Strength of the exposure-fusion merge (0.01-1): a low sigma uses only the best-exposed pixels; a higher sigma merges more gradually, slightly reducing contrast."
+      "Strength of the exposure-fusion merge (0.01-1): a low sigma uses only the best-exposed pixels; a higher sigma merges more gradually, slightly reducing contrast.",
     ) as HTMLInputElement;
     expect(field.value).toBe("0.35");
 
     commitNumberField(
       view,
       "Strength of the exposure-fusion merge (0.01-1): a low sigma uses only the best-exposed pixels; a higher sigma merges more gradually, slightly reducing contrast.",
-      "2"
+      "2",
     );
     const settings = await lastPhotometricSettings();
     // Out-of-range input clamps into the validated engine range (0, 1].
@@ -476,7 +490,7 @@ describe("PE slider gestures commit once", () => {
 
     await waitFor(() => {
       expect(
-        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric")
+        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric"),
       ).toHaveLength(1);
     });
     const calls = invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric");
@@ -526,7 +540,7 @@ describe("PE slider gestures commit once", () => {
 
     await waitFor(() => {
       expect(
-        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric")
+        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric"),
       ).toHaveLength(1);
     });
     const calls = invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric");
@@ -548,7 +562,7 @@ describe("PE slider gestures commit once", () => {
 
     await waitFor(() => {
       expect(
-        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric")
+        invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric"),
       ).toHaveLength(1);
     });
     const calls = invokeMock.mock.calls.filter(([cmd]) => cmd === "project_set_photometric");
@@ -570,11 +584,11 @@ describe("PE slider gestures commit once", () => {
 
     await waitFor(() => {
       expect(
-        invokeMock.mock.calls.filter(([cmd]) => cmd === "editor_set_projection_compression")
+        invokeMock.mock.calls.filter(([cmd]) => cmd === "editor_set_projection_compression"),
       ).toHaveLength(1);
     });
     const calls = invokeMock.mock.calls.filter(
-      ([cmd]) => cmd === "editor_set_projection_compression"
+      ([cmd]) => cmd === "editor_set_projection_compression",
     );
     expect((calls[0][1] as { compression: number }).compression).toBeCloseTo(1, 5);
   });
@@ -609,7 +623,7 @@ describe("photometric patches serialize onto the latest state", () => {
         return new Promise<ProjectStateResponse>((resolve) => {
           pending.push({ settings, resolve });
         });
-      }
+      },
     );
     return {
       sent,

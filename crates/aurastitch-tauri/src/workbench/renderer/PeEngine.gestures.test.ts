@@ -10,12 +10,17 @@
  * renderer), project state via the shared test fixture.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { PeEngine } from "./PeEngine";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { makeState, type ProjectStateResponse } from "../../test/appTestHarness";
-import { rotationMatrixFromYawPitchRollDeg } from "./math/rotation";
-import { worldDirForBaseOutput, mulMatVec, yawPitchDegForWorldDir, type ProjectionId } from "./math/projections";
 import type { SeamStroke } from "../panoramaEditor/seam/seamTool";
+import {
+  worldDirForBaseOutput,
+  mulMatVec,
+  yawPitchDegForWorldDir,
+  type ProjectionId,
+} from "./math/projections";
+import { rotationMatrixFromYawPitchRollDeg } from "./math/rotation";
+import { PeEngine } from "./PeEngine";
 
 const W = 1024;
 const H = 512;
@@ -84,14 +89,31 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
     // Independent GLSL oracle: the shader applies V^T first, then G^T.
     // A round trip alone cannot detect both directions sharing the wrong order.
     const view = engine.scene.view;
-    const ray = worldDirForBaseOutput(view.projection as ProjectionId, view.settings, view.baseW, view.baseH,
+    const ray = worldDirForBaseOutput(
+      view.projection as ProjectionId,
+      view.settings,
+      view.baseW,
+      view.baseH,
       ((400.5 / W - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panU) * view.baseW - 0.5,
       ((200.5 / H - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panV) * view.baseH - 0.5,
-      view.rectilinearHfovDeg, view.viewOffsetU, view.viewOffsetV);
-    const transposeApply = (m: number[][], v: number[]) => [0, 1, 2].map(c => m[0][c] * v[0] + m[1][c] * v[1] + m[2][c] * v[2]);
-    const expected = transposeApply(view.globalRot, transposeApply(engine.viewModel.viewRotationMatrix(), ray));
-    engine.canvasPxToWorld(400, 200)!.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 12));
-    for (const [x, y] of [[400, 200], [600, 300], [250, 180]]) {
+      view.rectilinearHfovDeg,
+      view.viewOffsetU,
+      view.viewOffsetV,
+    );
+    const transposeApply = (m: number[][], v: number[]) =>
+      [0, 1, 2].map((c) => m[0][c] * v[0] + m[1][c] * v[1] + m[2][c] * v[2]);
+    const expected = transposeApply(
+      view.globalRot,
+      transposeApply(engine.viewModel.viewRotationMatrix(), ray),
+    );
+    engine
+      .canvasPxToWorld(400, 200)!
+      .forEach((value, i) => expect(value).toBeCloseTo(expected[i], 12));
+    for (const [x, y] of [
+      [400, 200],
+      [600, 300],
+      [250, 180],
+    ]) {
       const world = engine.canvasPxToWorld(x, y)!;
       const uv = engine.worldToCanvasUvPublic(world)!;
       expect(uv).not.toBeNull();
@@ -110,13 +132,25 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
     const hx = box[2] * W;
     const hy = box[3] * H;
 
-    engine.onPointerDown({ button: 0, x: hx, y: hy, shift: false, tool: "pan", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: hx,
+      y: hy,
+      shift: false,
+      tool: "pan",
+      cropEditable: true,
+    });
     // The corner grabbed the resize gesture.
     engine.onPointerMove(hx + 40, hy + 20);
     engine.onPointerUp();
 
     expect(crop).toHaveBeenCalledTimes(1);
-    const committed = crop.mock.calls[0][0] as { x: number; y: number; width: number; height: number };
+    const committed = crop.mock.calls[0][0] as {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    };
     expect(committed.width).toBeGreaterThan(320);
     expect(committed.height).toBeGreaterThan(192);
   });
@@ -128,7 +162,14 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
     const cx = ((box[0] + box[2]) / 2) * W;
     const cy = ((box[1] + box[3]) / 2) * H;
 
-    engine.onPointerDown({ button: 0, x: cx, y: cy, shift: false, tool: "pan", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: cx,
+      y: cy,
+      shift: false,
+      tool: "pan",
+      cropEditable: true,
+    });
     engine.onPointerMove(cx + 30, cy + 15);
     engine.onPointerUp();
 
@@ -145,7 +186,14 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
     expect(engine.scene.view.projection).toBe("rectilinear");
 
     // The right-edge FoV handle (mid-height), dragged toward the center.
-    engine.onPointerDown({ button: 0, x: W - 6, y: H / 2, shift: false, tool: "pan", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: W - 6,
+      y: H / 2,
+      shift: false,
+      tool: "pan",
+      cropEditable: true,
+    });
     engine.onPointerMove(W * 0.75, H / 2);
     engine.onPointerUp();
 
@@ -156,11 +204,20 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
   });
 
   it("center triangle drag commits a global rotation (editor_set_rotation path)", () => {
-    const { engine, rotation } = makeEngine(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+    const { engine, rotation } = makeEngine(
+      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]),
+    );
     const cx = W / 2;
     const ty = H - 8;
 
-    engine.onPointerDown({ button: 0, x: cx, y: ty, shift: false, tool: "pan", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: cx,
+      y: ty,
+      shift: false,
+      tool: "pan",
+      cropEditable: true,
+    });
     engine.onPointerMove(cx + 40, ty - 20);
     engine.onPointerUp();
 
@@ -170,10 +227,19 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
   });
 
   it("canvas-edge drag rolls view-locally and commits NOTHING", () => {
-    const { engine, rotation, crop, hfov } = makeEngine(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+    const { engine, rotation, crop, hfov } = makeEngine(
+      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]),
+    );
     // Left edge, away from the triangle and any handle (spherical view: no
     // FoV boxes; no crop rect in the fixture).
-    engine.onPointerDown({ button: 0, x: 4, y: H / 2, shift: false, tool: "pan", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: 4,
+      y: H / 2,
+      shift: false,
+      tool: "pan",
+      cropEditable: true,
+    });
     for (let i = 0; i < 8; i++) engine.onPointerMove(4, 4 + i * 4);
     engine.onPointerUp();
 
@@ -184,8 +250,17 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
   });
 
   it("the roll tool drag commits a global roll delta", () => {
-    const { engine, rotation } = makeEngine(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
-    engine.onPointerDown({ button: 0, x: W / 2, y: H / 2, shift: false, tool: "roll", cropEditable: true });
+    const { engine, rotation } = makeEngine(
+      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]),
+    );
+    engine.onPointerDown({
+      button: 0,
+      x: W / 2,
+      y: H / 2,
+      shift: false,
+      tool: "roll",
+      cropEditable: true,
+    });
     engine.onPointerMove(W / 2 + 120, H / 2);
     engine.onPointerUp();
 
@@ -197,16 +272,16 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
   it("double-click outside the crop rect clears it (cropEditable)", () => {
     const state = stateWith({ crop_rect: { x: 48, y: 32, width: 320, height: 192 } });
     const { engine, crop } = makeEngine(state);
-    const box = engine.cropRectToCanvas(engine.scene.cropRect!)!;
     // A point clearly outside the crop box.
     engine.onDoubleClick(4, 4, true);
     expect(crop).toHaveBeenCalledWith(null);
     expect(engine.scene.cropRect).toBeNull();
-    void box;
   });
 
   it("double-click with no crop recenters view-locally (unchanged behavior)", () => {
-    const { engine, rotation, crop } = makeEngine(makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]));
+    const { engine, rotation, crop } = makeEngine(
+      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]),
+    );
     engine.onDoubleClick(W / 2, H / 2, true);
     expect(crop).not.toHaveBeenCalled();
     expect(rotation).not.toHaveBeenCalled();
@@ -254,7 +329,7 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
 
   it("sampler click reports the canvas point as output uv (no crop)", () => {
     const { engine, sample, crop, rotation } = makeEngine(
-      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }])
+      makeState([{ path: "/abs/a.png" }, { path: "/abs/b.png" }]),
     );
     engine.onPointerDown({ button: 0, x: W / 2, y: H / 2, shift: false, tool: "sampler" });
     engine.onPointerMove(W / 2 + 30, H / 2 + 10);
@@ -277,7 +352,14 @@ describe("PE gesture table (R-3): canvas handles route to engine gestures", () =
     const cx = ((box[0] + box[2]) / 2) * W;
     const cy = ((box[1] + box[3]) / 2) * H;
 
-    engine.onPointerDown({ button: 0, x: cx, y: cy, shift: false, tool: "sampler", cropEditable: true });
+    engine.onPointerDown({
+      button: 0,
+      x: cx,
+      y: cy,
+      shift: false,
+      tool: "sampler",
+      cropEditable: true,
+    });
     engine.onPointerMove(cx + 30, cy + 15);
     engine.onPointerUp();
 
@@ -335,7 +417,10 @@ function oracleEuler(yawDeg: number, pitchDeg: number, rollDeg: number): number[
 
 /** mᵀ · v (the engine convention: rotations apply as their transpose to
  * output directions). */
-function oracleTransposeApply(m: number[][], v: [number, number, number]): [number, number, number] {
+function oracleTransposeApply(
+  m: number[][],
+  v: [number, number, number],
+): [number, number, number] {
   return [0, 1, 2].map((c) => m[0][c] * v[0] + m[1][c] * v[1] + m[2][c] * v[2]) as [
     number,
     number,
@@ -358,7 +443,7 @@ function oracleSphericalRay(
   x: number,
   y: number,
   baseW: number,
-  baseH: number
+  baseH: number,
 ): [number, number, number] {
   const bu = (x + 0.5) / W;
   const bv = (y + 0.5) / H;
@@ -375,7 +460,7 @@ function oracleSphericalRay(
 function oracleSphericalBasePx(
   world: [number, number, number],
   baseW: number,
-  baseH: number
+  baseH: number,
 ): [number, number] {
   const norm = Math.hypot(world[0], world[1], world[2]);
   const lon = Math.atan2(world[0], world[2]);
@@ -387,9 +472,21 @@ function oracleSphericalBasePx(
 }
 
 /** The engine's seam dab for one canvas point (paint → commit → first dab). */
-function seamDabAt(engine: PeEngine, x: number, y: number, seamStroke: ReturnType<typeof vi.fn>): SeamStroke {
+function seamDabAt(
+  engine: PeEngine,
+  x: number,
+  y: number,
+  seamStroke: ReturnType<typeof vi.fn>,
+): SeamStroke {
   seamStroke.mockClear();
-  engine.onPointerDown({ button: 0, x, y, shift: false, tool: "seam", seam: { imageId: 0, erase: false, radius: 12 } });
+  engine.onPointerDown({
+    button: 0,
+    x,
+    y,
+    shift: false,
+    tool: "seam",
+    seam: { imageId: 0, erase: false, radius: 12 },
+  });
   engine.onPointerUp();
   expect(seamStroke).toHaveBeenCalledTimes(1);
   return seamStroke.mock.calls[0][0] as SeamStroke;
@@ -445,8 +542,10 @@ describe("seam/sampler authoring coordinates (view-local rotation + wrap)", () =
     // → base px (G only). All steps elementary math.
     const bu = (x + 0.5) / W;
     const bv = (y + 0.5) / H;
-    const basePxX = ((bu - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panU) * baseW - 0.5;
-    const basePxY = ((bv - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panV) * baseH - 0.5;
+    const basePxX =
+      ((bu - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panU) * baseW - 0.5;
+    const basePxY =
+      ((bv - 0.5) / engine.viewModel.zoom + 0.5 + engine.viewModel.panV) * baseH - 0.5;
     const u0 = basePxX / (baseW - 1);
     const v0 = basePxY / (baseH - 1);
     const lon = (u0 - 0.5) * 2 * Math.PI;
@@ -491,7 +590,7 @@ describe("seam/sampler authoring coordinates (view-local rotation + wrap)", () =
     expect(stroke.dabs[0].x).toBeGreaterThanOrEqual(0);
     expect(stroke.dabs[0].x).toBeLessThan(baseW);
     expect(stroke.dabs[0].x).toBeCloseTo(expectedX, 6);
-    expect(stroke.dabs[0].y).toBeCloseTo(((bv - 0.5) + 0.5) * baseH - 0.5, 6);
+    expect(stroke.dabs[0].y).toBeCloseTo((bv - 0.5 + 0.5) * baseH - 0.5, 6);
     engine.dispose();
   });
 
@@ -503,7 +602,14 @@ describe("seam/sampler authoring coordinates (view-local rotation + wrap)", () =
     const expected = oracleSphericalBasePx(oracleTransposeApply(viewRot, ray), baseW, baseH);
 
     seamStroke.mockClear();
-    engine.onPointerDown({ button: 0, x: 500, y: 300, shift: false, tool: "seam", seam: { imageId: 0, erase: true, radius: 8 } });
+    engine.onPointerDown({
+      button: 0,
+      x: 500,
+      y: 300,
+      shift: false,
+      tool: "seam",
+      seam: { imageId: 0, erase: true, radius: 8 },
+    });
     engine.onPointerUp();
     expect(seamStroke).toHaveBeenCalledTimes(1);
     const stroke = seamStroke.mock.calls[0][0] as SeamStroke;
@@ -517,7 +623,14 @@ describe("seam/sampler authoring coordinates (view-local rotation + wrap)", () =
   it("one drag stays ONE stroke commit (undo coalescing unchanged)", () => {
     const { engine, seamStroke } = makeEngine(makeState([{ path: "/abs/a.png" }]));
     engine.viewModel.rollDeg = 45;
-    engine.onPointerDown({ button: 0, x: 100, y: 100, shift: false, tool: "seam", seam: { imageId: 0, erase: false, radius: 12 } });
+    engine.onPointerDown({
+      button: 0,
+      x: 100,
+      y: 100,
+      shift: false,
+      tool: "seam",
+      seam: { imageId: 0, erase: false, radius: 12 },
+    });
     for (let i = 1; i <= 5; i += 1) engine.onPointerMove(100 + i * 10, 100 + i * 5);
     engine.onPointerUp();
     expect(seamStroke).toHaveBeenCalledTimes(1);

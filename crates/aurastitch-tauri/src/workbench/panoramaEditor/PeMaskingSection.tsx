@@ -5,11 +5,16 @@
  */
 
 import React from "react";
-import { useTr } from "../../i18n";
-import { appInvoke, appPreviewImage } from "../../runtime";
-import { errorMessage } from "../../lib/errors";
-import type { AuraProjectV1, ExclusionRectV1, ProjectImageV1, ProjectStateResponse } from "../../app/types";
 import { usePreviewUrlSlot } from "../../app/hooks/usePreviewUrlSlot";
+import type {
+  AuraProjectV1,
+  ExclusionRectV1,
+  ProjectImageV1,
+  ProjectStateResponse,
+} from "../../app/types";
+import { useTr } from "../../i18n";
+import { errorMessage } from "../../lib/errors";
+import { appInvoke, appPreviewImage } from "../../runtime";
 import { MaskCanvas } from "./masking/MaskCanvas";
 import { MaskingControls } from "./masking/MaskingControls";
 import { MaskSuggestionPanel } from "./masking/MaskSuggestionPanel";
@@ -26,31 +31,33 @@ export function MaskingPeSection(props: {
   const tr = useTr();
   const images = props.projectState.project.images;
   const [selectedId, setSelectedId] = React.useState<number | null>(
-    images.length > 0 ? images[0].id : null
+    images.length > 0 ? images[0].id : null,
   );
   const [brushSize, setBrushSize] = React.useState(20);
   const [brushHardness, setBrushHardness] = React.useState(0.5);
   const [brushChannel, setBrushChannel] = React.useState<0 | 1>(0);
   const [brushValue, setBrushValue] = React.useState(255);
   const [maskOpacity, setMaskOpacity] = React.useState(0.6);
-  const [suggestKind, setSuggestKind] = React.useState<"deghost_exclude" | "semantic">("deghost_exclude");
-  const {
-    url: suggestOverlayUrl,
-    assign: assignSuggestOverlayUrl,
-  } = usePreviewUrlSlot();
+  const [suggestKind, setSuggestKind] = React.useState<"deghost_exclude" | "semantic">(
+    "deghost_exclude",
+  );
+  const { url: suggestOverlayUrl, assign: assignSuggestOverlayUrl } = usePreviewUrlSlot();
   const [suggestMaskPresent, setSuggestMaskPresent] = React.useState(false);
   const [showSuggestion, setShowSuggestion] = React.useState(false);
-  const [suggestApplyMode, setSuggestApplyMode] = React.useState<"merge_max" | "replace">("merge_max");
+  const [suggestApplyMode, setSuggestApplyMode] = React.useState<"merge_max" | "replace">(
+    "merge_max",
+  );
   const [ghostThreshold, setGhostThreshold] = React.useState(0.7);
   const [devRatio, setDevRatio] = React.useState(0.5);
   const [semanticPluginIds, setSemanticPluginIds] = React.useState<string[]>([]);
   const [semanticPluginId, setSemanticPluginId] = React.useState("semantic:empty-v1");
 
   const selectedImage: ProjectImageV1 | null =
-    selectedId !== null ? images.find((image) => image.id === selectedId) ?? null : null;
+    selectedId !== null ? (images.find((image) => image.id === selectedId) ?? null) : null;
   const cpAssist = (props.projectState.project as AuraProjectV1).control_point_assistant;
-  const cpRectsForSelected: ExclusionRectV1[] =
-    selectedImage ? cpAssist?.exclusion_rects?.[selectedImage.id] ?? [] : [];
+  const cpRectsForSelected: ExclusionRectV1[] = selectedImage
+    ? (cpAssist?.exclusion_rects?.[selectedImage.id] ?? [])
+    : [];
 
   React.useEffect(() => {
     let active = true;
@@ -59,7 +66,7 @@ export function MaskingPeSection(props: {
         if (!active) return;
         setSemanticPluginIds(ids);
         setSemanticPluginId((current) =>
-          ids.length > 0 && !ids.includes(current) ? ids[0] : current
+          ids.length > 0 && !ids.includes(current) ? ids[0] : current,
         );
       })
       .catch(() => {
@@ -79,7 +86,7 @@ export function MaskingPeSection(props: {
         props.onError(errorMessage(error));
       }
     },
-    [props]
+    [props],
   );
 
   if (images.length === 0) {
@@ -107,20 +114,24 @@ export function MaskingPeSection(props: {
         exclusionRects={cpRectsForSelected}
         onSetControlPointAssistant={async (patch) => {
           try {
-            const state = await appInvoke<ProjectStateResponse>("project_set_control_point_assistant", {
-              exclude_from_mask_red: patch.exclude_from_mask_red,
-              mask_red_threshold: patch.mask_red_threshold,
-              missing_pairs_cap: null,
-              sensitivity_preset: patch.sensitivity_preset,
-              generator_plugin: null,
-            });
+            const state = await appInvoke<ProjectStateResponse>(
+              "project_set_control_point_assistant",
+              {
+                exclude_from_mask_red: patch.exclude_from_mask_red,
+                mask_red_threshold: patch.mask_red_threshold,
+                missing_pairs_cap: null,
+                sensitivity_preset: patch.sensitivity_preset,
+                generator_plugin: null,
+              },
+            );
             props.onApplyState(state);
           } catch (error) {
             props.onError(errorMessage(error));
           }
         }}
         onClearRects={async () => {
-          if (selectedImage) await runMaskAction("project_clear_cp_exclusion_rects", { image_id: selectedImage.id });
+          if (selectedImage)
+            await runMaskAction("project_clear_cp_exclusion_rects", { image_id: selectedImage.id });
         }}
         onRemoveRect={async (index) => {
           if (selectedImage)
@@ -133,7 +144,8 @@ export function MaskingPeSection(props: {
           if (selectedId !== null) await runMaskAction("mask_clear", { image_id: selectedId });
         }}
         onInvertExclude={async () => {
-          if (selectedId !== null) await runMaskAction("mask_invert_exclude", { image_id: selectedId });
+          if (selectedId !== null)
+            await runMaskAction("mask_invert_exclude", { image_id: selectedId });
         }}
       />
 
@@ -171,7 +183,7 @@ export function MaskingPeSection(props: {
                   opacity: maskOpacity,
                   ghost_threshold: ghostThreshold,
                   dev_threshold_ratio: devRatio,
-                }
+                },
               );
               assignSuggestOverlayUrl(response.url);
               setSuggestMaskPresent(!!response.mask_present);
@@ -180,7 +192,7 @@ export function MaskingPeSection(props: {
             }
             const response = await appPreviewImage<MaskSuggestionOverlayMeta>(
               "mask_suggest_semantic_get_overlay",
-              { image_id: selectedId, plugin_id: semanticPluginId, opacity: maskOpacity }
+              { image_id: selectedId, plugin_id: semanticPluginId, opacity: maskOpacity },
             );
             assignSuggestOverlayUrl(response.url);
             setSuggestMaskPresent(!!response.mask_present);
@@ -238,7 +250,10 @@ export function MaskingPeSection(props: {
           brushChannel={brushChannel}
           brushValue={brushValue}
           opacity={maskOpacity}
-          maskAssetPath={props.projectState.project.masks && (props.projectState.project.masks[selectedImage.id]?.path ?? null)}
+          maskAssetPath={
+            props.projectState.project.masks &&
+            (props.projectState.project.masks[selectedImage.id]?.path ?? null)
+          }
           suggestOverlayUrl={suggestOverlayUrl}
           showSuggestion={showSuggestion}
           cpExcludeFromMaskRed={!!cpAssist?.exclude_from_mask_red}

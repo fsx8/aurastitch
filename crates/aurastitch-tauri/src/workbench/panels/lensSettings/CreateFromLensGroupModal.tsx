@@ -1,6 +1,6 @@
-import type { I18nVars } from "../../../i18n";
 import React from "react";
 import { Modal } from "../../../components/dialogs/Modal";
+import type { I18nVars } from "../../../i18n";
 
 type LensGroupLike = { id?: unknown } | null | undefined;
 
@@ -33,11 +33,15 @@ export function CreateFromLensGroupModal(props: {
       }
     >
       {props.lensGroups.length === 0 ? (
-        <div className="text-sm text-base-content/60">{props.tr("No lens groups available in this project.")}</div>
+        <div className="text-base-content/60 text-sm">
+          {props.tr("No lens groups available in this project.")}
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           <label className="form-control">
-            <span className="label-text text-xs text-base-content/70">{props.tr("Lens group")}</span>
+            <span className="label-text text-base-content/70 text-xs">
+              {props.tr("Lens group")}
+            </span>
             <select
               className="select select-bordered mt-1 w-full"
               value={props.lensGroupId}
@@ -51,14 +55,16 @@ export function CreateFromLensGroupModal(props: {
             </select>
           </label>
           <label className="form-control">
-            <span className="label-text text-xs text-base-content/70">{props.tr("Profile name")}</span>
+            <span className="label-text text-base-content/70 text-xs">
+              {props.tr("Profile name")}
+            </span>
             <input
               className="input input-bordered mt-1 w-full"
               value={props.profileName}
               onChange={(event) => props.onChangeProfileName(event.target.value)}
             />
           </label>
-          {props.error ? <div className="text-sm text-error">{props.error}</div> : null}
+          {props.error ? <div className="text-error text-sm">{props.error}</div> : null}
         </div>
       )}
     </Modal>

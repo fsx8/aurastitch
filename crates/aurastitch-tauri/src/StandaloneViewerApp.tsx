@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { loadAuraViewerRuntime } from "./viewer/runtime";
+import { useTr } from "./i18n";
 import { appInvoke, appOnCurrentWindowDragDrop } from "./runtime";
+import { loadAuraViewerRuntime } from "./viewer/runtime";
 import {
   resolveViewerOpenRequest,
   STANDALONE_VIEWER_LIMITATIONS,
@@ -8,7 +9,6 @@ import {
   isViewerI18nError,
   type ViewerOpenRequest,
 } from "./viewer/support";
-import { useTr } from "./i18n";
 
 type ViewerInstance = {
   destroy?: () => void;
@@ -59,58 +59,64 @@ export default function StandaloneViewerApp({ initialPath = null }: Props) {
     }
   }, []);
 
-  const openInput = useCallback(async (path: string) => {
-    setLoading(true);
-    setError(null);
+  const openInput = useCallback(
+    async (path: string) => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const request = await resolveViewerOpenRequest(path);
-      const runtime = await loadAuraViewerRuntime();
-      viewerRef.current?.destroy?.();
-      if (mountRef.current) {
-        mountRef.current.innerHTML = "";
-      }
+      try {
+        const request = await resolveViewerOpenRequest(path);
+        const runtime = await loadAuraViewerRuntime();
+        viewerRef.current?.destroy?.();
+        if (mountRef.current) {
+          mountRef.current.innerHTML = "";
+        }
 
-      const opts =
-        request.kind === "tour"
-          ? {
-              container: mountRef.current,
-              tourConfig: request.tourConfig,
-              tourConfigUrl: request.tourConfigUrl,
-            }
-          : {
-              container: mountRef.current,
-              sceneConfig: request.sceneConfig,
-              sceneConfigUrl: request.sceneConfigUrl,
-            };
-      viewerRef.current = await runtime.create(opts);
-      setActiveRequest(request);
-      setActivePath(path);
-      await appInvoke("app_mark_recent_file", { path, kind: "viewer" }).catch(() => {});
-      await refreshRecentFiles();
-    } catch (e) {
-      viewerRef.current?.destroy?.();
-      viewerRef.current = null;
-      if (mountRef.current) {
-        mountRef.current.innerHTML = "";
+        const opts =
+          request.kind === "tour"
+            ? {
+                container: mountRef.current,
+                tourConfig: request.tourConfig,
+                tourConfigUrl: request.tourConfigUrl,
+              }
+            : {
+                container: mountRef.current,
+                sceneConfig: request.sceneConfig,
+                sceneConfigUrl: request.sceneConfigUrl,
+              };
+        viewerRef.current = await runtime.create(opts);
+        setActiveRequest(request);
+        setActivePath(path);
+        await appInvoke("app_mark_recent_file", { path, kind: "viewer" }).catch(() => {});
+        await refreshRecentFiles();
+      } catch (e) {
+        viewerRef.current?.destroy?.();
+        viewerRef.current = null;
+        if (mountRef.current) {
+          mountRef.current.innerHTML = "";
+        }
+        setActiveRequest(null);
+        setActivePath(null);
+        if (isViewerI18nError(e)) {
+          setError(tr(e.key, e.vars));
+        } else {
+          setError(e instanceof Error ? e.message : String(e));
+        }
+      } finally {
+        setLoading(false);
       }
-      setActiveRequest(null);
-      setActivePath(null);
-      if (isViewerI18nError(e)) {
-        setError(tr(e.key, e.vars));
-      } else {
-        setError(e instanceof Error ? e.message : String(e));
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [refreshRecentFiles, tr]);
+    },
+    [refreshRecentFiles, tr],
+  );
 
   useEffect(() => {
     if (!activePath) {
       return;
     }
-    const syncTarget = () => appInvoke("app_register_session_target", { path: activePath, kind: "viewer" }).catch(() => {});
+    const syncTarget = () =>
+      appInvoke("app_register_session_target", { path: activePath, kind: "viewer" }).catch(
+        () => {},
+      );
     void syncTarget();
     const timer = window.setInterval(syncTarget, 15000);
     return () => window.clearInterval(timer);
@@ -176,7 +182,11 @@ export default function StandaloneViewerApp({ initialPath = null }: Props) {
         void openInput(path);
         return;
       }
-      setError(tr("No file paths arrived with the drop. In the packaged app, drag-and-drop supplies local paths directly."));
+      setError(
+        tr(
+          "No file paths arrived with the drop. In the packaged app, drag-and-drop supplies local paths directly.",
+        ),
+      );
     },
     [openInput, tr],
   );
@@ -256,7 +266,10 @@ export default function StandaloneViewerApp({ initialPath = null }: Props) {
         data-testid="viewer-drop-zone"
       >
         <div ref={mountRef} className="standalone-viewer-canvas-mount" />
-        <div className="standalone-viewer-overlay" hidden={!!activeRequest && !loading && !isDragActive}>
+        <div
+          className="standalone-viewer-overlay"
+          hidden={!!activeRequest && !loading && !isDragActive}
+        >
           <div className="standalone-viewer-overlay-card">
             <strong>{tr("Drag a panorama here")}</strong>
             <span>{tr("Open a local equirect image, viewer bundle, or deep-zoom manifest.")}</span>

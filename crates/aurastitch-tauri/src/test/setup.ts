@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach } from "vite-plus/test";
+
+// Synthetic pointer events have no active pointer, so jsdom rejects capturing it.
+Element.prototype.setPointerCapture = () => {};
+Element.prototype.releasePointerCapture = () => {};
 
 function createMemoryStorage(): Storage {
   const data = new Map<string, string>();

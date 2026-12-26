@@ -6,9 +6,7 @@ import { boot } from "./harness";
 // button through the mock job system: queued job -> progress dialog ->
 // background -> the job lands in Job History.
 
-test("create panorama queues a job, shows progress, and lands in Job History", async ({
-  page,
-}) => {
+test("create panorama queues a job, shows progress, and lands in Job History", async ({ page }) => {
   await boot(page, "project_assistant");
 
   await page.getByRole("button", { name: "Create panorama…", exact: true }).click();

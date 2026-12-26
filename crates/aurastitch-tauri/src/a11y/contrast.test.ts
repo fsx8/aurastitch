@@ -1,5 +1,4 @@
-import { describe, expect, it } from "vitest";
-import { contrastRatio } from "./contrast";
+import { describe, expect, it } from "vite-plus/test";
 import {
   PT_CHECKER_DARK,
   PT_CHECKER_LIGHT,
@@ -9,6 +8,7 @@ import {
   PT_TOKENS_LIGHT,
   type PtThemeTokens,
 } from "../workbench/tokens";
+import { contrastRatio } from "./contrast";
 
 // Keep these in sync with the custom daisyUI theme blocks in src/styles.css
 // (tokens: base-100, base-content, primary, primary-content per theme).
@@ -68,7 +68,14 @@ describe("token contrast", () => {
   ] as const;
   // --pt-fg-dim is used on window/toolbar/sidebar/menu/field/canvas surfaces;
   // panel-header captions render --pt-fg.
-  const DIM_SURFACES = ["bgWindow", "bgToolbar", "bgSidebar", "bgPanel", "bgField", "canvasBg"] as const;
+  const DIM_SURFACES = [
+    "bgWindow",
+    "bgToolbar",
+    "bgSidebar",
+    "bgPanel",
+    "bgField",
+    "canvasBg",
+  ] as const;
   // Links render inside panel/window bodies, never on the sidebar or header band.
   const LINK_SURFACES = ["bgWindow", "bgSidebar", "canvasBg"] as const;
 
@@ -77,19 +84,19 @@ describe("token contrast", () => {
       for (const surface of TEXT_SURFACES) {
         expect(
           contrastRatio(tokens.fg, tokens[surface]),
-          `fg on ${surface} (${themeName})`
+          `fg on ${surface} (${themeName})`,
         ).toBeGreaterThanOrEqual(4.5);
       }
       for (const surface of DIM_SURFACES) {
         expect(
           contrastRatio(tokens.fgDim, tokens[surface]),
-          `fgDim on ${surface} (${themeName})`
+          `fgDim on ${surface} (${themeName})`,
         ).toBeGreaterThanOrEqual(4.5);
       }
       for (const surface of LINK_SURFACES) {
         expect(
           contrastRatio(tokens.link, tokens[surface]),
-          `link on ${surface} (${themeName})`
+          `link on ${surface} (${themeName})`,
         ).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -109,7 +116,7 @@ describe("token contrast", () => {
       for (const surface of TEXT_SURFACES) {
         expect(
           contrastRatio(tokens.focusRing, tokens[surface]),
-          `focusRing on ${surface} (${themeName})`
+          `focusRing on ${surface} (${themeName})`,
         ).toBeGreaterThanOrEqual(3.0);
       }
     }
@@ -118,27 +125,53 @@ describe("token contrast", () => {
   it("keeps the active mark and text readable on the tint of selected items", () => {
     for (const [themeName, tokens] of Object.entries(PT_THEMES)) {
       // Selected rows, the active sidebar tile and active tool buttons.
-      expect(contrastRatio(tokens.fg, tokens.selectionSoft), `fg (${themeName})`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(tokens.fg, tokens.selectionSoft),
+        `fg (${themeName})`,
+      ).toBeGreaterThanOrEqual(4.5);
       // The active icon is a non-text indicator (WCAG 1.4.11).
-      expect(contrastRatio(tokens.activeMark, tokens.selectionSoft), `mark (${themeName})`).toBeGreaterThanOrEqual(3.0);
+      expect(
+        contrastRatio(tokens.activeMark, tokens.selectionSoft),
+        `mark (${themeName})`,
+      ).toBeGreaterThanOrEqual(3.0);
       // Step numbers and section headings are text on the window.
-      expect(contrastRatio(tokens.activeMark, tokens.bgWindow), `heading (${themeName})`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(tokens.activeMark, tokens.bgSidebar), `editor heading (${themeName})`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(tokens.activeMark, tokens.bgWindow),
+        `heading (${themeName})`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(tokens.activeMark, tokens.bgSidebar),
+        `editor heading (${themeName})`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it("keeps error text and the on state readable", () => {
     for (const [themeName, tokens] of Object.entries(PT_THEMES)) {
-      expect(contrastRatio(tokens.danger, tokens.bgWindow), `danger (${themeName})`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(tokens.ok, tokens.bgSidebar), `ok (${themeName})`).toBeGreaterThanOrEqual(3.0);
+      expect(
+        contrastRatio(tokens.danger, tokens.bgWindow),
+        `danger (${themeName})`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(tokens.ok, tokens.bgSidebar),
+        `ok (${themeName})`,
+      ).toBeGreaterThanOrEqual(3.0);
     }
   });
 
   it("keeps inset field borders visible against their fill and window", () => {
-    expect(contrastRatio(PT_FIELD_BORDER_DARK, PT_TOKENS_DARK.bgField)).toBeGreaterThanOrEqual(1.15);
-    expect(contrastRatio(PT_FIELD_BORDER_DARK, PT_TOKENS_DARK.bgWindow)).toBeGreaterThanOrEqual(1.15);
-    expect(contrastRatio(PT_FIELD_BORDER_LIGHT, PT_TOKENS_LIGHT.bgField)).toBeGreaterThanOrEqual(1.15);
-    expect(contrastRatio(PT_FIELD_BORDER_LIGHT, PT_TOKENS_LIGHT.bgWindow)).toBeGreaterThanOrEqual(1.15);
+    expect(contrastRatio(PT_FIELD_BORDER_DARK, PT_TOKENS_DARK.bgField)).toBeGreaterThanOrEqual(
+      1.15,
+    );
+    expect(contrastRatio(PT_FIELD_BORDER_DARK, PT_TOKENS_DARK.bgWindow)).toBeGreaterThanOrEqual(
+      1.15,
+    );
+    expect(contrastRatio(PT_FIELD_BORDER_LIGHT, PT_TOKENS_LIGHT.bgField)).toBeGreaterThanOrEqual(
+      1.15,
+    );
+    expect(contrastRatio(PT_FIELD_BORDER_LIGHT, PT_TOKENS_LIGHT.bgWindow)).toBeGreaterThanOrEqual(
+      1.15,
+    );
     // The checkerboard stays decorative; only sanity-check that its two
     // squares differ so the canvas never renders as a flat field.
     expect(PT_CHECKER_DARK.a).not.toEqual(PT_CHECKER_DARK.b);

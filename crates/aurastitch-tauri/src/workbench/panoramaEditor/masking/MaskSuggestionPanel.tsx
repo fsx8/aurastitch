@@ -21,11 +21,11 @@ export function MaskSuggestionPanel(props: {
   onApplyToAllEnabled: () => Promise<void>;
 }) {
   return (
-    <div className="mb-3 rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
-      <div className="mb-3 text-sm font-semibold text-base-content">Smart Mask Suggestions</div>
+    <div className="rounded-box border-base-300 bg-base-100 mb-3 border p-4 shadow-sm">
+      <div className="text-base-content mb-3 text-sm font-semibold">Smart Mask Suggestions</div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">Type</span>
+          <span className="label-text text-base-content/70 text-xs">Type</span>
           <select
             className="select select-bordered select-sm mt-1"
             value={props.suggestKind}
@@ -41,7 +41,7 @@ export function MaskSuggestionPanel(props: {
 
         {props.suggestKind === "semantic" ? (
           <label className="form-control">
-            <span className="label-text text-xs text-base-content/70">Plugin</span>
+            <span className="label-text text-base-content/70 text-xs">Plugin</span>
             <select
               className="select select-bordered select-sm mt-1"
               value={props.semanticPluginId}
@@ -63,7 +63,7 @@ export function MaskSuggestionPanel(props: {
           </label>
         ) : (
           <>
-            <label className="flex items-center gap-2 text-xs text-base-content/70">
+            <label className="text-base-content/70 flex items-center gap-2 text-xs">
               <span>Ghost Threshold</span>
               <input
                 type="number"
@@ -75,7 +75,7 @@ export function MaskSuggestionPanel(props: {
                 onChange={(event) => props.setGhostThreshold(Number(event.target.value))}
               />
             </label>
-            <label className="flex items-center gap-2 text-xs text-base-content/70">
+            <label className="text-base-content/70 flex items-center gap-2 text-xs">
               <span>Deviation Ratio</span>
               <input
                 type="number"
@@ -91,24 +91,38 @@ export function MaskSuggestionPanel(props: {
         )}
 
         <label className="form-control">
-          <span className="label-text text-xs text-base-content/70">Apply</span>
+          <span className="label-text text-base-content/70 text-xs">Apply</span>
           <select
             className="select select-bordered select-sm mt-1"
             value={props.suggestApplyMode}
-            onChange={(event) => props.setSuggestApplyMode(event.target.value as "merge_max" | "replace")}
+            onChange={(event) =>
+              props.setSuggestApplyMode(event.target.value as "merge_max" | "replace")
+            }
           >
             <option value="merge_max">Merge (Max)</option>
             <option value="replace">Replace</option>
           </select>
         </label>
 
-        <button className="btn btn-sm" disabled={props.selectedId === null} onClick={() => void props.onPreviewSuggestion()}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedId === null}
+          onClick={() => void props.onPreviewSuggestion()}
+        >
           Preview suggestion
         </button>
-        <button className="btn btn-sm" disabled={props.selectedId === null} onClick={() => void props.onApplyToSelected()}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedId === null}
+          onClick={() => void props.onApplyToSelected()}
+        >
           Apply to selected
         </button>
-        <button className="btn btn-sm" disabled={props.selectedId === null} onClick={() => void props.onApplyToLensGroup()}>
+        <button
+          className="btn btn-sm"
+          disabled={props.selectedId === null}
+          onClick={() => void props.onApplyToLensGroup()}
+        >
           Apply to lens group
         </button>
         <button className="btn btn-sm" onClick={() => void props.onApplyToAllEnabled()}>
@@ -123,17 +137,22 @@ export function MaskSuggestionPanel(props: {
             onChange={(event) => props.setShowSuggestion(event.target.checked)}
             disabled={!props.suggestOverlayUrl}
           />
-          <span className="label-text text-xs text-base-content/70">Show suggestion overlay</span>
+          <span className="label-text text-base-content/70 text-xs">Show suggestion overlay</span>
         </label>
 
         {props.suggestOverlayUrl ? (
-          <span className={props.suggestMaskPresent ? "text-xs text-success" : "text-xs text-base-content/50"}>
+          <span
+            className={
+              props.suggestMaskPresent ? "text-success text-xs" : "text-base-content/50 text-xs"
+            }
+          >
             {props.suggestMaskPresent ? "suggestion available" : "no suggestion"}
           </span>
         ) : null}
       </div>
-      <div className="mt-2 text-xs text-base-content/60">
-        Heuristic suggestions are deterministic and reversible (Undo). Semantic suggestions require an offline plugin.
+      <div className="text-base-content/60 mt-2 text-xs">
+        Heuristic suggestions are deterministic and reversible (Undo). Semantic suggestions require
+        an offline plugin.
       </div>
     </div>
   );

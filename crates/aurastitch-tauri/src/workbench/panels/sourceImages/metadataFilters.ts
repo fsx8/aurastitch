@@ -25,7 +25,7 @@ function hasCompleteMetadata(image: ProjectImageV1) {
 
 function hasOverrides(
   image: ProjectImageV1,
-  lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>
+  lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>,
 ) {
   return !!(
     image.camera_metadata_override ||
@@ -36,7 +36,7 @@ function hasOverrides(
 export function matchesMetadataFilter(
   image: ProjectImageV1,
   lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>,
-  filter: MetadataFilterState
+  filter: MetadataFilterState,
 ) {
   const exif = image.exif ?? null;
   const query = filter.text.trim().toLowerCase();
@@ -62,7 +62,7 @@ export function matchesMetadataFilter(
 export function filterMetadataImages(
   images: ProjectImageV1[],
   lensGroupOverrides: Record<string, CameraMetadataOverrideV1 | null>,
-  filter: MetadataFilterState
+  filter: MetadataFilterState,
 ) {
   return images.filter((image) => matchesMetadataFilter(image, lensGroupOverrides, filter));
 }

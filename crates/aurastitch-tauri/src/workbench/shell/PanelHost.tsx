@@ -1,8 +1,7 @@
 import React from "react";
+import type { CommandActions } from "../../commands/types";
 import { useTr } from "../../i18n";
 import type { UiModeTabId } from "../../uiMode";
-import type { CommandActions } from "../../commands/types";
-import { BatchStitcherSurface } from "../surfaces/BatchStitcherSurface";
 import { ControlPointsPanel } from "../panels/ControlPointsPanel";
 import { CreatePanoramaPanel } from "../panels/CreatePanoramaPanel";
 import { CropPanel } from "../panels/CropPanel";
@@ -16,6 +15,7 @@ import { PreviewPanel } from "../panels/PreviewPanel";
 import { ProjectAssistantPanel } from "../panels/ProjectAssistantPanel";
 import { ProjectSettingsPanel } from "../panels/ProjectSettingsPanel";
 import { SourceImagesPanel } from "../panels/SourceImagesPanel";
+import { BatchStitcherSurface } from "../surfaces/BatchStitcherSurface";
 import { PT_PANELS } from "./panels";
 
 const BatchBuilder = React.lazy(async () => ({

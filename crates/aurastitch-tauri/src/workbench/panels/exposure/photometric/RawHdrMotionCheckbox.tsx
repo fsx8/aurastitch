@@ -1,6 +1,6 @@
 import React from "react";
-import { useTr } from "../../../../i18n";
 import type { PhotometricSettingsV1 } from "../../../../app/types";
+import { useTr } from "../../../../i18n";
 
 type Props = {
   draft: PhotometricSettingsV1;
@@ -19,12 +19,14 @@ export function RawHdrMotionCheckbox({ draft, setDraft }: Props) {
           onChange={(e) => setDraft({ ...draft, hdr_raw_motion_rejection: e.target.checked })}
           aria-describedby="raw-hdr-motion-help"
         />
-        <span className="label-text text-xs text-base-content/70">
+        <span className="label-text text-base-content/70 text-xs">
           {tr("Reduce motion in RAW brackets")}
         </span>
       </label>
-      <p id="raw-hdr-motion-help" className="ml-9 text-xs text-base-content/60">
-        {tr("For registered RAW brackets, use the first image in each bracket as the reference instant. Dark or near-clipped areas may retain motion.")}
+      <p id="raw-hdr-motion-help" className="text-base-content/60 ml-9 text-xs">
+        {tr(
+          "For registered RAW brackets, use the first image in each bracket as the reference instant. Dark or near-clipped areas may retain motion.",
+        )}
       </p>
     </div>
   );

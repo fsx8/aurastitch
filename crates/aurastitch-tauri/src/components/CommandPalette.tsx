@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Command } from "../commands/types";
-import { formatKeyCombo, type KeyCombo } from "../shortcuts/keys";
 import { useTr } from "../i18n";
+import { formatKeyCombo, type KeyCombo } from "../shortcuts/keys";
 
 function normalizeForSearch(s: string): string {
   return s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -89,7 +89,7 @@ export function CommandPalette(props: {
       role="dialog"
       aria-modal="true"
       aria-label={tr("Command palette")}
-      className="fixed inset-0 z-[9999] flex items-start justify-center bg-neutral/60 px-3 pb-3 pt-[10vh] backdrop-blur-sm"
+      className="bg-neutral/60 fixed inset-0 z-[9999] flex items-start justify-center px-3 pt-[10vh] pb-3 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) props.onClose();
       }}
@@ -119,10 +119,8 @@ export function CommandPalette(props: {
         }
       }}
     >
-      <div
-        className="w-full max-w-[860px] overflow-hidden rounded-[1rem] border border-base-300 bg-base-100 shadow-2xl"
-      >
-        <div className="border-b border-base-300 p-3">
+      <div className="border-base-300 bg-base-100 w-full max-w-[860px] overflow-hidden rounded-[1rem] border shadow-2xl">
+        <div className="border-base-300 border-b p-3">
           <input
             ref={inputRef}
             value={query}
@@ -135,7 +133,7 @@ export function CommandPalette(props: {
 
         <div className="max-h-[52vh] overflow-auto">
           {items.length === 0 ? (
-            <div className="p-4 text-sm text-base-content/60">{tr("(no matches)")}</div>
+            <div className="text-base-content/60 p-4 text-sm">{tr("(no matches)")}</div>
           ) : (
             <div role="listbox" aria-label={tr("Commands")}>
               {items.map(({ cmd, shortcuts }, idx) => {
@@ -161,12 +159,12 @@ export function CommandPalette(props: {
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold">{cmd.title}</div>
                     </div>
-                    <div className="shrink-0 text-xs text-base-content/50">{cmd.category}</div>
+                    <div className="text-base-content/50 shrink-0 text-xs">{cmd.category}</div>
                     <div className="flex flex-wrap justify-end gap-1.5">
                       {shortcuts.slice(0, 3).map((sc) => (
                         <span
                           key={sc}
-                          className="rounded-md border border-base-300 bg-base-100 px-1.5 py-1 font-mono text-[10px] text-base-content/60"
+                          className="border-base-300 bg-base-100 text-base-content/60 rounded-md border px-1.5 py-1 font-mono text-[10px]"
                         >
                           {formatKeyCombo(sc)}
                         </span>

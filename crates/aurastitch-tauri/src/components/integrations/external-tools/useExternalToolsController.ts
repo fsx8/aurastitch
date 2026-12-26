@@ -1,7 +1,7 @@
 import React from "react";
-import { appInvoke } from "../../runtime";
-import { pickOpenFile, pickOpenFolder, pickSaveFile } from "../../../tauriDialogs";
 import { useAsyncErrorHandler } from "../../../lib/useAsyncErrorHandler";
+import { pickOpenFile, pickOpenFolder, pickSaveFile } from "../../../tauriDialogs";
+import { appInvoke } from "../../runtime";
 import type {
   ExternalEditor,
   ExternalToolsConfig,
@@ -35,7 +35,7 @@ export function useExternalToolsController(args: {
   const refresh = React.useCallback(async () => {
     const response = await runAsync(
       () => appInvoke<ExternalToolsConfigResponse>("external_tools_get_config"),
-      { clear: false }
+      { clear: false },
     );
     if (!response) return;
     setConfigPath(response.config_path);
@@ -64,7 +64,7 @@ export function useExternalToolsController(args: {
       if (!path) return;
       await runAsync(() => appInvoke("open_path", { path }), { clear: false });
     },
-    [runAsync]
+    [runAsync],
   );
 
   const updateEditor = React.useCallback((idx: number, patch: Partial<ExternalEditor>) => {
@@ -85,28 +85,41 @@ export function useExternalToolsController(args: {
     });
   }, []);
 
-  const pickEditorExecutable = React.useCallback(async (idx: number) => {
-    const picked = await pickOpenFile({
-      title: tr("Pick editor executable"),
-      multiple: false,
-    });
-    if (picked[0]) updateEditor(idx, { executable: picked[0], approved: false, approved_at: null, last_verified_version: null, executable_sha256: null });
-  }, [tr, updateEditor]);
+  const pickEditorExecutable = React.useCallback(
+    async (idx: number) => {
+      const picked = await pickOpenFile({
+        title: tr("Pick editor executable"),
+        multiple: false,
+      });
+      if (picked[0])
+        updateEditor(idx, {
+          executable: picked[0],
+          approved: false,
+          approved_at: null,
+          last_verified_version: null,
+          executable_sha256: null,
+        });
+    },
+    [tr, updateEditor],
+  );
 
-  const pickPresetOutDir = React.useCallback(async (idx: number) => {
-    const preset = config?.presets[idx];
-    const picked = await pickOpenFolder({
-      title: tr("Pick preset output folder"),
-      defaultPath: preset?.out_dir,
-    });
-    if (picked) updatePreset(idx, { out_dir: picked });
-  }, [config?.presets, tr, updatePreset]);
+  const pickPresetOutDir = React.useCallback(
+    async (idx: number) => {
+      const preset = config?.presets[idx];
+      const picked = await pickOpenFolder({
+        title: tr("Pick preset output folder"),
+        defaultPath: preset?.out_dir,
+      });
+      if (picked) updatePreset(idx, { out_dir: picked });
+    },
+    [config, tr, updatePreset],
+  );
 
   const saveConfig = React.useCallback(async () => {
     if (!config) return;
     const response = await runAsync(
       () => appInvoke<ExternalToolsConfigResponse>("external_tools_save_config", { config }),
-      { clear: false }
+      { clear: false },
     );
     if (!response) return;
     setConfigPath(response.config_path);
@@ -128,10 +141,10 @@ export function useExternalToolsController(args: {
             no_open: false,
             dry_run: dryRun,
           }),
-        { clear: true }
+        { clear: true },
       );
     },
-    [handoffOutDir, onError, projectPath, runAsync, selectedPreset, tr]
+    [handoffOutDir, onError, projectPath, runAsync, selectedPreset, tr],
   );
 
   const pickManifest = React.useCallback(async () => {
@@ -158,7 +171,7 @@ export function useExternalToolsController(args: {
           title: tr("Pick layers export folder"),
           default_path: layersDir || null,
         }),
-      { clear: false }
+      { clear: false },
     );
     if (picked) setLayersDir(picked);
   }, [layersDir, runAsync, tr]);
@@ -263,7 +276,7 @@ export function useExternalToolsController(args: {
           layers_dir: layersDir,
           out_path: out || null,
         }),
-      { clear: false }
+      { clear: false },
     );
     if (!report) return;
     await openPath(String(report.out ?? out));

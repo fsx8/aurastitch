@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { projectUiStateStorageKey } from "./app/projectUiState";
 import { invokeMock, makeState, renderApp } from "./test/appTestHarness";
 
@@ -25,20 +25,30 @@ describe("App Create Panorama panel (format audit)", () => {
     state.project.editor.output_height = 1200;
     localStorage.setItem(
       projectUiStateStorageKey(state.project_path),
-      JSON.stringify({ export: { legacy_qtvr: true } })
+      JSON.stringify({ export: { legacy_qtvr: true } }),
     );
     localStorage.setItem("aurastitch.tab.untitled", "create_panorama");
 
     invokeMock.mockImplementation((cmd: string) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
@@ -53,7 +63,9 @@ describe("App Create Panorama panel (format audit)", () => {
     // separate choices; individual layers ship as a live
     // toggle.
     const format = await screen.findByRole("combobox", { name: "File format:" });
-    const options = Array.from(format.querySelectorAll("option")).map((option) => option.textContent);
+    const options = Array.from(format.querySelectorAll("option")).map(
+      (option) => option.textContent,
+    );
     expect(options).toEqual([
       "PNG (.png)",
       "PNG 16-bit (.png)",
@@ -71,12 +83,12 @@ describe("App Create Panorama panel (format audit)", () => {
     expect((format as HTMLSelectElement).value).toBe("qtvr_legacy");
     // …and the 2:1-spherical constraint warns up front (engine validation).
     expect(screen.getByTestId("qtvr-unsupported-warning")).toHaveTextContent(
-      "Legacy QTVR sidecars require spherical 2:1 equirectangular output"
+      "Legacy QTVR sidecars require spherical 2:1 equirectangular output",
     );
 
     // Engine summary + the now-live layers toggle (default off).
     expect(
-      screen.getByText("8 bits/channel, sidecars .equirect.jpg / .qtvr.mov, sRGB")
+      screen.getByText("8 bits/channel, sidecars .equirect.jpg / .qtvr.mov, sRGB"),
     ).toBeInTheDocument();
     const layers = screen.getByRole("checkbox", { name: "Individual layers" });
     expect(layers).toBeEnabled();
@@ -97,15 +109,25 @@ describe("App Create Panorama panel (format audit)", () => {
     localStorage.setItem("aurastitch.tab./tmp/create-demo.aurastitch.json", "create_panorama");
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "job_start_create") {
         expect(args).toEqual({
@@ -113,7 +135,12 @@ describe("App Create Panorama panel (format audit)", () => {
           qtvr_legacy: true,
           format: "png",
           individual_layers: false,
-          format_options: { jpeg_quality: 95, jpeg_chroma: "444", tiff_bit_depth: 8, tiff_compression: "zip" },
+          format_options: {
+            jpeg_quality: 95,
+            jpeg_chroma: "444",
+            tiff_bit_depth: 8,
+            tiff_compression: "zip",
+          },
         });
         return Promise.resolve("job-1");
       }
@@ -150,7 +177,12 @@ describe("App Create Panorama panel (format audit)", () => {
       qtvr_legacy: true,
       format: "png",
       individual_layers: true,
-      format_options: { jpeg_quality: 95, jpeg_chroma: "444", tiff_bit_depth: 8, tiff_compression: "zip" },
+      format_options: {
+        jpeg_quality: 95,
+        jpeg_chroma: "444",
+        tiff_bit_depth: 8,
+        tiff_compression: "zip",
+      },
     });
   });
 
@@ -166,15 +198,25 @@ describe("App Create Panorama panel (format audit)", () => {
     localStorage.setItem("aurastitch.tab.untitled", "create_panorama");
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "job_start_create") return Promise.resolve("job-1");
       return Promise.reject(new Error(`unexpected command ${cmd}`));
@@ -206,7 +248,7 @@ describe("App Create Panorama panel (format audit)", () => {
           tiff_compression: "zip",
           dither: "ordered",
         },
-      })
+      }),
     );
 
     // Switching to explicit off ("None") sends off, not an omission.
@@ -217,7 +259,7 @@ describe("App Create Panorama panel (format audit)", () => {
       "job_start_create",
       expect.objectContaining({
         format_options: expect.objectContaining({ dither: "none" }),
-      })
+      }),
     );
   });
 
@@ -237,20 +279,31 @@ describe("App Create Panorama panel (format audit)", () => {
     localStorage.setItem("aurastitch.tab.untitled", "create_panorama");
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target") return Promise.resolve(null);
+      if (cmd === "app_register_session_target" || cmd === "app_unregister_session_target")
+        return Promise.resolve(null);
       if (cmd === "app_open_path_in_new_window") return Promise.resolve(null);
       if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
       if (cmd === "settings_set_restore_last_session") return Promise.resolve(state);
-      if (cmd === "app_plan_open_paths") return Promise.resolve({ image_paths: [], project_paths: [], viewer_paths: [], batch_lists: [], unsupported_paths: [], errors: [] });
+      if (cmd === "app_plan_open_paths")
+        return Promise.resolve({
+          image_paths: [],
+          project_paths: [],
+          viewer_paths: [],
+          batch_lists: [],
+          unsupported_paths: [],
+          errors: [],
+        });
       if (cmd === "project_get") return Promise.resolve(state);
       if (cmd === "recipes_list_builtin") return Promise.resolve([]);
       if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats") return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
+      if (cmd === "cache_stats")
+        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
       if (cmd === "jobs_list") return Promise.resolve([]);
       if (cmd === "job_start_create") return Promise.resolve("job-1");
       if (cmd === "project_set_output_blend_planes") {
         state.project.output = { ...(state.project.output ?? {}), blend_planes: args.enabled };
-        return Promise.resolve(state);
+        // The backend answers with a fresh object, never the previous one.
+        return Promise.resolve(structuredClone(state));
       }
       return Promise.reject(new Error(`unexpected command ${cmd}`));
     });
@@ -272,7 +325,7 @@ describe("App Create Panorama panel (format audit)", () => {
     // also land in the layers bundle as named template layers
     // ("Exposure 1", ...).
     expect(planes.closest("label")?.getAttribute("title")).toContain(
-      "layers bundle as named layers"
+      "layers bundle as named layers",
     );
 
     // Enabling persists on the project (the checkbox follows the project).

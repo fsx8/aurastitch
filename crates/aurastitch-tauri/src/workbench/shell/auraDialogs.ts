@@ -28,7 +28,10 @@ export function isAuraDialogId(value: string): value is AuraDialogId {
 }
 
 /** Fixed (non-persisted) frames in the floating PtWindow layer. */
-export const AURA_DIALOG_FRAMES: Record<AuraDialogId, { x: number; y: number; width: number; height: number }> = {
+export const AURA_DIALOG_FRAMES: Record<
+  AuraDialogId,
+  { x: number; y: number; width: number; height: number }
+> = {
   job_history: { x: 140, y: 80, width: 640, height: 480 },
   diagnostics: { x: 160, y: 90, width: 680, height: 500 },
   external_tools: { x: 180, y: 100, width: 620, height: 470 },

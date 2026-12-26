@@ -9,12 +9,17 @@
  */
 
 import React from "react";
-import { k, useTr } from "../../i18n";
-import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
 import { useAppStore } from "../../app/store";
+import type {
+  CpListEntry,
+  CpListResponse,
+  PhotometricSettingsV1,
+  ProjectStateResponse,
+} from "../../app/types";
+import { k, useTr } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { pathBaseName } from "../../lib/paths";
-import { PtToolbar, PtToolbarButton, PtToolbarSeparator, PtToolbarSpacer } from "../widgets/PtToolbar";
+import { appInvoke, appPreviewImage, revokePreviewUrl } from "../../runtime";
 import {
   type PtIconProps,
   ToolbarOpenExternalIcon,
@@ -28,18 +33,23 @@ import {
   SidebarControlPointsIcon,
   SidebarCropIcon,
 } from "../icons";
-import { PeCanvas } from "./PeCanvas";
-import { getPreviewRenderStatus, subscribePreviewRenderStatus } from "./previewRenderStatus";
-import type { OverlayData } from "../renderer/PeOverlays";
-import { PeSections, type PeSectionId, type PeSeamToolState } from "./PeSections";
-import type { RenderExtras } from "../renderer/interop";
-import type { DisplayMode } from "../renderer/core/Scene";
-import type { PeEngine, PeSettledState, PeTool } from "../renderer/PeEngine";
 import type { RenderStats } from "../renderer/core/Renderer";
-import type { CpListEntry, CpListResponse, PhotometricSettingsV1, ProjectStateResponse } from "../../app/types";
+import type { DisplayMode } from "../renderer/core/Scene";
+import type { RenderExtras } from "../renderer/interop";
+import type { PeEngine, PeSettledState, PeTool } from "../renderer/PeEngine";
+import type { OverlayData } from "../renderer/PeOverlays";
+import {
+  PtToolbar,
+  PtToolbarButton,
+  PtToolbarSeparator,
+  PtToolbarSpacer,
+} from "../widgets/PtToolbar";
+import { AnnotationsPopover } from "./PeAnnotationsPopover";
+import { PeCanvas } from "./PeCanvas";
+import { PeSections, type PeSectionId, type PeSeamToolState } from "./PeSections";
+import { getPreviewRenderStatus, subscribePreviewRenderStatus } from "./previewRenderStatus";
 import { evaluateSeamToolGuard, seamStrokePayload } from "./seam/seamTool";
 import type { SeamStroke } from "./seam/seamTool";
-import { AnnotationsPopover } from "./PeAnnotationsPopover";
 
 function SelectGlyph(props: PtIconProps) {
   return (
@@ -51,7 +61,11 @@ function SelectGlyph(props: PtIconProps) {
 function PanGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M10 3v14M3 10h14M10 3l-2 2m2-2l2 2M10 17l-2-2m2 2l2-2M3 10l2-2m-2 2l2 2M17 10l-2-2m2 2l2 2" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M10 3v14M3 10h14M10 3l-2 2m2-2l2 2M10 17l-2-2m2 2l2-2M3 10l2-2m-2 2l2 2M17 10l-2-2m2 2l2 2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
     </svg>
   );
 }
@@ -105,14 +119,27 @@ function SeamGlyph(props: PtIconProps) {
 function LayersGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M10 3l7 4-7 4-7-4 7-4zM3 11l7 4 7-4" stroke="currentColor" strokeWidth="1.3" fill="none" />
+      <path
+        d="M10 3l7 4-7 4-7-4 7-4zM3 11l7 4 7-4"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fill="none"
+      />
     </svg>
   );
 }
 function MaskGlyph(props: PtIconProps) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <rect x="3" y="3" width="14" height="14" stroke="currentColor" strokeWidth="1.3" fill="none" />
+      <rect
+        x="3"
+        y="3"
+        width="14"
+        height="14"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fill="none"
+      />
       <circle cx="10" cy="10" r="3" fill="currentColor" />
     </svg>
   );
@@ -134,7 +161,12 @@ function SamplerGlyph(props: PtIconProps) {
         stroke="currentColor"
         strokeWidth="1.3"
       />
-      <path d="M9 8.9L4.6 13.3a2.4 2.4 0 0 0-.6 1l-.7 2.4 2.4-.7a2.4 2.4 0 0 0 1-.6L11.1 11" stroke="currentColor" strokeWidth="1.3" fill="none" />
+      <path
+        d="M9 8.9L4.6 13.3a2.4 2.4 0 0 0-.6 1l-.7 2.4 2.4-.7a2.4 2.4 0 0 0 1-.6L11.1 11"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fill="none"
+      />
     </svg>
   );
 }
@@ -198,7 +230,10 @@ export function PanoramaEditorWindow() {
     draggingImageId: null,
     interacting: false,
   });
-  const [capability, setCapability] = React.useState<{ mode: "webgl2" | "compat"; reason?: string }>({
+  const [capability, setCapability] = React.useState<{
+    mode: "webgl2" | "compat";
+    reason?: string;
+  }>({
     mode: "webgl2",
   });
   const [extras, setExtras] = React.useState<RenderExtras | null>(null);
@@ -218,12 +253,18 @@ export function PanoramaEditorWindow() {
   const [seamRadius, setSeamRadius] = React.useState(24);
   const [seamEraser, setSeamEraser] = React.useState(false);
   const [seamResolving, setSeamResolving] = React.useState(false);
-  const [seamOverlay, setSeamOverlay] = React.useState<{ url: string; width: number; height: number } | null>(null);
+  const [seamOverlay, setSeamOverlay] = React.useState<{
+    url: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const [settleToken, setSettleToken] = React.useState(0);
   // Merged photometric carrying the in-flight slider draft (WB /
   // tonemap coalescing). The canvas's live preview applies the draft delta
   // while the gesture is in flight; the committed project state clears it.
-  const [photometricDraft, setPhotometricDraft] = React.useState<PhotometricSettingsV1 | null>(null);
+  const [photometricDraft, setPhotometricDraft] = React.useState<PhotometricSettingsV1 | null>(
+    null,
+  );
   const seamOverlayUrlRef = React.useRef<string | null>(null);
   const engineRef = React.useRef<PeEngine | null>(null);
   const overlays = projectState?.project.editor_ui.overlays;
@@ -235,7 +276,7 @@ export function PanoramaEditorWindow() {
   const previewRenderStatus = React.useSyncExternalStore(
     subscribePreviewRenderStatus,
     getPreviewRenderStatus,
-    getPreviewRenderStatus
+    getPreviewRenderStatus,
   );
 
   // Read: solved gains + SeamMap (fallbacks documented in RenderExtras).
@@ -274,9 +315,7 @@ export function PanoramaEditorWindow() {
   // Grid-assistant coverage gaps: missing grid positions draw
   // as dashed rectangles over the panorama. Refreshes with project state so
   // a snap (or re-align) updates the QA view.
-  const [gridMissing, setGridMissing] = React.useState<
-    NonNullable<OverlayData["gridMissing"]>
-  >([]);
+  const [gridMissing, setGridMissing] = React.useState<NonNullable<OverlayData["gridMissing"]>>([]);
   React.useEffect(() => {
     let active = true;
     appInvoke<{
@@ -315,7 +354,7 @@ export function PanoramaEditorWindow() {
 
   const onApplyState = React.useCallback(
     (state: ProjectStateResponse) => applyProjectState(state),
-    [applyProjectState]
+    [applyProjectState],
   );
 
   // A committed project state supersedes any in-flight slider draft
@@ -331,16 +370,14 @@ export function PanoramaEditorWindow() {
     (u: number, v: number) => {
       void (async () => {
         try {
-          setSamplerReadout(
-            await appInvoke<PixelSample>("sample_pixel_color", { u, v })
-          );
+          setSamplerReadout(await appInvoke<PixelSample>("sample_pixel_color", { u, v }));
         } catch (error) {
           setSamplerReadout(null);
           setError(errorMessage(error));
         }
       })();
     },
-    [setError]
+    [setError],
   );
 
   // ESC leaves the sampler/seam tools; inert otherwise.
@@ -361,7 +398,7 @@ export function PanoramaEditorWindow() {
         ? current
         : images.length > 0
           ? images[0].id
-          : null
+          : null,
     );
   }, [projectState?.project.images]);
 
@@ -372,7 +409,7 @@ export function PanoramaEditorWindow() {
     let active = true;
     appPreviewImage<{ width: number; height: number; constraints_present?: boolean }>(
       "seam_constraint_get_overlay",
-      { opacity: 0.55 }
+      { opacity: 0.55 },
     )
       .then((overlay) => {
         if (!active) {
@@ -421,8 +458,8 @@ export function PanoramaEditorWindow() {
           seamStrokePayload(
             stroke,
             projectState.project.editor.output_width,
-            projectState.project.editor.output_height
-          )
+            projectState.project.editor.output_height,
+          ),
         );
         onApplyState(state);
         setSeamResolving(true);
@@ -431,7 +468,7 @@ export function PanoramaEditorWindow() {
         setError(errorMessage(error));
       }
     },
-    [projectState, onApplyState, setError]
+    [projectState, onApplyState, setError],
   );
   const onSeamSettleSettled = React.useCallback(() => setSeamResolving(false), []);
 
@@ -472,7 +509,7 @@ export function PanoramaEditorWindow() {
         setError(errorMessage(error));
       }
     },
-    [onApplyState, setError]
+    [onApplyState, setError],
   );
 
   const commitGlobalRotation = React.useCallback(
@@ -488,7 +525,7 @@ export function PanoramaEditorWindow() {
         setError(errorMessage(error));
       }
     },
-    [onApplyState, setError]
+    [onApplyState, setError],
   );
 
   const commitCrop = React.useCallback(
@@ -496,14 +533,14 @@ export function PanoramaEditorWindow() {
       try {
         const state = await appInvoke<ProjectStateResponse>(
           rect ? "editor_set_crop_rect" : "editor_reset_crop",
-          rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined
+          rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined,
         );
         onApplyState(state);
       } catch (error) {
         setError(errorMessage(error));
       }
     },
-    [onApplyState, setError]
+    [onApplyState, setError],
   );
 
   const commitRectHfov = React.useCallback(
@@ -517,7 +554,7 @@ export function PanoramaEditorWindow() {
         setError(errorMessage(error));
       }
     },
-    [onApplyState, setError]
+    [onApplyState, setError],
   );
 
   const toggleOverlay = async (key: "grid_enabled" | "horizon_enabled", value: boolean) => {
@@ -556,7 +593,9 @@ export function PanoramaEditorWindow() {
   };
 
   const hasImages = (projectState?.project.images.length ?? 0) > 0;
-  const rectilinear = (projectState?.project.editor.projection ?? "").toLowerCase().includes("rect");
+  const rectilinear = (projectState?.project.editor.projection ?? "")
+    .toLowerCase()
+    .includes("rect");
   const lineMode = displayMode === "seams" ? "seams" : displayMode === "wires" ? "wires" : "none";
   // The seam tool paints only while the guard allows (backend re-checks too).
   const seamGuard = projectState
@@ -631,7 +670,9 @@ export function PanoramaEditorWindow() {
           glyph={RollGlyph}
           label={tr("Roll")}
           active={tool === "roll"}
-          title={tr("Drag horizontally to roll the panorama (writes global roll). Canvas-edge drags stay view-local.")}
+          title={tr(
+            "Drag horizontally to roll the panorama (writes global roll). Canvas-edge drags stay view-local.",
+          )}
           onClick={() => setTool("roll")}
         />
         <PtToolbarSeparator />
@@ -679,7 +720,9 @@ export function PanoramaEditorWindow() {
           glyph={SidebarCropIcon}
           label={tr("Crop rectangle")}
           active={!!projectState.project.editor.crop_rect}
-          title={tr("Drag the crop rect handles on the canvas; double-click outside clears the crop.")}
+          title={tr(
+            "Drag the crop rect handles on the canvas; double-click outside clears the crop.",
+          )}
           onClick={() => void commitCrop(null)}
         />
         <PtToolbarButton
@@ -782,7 +825,7 @@ export function PanoramaEditorWindow() {
           label={tr("Seam tool")}
           active={tool === "seam"}
           title={tr(
-            "Seam constraints: paint output pixels that must render from the selected image (eraser un-pins; ESC exits). Requires seam finding on and the seams view."
+            "Seam constraints: paint output pixels that must render from the selected image (eraser un-pins; ESC exits). Requires seam finding on and the seams view.",
           )}
           onClick={() => {
             if (tool === "seam") {
@@ -811,7 +854,7 @@ export function PanoramaEditorWindow() {
           label={tr("Color sampler")}
           active={tool === "sampler"}
           title={tr(
-            "Color sampler: click the canvas to read the pixel values (8-bit + float + coordinates). ESC or re-click the tool to exit."
+            "Color sampler: click the canvas to read the pixel values (8-bit + float + coordinates). ESC or re-click the tool to exit.",
           )}
           onClick={() => {
             setSamplerReadout(null);
@@ -908,14 +951,22 @@ export function PanoramaEditorWindow() {
               <div className="pe-field-label">{tr("Renderer")}</div>
               <div className="pe-disclosure">
                 {capability.mode === "webgl2"
-                  ? tr("Live WebGL2 renderer — a 1:1 port of the engine's per-pixel inverse mapping.")
+                  ? tr(
+                      "Live WebGL2 renderer — a 1:1 port of the engine's per-pixel inverse mapping.",
+                    )
                   : tr("Compat mode: engine frames (no WebGL2 in this environment).")}
               </div>
               <div className="pe-disclosure">
-                ⓘ {tr("Local warp displacement, patches, mask/seam-transition blend weights, multiband and exposure-fusion refinements render on settle (engine frame), not live.")}
+                ⓘ{" "}
+                {tr(
+                  "Local warp displacement, patches, mask/seam-transition blend weights, multiband and exposure-fusion refinements render on settle (engine frame), not live.",
+                )}
               </div>
               <div className="pe-disclosure">
-                ⓘ {tr("The settle frame replaces the live render only at the default (identity) view; panned or zoomed views keep the live render.")}
+                ⓘ{" "}
+                {tr(
+                  "The settle frame replaces the live render only at the default (identity) view; panned or zoomed views keep the live render.",
+                )}
               </div>
               <div className="pe-disclosure">
                 {tr("Zoom: {zoom}x", { zoom: settled.zoom.toFixed(2) })}
@@ -933,7 +984,11 @@ export function PanoramaEditorWindow() {
             </div>
           ) : null}
           {annotationsOpen ? (
-            <AnnotationsPopover projectState={projectState} onApplyState={onApplyState} onClose={() => setAnnotationsOpen(false)} />
+            <AnnotationsPopover
+              projectState={projectState}
+              onApplyState={onApplyState}
+              onClose={() => setAnnotationsOpen(false)}
+            />
           ) : null}
           {tool === "sampler" && samplerReadout ? (
             <div className="pe-popover" data-testid="pe-sampler-readout">
@@ -963,7 +1018,7 @@ export function PanoramaEditorWindow() {
                 {tr("Sampled: {mode}", {
                   mode: tr(
                     PREVIEW_MODE_LABEL_KEYS[samplerReadout.preview_mode] ??
-                      samplerReadout.preview_mode
+                      samplerReadout.preview_mode,
                   ),
                 })}
               </div>

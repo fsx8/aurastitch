@@ -116,7 +116,11 @@ export function PtMenuBar(props: {
   React.useEffect(() => {
     if (!openMenu) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && event.target instanceof Node && !rootRef.current.contains(event.target)) {
+      if (
+        rootRef.current &&
+        event.target instanceof Node &&
+        !rootRef.current.contains(event.target)
+      ) {
         setOpenMenu(null);
       }
     };
@@ -161,7 +165,7 @@ export function PtMenuBar(props: {
                       props.run(item.id);
                     }}
                   />
-                )
+                ),
               )}
             </div>
           ) : null}

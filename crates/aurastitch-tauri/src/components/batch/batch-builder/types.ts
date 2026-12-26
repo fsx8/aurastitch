@@ -30,7 +30,13 @@ export type GroupingManifestV1 = {
 
 export type GroupingDiagnosticsV1 = {
   version: number;
-  events: Array<{ kind: string; group_id?: string | null; image?: string | null; slot?: string | null; message: string }>;
+  events: Array<{
+    kind: string;
+    group_id?: string | null;
+    image?: string | null;
+    slot?: string | null;
+    message: string;
+  }>;
 };
 
 export type BuilderJob = {

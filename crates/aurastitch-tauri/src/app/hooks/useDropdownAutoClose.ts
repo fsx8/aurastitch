@@ -1,7 +1,6 @@
 import React from "react";
 
-const DROPDOWN_SELECTOR =
-  'details.dropdown[open], details.as-editor-dropdown[open]';
+const DROPDOWN_SELECTOR = "details.dropdown[open], details.as-editor-dropdown[open]";
 
 /**
  * Close behavior for the native `<details class="dropdown">` menus (daisyUI)

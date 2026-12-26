@@ -40,15 +40,23 @@ function defaultPreferences(): PreferencesV1 {
   };
 }
 
-export function normalizePreferences(prefs: Partial<PreferencesV1> | null | undefined): PreferencesV1 {
+export function normalizePreferences(
+  prefs: Partial<PreferencesV1> | null | undefined,
+): PreferencesV1 {
   const defaults = defaultPreferences();
   const hasStoredUiMode = !!prefs && Object.prototype.hasOwnProperty.call(prefs, "ui_mode");
   return {
     ...defaults,
     ...(prefs ?? {}),
-    language: normalizeLocale((prefs as Partial<PreferencesV1> | null | undefined)?.language ?? defaults.language),
+    language: normalizeLocale(
+      (prefs as Partial<PreferencesV1> | null | undefined)?.language ?? defaults.language,
+    ),
     ui_mode: normalizeUiMode(
-      hasStoredUiMode ? (prefs as Partial<PreferencesV1> | null | undefined)?.ui_mode : prefs ? "advanced" : defaults.ui_mode
+      hasStoredUiMode
+        ? (prefs as Partial<PreferencesV1> | null | undefined)?.ui_mode
+        : prefs
+          ? "advanced"
+          : defaults.ui_mode,
     ),
     theme: normalizeThemePref(prefs?.theme),
     warning_acknowledgements: {
@@ -58,7 +66,13 @@ export function normalizePreferences(prefs: Partial<PreferencesV1> | null | unde
     scratch_dir: prefs?.scratch_dir?.trim() || null,
     thread_count:
       prefs?.thread_count?.mode === "manual"
-        ? { mode: "manual", count: Math.max(1, Number(("count" in prefs.thread_count ? prefs.thread_count.count : 1) || 1)) }
+        ? {
+            mode: "manual",
+            count: Math.max(
+              1,
+              Number(("count" in prefs.thread_count ? prefs.thread_count.count : 1) || 1),
+            ),
+          }
         : { mode: "auto" },
     monitor_color_preview: {
       ...defaults.monitor_color_preview,

@@ -1,9 +1,5 @@
 import React from "react";
-import type {
-  GroupingManifestGroupV1,
-  GroupingManifestV1,
-  TrFn,
-} from "./types";
+import type { GroupingManifestGroupV1, GroupingManifestV1, TrFn } from "./types";
 import { reconcileGroupAfterMembershipEdit, sortedKeys } from "./utils";
 
 export const BatchBuilderUnassignedPanel = React.memo(function BatchBuilderUnassignedPanel(props: {
@@ -14,33 +10,36 @@ export const BatchBuilderUnassignedPanel = React.memo(function BatchBuilderUnass
   setAssignmentSlots: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onUpdateManifest: (mutator: (manifest: GroupingManifestV1) => void) => void;
 }) {
-  const {
-    tr,
-    manifest,
-    selectedGroup,
-    assignmentSlots,
-    setAssignmentSlots,
-    onUpdateManifest,
-  } = props;
+  const { tr, manifest, selectedGroup, assignmentSlots, setAssignmentSlots, onUpdateManifest } =
+    props;
 
   return (
     <div className="as-panel">
       <div className="as-panel-body">
         <div className="text-sm font-semibold">{tr("Unassigned")}</div>
-        <div className="mt-1 text-sm text-base-content/60">
-          {tr("Route outliers into a selected slot or leave them excluded from the final manifest.")}
+        <div className="text-base-content/60 mt-1 text-sm">
+          {tr(
+            "Route outliers into a selected slot or leave them excluded from the final manifest.",
+          )}
         </div>
         <div className="mt-3 grid max-h-[26rem] gap-2 overflow-auto">
           {manifest.unassigned.map((unassigned) => (
-            <div key={unassigned.path} className="rounded-box border border-base-300 bg-base-200/40 p-3">
-              <div className="truncate text-xs text-base-content/80">{unassigned.path}</div>
-              <div className="mt-1 text-xs text-base-content/60">{unassigned.reason}</div>
+            <div
+              key={unassigned.path}
+              className="rounded-box border-base-300 bg-base-200/40 border p-3"
+            >
+              <div className="text-base-content/80 truncate text-xs">{unassigned.path}</div>
+              <div className="text-base-content/60 mt-1 text-xs">{unassigned.reason}</div>
               {selectedGroup ? (
-                <label className="mt-2 flex items-center gap-2 text-xs text-base-content/80">
+                <label className="text-base-content/80 mt-2 flex items-center gap-2 text-xs">
                   {tr("Assign slot")}
                   <select
                     className="select select-bordered select-xs"
-                    value={assignmentSlots[unassigned.path] ?? sortedKeys(selectedGroup.slots)[0] ?? "cam0"}
+                    value={
+                      assignmentSlots[unassigned.path] ??
+                      sortedKeys(selectedGroup.slots)[0] ??
+                      "cam0"
+                    }
                     onChange={(e) =>
                       setAssignmentSlots((prev) => ({
                         ...prev,
@@ -72,7 +71,7 @@ export const BatchBuilderUnassignedPanel = React.memo(function BatchBuilderUnass
                     "cam0";
                   onUpdateManifest((manifestValue) => {
                     const group = manifestValue.groups.find(
-                      (entry) => entry.id === selectedGroup.id
+                      (entry) => entry.id === selectedGroup.id,
                     );
                     if (!group) return;
                     group.slots[slot] = group.slots[slot] ?? [];
@@ -81,7 +80,7 @@ export const BatchBuilderUnassignedPanel = React.memo(function BatchBuilderUnass
                     }
                     reconcileGroupAfterMembershipEdit(group);
                     manifestValue.unassigned = (manifestValue.unassigned ?? []).filter(
-                      (entry) => entry.path !== unassigned.path
+                      (entry) => entry.path !== unassigned.path,
                     );
                   });
                   setAssignmentSlots((prev) => {
@@ -97,7 +96,7 @@ export const BatchBuilderUnassignedPanel = React.memo(function BatchBuilderUnass
             </div>
           ))}
           {manifest.unassigned.length === 0 ? (
-            <div className="text-sm text-base-content/50">{tr("(none)")}</div>
+            <div className="text-base-content/50 text-sm">{tr("(none)")}</div>
           ) : null}
         </div>
       </div>

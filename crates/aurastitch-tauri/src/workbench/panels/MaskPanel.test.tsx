@@ -17,13 +17,13 @@ vi.mock("../../runtime", () => ({
   retainPreviewUrl: vi.fn(),
 }));
 
-import React from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { appInvoke, appPreviewImage } from "../../runtime";
-import type { ProjectStateResponse } from "../../app/types";
+import React from "react";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 import { AppStoreProvider, useAppStore } from "../../app/store";
+import type { ProjectStateResponse } from "../../app/types";
 import { I18nProvider } from "../../i18n";
+import { appInvoke, appPreviewImage } from "../../runtime";
 import { MaskPanel } from "./MaskPanel";
 
 const invokeMock = appInvoke as unknown as ReturnType<typeof vi.fn>;
@@ -122,7 +122,7 @@ function renderPanel(state: ProjectStateResponse = twoImageState()) {
           <MaskPanel />
         </StoreSeed>
       </AppStoreProvider>
-    </I18nProvider>
+    </I18nProvider>,
   );
 }
 
@@ -139,9 +139,11 @@ it("offers optimum seams while editing green ownership on a seam-off project", a
   await renderReadyPanel(state);
   fireEvent.click(screen.getByTestId("mask-channel-green"));
   fireEvent.click(screen.getByRole("button", { name: "Enable seam finding" }));
-  await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("project_set_photometric", {
-    settings: { ...state.project.photometric, seam: "on", seam_mode: "graphcut" },
-  }));
+  await waitFor(() =>
+    expect(invokeMock).toHaveBeenCalledWith("project_set_photometric", {
+      settings: { ...state.project.photometric, seam: "on", seam_mode: "graphcut" },
+    }),
+  );
 });
 
 /** One down/up drag on the surface: the committed stroke payload. */
@@ -174,17 +176,19 @@ describe("MaskPanel fill tool", () => {
     expect(screen.getByTestId("mask-tool-fill").getAttribute("aria-pressed")).toBe("true");
     fireEvent.mouseDown(surface, { clientX: 10, clientY: 10, button: 0 });
 
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("mask_fill", {
-      image_id: 0,
-      cx: 20,
-      cy: 20,
-      channel: 0,
-      value: 255,
-      hardness: 0.5,
-    }));
-    expect(
-      invokeMock.mock.calls.filter(([cmd]) => cmd === "mask_draw_brush_stroke").length
-    ).toBe(0);
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("mask_fill", {
+        image_id: 0,
+        cx: 20,
+        cy: 20,
+        channel: 0,
+        value: 255,
+        hardness: 0.5,
+      }),
+    );
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === "mask_draw_brush_stroke").length).toBe(
+      0,
+    );
   });
 
   it("passes the Hardness slider value into the mask_fill call", async () => {
@@ -198,14 +202,16 @@ describe("MaskPanel fill tool", () => {
     fireEvent.click(screen.getByTestId("mask-tool-fill"));
     fireEvent.mouseDown(surface, { clientX: 10, clientY: 10, button: 0 });
 
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("mask_fill", {
-      image_id: 0,
-      cx: 20,
-      cy: 20,
-      channel: 0,
-      value: 255,
-      hardness: 0.8,
-    }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("mask_fill", {
+        image_id: 0,
+        cx: 20,
+        cy: 20,
+        channel: 0,
+        value: 255,
+        hardness: 0.8,
+      }),
+    );
   });
 
   it("does not drag-to-paint while the fill tool is armed", async () => {
@@ -235,15 +241,19 @@ describe("MaskPanel copy/paste", () => {
     // Paste is disabled before any copy.
     expect(screen.getByTestId("mask-paste").hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByTestId("mask-copy"));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("mask_copy", { source_image_id: 0 }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("mask_copy", { source_image_id: 0 }),
+    );
 
     // The paste unlocks and the hint names the clipboard source.
     await waitFor(() =>
-      expect(screen.getByTestId("mask-paste").hasAttribute("disabled")).toBe(false)
+      expect(screen.getByTestId("mask-paste").hasAttribute("disabled")).toBe(false),
     );
     // Switch to image 1 and paste there.
     fireEvent.click(screen.getByTestId("mask-strip-image-1"));
-    await waitFor(() => expect(screen.getByTestId("mask-strip-image-1").className).toContain("pt-crop-strip-active"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mask-strip-image-1").className).toContain("pt-crop-strip-active"),
+    );
     fireEvent.click(screen.getByTestId("mask-paste"));
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("mask_paste", { image_id: 1 }));
     expect(surface).toBeTruthy();
@@ -256,7 +266,9 @@ describe("MaskPanel copy/paste", () => {
 
     invokeMock.mockRejectedValueOnce(new Error("mask clipboard is empty; copy a mask first"));
     fireEvent.click(screen.getByTestId("mask-copy"));
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("mask_copy", { source_image_id: 0 }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("mask_copy", { source_image_id: 0 }),
+    );
     // The failed copy did not arm the local clipboard state.
     expect(screen.getByTestId("mask-paste").hasAttribute("disabled")).toBe(true);
   });
@@ -270,16 +282,12 @@ describe("MaskPanel shortcuts", () => {
 
     fireEvent.keyDown(window, { key: "g" });
     expect(screen.getByTestId("mask-channel-green").getAttribute("aria-pressed")).toBe("true");
-    expect(await strokeOnce(surface)).toEqual(
-      expect.objectContaining({ channel: 1, value: 255 })
-    );
+    expect(await strokeOnce(surface)).toEqual(expect.objectContaining({ channel: 1, value: 255 }));
 
     invokeMock.mockClear();
     fireEvent.keyDown(window, { key: "r" });
     expect(screen.getByTestId("mask-channel-red").getAttribute("aria-pressed")).toBe("true");
-    expect(await strokeOnce(surface)).toEqual(
-      expect.objectContaining({ channel: 0, value: 255 })
-    );
+    expect(await strokeOnce(surface)).toEqual(expect.objectContaining({ channel: 0, value: 255 }));
   });
 
   it("E erases (value 0 on the current channel) and D restores draw (255)", async () => {
@@ -355,8 +363,14 @@ describe("MaskPanel red-masks policy", () => {
     await renderReadyPanel(state);
 
     fireEvent.change(screen.getByTestId("mask-behavior"), { target: { value: "seam_only" } });
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("project_set_photometric", {
-      settings: expect.objectContaining({ mask_behavior: "seam_only", blend: "feather", wb_kelvin: 5500 }),
-    }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("project_set_photometric", {
+        settings: expect.objectContaining({
+          mask_behavior: "seam_only",
+          blend: "feather",
+          wb_kelvin: 5500,
+        }),
+      }),
+    );
   });
 });

@@ -54,7 +54,9 @@ export function clampRollingShutter(optDraft: ProjectOptimizeV1): ProjectOptimiz
   return draft;
 }
 
-export function parseHdrWorkflow(value: string): NonNullable<PhotometricSettingsV1["hdr_workflow"]> {
+export function parseHdrWorkflow(
+  value: string,
+): NonNullable<PhotometricSettingsV1["hdr_workflow"]> {
   if (value === "merge_to_hdr" || value === "exposure_fusion") return value;
   return "none";
 }
@@ -98,7 +100,10 @@ export function parseScanDirection(value: string): RollingShutterScanDirectionV1
   return value === "bottom_to_top" ? "bottom_to_top" : "top_to_bottom";
 }
 
-export function withRollingShutterEnabled(optDraft: ProjectOptimizeV1, enabled: boolean): ProjectOptimizeV1 {
+export function withRollingShutterEnabled(
+  optDraft: ProjectOptimizeV1,
+  enabled: boolean,
+): ProjectOptimizeV1 {
   if (!enabled) {
     return { ...optDraft, rolling_shutter_default: null };
   }
@@ -122,18 +127,24 @@ export function rollingShutterNotice(optDraft: ProjectOptimizeV1): RollingShutte
   const rollingShutter = optDraft.rolling_shutter_default;
   if (!rollingShutter || !rollingShutter.enabled) return null;
 
-  const maxAbs = Math.max(Math.abs(rollingShutter.yaw_rad), Math.abs(rollingShutter.pitch_rad), Math.abs(rollingShutter.roll_rad));
+  const maxAbs = Math.max(
+    Math.abs(rollingShutter.yaw_rad),
+    Math.abs(rollingShutter.pitch_rad),
+    Math.abs(rollingShutter.roll_rad),
+  );
   if (maxAbs < 1e-9 && !optDraft.optimize_rolling_shutter) {
     return {
       level: "warning",
-      message: "Rolling shutter is enabled but set to 0.00 rad. Enable optimization or enter a non-zero value.",
+      message:
+        "Rolling shutter is enabled but set to 0.00 rad. Enable optimization or enter a non-zero value.",
     };
   }
 
   if (maxAbs > 0.3) {
     return {
       level: "error",
-      message: "Large rolling shutter parameters (> 0.3 rad across the frame). Model assumptions may not hold.",
+      message:
+        "Large rolling shutter parameters (> 0.3 rad across the frame). Model assumptions may not hold.",
     };
   }
 

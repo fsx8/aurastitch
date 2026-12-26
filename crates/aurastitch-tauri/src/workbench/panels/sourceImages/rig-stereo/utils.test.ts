@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { ProjectRigV1, StereoSettingsV1 } from "../../../../app/types";
 import { defaultStereoDraft, describeStereoConfigWarning } from "./utils";
 
@@ -81,7 +81,11 @@ describe("rig-stereo utils", () => {
   });
 
   it("returns info when seam locking is disabled", () => {
-    const warning = describeStereoConfigWarning(makeStereo({ lock_seams_across_eyes: false }), makeRig(), 8192);
+    const warning = describeStereoConfigWarning(
+      makeStereo({ lock_seams_across_eyes: false }),
+      makeRig(),
+      8192,
+    );
     expect(warning?.level).toBe("info");
     expect(warning?.message).toMatch(/seam locking is disabled/i);
   });
