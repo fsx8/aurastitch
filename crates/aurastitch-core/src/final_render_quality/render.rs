@@ -21,9 +21,7 @@ use super::diagnostics::*;
 use super::gpu_setup::*;
 use super::gpu_stages::*;
 use super::gradient_pass::{GradientSeamStaging, GradientTileShared};
-use super::output::{
-    encode_rgb_to_f32, encode_rgb_to_u8, finish_tile_rgba8, QualityOutput, TileWindow,
-};
+use super::output::{encode_rgb_to_f32, encode_rgb_to_u8, QualityOutput};
 use super::params::*;
 use super::plan::{BlendPlan, TilePlan};
 use super::sample_weight::{masks_have_green_preference, SeamOwnerMemo};
@@ -1181,155 +1179,8 @@ pub(super) fn render_quality_to_output_inner(
         }
     }
 
+    tile_loop.run_detail_pass(&selection, tile, detail_support, &mut tile_progress)?;
     {
-        let render_threads = render_workers;
-        // Two-pass RAW detail, pass B: filter + output stages per written
-        // tile over the stored composite (CPU; per-tile results are pure, so
-        // worker order never changes bytes).
-        if let Some(store) = detail_store.as_ref() {
-            let writes: Vec<RenderTileId> = order
-                .iter()
-                .filter(|tid| selection.writes(tid))
-                .copied()
-                .collect();
-            let rendered = progress_total - writes.len();
-            let units = detail_pass_b_units(&writes, grid.tiles_x, grid.tiles_y);
-            let next = std::sync::atomic::AtomicUsize::new(0);
-            let done = std::sync::atomic::AtomicUsize::new(0);
-            let stop = std::sync::atomic::AtomicBool::new(false);
-            let cancel_hit = std::sync::atomic::AtomicBool::new(false);
-            let first_error: std::sync::Mutex<Option<Error>> = std::sync::Mutex::new(None);
-            let chunk_of = |tid: &RenderTileId| grid.chunk(tid);
-            let finish_one = |unit: &[RenderTileId]| -> Result<(), Error> {
-                if let [tid] = unit {
-                    let (mut window, win) = assemble_detail_window(
-                        store,
-                        out_w,
-                        out_h,
-                        tile,
-                        chunk_of(tid),
-                        detail_support,
-                    )?;
-                    return finish_tile_rgba8(
-                        params,
-                        &sinks.out,
-                        None,
-                        &mut window.rgba,
-                        &window.coverage,
-                        win,
-                        raw_detail_radius,
-                        None,
-                    );
-                }
-                // A block of tiles shares one filter window: the filter's
-                // output does not depend on the window (the same property
-                // that makes it independent of the tile size), and the
-                // support is paid once per block instead of once per tile.
-                let x0 = unit.iter().map(|t| chunk_of(t).tile_x0).min().unwrap_or(0);
-                let y0 = unit.iter().map(|t| chunk_of(t).tile_y0).min().unwrap_or(0);
-                let x1 = unit
-                    .iter()
-                    .map(|t| chunk_of(t).tile_x0 + chunk_of(t).tile_w)
-                    .max()
-                    .unwrap_or(0);
-                let y1 = unit
-                    .iter()
-                    .map(|t| chunk_of(t).tile_y0 + chunk_of(t).tile_h)
-                    .max()
-                    .unwrap_or(0);
-                let (mut window, block) = assemble_detail_rect(
-                    store,
-                    out_w,
-                    out_h,
-                    tile,
-                    [x0, y0, x1 - x0, y1 - y0],
-                    detail_support,
-                )?;
-                let view = crate::color::local_contrast::apply(
-                    &mut window.rgba,
-                    &window.coverage,
-                    block.work_w,
-                    block.work_h,
-                    raw_detail_radius,
-                    params.view_transform,
-                );
-                for tid in unit {
-                    let chunk = chunk_of(tid);
-                    let win = TileWindow {
-                        crop_x: block.crop_x + (chunk.tile_x0 - x0),
-                        crop_y: block.crop_y + (chunk.tile_y0 - y0),
-                        x0: chunk.tile_x0,
-                        y0: chunk.tile_y0,
-                        tw: chunk.tile_w,
-                        th: chunk.tile_h,
-                        ..block
-                    };
-                    finish_tile_rgba8(
-                        params,
-                        &sinks.out,
-                        None,
-                        &mut window.rgba,
-                        &window.coverage,
-                        win,
-                        raw_detail_radius,
-                        Some(view),
-                    )?;
-                }
-                Ok(())
-            };
-            let pull = || -> Option<&[RenderTileId]> {
-                if stop.load(std::sync::atomic::Ordering::Relaxed) {
-                    return None;
-                }
-                if cancel.is_some_and(|c| c()) {
-                    cancel_hit.store(true, std::sync::atomic::Ordering::Relaxed);
-                    return None;
-                }
-                units
-                    .get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
-                    .map(Vec::as_slice)
-            };
-            let run = |unit: &[RenderTileId]| match finish_one(unit) {
-                Ok(()) => {
-                    done.fetch_add(unit.len(), std::sync::atomic::Ordering::Relaxed);
-                }
-                Err(e) => {
-                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-                    let mut q = first_error.lock().expect("tile error mutex poisoned");
-                    if q.is_none() {
-                        *q = Some(e);
-                    }
-                }
-            };
-            std::thread::scope(|scope| {
-                for _ in 1..render_threads {
-                    scope.spawn(|| {
-                        while let Some(tid) = pull() {
-                            run(tid);
-                        }
-                    });
-                }
-                loop {
-                    if let Some(cb) = tile_progress.as_mut() {
-                        let finished = rendered + done.load(std::sync::atomic::Ordering::Relaxed);
-                        cb(
-                            finished.min(progress_total.saturating_sub(1)),
-                            progress_total,
-                        );
-                    }
-                    let Some(tid) = pull() else {
-                        break;
-                    };
-                    run(tid);
-                }
-            });
-            if cancel_hit.load(std::sync::atomic::Ordering::Relaxed) {
-                return Err(Error::Cancelled);
-            }
-            if let Some(e) = first_error.into_inner().expect("tile error mutex poisoned") {
-                return Err(e);
-            }
-        }
         if let Some(gradient) = sinks.gradient {
             let GradientTileShared {
                 mut staging,
