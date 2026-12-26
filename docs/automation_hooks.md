@@ -11,6 +11,7 @@ If a hook edits files (including outputs), it can change results.
 - Hooks execute only when the runner explicitly enables them (e.g. `--hooks`).
 - Hook config files have their own `enabled` switch; configs are ignored unless `enabled: true`.
 - The desktop app adds a second opt-in on top: the runner-level enable fires only when Preferences has both `hooks.enabled` and `hooks.acknowledged_risks` set. Those are security-class keys that managed defaults cannot pre-set (see `docs/managed_configuration.md` and `docs/security/threat_model.md` §3.4).
+- A project's `hooks.json` travels with the project folder, so it can come from anyone. The desktop app runs it only when Preferences also has `hooks.allow_project_config` ("Allow project hooks.json"), which is off by default. On the command line `--hooks` covers both the user's and the project's file: look at `<project_dir>/.aurastitch/hooks.json` before using it on a project you did not make.
 - Hooks run with per-hook timeouts.
 - Hooks run with a minimal, explicit environment (no inherited secrets).
 
@@ -25,7 +26,7 @@ Per-project (default):
 
 - `<project_dir>/.aurastitch/hooks.json`
 
-Both are optional; when enabled, user hooks and project hooks can run together.
+Both are optional; when both are allowed, user hooks and project hooks run together.
 
 ## Config schema (v1)
 

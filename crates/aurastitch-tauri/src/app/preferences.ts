@@ -34,7 +34,7 @@ function defaultPreferences(): PreferencesV1 {
       enabled: false,
       acknowledged_risks: false,
       allow_user_config: true,
-      allow_project_config: true,
+      allow_project_config: false,
     },
     updates: { auto_check: false },
   };

@@ -1379,6 +1379,15 @@ pub(crate) fn job_start_create(
                 &hook_settings,
                 &project_path,
             )?;
+            if !hook_settings.allow_project_config
+                && aurastitch_project::hooks::default_project_hooks_config_path(&project_path)
+                    .is_file()
+            {
+                ctx.log_warn(
+                    "hooks: the hooks.json of this project is ignored; \
+                     allow project hooks in Preferences to run it",
+                );
+            }
             if loaded_hooks.has_any_enabled_hooks_for(aurastitch_engine::hooks::HookStage::Pre) {
                 ctx.log_info("hooks: running pre stage");
                 aurastitch_engine::hooks::run_hook_stage(

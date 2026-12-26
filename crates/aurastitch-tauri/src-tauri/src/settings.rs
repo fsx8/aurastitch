@@ -74,13 +74,14 @@ fn json_object_keys(v: &serde_json::Value) -> std::collections::BTreeSet<String>
 /// - `hooks.enabled` — runtime enable for executing external hook commands;
 /// - `hooks.acknowledged_risks` — the explicit "hooks execute external
 ///   commands" acknowledgement;
+/// - `hooks.allow_project_config` — running the hooks a project folder brings
+///   along, which is off until the user turns it on;
 /// - `updates.auto_check` — self-updater master gate: network update checks
 ///   stay opt-in per user (local-first, T5).
 ///
 /// Surveyed and deliberately *not* excluded (still mergeable from managed):
-/// - `hooks.allow_user_config` / `hooks.allow_project_config` — defaults are
-///   `true`; a managed writer can only make them *more* restrictive (false),
-///   which is the safe direction;
+/// - `hooks.allow_user_config` — the default is `true`; a managed writer can
+///   only make it *more* restrictive (false), which is the safe direction;
 /// - `warning_acknowledgements` — suppresses "do not show again" UI alerts
 ///   only; every enforcement gate (`hooks.acknowledged_risks`, capability
 ///   grants) is independent of them;
@@ -90,6 +91,7 @@ fn json_object_keys(v: &serde_json::Value) -> std::collections::BTreeSet<String>
 pub const MANAGED_EXCLUDED_SECURITY_CLASS_KEYS: &[&str] = &[
     "hooks.enabled",
     "hooks.acknowledged_risks",
+    "hooks.allow_project_config",
     "updates.auto_check",
 ];
 
@@ -257,7 +259,9 @@ pub struct HooksRuntimeSettingsV1 {
     #[serde(default)]
     pub allow_user_config: bool,
 
-    /// Allow loading the per-project `.aurastitch/hooks.json`.
+    /// Allow loading the per-project `.aurastitch/hooks.json`. Off by default:
+    /// enabling hooks for one's own scripts must not also run those of every
+    /// project opened later.
     #[serde(default)]
     pub allow_project_config: bool,
 }
@@ -268,7 +272,7 @@ impl Default for HooksRuntimeSettingsV1 {
             enabled: false,
             acknowledged_risks: false,
             allow_user_config: true,
-            allow_project_config: true,
+            allow_project_config: false,
         }
     }
 }
@@ -893,7 +897,11 @@ mod tests {
                 "preferences": {
                     "language": "fr",
                     "cache_max_mb": 2048,
-                    "hooks": { "enabled": true, "acknowledged_risks": true },
+                    "hooks": {
+                        "enabled": true,
+                        "acknowledged_risks": true,
+                        "allow_project_config": true
+                    },
                     "updates": { "version": 1, "auto_check": true }
                 },
                 "template_dirs": []
@@ -912,6 +920,7 @@ mod tests {
             "managed defaults must not acknowledge hook risks"
         );
         assert!(!loaded.preferences.hooks.enabled);
+        assert!(!loaded.preferences.hooks.allow_project_config);
         assert!(!loaded.preferences.updates.auto_check);
 
         // The user's own acknowledgement and enable (as
@@ -941,6 +950,8 @@ mod tests {
             "the user's own acknowledgement must survive"
         );
         assert!(loaded.preferences.hooks.enabled);
+        // Enabling hooks does not include those of project folders.
+        assert!(!loaded.preferences.hooks.allow_project_config);
         // The update gate stays off: no user override was written for it.
         assert!(!loaded.preferences.updates.auto_check);
 
