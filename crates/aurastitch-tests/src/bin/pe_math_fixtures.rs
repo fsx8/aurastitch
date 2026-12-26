@@ -467,10 +467,36 @@ mod tests {
     fn pe_math_fixtures_fresh() {
         let committed = fs::read_to_string(fixture_path())
             .expect("committed pe-math-fixtures.json is missing — run `cargo run -p aurastitch-tests --bin pe-math-fixtures`");
-        let fresh = serde_json::to_string_pretty(&build_fixture()).expect("serialize") + "\n";
-        assert_eq!(
-            committed, fresh,
-            "pe-math-fixtures.json is stale: regenerate with `cargo run -p aurastitch-tests --bin pe-math-fixtures`"
-        );
+        let committed: serde_json::Value = serde_json::from_str(&committed).expect("parse");
+        // Through text, so that both sides carry the same number types.
+        let fresh = serde_json::to_string(&build_fixture()).expect("serialize");
+        let fresh: serde_json::Value = serde_json::from_str(&fresh).expect("parse");
+        if let Some(diff) = difference(&committed, &fresh, "$") {
+            panic!(
+                "pe-math-fixtures.json is stale ({diff}): regenerate with `cargo run -p aurastitch-tests --bin pe-math-fixtures`"
+            );
+        }
+    }
+
+    /// First difference between two documents. Numbers may differ by 1e-9
+    /// (relative above 1): the last bits depend on the platform's maths library.
+    fn difference(a: &serde_json::Value, b: &serde_json::Value, at: &str) -> Option<String> {
+        use serde_json::Value;
+        match (a, b) {
+            (Value::Number(x), Value::Number(y)) => {
+                let (x, y) = (x.as_f64()?, y.as_f64()?);
+                let tolerance = 1e-9 * x.abs().max(1.0);
+                ((x - y).abs() > tolerance).then(|| format!("{at}: {x} != {y}"))
+            }
+            (Value::Array(x), Value::Array(y)) if x.len() == y.len() => x
+                .iter()
+                .zip(y)
+                .enumerate()
+                .find_map(|(i, (x, y))| difference(x, y, &format!("{at}[{i}]"))),
+            (Value::Object(x), Value::Object(y)) if x.keys().eq(y.keys()) => x
+                .iter()
+                .find_map(|(key, x)| difference(x, &y[key], &format!("{at}.{key}"))),
+            _ => (a != b).then(|| format!("{at} differs")),
+        }
     }
 }

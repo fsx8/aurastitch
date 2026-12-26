@@ -1,8 +1,6 @@
-use std::{
-    fs::OpenOptions,
-    io::Write as _,
-    process::{Child, Command, Stdio},
-};
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use std::process::{Child, Command, Stdio};
+use std::{fs::OpenOptions, io::Write as _};
 
 fn record_test_event(event: &str, reason: &str) {
     let Ok(path) = std::env::var("AURASTITCH_SLEEP_INHIBIT_TEST_FILE") else {
@@ -13,6 +11,7 @@ fn record_test_event(event: &str, reason: &str) {
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn spawn_detached(cmd: &mut Command) -> Option<Child> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -23,6 +22,7 @@ fn spawn_detached(cmd: &mut Command) -> Option<Child> {
 
 enum SleepInhibitKind {
     Noop,
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     Child(Child),
     #[cfg(windows)]
     WindowsExecutionState,
@@ -101,6 +101,7 @@ impl Drop for SleepInhibitor {
         record_test_event("release", &self.reason);
         match &mut self.kind {
             SleepInhibitKind::Noop => {}
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
             SleepInhibitKind::Child(child) => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -108,11 +109,9 @@ impl Drop for SleepInhibitor {
             #[cfg(windows)]
             SleepInhibitKind::WindowsExecutionState => {
                 const ES_CONTINUOUS: u32 = 0x8000_0000;
-
                 extern "system" {
                     fn SetThreadExecutionState(es_flags: u32) -> u32;
                 }
-
                 let _ = unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
             }
         }

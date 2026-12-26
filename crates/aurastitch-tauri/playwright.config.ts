@@ -68,7 +68,11 @@ export default defineConfig({
       name: "shots",
       testMatch: /shell-screenshots|pe-gl-render|pe-gl-parity/,
       testIgnore: process.env.GL_PARITY ? undefined : /pe-gl-parity/,
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        // Same glyph widths and grey smoothing on every platform.
+        launchOptions: { args: ["--font-render-hinting=none", "--disable-lcd-text"] },
+      },
     },
   ],
   webServer: {

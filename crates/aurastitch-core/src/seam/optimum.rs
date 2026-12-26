@@ -3223,9 +3223,10 @@ mod tests {
     fn mincut_edge_weights_are_deterministic_with_golden_digest() {
         // Determinism golden for the edge-weight field on a textured
         // pair: identical runs produce identical fields, and the FNV-1a
-        // digest of the f64 bit patterns pins the weights against accidental
-        // drift (regenerate only intentionally; the dataset suite proves
-        // default-path neutrality at mincut_band = 0).
+        // digest of the weights in steps of 1e-9 pins them against accidental
+        // drift. (The last bits differ between the maths libraries of the
+        // platforms.) Regenerate it only on purpose; the dataset suite proves
+        // default-path neutrality at mincut_band = 0.
         let mut img0_raw = image::RgbaImage::new(64, 32);
         let mut img1_raw = image::RgbaImage::new(64, 32);
         for y in 0..32 {
@@ -3256,12 +3257,12 @@ mod tests {
                 hash ^= b as u64;
                 hash = hash.wrapping_mul(0x100000001b3);
             }
-            for b in v.to_bits().to_le_bytes() {
+            for b in ((v * 1e9).round() as i64).to_le_bytes() {
                 hash ^= b as u64;
                 hash = hash.wrapping_mul(0x100000001b3);
             }
         }
-        const GOLDEN_MINCUT_EDGE_FIELD_FNV1A: u64 = 0x81d4_2c22_212c_5211;
+        const GOLDEN_MINCUT_EDGE_FIELD_FNV1A: u64 = 0xba32_b64b_f378_2b56;
         assert_eq!(
             hash, GOLDEN_MINCUT_EDGE_FIELD_FNV1A,
             "edge-weight field digest drifted; regenerate only intentionally"

@@ -881,6 +881,7 @@ fn free_disk_bytes(path: &Path) -> Result<u64> {
     }
     #[cfg(not(unix))]
     {
+        let _ = path;
         bail!("free-disk preflight requires a unix statvfs(2); unsupported on this platform")
     }
 }

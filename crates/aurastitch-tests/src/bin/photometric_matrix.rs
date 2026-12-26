@@ -1365,42 +1365,7 @@ fn run_emor_scaling(out_dir: &Path) -> anyhow::Result<()> {
         let wall = t0.elapsed();
         // Peak RSS high-water of THIS process (monotonically increasing
         // sweep: the high-water after scale n is the peak of scale n).
-        let mut rss = libc::rusage {
-            ru_utime: libc::timeval {
-                tv_sec: 0,
-                tv_usec: 0,
-            },
-            ru_stime: libc::timeval {
-                tv_sec: 0,
-                tv_usec: 0,
-            },
-            ru_maxrss: 0,
-            ru_ixrss: 0,
-            ru_idrss: 0,
-            ru_isrss: 0,
-            ru_minflt: 0,
-            ru_majflt: 0,
-            ru_nswap: 0,
-            ru_inblock: 0,
-            ru_oublock: 0,
-            ru_msgsnd: 0,
-            ru_msgrcv: 0,
-            ru_nsignals: 0,
-            ru_nvcsw: 0,
-            ru_nivcsw: 0,
-        };
-        let rss_peak = unsafe {
-            if libc::getrusage(libc::RUSAGE_SELF, &mut rss) == 0 {
-                // macOS reports bytes; Linux reports KiB.
-                if cfg!(target_os = "macos") {
-                    rss.ru_maxrss
-                } else {
-                    rss.ru_maxrss * 1024
-                }
-            } else {
-                0
-            }
-        };
+        let rss_peak = peak_rss_bytes();
 
         match res {
             Ok(fit) => {
@@ -1847,4 +1812,21 @@ fn run_wb_packet(out_dir: &Path) -> anyhow::Result<()> {
     );
     println!("wb_5500k_packet.json written to {}", out_dir.display());
     Ok(())
+}
+
+/// Peak resident memory of this process in bytes, 0 where it is unknown.
+#[cfg(unix)]
+fn peak_rss_bytes() -> i64 {
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) } != 0 {
+        return 0;
+    }
+    // macOS reports bytes, Linux KiB.
+    let unit = if cfg!(target_os = "macos") { 1 } else { 1024 };
+    usage.ru_maxrss as i64 * unit
+}
+
+#[cfg(not(unix))]
+fn peak_rss_bytes() -> i64 {
+    0
 }

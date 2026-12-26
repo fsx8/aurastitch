@@ -4359,17 +4359,12 @@ fn v1_hash_migrates_to_v2_even_when_mtime_is_unchanged() {
 /// Test helper: restore a file's mtime to the exact nanosecond value
 /// (used to simulate a replacement file whose timestamps were copied
 /// from the original, e.g. `touch -r`).
-#[cfg(unix)]
-fn set_file_mtime_exact(path: &Path, secs: i64, nsecs: i64) {
-    use std::os::unix::ffi::OsStrExt as _;
-    let c = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
-    let ts = libc::timespec {
-        tv_sec: secs,
-        tv_nsec: nsecs as libc::c_long,
-    };
-    let times = [ts, ts];
-    let rc = unsafe { libc::utimensat(libc::AT_FDCWD, c.as_ptr(), times.as_ptr(), 0) };
-    assert_eq!(rc, 0, "utimensat failed for {}", path.display());
+fn set_file_mtime_exact(path: &Path, mtime: std::time::SystemTime) {
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|file| file.set_modified(mtime))
+        .unwrap_or_else(|err| panic!("set mtime of {}: {err}", path.display()));
 }
 
 /// A replacement file whose mtime was RESTORED to the recorded value (e.g.
@@ -4411,11 +4406,7 @@ fn replaced_file_with_restored_mtime_and_different_size_is_rehashed() {
             Some(meta.len()),
         );
     }
-    let (orig_secs, orig_nanos) = {
-        use std::os::unix::fs::MetadataExt as _;
-        let m = std::fs::metadata(&a).unwrap();
-        (m.mtime(), m.mtime_nsec())
-    };
+    let orig_mtime = std::fs::metadata(&a).unwrap().modified().unwrap();
     let sigs_before = image_sig_for_key(&project, &[]).unwrap();
 
     // Replace with a different-SIZE, different-content file and restore
@@ -4426,17 +4417,16 @@ fn replaced_file_with_restored_mtime_and_different_size_is_rehashed() {
     }))
     .save(&a)
     .unwrap();
-    set_file_mtime_exact(&a, orig_secs, orig_nanos);
+    set_file_mtime_exact(&a, orig_mtime);
     assert_ne!(
         std::fs::metadata(&a).unwrap().len(),
         project.images[0].image.hash_size.unwrap(),
         "replacement must have a different size for this scenario"
     );
-    {
-        use std::os::unix::fs::MetadataExt as _;
-        let m = std::fs::metadata(&a).unwrap();
-        assert_eq!((m.mtime(), m.mtime_nsec()), (orig_secs, orig_nanos));
-    }
+    assert_eq!(
+        std::fs::metadata(&a).unwrap().modified().unwrap(),
+        orig_mtime
+    );
 
     let refreshed = Pipeline::refresh_stale_image_hashes(&proj_dir, &project);
     assert_eq!(
@@ -4661,11 +4651,7 @@ fn mid_load_source_replacement_fails_the_operation() {
         Some(aurastitch_project::image_mtime_key(&mtime)),
         Some(meta.len()),
     );
-    let (orig_secs, orig_nanos) = {
-        use std::os::unix::fs::MetadataExt as _;
-        let m = std::fs::metadata(&a).unwrap();
-        (m.mtime(), m.mtime_nsec())
-    };
+    let orig_mtime = std::fs::metadata(&a).unwrap().modified().unwrap();
 
     // Control: untouched file passes the guard.
     Pipeline::verify_loaded_images_match_recorded_identity(&proj_dir, &project).unwrap();
@@ -4677,7 +4663,7 @@ fn mid_load_source_replacement_fails_the_operation() {
     }))
     .save(&a)
     .unwrap();
-    set_file_mtime_exact(&a, orig_secs, orig_nanos);
+    set_file_mtime_exact(&a, orig_mtime);
     let err = Pipeline::verify_loaded_images_match_recorded_identity(&proj_dir, &project)
         .expect_err("mid-load replacement must be rejected");
     assert!(

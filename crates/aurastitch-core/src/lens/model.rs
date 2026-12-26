@@ -1173,8 +1173,10 @@ mod tests {
                 let (u, v) = project_bearing_to_pixel(&p, b)
                     .unwrap_or_else(|| panic!("t={t} theta={theta} must be covered"));
                 let back = bearing_from_pixel(&p, u, v).unwrap();
-                let dot = back.dot(&b).clamp(-1.0, 1.0).acos();
-                assert!(dot < 1e-9, "t={t} i={i} angular err {dot}");
+                // Chord length, not `acos`: near zero `acos` turns one rounding
+                // step of the dot product into an error of 1.5e-8.
+                let err = (back - b).norm();
+                assert!(err < 1e-9, "t={t} i={i} angular err {err}");
             }
         }
     }

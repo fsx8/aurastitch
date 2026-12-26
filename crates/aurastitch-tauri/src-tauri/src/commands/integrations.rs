@@ -997,8 +997,7 @@ fn launch_path_with_editor(
         }
         #[cfg(target_os = "windows")]
         {
-            let mut cmd = std::process::Command::new("explorer");
-            cmd
+            std::process::Command::new("explorer")
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         {
