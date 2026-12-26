@@ -11,6 +11,7 @@ use crate::{
     bundle_adjuster::{BundleAdjuster as _, ExternalProcessBundleAdjuster, NoopBundleAdjuster},
     metrics::{ReprojectionStats, StitchMetrics, StitchTimings},
     observations::{self, BuildTracksOptions},
+    photometric::clip::SampleGain,
     photometric::exposure::{
         CpuExposureCompensator, ExposureCompStrength, ExposureCompensator as _, ExposureContext,
         ExposureResult, ImageGain,
@@ -1133,14 +1134,6 @@ pub fn mosaic_halo_for_levels(levels: u32) -> u32 {
     halo_for_levels(levels.min(8))
 }
 
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
-}
-
 fn mask_weights_or_zero(
     masks: &BTreeMap<u32, MaskImage>,
     idx: usize,
@@ -2247,7 +2240,7 @@ struct GpuWarpPrecomp {
     use_feather: bool,
     lens: Vec<aurastitch_gpu::warp::LensRadtanParamsF32>,
     r_cw: Vec<[[f32; 3]; 3]>,
-    gain: Vec<[f32; 3]>,
+    gain: Vec<SampleGain>,
     vig: Vec<([f32; 3], f32, f32, u32)>,
 }
 
@@ -3676,7 +3669,8 @@ fn render_quality_to_output_inner(
                 ],
             ]);
 
-            gain.push(gain_or_1(&gains, i));
+            // Only 8-bit sources reach the GPU warp, and those clip at white.
+            gain.push(SampleGain::new(&gains, i, true));
 
             // CPU path skips disabled vignetting entirely (`apply_vignetting_correction`
             // returns early); GPU must match or parity drifts between --gpu off/prefer.
@@ -4461,6 +4455,9 @@ fn render_quality_to_output_inner(
                 ))
             })
             .collect();
+        let sample_gains: Vec<SampleGain> = (0..n)
+            .map(|i| SampleGain::new(gains, i, sources[i].clips_at_white()))
+            .collect();
         // Images the grid rules out for the whole tile (every cell Skip)
         // never yield a sample; dropping them once per tile instead of
         // testing them at every pixel leaves the samples unchanged.
@@ -4568,7 +4565,7 @@ fn render_quality_to_output_inner(
                 }
             }
 
-            let (mut rgb, src_alpha) =
+            let (sampled, src_alpha) =
                 sources[i].sample_bilinear_linear_rgba(sx, sy, params.color_policy.input_decode);
 
             // Source alpha is coverage (blend::mod docs): at
@@ -4589,14 +4586,12 @@ fn render_quality_to_output_inner(
             w *= src_alpha;
 
             // Apply vignetting correction
+            let mut rgb = sampled;
             if let Some((vig_params, radius)) = &vignette_per_image[i] {
                 rgb = apply_vignetting_correction(rgb, *vig_params, radius.at(sx, sy));
             }
 
-            let g = gain_or_1(gains, i);
-            rgb[0] *= g[0];
-            rgb[1] *= g[1];
-            rgb[2] *= g[2];
+            rgb = sample_gains[i].apply(sampled, rgb);
 
             let p = ((wy - band.y0) as usize) * (work_w as usize) + (wx as usize);
             let bi = p * 3;
@@ -5010,7 +5005,8 @@ fn render_quality_to_output_inner(
                             band_h,
                             pre.r_cw[i],
                             pre.lens[i],
-                            pre.gain[i],
+                            pre.gain[i].gain,
+                            pre.gain[i].white,
                             v_b,
                             v_rmax,
                             v_strength,
@@ -5270,10 +5266,8 @@ fn render_quality_to_output_inner(
                                         rgb = apply_vignetting_correction(rgb, vig_params, r_norm);
                                     }
                                 }
-                                let g = gain_or_1(gains, i);
-                                rgb[0] *= g[0];
-                                rgb[1] *= g[1];
-                                rgb[2] *= g[2];
+                                rgb = SampleGain::new(gains, i, sources[i].clips_at_white())
+                                    .apply(rgb_s, rgb);
                                 rgb
                             } else {
                                 [0.0f32, 0.0, 0.0]

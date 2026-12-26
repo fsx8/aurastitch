@@ -831,10 +831,11 @@ impl EnblendBlendAdapterPlugin {
         let global_rot_inv = global_rot.transpose();
         let rot_world_from_cam = aurastitch_core::render::camera_rotation_matrix(cam);
 
-        let gain_rgb = exposure
-            .and_then(|e| e.gains.get(img_idx))
-            .map(|g| g.gain_rgb)
-            .unwrap_or([1.0, 1.0, 1.0]);
+        let gain = aurastitch_core::photometric::clip::SampleGain::new(
+            exposure.map_or(&[], |e| e.gains.as_slice()),
+            img_idx,
+            aurastitch_core::photometric::clip::clips_at_white(img),
+        );
 
         let mut out = image::RgbaImage::new(out_w, out_h);
         for y in 0..out_h {
@@ -875,9 +876,10 @@ impl EnblendBlendAdapterPlugin {
 
                 let rgb = aurastitch_core::render::sample_bilinear_rgba8(&src_rgba, sx, sy);
                 let mut px = [0u8; 4];
-                for c in 0..3 {
-                    let v = (rgb[c] * (gain_rgb[c] as f64)).clamp(0.0, 255.0);
-                    px[c] = v.round() as u8;
+                // Gains are linear-light factors.
+                let sample = rgb.map(|v| aurastitch_core::hdr::srgb_to_linear((v / 255.0) as f32));
+                for (out, v) in px.iter_mut().zip(gain.apply(sample, sample)) {
+                    *out = aurastitch_core::color::transfer::linear_f32_to_srgb_u8(v);
                 }
                 px[3] = 255;
                 out.put_pixel(x, y, image::Rgba(px));

@@ -906,7 +906,7 @@ fn sample_image_patch(
         return None;
     }
 
-    let (mut rgb, src_alpha) =
+    let (sampled, src_alpha) =
         img.sample_bilinear_linear_rgba(sx, sy, ctx.color_policy.input_decode);
 
     // Source alpha is coverage (blend::mod docs): a patch sampling a
@@ -918,6 +918,7 @@ fn sample_image_patch(
     }
 
     // Apply vignetting correction.
+    let mut rgb = sampled;
     if let Some(vignette_res) = ctx.vignetting {
         if let Some(vig_params) = vignette_res.vignetting_for_image(i) {
             let r_norm =
@@ -929,13 +930,8 @@ fn sample_image_patch(
     }
 
     // Apply gain.
-    if let Some(g) = ctx.gains.get(i) {
-        if g.enabled {
-            rgb[0] *= g.gain_rgb[0];
-            rgb[1] *= g.gain_rgb[1];
-            rgb[2] *= g.gain_rgb[2];
-        }
-    }
+    rgb = crate::photometric::clip::SampleGain::new(ctx.gains, i, img.clips_at_white())
+        .apply(sampled, rgb);
 
     Some((rgb, src_alpha))
 }

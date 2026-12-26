@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     parallax::{axis_for_output_pixel, estimate_depth_hint_axis_map, PlaneAxis},
-    photometric::exposure::ImageGain,
+    photometric::clip::apply_image_gain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
         world_direction_for_output_with_editor, world_direction_for_output_with_editor_f64,
@@ -46,14 +46,6 @@ fn mask_value_or_1(
     } else {
         Ok(1.0)
     }
-}
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
 }
 
 impl SeamFinder for SimpleSeamFinder {
@@ -174,10 +166,7 @@ impl SeamFinder for SimpleSeamFinder {
                     if !crate::sample::alpha_is_coverage(src_alpha) {
                         continue;
                     }
-                    let g = gain_or_1(ctx.gains, i);
-                    rgb[0] *= g[0];
-                    rgb[1] *= g[1];
-                    rgb[2] *= g[2];
+                    rgb = apply_image_gain(ctx.gains, i, &ctx.images[i], rgb);
                     let lum0 = luma_linear(rgb);
 
                     // Color difference to 4-connected pano neighbors, sampled through the same image.
@@ -247,9 +236,7 @@ impl SeamFinder for SimpleSeamFinder {
                         if !crate::sample::alpha_is_coverage(src_alpha2) {
                             continue;
                         }
-                        rgb2[0] *= g[0];
-                        rgb2[1] *= g[1];
-                        rgb2[2] *= g[2];
+                        rgb2 = apply_image_gain(ctx.gains, i, &ctx.images[i], rgb2);
                         let lum1 = luma_linear(rgb2);
                         diff_sum += (lum0 - lum1).abs();
                         diff_n += 1;
@@ -292,6 +279,7 @@ impl SeamFinder for SimpleSeamFinder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::photometric::exposure::ImageGain;
 
     fn cam_identity(focal: f64) -> crate::types::CameraPose {
         crate::types::CameraPose {

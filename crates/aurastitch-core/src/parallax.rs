@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     color::InputDecodePolicy,
+    photometric::clip::apply_image_gain,
     photometric::exposure::ImageGain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
@@ -464,14 +465,7 @@ pub fn estimate_depth_hint_axis_map(
 
                     let mut rgb =
                         sample_bilinear_linear_rgb_with_decode(&rgba[i], sx, sy, input_decode);
-                    let g = gains
-                        .get(i)
-                        .filter(|gg| gg.enabled)
-                        .map(|gg| gg.gain_rgb)
-                        .unwrap_or([1.0, 1.0, 1.0]);
-                    rgb[0] *= g[0];
-                    rgb[1] *= g[1];
-                    rgb[2] *= g[2];
+                    rgb = apply_image_gain(gains, i, &images[i], rgb);
                     let l = luma_linear(rgb) as f64;
                     let ww = w_i;
                     sum_w += ww;

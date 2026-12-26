@@ -7,6 +7,7 @@ use image::{DynamicImage, GenericImageView as _};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    photometric::clip::{reconcile_clipped, SampleGain},
     photometric::exposure::ImageGain,
     render::{
         bearing_from_pixel_for_editor_base, camera_rotation_matrix, feather_weight,
@@ -273,14 +274,6 @@ impl DeghostBias {
             }
         }
     }
-}
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
 }
 
 fn luma(rgb: [f32; 3]) -> f32 {
@@ -765,6 +758,9 @@ fn gather_lumas(
         let mut row_lumas = vec![0.0f32; n * row_len];
         let mut row_vis = vec![0u8; n * row_len];
         let mut row_rgb = vec![[0.0f32; 3]; colors.len() * row_len];
+        let mut seen = Vec::with_capacity(n);
+        let mut seen_lumas = Vec::with_capacity(n);
+        let mut seen_levels = Vec::with_capacity(n);
         for x in 0..gw {
             let ox = if gw <= 1 || out_w <= 1 {
                 0.0
@@ -777,6 +773,9 @@ fn gather_lumas(
                 (y as f64) * (out_h as f64 - 1.0) / (gh as f64 - 1.0)
             };
             let p = x as usize;
+            seen.clear();
+            seen_lumas.clear();
+            seen_levels.clear();
 
             for i in 0..n {
                 let (dx, dy) = if has_localwarp {
@@ -813,11 +812,18 @@ fn gather_lumas(
                 if !crate::sample::alpha_is_coverage(alpha) || !rgb.iter().all(|v| v.is_finite()) {
                     continue;
                 }
-                let g = gain_or_1(gains, i);
-                rgb[0] *= g[0];
-                rgb[1] *= g[1];
-                rgb[2] *= g[2];
-                row_lumas[i * row_len + p] = luma(rgb);
+                let level = if sources[i].clips_at_white() {
+                    rgb[0].min(rgb[1]).min(rgb[2])
+                } else {
+                    0.0
+                };
+                let gain = SampleGain::new(gains, i, false).gain;
+                for (v, g) in rgb.iter_mut().zip(gain) {
+                    *v *= g;
+                }
+                seen.push(i);
+                seen_lumas.push(luma(rgb));
+                seen_levels.push(level);
                 if let Some(color) = row_rgb.get_mut(i * row_len + p) {
                     *color = rgb;
                 }
@@ -831,6 +837,10 @@ fn gather_lumas(
                 } else {
                     1
                 };
+            }
+            reconcile_clipped(&mut seen_lumas, &seen_levels);
+            for (&i, &luma) in seen.iter().zip(&seen_lumas) {
+                row_lumas[i * row_len + p] = luma;
             }
         }
         Ok((row_lumas, row_vis, row_rgb))

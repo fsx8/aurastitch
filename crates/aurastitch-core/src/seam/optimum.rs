@@ -7,7 +7,7 @@ use crate::{
         axis_for_output_pixel, estimate_depth_hint_axis_map,
         estimate_parallax_stress_from_localwarp, PlaneAxis,
     },
-    photometric::exposure::ImageGain,
+    photometric::clip::apply_image_gain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
         world_direction_for_output_with_editor, world_direction_for_output_with_editor_f64,
@@ -146,14 +146,6 @@ fn seam_gradients(
         }
     }
     out
-}
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
 }
 
 fn scaled_target_editor(ctx: &SeamContext, out_w: u32, out_h: u32) -> crate::panorama::EditorState {
@@ -335,10 +327,7 @@ impl MincutCostModel<'_> {
         if !crate::sample::alpha_is_coverage(a) {
             return None;
         }
-        let g = gain_or_1(self.ctx.gains, i);
-        rgb[0] *= g[0];
-        rgb[1] *= g[1];
-        rgb[2] *= g[2];
+        rgb = apply_image_gain(self.ctx.gains, i, &self.ctx.images[i], rgb);
         Some(luma_linear(rgb))
     }
 
@@ -1795,10 +1784,7 @@ impl OptimumSeamFinder {
                                                 ctx.input_decode,
                                             )
                                         };
-                                        let g = gain_or_1(ctx.gains, i);
-                                        rgb[0] *= g[0];
-                                        rgb[1] *= g[1];
-                                        rgb[2] *= g[2];
+                                        rgb = apply_image_gain(ctx.gains, i, &ctx.images[i], rgb);
                                         luma_linear(rgb)
                                     };
 
@@ -1846,10 +1832,8 @@ impl OptimumSeamFinder {
                                         );
                                         if crate::sample::alpha_is_coverage(a_j) {
                                             let mut rgb = rgb;
-                                            let g = gain_or_1(ctx.gains, j);
-                                            rgb[0] *= g[0];
-                                            rgb[1] *= g[1];
-                                            rgb[2] *= g[2];
+                                            rgb =
+                                                apply_image_gain(ctx.gains, j, &ctx.images[j], rgb);
                                             luma_linear(rgb)
                                         } else {
                                             color_i + 1.0
@@ -1908,6 +1892,7 @@ impl OptimumSeamFinder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::photometric::exposure::ImageGain;
 
     #[test]
     fn mincut_pair_waves_keep_shared_label_order_and_disjoint_waves() {

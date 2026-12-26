@@ -209,6 +209,11 @@ impl<'a> SampleImage<'a> {
         }
     }
 
+    /// See [`crate::photometric::clip::clips_at_white`].
+    pub fn clips_at_white(&self) -> bool {
+        !matches!(self, Self::Rgba32F(_) | Self::Rgb32F(_))
+    }
+
     pub fn width(&self) -> u32 {
         self.dimensions().0
     }

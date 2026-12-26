@@ -95,11 +95,12 @@ fn round2_compatibility_tokens_are_advanced() {
 #[test]
 fn round3_compatibility_tokens_are_advanced() {
     // Advanced again by ADR-0041 (automatic vignetting on developed inputs)
-    // and ADR-0054 (area-averaged exposure sampling).
-    assert_eq!(RENDER_PREVIEW_V1, "render:preview-v56");
+    // and ADR-0054 (area-averaged exposure sampling), and when clipped white
+    // stopped following gains below one.
+    assert_eq!(RENDER_PREVIEW_V1, "render:preview-v57");
     assert_eq!(
         RENDER_TILE_COMPATIBILITY,
-        "render-tiles:alpha-fill-deghost-v76"
+        "render-tiles:alpha-fill-deghost-v77"
     );
 }
 

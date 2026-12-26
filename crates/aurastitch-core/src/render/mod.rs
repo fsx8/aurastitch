@@ -639,11 +639,11 @@ pub fn render_single_source_rgba8_with_photometry(
         }
     }
 
-    let gain = gains
-        .and_then(|g| g.get(source_index))
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0f32, 1.0, 1.0]);
+    let gain = crate::photometric::clip::SampleGain::new(
+        gains.unwrap_or_default(),
+        source_index,
+        source.clips_at_white(),
+    );
 
     let r = crate::panorama::rotation_matrix_from_yaw_pitch_roll_deg(
         editor.global_yaw_deg,
@@ -667,11 +667,12 @@ pub fn render_single_source_rgba8_with_photometry(
                     continue;
                 }
             }
-            let (mut rgb, src_alpha) = source.sample_bilinear_linear_rgba(
+            let (sampled, src_alpha) = source.sample_bilinear_linear_rgba(
                 sx,
                 sy,
                 crate::color::InputDecodePolicy::AssumeSRGB,
             );
+            let mut rgb = sampled;
             // The view carries the source's own alpha as coverage — a
             // transparent source pixel renders transparent, never opaque
             // garbage.
@@ -688,9 +689,7 @@ pub fn render_single_source_rgba8_with_photometry(
                     );
                 }
             }
-            rgb[0] *= gain[0];
-            rgb[1] *= gain[1];
-            rgb[2] *= gain[2];
+            rgb = gain.apply(sampled, rgb);
             let encode =
                 |v: f32| -> u8 { crate::color::transfer::linear_f32_to_srgb_u8(v.clamp(0.0, 1.0)) };
             out.put_pixel(

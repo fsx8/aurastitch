@@ -1,3 +1,4 @@
+pub mod clip;
 pub mod emor;
 pub mod exposure;
 pub mod high_dr;

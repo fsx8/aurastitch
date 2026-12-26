@@ -32,6 +32,7 @@ struct Params {
     p2: f32,
     use_feather: u32,
     gain_rgba: vec4<f32>,
+    white_rgba: vec4<f32>,
     r0: vec4<f32>,
     r1: vec4<f32>,
     r2: vec4<f32>,
@@ -209,6 +210,30 @@ fn sample_mask_nearest(sx: f32, sy: f32) -> f32 {
     return clamp(m.x, 0.0, 1.0);
 }
 
+// Mirrors `apply_gain` in `photometric/clip.rs`: a sample near the clip level
+// moves from its gain toward the panorama's white.
+const FADE_SLOPE: f32 = 2.0;
+
+fn keep_clipped_white(source: vec3<f32>, scaled: vec3<f32>) -> vec3<f32> {
+    let white = params.white_rgba.xyz;
+    let level = min(min(source.x, source.y), source.z);
+    if (level <= (FADE_SLOPE - 1.0) / FADE_SLOPE || min(min(white.x, white.y), white.z) <= 0.0) {
+        return scaled;
+    }
+    let lifted = source * white;
+    let ratios = scaled / lifted;
+    let ratio = min(min(ratios.x, ratios.y), ratios.z);
+    if (ratio >= 1.0) {
+        return scaled;
+    }
+    let start = (FADE_SLOPE - 1.0) / (FADE_SLOPE - ratio);
+    // Rounding, for a ratio just below one.
+    if (start >= 1.0) {
+        return scaled;
+    }
+    return scaled + max(lifted - scaled, vec3(0.0)) * smoothstep(start, 1.0, level);
+}
+
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if gid.x >= params.tile_w || gid.y >= params.tile_h {
@@ -333,7 +358,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let src_cov = select(0.0, c.w, c.w > ALPHA_MIN_COVERAGE);
     let a = clamp(mask_w * fw, 0.0, 1.0) * src_cov;
     let v_corr = max(vignetting_correction(sx, sy), 1e-6);
-    let rgb = (c.xyz * params.gain_rgba.xyz) / v_corr;
+    let rgb = keep_clipped_white(c.xyz, (c.xyz * params.gain_rgba.xyz) / v_corr);
     // Zero-coverage tiles are fully zero (RGB included): a == 0 means "no
     // sample" — the consuming loop skips the pixel, and the tile must not
     // carry garbage RGB under the zero weight (mirrors the CPU warp loops,

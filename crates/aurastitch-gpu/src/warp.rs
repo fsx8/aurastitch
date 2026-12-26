@@ -25,6 +25,7 @@ struct WarpParams {
     p2: f32,
     use_feather: u32,
     gain_rgba: [f32; 4],
+    white_rgba: [f32; 4],
     // Camera-from-world rotation rows (r_cw).
     r0: [f32; 4],
     r1: [f32; 4],
@@ -39,7 +40,7 @@ struct WarpParams {
     fov_theta_max: f32,
     fisheye_factor: f32,
     // Uniform buffers are rounded up to 16-byte alignment in WGSL: the
-    // shader-side struct (ending at fisheye_factor) requires 192 bytes.
+    // shader-side struct (ending at fisheye_factor) requires 208 bytes.
     // Keep the Rust-side layout at least that large.
     _pad0: [u32; 3],
 }
@@ -227,6 +228,8 @@ impl WarpSampler {
         r_cw: [[f32; 3]; 3],
         lens: LensRadtanParamsF32,
         gain_rgb: [f32; 3],
+        // What clipped white becomes; all zero applies the plain gain.
+        white_rgb: [f32; 3],
         v_b: [f32; 3],
         v_rmax: f32,
         v_strength: f32,
@@ -246,6 +249,7 @@ impl WarpSampler {
             r_cw,
             lens,
             gain_rgb,
+            white_rgb,
             v_b,
             v_rmax,
             v_strength,
@@ -451,6 +455,8 @@ impl WarpSampler {
         r_cw: [[f32; 3]; 3],
         lens: LensRadtanParamsF32,
         gain_rgb: [f32; 3],
+        // What clipped white becomes; all zero applies the plain gain.
+        white_rgb: [f32; 3],
         v_b: [f32; 3],
         v_rmax: f32,
         v_strength: f32,
@@ -502,6 +508,7 @@ impl WarpSampler {
             p2: lens.p2,
             use_feather: if use_feather { 1 } else { 0 },
             gain_rgba: [gain_rgb[0], gain_rgb[1], gain_rgb[2], 1.0],
+            white_rgba: [white_rgb[0], white_rgb[1], white_rgb[2], 1.0],
             r0: [r_cw[0][0], r_cw[0][1], r_cw[0][2], 0.0],
             r1: [r_cw[1][0], r_cw[1][1], r_cw[1][2], 0.0],
             r2: [r_cw[2][0], r_cw[2][1], r_cw[2][2], 0.0],
@@ -643,6 +650,7 @@ pub fn warp_sample_tile_spherical_pinhole_rgba8_srgb(
             fov_theta_max: 0.0,
             fisheye_factor: 0.0,
         },
+        [1.0, 1.0, 1.0],
         [1.0, 1.0, 1.0],
         [0.0, 0.0, 0.0],
         1.0,
@@ -1046,6 +1054,7 @@ pub(crate) mod tests {
             r_cw,
             lens,
             [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
             [0.0, 0.0, 0.0],
             1.0,
             1.0,
@@ -1249,6 +1258,7 @@ pub(crate) mod tests {
                 fov_theta_max: 0.0,
                 fisheye_factor: 0.0,
             },
+            [1.0, 1.0, 1.0],
             [1.0, 1.0, 1.0],
             [0.0, 0.0, 0.0],
             1.0,
@@ -1716,6 +1726,7 @@ pub(crate) mod tests {
             r_cw,
             lens,
             [1.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
             [0.0, 0.0, 0.0],
             1.0,
             1.0,
@@ -1904,6 +1915,7 @@ mod p3_allocation_fallback_tests {
                 fisheye_factor: 0.0,
                 fov_theta_max: 0.0,
             },
+            [1.0, 1.0, 1.0],
             [1.0, 1.0, 1.0],
             [0.0, 0.0, 0.0],
             1.0,

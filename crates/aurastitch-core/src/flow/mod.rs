@@ -4,6 +4,7 @@ use image::DynamicImage;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    photometric::clip::apply_image_gain,
     photometric::exposure::ImageGain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
@@ -52,14 +53,6 @@ impl FlowField {
         let len = (self.w as usize).saturating_mul(self.h as usize);
         self.dx.len() == len && self.dy.len() == len && self.conf.len() == len
     }
-}
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
 }
 
 fn sample_linear_rgb(img: &image::RgbaImage, x: f64, y: f64) -> [f32; 3] {
@@ -368,10 +361,7 @@ pub fn compute_pairwise_flow_pano_space(
                 let fw = feather_weight(iw, ih, sx, sy);
                 if fw > 0.0 && mask_value_or_1(masks, i, iw, ih, sx, sy)? > 1e-6 {
                     let mut rgb = sample_linear_rgb(&rgba_i, sx, sy);
-                    let g = gain_or_1(gains, i);
-                    rgb[0] *= g[0];
-                    rgb[1] *= g[1];
-                    rgb[2] *= g[2];
+                    rgb = apply_image_gain(gains, i, &images[i], rgb);
                     li[p] = luma(rgb);
                     valid[p] |= 0b01;
                 }
@@ -392,10 +382,7 @@ pub fn compute_pairwise_flow_pano_space(
                 let fw = feather_weight(jw, jh, sx, sy);
                 if fw > 0.0 && mask_value_or_1(masks, j, jw, jh, sx, sy)? > 1e-6 {
                     let mut rgb = sample_linear_rgb(&rgba_j, sx, sy);
-                    let g = gain_or_1(gains, j);
-                    rgb[0] *= g[0];
-                    rgb[1] *= g[1];
-                    rgb[2] *= g[2];
+                    rgb = apply_image_gain(gains, j, &images[j], rgb);
                     lj[p] = luma(rgb);
                     valid[p] |= 0b10;
                 }

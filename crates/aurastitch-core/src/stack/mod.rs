@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use image::DynamicImage;
 
 use crate::{
+    photometric::clip::apply_image_gain,
     photometric::exposure::ImageGain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
@@ -24,14 +25,6 @@ pub struct LumaStack {
     pub luma: Vec<Vec<f32>>,
     /// Per image visibility mask, length = w*h (0/1).
     pub vis: Vec<Vec<u8>>,
-}
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
 }
 
 fn sample_linear_rgb(img: &image::RgbaImage, x: f64, y: f64) -> [f32; 3] {
@@ -172,10 +165,7 @@ pub fn render_luma_stack(
                     continue;
                 }
                 let mut rgb = sample_linear_rgb(&rgba[i], sx, sy);
-                let g = gain_or_1(gains, i);
-                rgb[0] *= g[0];
-                rgb[1] *= g[1];
-                rgb[2] *= g[2];
+                rgb = apply_image_gain(gains, i, &images[i], rgb);
                 luma_planes[i][p] = luma(rgb);
                 vis_planes[i][p] = 1;
             }

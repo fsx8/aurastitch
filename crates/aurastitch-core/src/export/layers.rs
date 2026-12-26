@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use image::DynamicImage;
 
 use crate::{
+    photometric::clip::{clips_at_white, SampleGain},
     photometric::exposure::ImageGain,
     render::{
         camera_rotation_matrix, feather_weight, project_world_dir_to_pixel,
@@ -13,14 +14,6 @@ use crate::{
     types::CameraPose,
     Error,
 };
-
-fn gain_or_1(gains: &[ImageGain], idx: usize) -> [f32; 3] {
-    gains
-        .get(idx)
-        .filter(|g| g.enabled)
-        .map(|g| g.gain_rgb)
-        .unwrap_or([1.0, 1.0, 1.0])
-}
 
 fn mask_value_or_1(
     masks: &BTreeMap<u32, MaskImage>,
@@ -89,7 +82,7 @@ pub fn render_warped_layer_linear_rgba(
     let has_localwarp = localwarp.is_some_and(|lw| !lw.is_empty());
 
     let (img_w, img_h) = dims[image_idx];
-    let g = gain_or_1(gains, image_idx);
+    let gain = SampleGain::new(gains, image_idx, clips_at_white(&images[image_idx]));
 
     let mut out = vec![0.0f32; (out_w as usize) * (out_h as usize) * 4];
     for y in 0..out_h {
@@ -147,9 +140,7 @@ pub fn render_warped_layer_linear_rgba(
                 continue;
             }
             a *= f64::from(src_alpha);
-            rgb[0] *= g[0];
-            rgb[1] *= g[1];
-            rgb[2] *= g[2];
+            rgb = gain.apply(rgb, rgb);
             let off = ((y as usize) * (out_w as usize) + (x as usize)) * 4;
             out[off] = rgb[0];
             out[off + 1] = rgb[1];
