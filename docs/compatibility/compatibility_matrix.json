@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "releases": [
+    {
+      "app_version": "0.1.0",
+      "status": "unreleased",
+      "outputs": {
+        "formats": [
+          "png",
+          "jpeg",
+          "tiff16",
+          "tiff16f",
+          "tiff32f",
+          "exr",
+          "dng"
+        ],
+        "legacy_formats": [
+          "qtvr.mov"
+        ],
+        "metadata_embedding": {
+          "jpeg": ["xmp_gpano"],
+          "tiff": ["xmp_gpano"],
+          "png": [],
+          "exr": [],
+          "dng": []
+        },
+        "profile_tags": {
+          "jpeg": ["icc_app2"],
+          "png": ["iccp"],
+          "tiff": ["icc_tag_34675"],
+          "dng": ["icc_tag_34675", "dng_linear_tags"],
+          "exr": ["chromaticities"],
+          "tiff16f": ["icc_tag_34675"],
+          "tiff32f": ["icc_tag_34675"]
+        },
+        "known_limitations": [
+          "DNG export is a minimal linear HDR container, not a full camera-raw DNG.",
+          "PNG does not embed Photo Sphere XMP; use JPEG/TIFF or the output-metadata tool to inject tags post-export."
+        ]
+      },
+      "interop": {
+        "panotools": {
+          "formats": ["pto", "pts"],
+          "ptgui_versions": ["12+"],
+          "hugin_versions": ["2020+"],
+          "supported_subset_v1": {
+            "line_kinds": ["#", "p", "i", "c"],
+            "p_tokens": ["w", "h", "f", "v"],
+            "i_tokens": ["w", "h", "f", "v", "y", "p", "r", "n"],
+            "c_tokens": ["n", "N", "x", "y", "X", "Y", "t"],
+            "notes": [
+              "Unsupported line kinds/tokens are rejected with a clear error.",
+              "AuraStitch export is a minimal subset intended for downstream re-optimization."
+            ]
+          }
+        }
+      },
+      "validation": {
+        "cli_command": "aurastitch validate",
+        "report_schema": "ValidationReportV1",
+        "checks": [
+          "structural decode/parse",
+          "Photo Sphere / GPano XMP read-back (JPEG/TIFF)",
+          "ICC/profile tag presence + SHA256",
+          "EXR chromaticities metadata",
+          "TIFF/DNG BigTIFF + strip/tile bookkeeping inspection",
+          "PTO fixture validation report"
+        ]
+      },
+      "desktop_shell": {
+        "ui": "AuraStitch desktop shell",
+        "window_model": "single OS window; PE/DV in-app emulated windows (ADR-0008)",
+        "extensions_home": "Tools > AuraStitch dialogs + panel extras sections",
+        "locales": ["en", "es", "fr"],
+        "note": "The UI does not change the project schema, engine output or the IPC surface."
+      }
+    }
+  ]
+}

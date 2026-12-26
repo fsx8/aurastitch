@@ -1,0 +1,32 @@
+target/
+dist/
+node_modules/
+.DS_Store
+.env
+.env.*
+*.log
+
+# Tauri
+crates/aurastitch-tauri/src-tauri/target/
+crates/aurastitch-tauri/src-tauri/gen/
+
+# Runtime caches and local output dirs
+.aurastitch-cache/
+out/
+
+# Personal AI-tooling lockfile (untracked)
+.opencode/package-lock.json
+
+# Owner-private material that must not be published (see AGENTS.md)
+/local/
+
+# Personal tooling
+/.opencode/
+/.freebuff/
+/.zcodeignore
+__pycache__/
+
+# Test photos downloaded by `fetch-photos` (see photos.json next to them)
+/crates/aurastitch-tests/datasets/real-library/*.jpg
+/crates/aurastitch-tests/datasets/real-lookout/*.jpg
+*.part

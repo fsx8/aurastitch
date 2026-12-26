@@ -1,0 +1,113 @@
+# Photometric
+
+App version: 0.1.0
+
+Photometric settings control exposure matching, seam selection, blending, and related optimization knobs.
+
+## Exposure compensation
+
+- Off: keep original per-image exposure.
+- On/Strong: match exposures across overlap regions.
+
+For connected RAW sets in scalar mode, the automatic reference can move and the gain range
+can widen up to Strong when the measured exposure spread would otherwise leave visible steps.
+An explicit reference keeps the selected gain limits.
+
+## Seam and blending
+
+- Seam finding chooses which source contributes to each pixel.
+- Blending smooths transitions across seams (e.g. multiband blending).
+- Blend options and their defaults: `--blend feather|multiband|gradient` (default: multiband), `--multiband-levels` (default: auto), `--feather-radius <N>` (default: 0), `--exposure-fusion` (default: off), `--exposure-fusion-single` (requires `--exposure-fusion`): on non-bracketed projects, fuse each image with artificial darker/brighter copies at 0/−1/+1 EV (linear-light scale `2^EV`) to recover detail in shadows and highlights. The copies live only inside their parent image's blend weighting — seams/ownership never change — and the flag is inert on projects with bracket groups.
+- Zero-overlap mode (`photometric.zero_overlap`; desktop blend choice "Zero overlap") forces a seam and hard-cuts the output at it (feather radius 0, no overlap blending).
+- Gradient seam blending (`photometric.blend = "gradient"`; opt-in): after the hard seam cut, one smooth correction field per image removes the colour step across every seam. The image with the largest area keeps its colours, and corrections fade out away from the seams. It works for 8-bit in-memory renders and previews, on the CPU. Measurements and open work: `epics/GRADIENT_SEAM.md`.
+- Seam solving knobs (optimum/graphcut seam mode):
+  - `--seam-mincut-band <N>` (project `photometric.seam_mincut_band`, default 0 = off): band-limited graph-cut seam refinement width in pixels, applied after seam cleanup.
+  - `--seam-precision <P>` (project `photometric.seam_precision`, default 0 = full resolution): negative log2 downscale of the whole seam solve. Every solve stage runs at `full/2^(-P)` (with the multi-resolution pyramid extending coarser from that floor) and the label map is upscaled back to full resolution, so this is a quality/speed lever, not an output-size change. Must be ≤ 0.
+  - `--seam-init greedy|watershed` (project `photometric.seam_init`, default `greedy`): initial labeling of the optimum seam solver. `watershed` seeds a deterministic marker-based watershed (markers = local cost minima with a fixed 5x5 window-prominence filter, plus constraint pins) over the same per-pixel data cost and grows basins with a cost-ordered priority queue instead of taking the cheapest image per pixel. Both feed the same ICM/cleanup/min-cut pipeline.
+
+These are `aurastitch stitch` flags; they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
+
+**Motion deghosting** in Seam Placement defaults to **Automatic** for new desktop projects. It
+steers seams around a region of disagreement by favoring one source that covers the whole
+region. It needs at least three overlapping views to detect motion. Coverage, exclusion masks,
+and painted seam constraints still govern which source may contribute. Existing projects keep
+their saved setting. Use **Off** to disable the analysis or **Per-pixel** to use the earlier
+deghosting controls. The CLI equivalent is `stitch --seam on --seam-mode graphcut --deghost auto`.
+
+## White balance
+
+Project-level white balance can be nudged in Kelvin/Tint and optionally overridden per image group.
+
+## Vignetting correction
+
+`Automatic` estimates a radial correction for RAW sweeps with a wide verified exposure
+range and no existing lens correction. It applies the fit only when the correction improves
+overlap samples held out of the fit. Choose **Disabled** to keep the original lens falloff.
+
+`--vignetting off|on|estimate` (project `optimize.vignetting`) enables the per-lens-group radial
+vignetting solve: `log T(r) = b1·r² + b2·r⁴ [+ b3·r⁶]` over the transmission curve `T` (the
+divisor applied to captured pixels), fitted from pairwise overlap samples. Shape regularizers keep ill-conditioned fits (fisheye annuli where no samples exist near
+the center) sane while leaving well-conditioned fits essentially unchanged:
+
+- `--vignetting-anchor-weight` (project `optimize.vignetting_anchor_weight`, default 64): pins
+  `T(r_min) ≈ 1` at the smallest sampled normalized radius — the fisheye-safe "center is
+  unvignetted" anchor; a no-op when samples already reach the center.
+- `--vignetting-smoothness-weight` (default 0.01): second-derivative smoothness on a fixed
+  8-point radius grid.
+- `--vignetting-monotone-weight` (default 64): penalizes a transmission curve that rises toward
+  the corners (physically impossible vignetting), via a deterministic hinge (max 3 re-solves).
+- `--vignetting-endlimit` / `--vignetting-endlimit-weight` (default 0.25 / 64): floor the outer
+  transmission, `T(1) ≥ endlimit`. `endlimit ≤ 0` disables the floor.
+
+## Sampling
+
+All radiometric sampling (overlap estimation, exposure compensation,
+vignetting) uses one deterministic grid: the frame is divided
+into as many square cells as the sample budget allows, and the pixel at each
+cell's center is sampled (exposure and vignetting average a small window around
+it). The points are carried through camera bearings and reprojected between
+views — fisheye pixels outside the image
+circle carry no direction and are skipped before any sample cap is spent.
+Sample caps (`samples_per_edge`) are applied by stride thinning, never by
+random selection, so two runs over the same inputs sample identically.
+
+## Saturation exclusion
+
+The exposure, vignetting and EMoR fits skip overlap samples with near-clipped
+contributors. `--saturation-threshold` (project
+`photometric.saturation_threshold`, default 0.999) compares RAW sensor values
+after black-level subtraction to their sensor white level. AuraStitch carries
+those flags through highlight recovery, demosaic, and resampling. Other inputs
+use the working RGB threshold. Opt-in RAW HDR motion rejection uses the same
+flags when deciding which observations can provide motion evidence.
+
+RAW development also rolls off false magenta chroma when the green sensor channel reaches
+its white level while both white-balanced red and blue remain higher. The optional highlight
+recovery control separately estimates missing channel detail from neighboring samples.
+
+## EMoR response fitting (opt-in)
+
+`--photometric-response emor` (project `photometric.response = "emor"`) replaces the fixed
+input decode with a **joint EMoR response + radiometric fit** (see `epics/EMOR_FITTING.md`): one deterministic Levenberg–Marquardt least-squares over overlap samples
+(the same grid sampler, on raw normalized pixel values) fitting
+
+- the EMoR inverse-response coefficients (mean curve + up to 5 PCA basis vectors; default 3;
+  the tables come from the Columbia CAVE lab, are not included, and are read
+  from `AURASTITCH_EMOR_DIR`; see `docs/reference/third_party_notices.md`),
+- per-image exposure (log EV; the reference image is pinned at exactly 0 — the gauge),
+- per-image white balance and flare (solver-supported, default off; flare is a per-image
+  additive offset in raw pixel space applied before the curve inverse), and
+- per-lens-group vignetting coefficients (when `--vignetting estimate` and lens groups exist),
+  with the same shape regularizers as the standalone solve.
+
+On success the inputs are linearized through the fitted curve (the existing
+`ResponseCurveAssetV1` decode path — the fitted response is a 256-sample asset with
+`fitted_emor` provenance) and the fitted exposure/WB corrections replace the exposure-stage
+gains, so seams and blends inherit a response-corrected, exposure-consistent set. The fit is
+cached (`response_fit:v1`) and the response mode is part of the exposure cache key. Degenerate
+inputs (too few samples, single image, fully saturated overlaps) warn and fall back to the
+exposure-only path. The default `srgb` keeps today's fixed sRGB decode byte-identical.
+
+Known limits: the response is global rather than per camera group; flare and the
+response curve can trade against each other on small-overlap sets, which is why flare is an
+opt-in solver flag; a real-photo acceptance dataset is still open.
