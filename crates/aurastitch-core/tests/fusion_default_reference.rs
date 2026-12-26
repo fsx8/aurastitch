@@ -207,11 +207,8 @@ fn strip_excluded(x: usize) -> bool {
 }
 
 #[test]
+#[ignore = "needs the reference renders in AURASTITCH_LOCAL_FIXTURES"]
 fn default_fusion_matches_the_reference_render() {
-    if !fixture_path("watermark_mask.bin").is_file() {
-        eprintln!("skipped: AURASTITCH_LOCAL_FIXTURES has no reference renders");
-        return;
-    }
     let (out_w, out_h, render) = read_render_tiff(&fixture_path("default_render.tif"));
     // Geometry sanity: 1932×800 — the source view at the
     // source's own pixel focal, integer-shifted into out-cols [366, 1566).

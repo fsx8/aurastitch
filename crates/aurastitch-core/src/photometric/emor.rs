@@ -59,7 +59,7 @@ fn read_table(dir: &std::path::Path, name: &str, sha256: &str) -> Result<String,
 }
 
 /// The parsed, validated EMoR tables.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct EmorTables {
     /// Response-domain grid (`E = ` section), 1024 points spanning 0..1.
     pub response_grid: Vec<f64>,
@@ -185,14 +185,13 @@ fn validate_curve(values: &[f64], label: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn load_tables() -> Result<EmorTables, String> {
-    let dir = std::env::var_os(EMOR_DIR_ENV).ok_or_else(|| {
+fn load_tables(dir: Option<&std::path::Path>) -> Result<EmorTables, String> {
+    let dir = dir.ok_or_else(|| {
         format!(
             "the EMoR response needs the published EMoR tables; set {EMOR_DIR_ENV} to the \
              folder that holds emor.txt and invemor.txt"
         )
     })?;
-    let dir = std::path::Path::new(&dir);
     let emor = read_table(dir, "emor.txt", EMOR_SHA256)?;
     let invemor = read_table(dir, "invemor.txt", INVEMOR_SHA256)?;
     let (response_grid, response_mean, response_basis) = parse_tables(&emor, "f0", "h(")?;
@@ -215,11 +214,16 @@ fn load_tables() -> Result<EmorTables, String> {
     })
 }
 
+fn tables_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os(EMOR_DIR_ENV).map(Into::into)
+}
+
+static TABLES: std::sync::OnceLock<Result<EmorTables, String>> = std::sync::OnceLock::new();
+
 /// The process-wide EMoR tables, or why they are not available.
 pub fn try_tables() -> Result<&'static EmorTables, &'static str> {
-    static TABLES: std::sync::OnceLock<Result<EmorTables, String>> = std::sync::OnceLock::new();
     TABLES
-        .get_or_init(load_tables)
+        .get_or_init(|| load_tables(tables_dir().as_deref()))
         .as_ref()
         .map_err(String::as_str)
 }
@@ -232,15 +236,72 @@ pub fn tables() -> &'static EmorTables {
     try_tables().unwrap_or_else(|message| panic!("{message}"))
 }
 
-/// Lets a test return early on a machine without the tables.
+/// Gives a test the made-up [`synthetic_tables`] to fit with, on every machine
+/// alike. Call it before anything else in the process asks for the tables.
 #[doc(hidden)]
-pub fn missing_for_test() -> bool {
-    let missing = std::env::var_os(EMOR_DIR_ENV)
-        .is_none_or(|dir| !std::path::Path::new(&dir).join("emor.txt").is_file());
-    if missing {
-        eprintln!("skipped: {EMOR_DIR_ENV} has no EMoR tables");
+pub fn use_synthetic_tables_for_test() {
+    let tables = TABLES.get_or_init(|| Ok(synthetic_tables()));
+    assert!(
+        tables.as_ref() == Ok(&synthetic_tables()),
+        "the process has loaded other EMoR tables already"
+    );
+}
+
+/// The published tables, for the ignored tests that are about them.
+#[cfg(test)]
+pub(crate) fn use_published_tables_for_test() {
+    let tables = TABLES.get_or_init(|| load_tables(tables_dir().as_deref()));
+    match tables {
+        Err(message) => panic!("{message}"),
+        Ok(tables) => assert!(
+            *tables != synthetic_tables(),
+            "run the ignored tests on their own (--ignored)"
+        ),
     }
-    missing
+}
+
+/// A made-up model with the properties the fit relies on, for tests: monotone
+/// means pinned to 0 and 1, and an orthonormal basis that vanishes at both
+/// ends. The curves are of the size of real ones, but nothing in them comes
+/// from the published tables.
+fn synthetic_tables() -> EmorTables {
+    let grid: Vec<f64> = (0..EMOR_SAMPLES)
+        .map(|i| i as f64 / (EMOR_SAMPLES - 1) as f64)
+        .collect();
+    let inverse = |p: f64| 0.35 * p + 0.65 * p * p * p;
+    let forward = |x: f64| {
+        let (mut lo, mut hi) = (0.0f64, 1.0f64);
+        while hi - lo > 1e-15 {
+            let mid = 0.5 * (lo + hi);
+            if inverse(mid) < x {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        hi
+    };
+    let mut response_mean: Vec<f64> = grid.iter().map(|&x| forward(x)).collect();
+    response_mean[0] = 0.0;
+    let norm = (2.0 / (EMOR_SAMPLES - 1) as f64).sqrt();
+    let basis: Vec<Vec<f64>> = (1..=EMOR_BASIS_COUNT)
+        .map(|j| {
+            let mut wave: Vec<f64> = grid
+                .iter()
+                .map(|p| -norm * (j as f64 * std::f64::consts::PI * p).sin())
+                .collect();
+            wave[EMOR_SAMPLES - 1] = 0.0;
+            wave
+        })
+        .collect();
+    EmorTables {
+        response_mean,
+        response_basis: basis.clone(),
+        inverse_mean: grid.iter().map(|&p| inverse(p)).collect(),
+        inverse_basis: basis,
+        response_grid: grid.clone(),
+        inverse_grid: grid,
+    }
 }
 
 /// Linear interpolation of `values` on `grid` at `x`, clamping `x` to the
@@ -305,11 +366,96 @@ mod tests {
         );
     }
 
-    #[test]
-    fn table_shape_matches_published_files() {
-        if missing_for_test() {
-            return;
+    /// `tables` in the layout of the published files: a header line per
+    /// section, four values per line, CRLF.
+    fn as_published_text(
+        names: [&str; 3],
+        grid: &[f64],
+        mean: &[f64],
+        basis: &[Vec<f64>],
+    ) -> String {
+        let mut text = String::new();
+        let mut section = |name: &str, values: &[f64]| {
+            text += &format!("{name} =\r\n");
+            for line in values.chunks(4) {
+                let line: Vec<String> = line.iter().map(|v| format!("{v:e}")).collect();
+                text += &format!("   {}\r\n", line.join("   "));
+            }
+        };
+        section(names[0], grid);
+        section(names[1], mean);
+        for (j, values) in basis.iter().enumerate() {
+            section(&format!("{}{})", names[2], j + 1), values);
         }
+        text
+    }
+
+    #[test]
+    fn parser_reads_the_published_layout() {
+        let t = synthetic_tables();
+        let text = as_published_text(
+            ["B", "g0", "hinv("],
+            &t.inverse_grid,
+            &t.inverse_mean,
+            &t.inverse_basis,
+        );
+        let (grid, mean, basis) = parse_tables(&text, "g0", "hinv(").unwrap();
+        assert_eq!(grid, t.inverse_grid);
+        assert_eq!(mean, t.inverse_mean);
+        assert_eq!(basis, t.inverse_basis);
+
+        // A section that is short or missing is an error, not a shorter model.
+        let cut = text.rfind("\r\n   ").unwrap();
+        let err = parse_tables(&text[..cut], "g0", "hinv(").unwrap_err();
+        assert!(err.contains("hinv(25)"), "{err}");
+        let err = parse_tables(&text, "f0", "hinv(").unwrap_err();
+        assert!(err.contains("missing section \"f0\""), "{err}");
+    }
+
+    #[test]
+    fn missing_or_foreign_tables_are_refused() {
+        let err = load_tables(None).unwrap_err();
+        assert!(err.contains(EMOR_DIR_ENV), "{err}");
+        let dir = tempfile::tempdir().unwrap();
+        let err = load_tables(Some(dir.path())).unwrap_err();
+        assert!(err.contains("emor.txt, which could not be read"), "{err}");
+        std::fs::write(dir.path().join("emor.txt"), "E =\r\n0 1\r\n").unwrap();
+        let err = load_tables(Some(dir.path())).unwrap_err();
+        assert!(err.contains("is not the published EMoR table"), "{err}");
+    }
+
+    /// The solver tests may only stand on the made-up model if it is a valid
+    /// one.
+    #[test]
+    fn synthetic_model_is_well_formed() {
+        let t = synthetic_tables();
+        validate_grid(&t.response_grid, "response").unwrap();
+        validate_grid(&t.inverse_grid, "inverse").unwrap();
+        validate_curve(&t.response_mean, "f0").unwrap();
+        validate_curve(&t.inverse_mean, "g0").unwrap();
+        for basis in [&t.response_basis, &t.inverse_basis] {
+            assert_eq!(basis.len(), EMOR_BASIS_COUNT);
+            for (i, a) in basis.iter().enumerate() {
+                for (j, b) in basis.iter().enumerate() {
+                    let dot: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();
+                    close(dot, f64::from(u8::from(i == j)), 1e-9, "basis product");
+                }
+            }
+        }
+        for (x, y) in t.response_grid.iter().zip(&t.response_mean) {
+            close(
+                interp(&t.inverse_grid, &t.inverse_mean, *y),
+                *x,
+                1e-5,
+                "g0(f0(x))",
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the published EMoR tables in AURASTITCH_EMOR_DIR"]
+    fn table_shape_matches_published_files() {
+        use_published_tables_for_test();
         let t = tables();
         assert_eq!(t.response_grid.len(), EMOR_SAMPLES);
         assert_eq!(t.response_mean.len(), EMOR_SAMPLES);
@@ -332,10 +478,9 @@ mod tests {
     /// Sample values pinned against the published tables (grid node 256 and
     /// 512 of each series; exact digits as printed in the files).
     #[test]
+    #[ignore = "needs the published EMoR tables in AURASTITCH_EMOR_DIR"]
     fn pinned_sample_values() {
-        if missing_for_test() {
-            return;
-        }
+        use_published_tables_for_test();
         let t = tables();
         // Grid nodes are not exactly k/1023-fractions; evaluate at the stored
         // nodes (interp at an exact node returns the node value exactly).
@@ -387,9 +532,7 @@ mod tests {
 
     #[test]
     fn means_are_monotone_and_clamp() {
-        if missing_for_test() {
-            return;
-        }
+        use_synthetic_tables_for_test();
         // Monotonicity is validated at parse time; re-assert on the accessors
         // over the full grid plus clamped out-of-domain inputs.
         let t = tables();
@@ -414,9 +557,7 @@ mod tests {
     /// pinned to 0/1 at the domain ends.
     #[test]
     fn basis_vectors_are_endpoint_anchored() {
-        if missing_for_test() {
-            return;
-        }
+        use_synthetic_tables_for_test();
         for j in 0..EMOR_BASIS_COUNT {
             close(response_basis(0.0, j), 0.0, 1e-15, "h(0)");
             assert!(
@@ -441,10 +582,9 @@ mod tests {
     /// the measured published deviation (max ≈0.0572), exact at the
     /// endpoints only.
     #[test]
+    #[ignore = "needs the published EMoR tables in AURASTITCH_EMOR_DIR"]
     fn mean_roundtrip_within_published_model_deviation() {
-        if missing_for_test() {
-            return;
-        }
+        use_published_tables_for_test();
         let t = tables();
         let mut max_err = 0.0f64;
         for i in 0..EMOR_SAMPLES {
@@ -465,9 +605,7 @@ mod tests {
     /// for moderate coefficients (the shape the photometric fitter uses).
     #[test]
     fn combined_inverse_curve_stays_bounded_for_moderate_coeffs() {
-        if missing_for_test() {
-            return;
-        }
+        use_synthetic_tables_for_test();
         let t = tables();
         let coeffs = [0.5, -0.5, 0.25];
         for i in 0..EMOR_SAMPLES {

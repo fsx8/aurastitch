@@ -1991,9 +1991,18 @@ mod tests {
     /// 16-bit synthetic captures, with the reference gauge exact.
     #[test]
     fn lm_recovers_synthetic_ground_truth() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
+        recover_ground_truth();
+    }
+
+    #[test]
+    #[ignore = "needs the published EMoR tables in AURASTITCH_EMOR_DIR"]
+    fn lm_recovers_ground_truth_with_the_published_tables() {
+        crate::photometric::emor::use_published_tables_for_test();
+        recover_ground_truth();
+    }
+
+    fn recover_ground_truth() {
         let coeffs_true = [0.3, -0.2, 0.1];
         let x_true: [f64; 4] = [0.0, 0.7, -0.45, 0.3];
         let vig_true = VignettingParams {
@@ -2008,76 +2017,6 @@ mod tests {
         let seeds = vec![ImageGain::default(); 4];
         let masks = BTreeMap::new();
         let ctx = fit_ctx(&fx, ResponseFitParams::default(), &seeds, &masks);
-
-        // PROBE (temporary): cost at the exact ground truth.
-        {
-            let (samples, goi, gids, grmin) =
-                gather_samples(&ctx, 4, &std::collections::BTreeSet::new()).unwrap();
-            let layout =
-                ParamLayout::build(4, 3, 0, &std::collections::BTreeSet::new(), false, false, 1);
-            let prob = FitProblem {
-                layout,
-                samples,
-                group_of_image: goi,
-                group_terms: vec![3usize; gids.len()],
-                group_r_min: grmin,
-                reg: ctx.params.regularization,
-                flare_ridge: 0.0,
-                exposure_prior: ctx.params.exposure_prior_weight,
-                wb_prior: 0.0,
-                response_prior: ctx.params.response_prior_weight,
-                x_seed: vec![0.0; 4],
-                endlimit_log: Some(0.25f64.ln()),
-                rows: Vec::new(),
-                supports: Vec::new(),
-                cancel: None,
-            };
-            let mut prob = prob;
-            prob.build_rows_and_supports();
-            let mut theta = vec![0.0f64; prob.layout.total];
-            for (slot, v) in theta.iter_mut().take(3).zip(coeffs_true) {
-                *slot = v;
-            }
-            theta[3] = x_true[1];
-            theta[4] = x_true[2];
-            theta[5] = x_true[3];
-            theta[6] = -0.5;
-            theta[7] = 0.15;
-            let rr = prob.residuals(&theta);
-            let cost = 0.5 * rr.iter().map(|v| v * v).sum::<f64>();
-            eprintln!("PROBE cost_at_truth={cost:.6e} n_rows={}", rr.len());
-            // PROBE: LM started exactly at truth — does it stay?
-            let (t2, it2, conv2, r2) = lm_solve(&prob, theta.clone(), 50).unwrap();
-            let cost2 = 0.5 * r2.iter().map(|v| v * v).sum::<f64>();
-            let p2 = ModelParams::decode(&prob.layout, &t2);
-            eprintln!(
-                "PROBE lm_from_truth: it={it2} conv={conv2} cost={cost2:.3e} c={:?} x={:?} b={:?}",
-                &p2.coeffs[..3],
-                &p2.x[..4],
-                p2.b[0]
-            );
-            let mut ranked: Vec<(usize, f64)> = rr
-                .iter()
-                .take(prob.samples.len() * 3)
-                .enumerate()
-                .map(|(i, v)| (i, v.abs()))
-                .collect();
-            ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-            let coeffs_t = [0.3, -0.2, 0.1, 0.0, 0.0];
-            for &(i, mag) in ranked.iter().take(6) {
-                let ch = i % 3;
-                let smp = &prob.samples[i / 3];
-                let x_true_s: [f64; 4] = [0.0, 0.6, -0.45, 0.3];
-                let ea = inverse_response(&coeffs_t, smp.pa[ch]) * (0.0 - x_true_s[smp.a]).exp();
-                let eb = inverse_response(&coeffs_t, smp.pb[ch]) * (0.0 - x_true_s[smp.b]).exp();
-                eprintln!(
-                    "PROBE worst |r|={mag:.5} img=({},{}) ch={ch} pa={:.6} pb={:.6} Ea={:.6} Eb={:.6} ra={:.4} rb={:.4}",
-                    smp.a, smp.b, smp.pa[ch], smp.pb[ch], ea, eb, smp.ra, smp.rb
-                );
-            }
-            let over = ranked.iter().filter(|(_, m)| *m > 0.01).count();
-            eprintln!("PROBE rows_over_0.01: {over} / {}", ranked.len());
-        }
 
         let res = fit_response(&ctx).expect("fit must succeed");
 
@@ -2129,9 +2068,7 @@ mod tests {
     /// and the JSON cache round-trip preserves them exactly.
     #[test]
     fn fit_is_deterministic_and_json_stable() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let coeffs_true = [0.2, -0.1];
         let x_true: [f64; 4] = [0.0, 0.4, -0.3, 0.2];
         let fx = synthetic_fixture(&coeffs_true, &x_true, None);
@@ -2167,9 +2104,7 @@ mod tests {
     /// the exported asset is the mean table) while exposures still fit.
     #[test]
     fn k0_reduces_to_mean_curve_only() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         // Ground truth IS the mean curve, so a k=0 fit is unbiased.
         let x_true: [f64; 4] = [0.0, 0.6, -0.4, 0.25];
         let fx = synthetic_fixture(&[], &x_true, None);
@@ -2208,9 +2143,7 @@ mod tests {
     /// must fall back with a warning, not fail or fabricate a fit.
     #[test]
     fn degenerate_inputs_fall_back() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         // Single image: no pairs at all.
         let fx = synthetic_fixture(&[], &[0.0], None);
         let seeds = vec![ImageGain::default(); 1];
@@ -2268,9 +2201,7 @@ mod tests {
     /// which is why flare stays default-off.)
     #[test]
     fn flare_recovery_minimal() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let x_true: [f64; 2] = [0.0, 0.5];
         let flare_true: [f64; 2] = [0.0, 0.01];
         // g = mean curve exactly.
@@ -2358,9 +2289,7 @@ mod tests {
     /// additive in scene-linear radiance).
     #[test]
     fn wb_and_flare_recovery() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let coeffs_true = [0.15];
         let x_true: [f64; 4] = [0.0, 0.5, -0.3, 0.2];
         let g = |p: f64| inverse_response(&coeffs_true, p);
@@ -2455,9 +2384,7 @@ mod tests {
     /// helper decodes pixels through it (plus the flare fold).
     #[test]
     fn curve_asset_and_linearization() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let coeffs = [0.2, -0.1];
         let asset = response_curve_asset(&coeffs, "test-curve", "Test");
         asset.validate_basic().expect("asset must validate");
@@ -2524,9 +2451,7 @@ mod tests {
     /// reordering only — bounded tightly below by construction.
     #[test]
     fn sparse_normal_equations_agree_with_the_dense_reference() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let n = 4usize;
         let k = 2usize;
         let layout = ParamLayout::build(n, k, 0, &std::collections::BTreeSet::new(), true, true, 1);
@@ -2628,9 +2553,7 @@ mod tests {
 
     #[test]
     fn lm_reports_convergence_at_lambda_exhausted_stationary_point() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         // A degenerate sample whose two sides are the SAME image: the
         // pairwise residual is then identically zero for EVERY parameter
         // vector (both sides of ln(E_a) - ln(E_b) cancel exactly), so the
@@ -2695,9 +2618,7 @@ mod tests {
     /// and a well-sloped curve near the generating EMoR mean.
     #[test]
     fn noisy_developed_fit_does_not_collapse_the_curve() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let x_true = [0.0, -0.15, -0.1, 0.05];
         let fx = synthetic_fixture(&[0.0, 0.0, 0.0], &x_true, None);
         // 8-bit quantization + deterministic ±8-code noise: the overlap error
@@ -2760,9 +2681,7 @@ mod tests {
     /// fitted curve, not only sRGB-shaped ones — and gains act in radiance.
     #[test]
     fn bake_round_trips_uncorrected_pixels_through_the_fitted_curve() {
-        if crate::photometric::emor::missing_for_test() {
-            return;
-        }
+        crate::photometric::emor::use_synthetic_tables_for_test();
         let coeffs = [0.3, -0.2, 0.1];
         let curve = response_curve_asset(&coeffs, "t", "t");
         let forward = ForwardResponseLut::from_curve(&curve);

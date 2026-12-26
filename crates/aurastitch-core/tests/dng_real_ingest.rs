@@ -1,25 +1,21 @@
 //! Real-camera DNG ingest verification (ADR-0012/DNG).
 //!
 //! Committed fixtures cannot include private camera photos, so this suite
-//! runs only when `AURASTITCH_DNG_TEST_DIR` points at a directory of real
-//! DNG files (the slovenia 9-frame phone-RAW set during development):
+//! is ignored by default. It reads the DNG files in `AURASTITCH_DNG_TEST_DIR`
+//! (the slovenia 9-frame phone-RAW set during development):
 //!
 //! ```text
-//! AURASTITCH_DNG_TEST_DIR=/path/to/dngs cargo test -p aurastitch-core --test dng_real_ingest
+//! AURASTITCH_DNG_TEST_DIR=/path/to/dngs cargo test -p aurastitch-core --test dng_real_ingest -- --ignored
 //! ```
 
 use std::path::PathBuf;
 
-fn dng_dir() -> Option<PathBuf> {
-    std::env::var_os("AURASTITCH_DNG_TEST_DIR").map(PathBuf::from)
-}
-
 #[test]
+#[ignore = "needs real DNG files in AURASTITCH_DNG_TEST_DIR"]
 fn real_dngs_decode_dimensions_and_display_pixels() {
-    let Some(dir) = dng_dir() else {
-        eprintln!("AURASTITCH_DNG_TEST_DIR not set; skipping real-DNG suite");
-        return;
-    };
+    let dir = PathBuf::from(
+        std::env::var_os("AURASTITCH_DNG_TEST_DIR").expect("AURASTITCH_DNG_TEST_DIR is not set"),
+    );
     let mut dngs: Vec<PathBuf> = std::fs::read_dir(&dir)
         .expect("read AURASTITCH_DNG_TEST_DIR")
         .filter_map(|e| e.ok().map(|e| e.path()))

@@ -34,7 +34,9 @@ Release builds refuse the variable.
 ## Optional data that is not in the repository
 
 `.cargo/config.toml` points two variables at the gitignored `local/` folder.
-Tests that need the data skip when it is missing.
+Tests that need the data are ignored by default: run them with
+`cargo test -p aurastitch-core -- --ignored <name>`. The other tests of the EMoR
+response use a small synthetic model.
 
 - `AURASTITCH_EMOR_DIR` (`local/emor`): the published EMoR tables, needed by
   `--photometric-response emor`. See
