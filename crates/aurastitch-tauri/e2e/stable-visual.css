@@ -1,19 +1,11 @@
 /* Injected by playwright.config.ts while a screenshot is taken: keeps the shell
-   visual baselines stable across runs. Fixed system font stack (no
-   web-font load timing), no animations/transitions, hidden carets. */
+   visual baselines stable across runs and machines. One bundled font
+   everywhere, no animations/transitions, hidden carets. */
 *,
 *::before,
 *::after {
   animation: none !important;
   transition: none !important;
   caret-color: transparent !important;
-}
-
-:root,
-body,
-button,
-input,
-select,
-textarea {
-  font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-family: "Inter Variable", sans-serif !important;
 }

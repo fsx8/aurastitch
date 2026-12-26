@@ -15,6 +15,11 @@ concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
+# Runners start cold and have little disk: no incremental data, no debug info.
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
 jobs:
   tauri-frontend:
     name: tauri frontend / ubuntu-latest
@@ -98,7 +103,10 @@ jobs:
       - name: Upload parity evidence (on failure)
         if: failure()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: gl-parity-failures
           path: crates/aurastitch-tauri/test-results/gl-parity/
           if-no-files-found: ignore
@@ -111,9 +119,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
-      # sccache cannot cache incremental units; CI runners are cold each run,
-      # so disable incremental here (local dev keeps it for the warm loop).
-      CARGO_INCREMENTAL: "0"
       RUSTC_WRAPPER: sccache
       # mold link speed on the ELF/Ubuntu runner only; empty elsewhere.
       RUSTFLAGS: ${{ matrix.os == 'ubuntu-latest' && '-C link-arg=-fuse-ld=mold' || '' }}
@@ -199,7 +204,10 @@ jobs:
       - name: Upload validation reports
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: validation-reports
           path: out/validate/*.json
           if-no-files-found: ignore
@@ -228,7 +236,10 @@ jobs:
       - name: Upload GPU parity artifacts (if any)
         if: always()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: gpu-parity-${{ matrix.os }}
           path: target/gpu_parity/**
           if-no-files-found: ignore
@@ -266,7 +277,10 @@ jobs:
       - name: Upload container smoke outputs
         if: always()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: container-headless-smoke
           path: out/*.png
           if-no-files-found: ignore
@@ -325,7 +339,10 @@ jobs:
       - name: Upload quality-lab review artifacts
         if: always()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: panorama-quality-lab
           path: target/quality-lab-ci/quality_lab/**
           if-no-files-found: ignore
@@ -339,12 +356,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: gpu-compile
-      - name: Compile GPU-enabled crates (no-run)
+      - name: Check GPU-enabled crates and their tests
         run: |
-          cargo test -p aurastitch-gpu --features wgpu --no-run
-          cargo test -p aurastitch-core --features gpu --no-run
-          cargo test -p aurastitch-pipeline --features gpu --no-run
-          cargo test -p aurastitch-cli --features gpu --no-run
+          cargo check --tests \
+            -p aurastitch-gpu -p aurastitch-core -p aurastitch-pipeline -p aurastitch-cli \
+            --features aurastitch-gpu/wgpu,aurastitch-core/gpu,aurastitch-pipeline/gpu,aurastitch-cli/gpu
 
   feature-gates:
     # Optional feature surfaces (gpu/wgpu, jxl-encode) are invisible to the
@@ -425,7 +441,10 @@ jobs:
       - name: Upload baseline diff artifacts (if any)
         if: always()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: baseline-diffs
           path: target/quality-lab/**
           if-no-files-found: ignore
@@ -458,7 +477,10 @@ jobs:
       - name: Upload stress report
         if: always()
         uses: actions/upload-artifact@v4
+        # Only for review: a full artifact store must not fail the checks.
+        continue-on-error: true
         with:
+          retention-days: 7
           name: big-pano-stress-report
           path: target/big-pano-stress/stress_report.json
           if-no-files-found: ignore

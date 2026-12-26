@@ -13,6 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // CI renders WebGL in software on two cores.
+  timeout: process.env.CI ? 90_000 : 30_000,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   snapshotPathTemplate: "{testDir}/__screenshots__/workbench/{arg}{ext}",
   use: {
@@ -38,7 +40,16 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      use: { ...devices["Desktop Safari"] },
+      // The preset claims macOS, and the app picks Cmd or Ctrl from that. Off
+      // macOS, say what WebKitGTK says.
+      use:
+        process.platform === "darwin"
+          ? { ...devices["Desktop Safari"] }
+          : {
+              ...devices["Desktop Safari"],
+              userAgent:
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+            },
       testIgnore: /shell-screenshots|pe-gl-render|pe-gl-parity/,
     },
     {

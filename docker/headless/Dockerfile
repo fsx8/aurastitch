@@ -6,7 +6,7 @@
 # - Builds the default features (no GPU) for portability.
 # - rust-toolchain.toml pins the compiler; RUST_IMAGE only sets the base image.
 
-ARG RUST_IMAGE=rust:stable-bookworm
+ARG RUST_IMAGE=rust:bookworm
 
 FROM ${RUST_IMAGE} AS builder
 WORKDIR /work
