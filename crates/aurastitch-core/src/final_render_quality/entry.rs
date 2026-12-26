@@ -15,7 +15,7 @@ use crate::Error;
 use super::diagnostics::QualityRenderDiagnostics;
 use super::output::QualityOutput;
 use super::params::QualityRenderParams;
-use super::render_quality_to_output_inner;
+use super::render::render_quality_to_output_inner;
 use super::tiling::RenderTileId;
 
 #[allow(clippy::too_many_arguments)]

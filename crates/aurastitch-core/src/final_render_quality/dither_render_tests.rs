@@ -1,7 +1,14 @@
 //! Render-level dither tests (8-bit RGBA8 quantization boundary).
 
-use super::*;
+use std::collections::BTreeMap;
+
+use image::DynamicImage;
+
+use crate::photometric::exposure::{ExposureResult, ImageGain};
 use crate::render::InMemoryTiledOutput;
+use crate::types::{CameraPose, Projection};
+
+use super::*;
 
 fn cam_yaw(yaw: f64, focal: f64) -> CameraPose {
     let (s, c) = yaw.sin_cos();

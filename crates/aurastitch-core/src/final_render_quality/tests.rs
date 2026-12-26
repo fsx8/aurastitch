@@ -1,8 +1,26 @@
 //! Tests of the quality render.
 
-use super::*;
+use std::collections::BTreeMap;
+
+use image::{DynamicImage, GenericImageView as _};
+
 use crate::blend::gradient::NONE;
+use crate::photometric::exposure::{ExposureResult, ImageGain};
 use crate::render::InMemoryTiledOutput;
+use crate::seam::{SeamMap, DEFAULT_TRANSITION_RADIUS_PX};
+use crate::types::{CameraPose, Projection};
+
+use super::detail_pass::{detail_pass_b_units, DETAIL_FORCE_SINGLE_PASS};
+use super::gpu_setup::has_nonopaque_pixels;
+use super::gradient_pass::gradient_ownership_fallback;
+use super::sample_weight::{window_min_max_real, SeamOwnerMemo, WindowMinMaxScratch};
+use super::tile::{capture_highlight_boost, capture_highlight_offsets};
+use super::tiling::{
+    auto_multiband_levels, camera_angular_width_rad, extend_low_texture_halo,
+    mean_footprint_px_from_angular, multiband_levels_from_mean_footprint, raw_detail_radius,
+    raw_detail_support, wide_halo_tile_size,
+};
+use super::*;
 
 /// The pool is capped at eight workers and bounded by work-tile area:
 /// the usual 1536 px work tiles get all eight, VV-015's 1920 px
