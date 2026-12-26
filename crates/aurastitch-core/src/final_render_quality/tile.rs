@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use image::DynamicImage;
 
-use crate::blend::BlendTileContext;
+use crate::blend::{BlendTileContext, TileRGBA};
 use crate::photometric::exposure::ImageGain;
 use crate::render::MaskImage;
 use crate::types::CameraPose;
@@ -136,29 +136,16 @@ pub(super) fn render_tile_rgba8(
         gains,
         sources,
         vignetting,
-        effective_blend,
         gradient_post,
         n,
         tiles_x,
-        feather_radius,
-        auto_feather,
-        auto_end,
-        highlight_offsets,
         raw_detail_radius,
         detail_store,
-        hole_area,
-        blender,
         external_layers_ref,
         ..
     } = *ctx;
-    let hole_area_eligible = |x: u32, y: u32| match hole_area {
-        crate::fill::area::HoleAreaSource::Staged(s) => s.area_eligible(x, y),
-        _ => true,
-    };
     #[cfg(not(feature = "gpu"))]
     let _ = gpu;
-    #[cfg(not(feature = "gpu"))]
-    let _ = feather_radius;
     let x0 = chunk.tile_x0;
     let y0 = chunk.tile_y0;
     let tw = chunk.tile_w;
@@ -271,209 +258,16 @@ pub(super) fn render_tile_rgba8(
         );
     }
 
-    let score_tiles = if params.exposure_fusion && params.exposure_fusion_single {
-        // Fusion-single (`exposurefusesinglebrackets`): collapse
-        // each image's 0/-1/+1 EV variants into one blend input — fused
-        // colors go back into the image tiles, the summed normalized
-        // variant score becomes the score tile. The variants inherit the
-        // parent's (already seam-weighted) weight tile, so seams and
-        // ownership are untouched; only the fusion weighting/compositing
-        // inside each image's own footprint sees them.
-        Some(crate::blend::score::fusion_single_fuse_tiles_and_validity(
-            &mut image_tiles_rgb,
-            &weight_tiles,
-            Some(&validity_tiles),
-            work_w,
-            work_h,
-            params.fusion_score_params(),
-        ))
-    } else {
-        params.exposure_fusion.then(|| {
-            crate::blend::score::fusion_score_tiles_with_params_and_validity(
-                &image_tiles_rgb,
-                &weight_tiles,
-                work_w,
-                work_h,
-                params.fusion_score_params(),
-                Some(&validity_tiles),
-            )
-        })
-    };
-    // Default fusion recipe: the fusion runs in gamma
-    // (code) space, so the tiles are sRGB-encoded in place BEFORE the
-    // blend (scores above were computed from the linear tiles — the
-    // recipe's score encodes internally). Paired with the code-space
-    // post-step below. Only this recipe's renders encode; `ExposureWeighted` tiles
-    // are untouched. The GPU blend path consumes the SAME encoded tiles
-    // and CPU-computed scores (the kernels are domain-agnostic weighted
-    // averages).
-    let fusion_code_space = params.exposure_fusion
-        && params.exposure_fusion_algorithm == crate::blend::score::FusionAlgorithm::Default;
-    if fusion_code_space {
-        crate::blend::score::fusion_tiles_linear_to_code_space(&mut image_tiles_rgb);
-    }
-    if !highlight_offsets.is_empty() {
-        capture_highlight_boost(&mut image_tiles_rgb, &validity_tiles, highlight_offsets);
-    }
-    crate::blend::soften_low_texture_seams(
-        &image_tiles_rgb,
+    let mut blended = compose_tile(
+        ctx,
+        gpu,
+        chunk,
+        &mut image_tiles_rgb,
         &mut weight_tiles,
         &validity_tiles,
-        work_w,
-        work_h,
-        auto_feather,
-        auto_end.saturating_sub(work_y0),
-    );
-    let blend_ctx = BlendTileContext {
-        tile_w: work_w,
-        tile_h: work_h,
-        image_tiles_rgb: &image_tiles_rgb,
-        weight_tiles: &weight_tiles,
-        score_tiles: score_tiles.as_deref(),
-        validity_tiles: Some(&validity_tiles),
-    };
-
-    // GPU multiband blend attempt. Any failure (device loss, capacity
-    // mismatch, dispatch error) records its reason and falls back to the
-    // CPU blender for this tile AND the rest of the render (the CPU
-    // blender is the reference and the fallback; --gpu off never enters
-    // this branch because gpu_blend_supported requires params.gpu).
-    #[cfg(feature = "gpu")]
-    let on_gpu = blend_tile_gpu(gpu, &blend_ctx, feather_radius);
-    #[cfg(not(feature = "gpu"))]
-    let on_gpu = None;
-    let mut blended = match on_gpu {
-        Some(tile) => tile,
-        None => blender.blend_tile(&blend_ctx)?,
-    };
-
-    if effective_blend == BlendMode::MultibandShadowLimit && !params.exposure_fusion {
-        crate::blend::limit_blend_shadow_undershoot(
-            &mut blended.rgba,
-            &image_tiles_rgb,
-            &validity_tiles,
-            &coverage,
-        );
-    }
-
-    // Output gain of the `ExposureWeighted` arm: its fused result carries a
-    // 0.730 linear-light gain, applied here — the earliest shared point
-    // where the fused tile exists as a whole (before hole
-    // fill/patches/tonemap/encode). Only this arm's renders are scaled; the
-    // default recipe's gain is the code-space constant below. RGB channels
-    // only: alpha is coverage, not fused content.
-    if params.exposure_fusion
-        && params.exposure_fusion_algorithm
-            == crate::blend::score::FusionAlgorithm::ExposureWeighted
-    {
-        for px in blended.rgba.as_chunks_mut::<4>().0 {
-            px[0] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
-            px[1] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
-            px[2] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
-        }
-    }
-
-    // Default fusion recipe post-step: the blended
-    // result left the blender in gamma (code) space; fold the recipe's
-    // 0.925 code-space gain in and decode back to linear here — the
-    // earliest shared point where the fused tile exists as a whole (the
-    // same site as the `ExposureWeighted` gain above). Only this recipe's renders
-    // pass through it. RGB channels only: alpha is coverage, not fused
-    // content.
-    if fusion_code_space {
-        crate::blend::score::fusion_output_code_space_to_linear(&mut blended.rgba);
-    }
-
-    // CPU-stays (GPU wiring note, 2026-10-13): the tested GPU fill kernel
-    // (`aurastitch_gpu::render_kernels::fill_diffuse`) is near-exact but
-    // NOT byte-exact vs this CPU reference (f32 neighbor sums vs the CPU's
-    // f64; measured ≤1.2e-7 linear). The u8 path absorbs that residual in
-    // the byte encode; these wide-precision inners keep byte-exact
-    // contracts (the rgb16 GPU gate asserts EXACT), so the diffusion here
-    // stays CPU this pass.
-    if params.hole_fill.mode != crate::fill::HoleFillMode::Off
-        && params.hole_fill.max_area != 0
-        && coverage.contains(&0)
-    {
-        // Eligibility is per PIXEL and schedule-independent: a hole pixel
-        // fills iff a valid (non-hole) pixel lies within the fill reach of
-        // it — exactly the region the Jacobi diffusion can influence — AND
-        // its global connected hole component's pixel area is within
-        // `hole_fill.max_area` (`HoleAreaSource::Staged`; region-limited
-        // preview renders run reach-only, a documented preview divergence).
-        // The reach equals the iteration count and the halo is `max(128,
-        // iterations)`, so the reach ball of every CENTER-crop pixel lies
-        // fully inside the work tile and every tile commits the same
-        // decision for the same pixel. The historical per-tile count could
-        // disagree across a tile boundary inside one connected hole (one
-        // side filled, the other stayed) — an alpha seam aligned to the
-        // tile grid. Halo holes still diffuse (they are cropped; filling
-        // them only improves neighboring tiles' boundary conditions), but
-        // only reachable, area-eligible pixels commit.
-        let reach = crate::fill::fill_reach_for_iterations(params.hole_fill.iterations);
-        let cx0 = (chunk.tile_x0 - chunk.work_x0) as usize;
-        let cy0 = (chunk.tile_y0 - chunk.work_y0) as usize;
-        let cw = blended.w as usize;
-        let mut is_hole = vec![0u8; coverage.len()];
-        for (dst, src) in is_hole.iter_mut().zip(coverage.iter()) {
-            *dst = if *src == 0 { 1 } else { 0 };
-        }
-        let mut reachable = vec![0u8; coverage.len()];
-        crate::fill::reachable_hole_mask(blended.w, blended.h, &is_hole, reach, &mut reachable);
-        let fillable = (0..chunk.tile_h as usize).any(|row| {
-            let base = (cy0 + row) * cw + cx0;
-            (0..chunk.tile_w as usize).any(|col| {
-                reachable[base + col] == 1
-                    && hole_area_eligible(chunk.tile_x0 + col as u32, chunk.tile_y0 + row as u32)
-            })
-        });
-        if fillable {
-            // GPU fill attempt (u8 path): the kernel mirrors
-            // `fill::diffuse_fill_rgba` op-for-op (Jacobi ping-pong,
-            // near-exact ≤1.2e-7 measured) and returns a fresh RGBA f32
-            // buffer that replaces `blended.rgba`. Any Err records its
-            // reason, counts this tile as CPU fallback, and disables the
-            // stage for the remainder of the render — the CPU call below
-            // stays the reference and the fallback.
-            #[cfg(feature = "gpu")]
-            let filled_on_gpu =
-                fill_tile_gpu(gpu, &mut blended, &is_hole, params.hole_fill.iterations);
-            #[cfg(not(feature = "gpu"))]
-            let filled_on_gpu = false;
-            if !filled_on_gpu {
-                crate::fill::diffuse_fill_rgba(
-                    blended.w,
-                    blended.h,
-                    &mut blended.rgba,
-                    &is_hole,
-                    params.hole_fill.iterations,
-                );
-            }
-            // Diffused pixels are real content now; without this the
-            // alpha pass below would punch holes exactly where the
-            // fill just repaired them. Only reachable, area-eligible
-            // pixels commit: what the diffusion cannot influence — or
-            // what belongs to an over-limit connected component — stays
-            // unfilled instead of committing a near-black patch (the
-            // schedule-independent eligibility contract above).
-            for (idx, ((c, h), r)) in coverage
-                .iter_mut()
-                .zip(is_hole.iter())
-                .zip(reachable.iter())
-                .enumerate()
-            {
-                if *h == 1
-                    && *r == 1
-                    && hole_area_eligible(
-                        chunk.work_x0 + (idx % cw) as u32,
-                        chunk.work_y0 + (idx / cw) as u32,
-                    )
-                {
-                    *c = 1;
-                }
-            }
-        }
-    }
+        &coverage,
+    )?;
+    fill_tile_holes(ctx, gpu, chunk, &mut blended, &mut coverage);
 
     // Apply patches after blending and hole fill.
     if !params.patches.is_empty() {
@@ -570,4 +364,254 @@ pub(super) fn render_tile_rgba8(
         None,
     )?;
     Ok(used_gpu)
+}
+
+/// Blend a tile's warped plates: fusion scores, seam softening, the blend and
+/// the gains that belong to the fusion recipe.
+fn compose_tile(
+    ctx: &TileLoopCtx<'_>,
+    gpu: Option<&GpuShared<'_, '_>>,
+    chunk: &crate::render::RenderChunk,
+    image_tiles_rgb: &mut [Vec<f32>],
+    weight_tiles: &mut [Vec<f32>],
+    validity_tiles: &[Vec<u8>],
+    coverage: &[u8],
+) -> Result<TileRGBA, Error> {
+    let TileLoopCtx {
+        params,
+        effective_blend,
+        feather_radius,
+        auto_feather,
+        auto_end,
+        highlight_offsets,
+        blender,
+        ..
+    } = *ctx;
+    #[cfg(not(feature = "gpu"))]
+    let _ = (gpu, feather_radius);
+    let (work_y0, work_w, work_h) = (chunk.work_y0, chunk.work_w, chunk.work_h);
+
+    let score_tiles = if params.exposure_fusion && params.exposure_fusion_single {
+        // Fusion-single (`exposurefusesinglebrackets`): collapse
+        // each image's 0/-1/+1 EV variants into one blend input — fused
+        // colors go back into the image tiles, the summed normalized
+        // variant score becomes the score tile. The variants inherit the
+        // parent's (already seam-weighted) weight tile, so seams and
+        // ownership are untouched; only the fusion weighting/compositing
+        // inside each image's own footprint sees them.
+        Some(crate::blend::score::fusion_single_fuse_tiles_and_validity(
+            image_tiles_rgb,
+            weight_tiles,
+            Some(validity_tiles),
+            work_w,
+            work_h,
+            params.fusion_score_params(),
+        ))
+    } else {
+        params.exposure_fusion.then(|| {
+            crate::blend::score::fusion_score_tiles_with_params_and_validity(
+                image_tiles_rgb,
+                weight_tiles,
+                work_w,
+                work_h,
+                params.fusion_score_params(),
+                Some(validity_tiles),
+            )
+        })
+    };
+    // Default fusion recipe: the fusion runs in gamma
+    // (code) space, so the tiles are sRGB-encoded in place BEFORE the
+    // blend (scores above were computed from the linear tiles — the
+    // recipe's score encodes internally). Paired with the code-space
+    // post-step below. Only this recipe's renders encode; `ExposureWeighted` tiles
+    // are untouched. The GPU blend path consumes the SAME encoded tiles
+    // and CPU-computed scores (the kernels are domain-agnostic weighted
+    // averages).
+    let fusion_code_space = params.exposure_fusion
+        && params.exposure_fusion_algorithm == crate::blend::score::FusionAlgorithm::Default;
+    if fusion_code_space {
+        crate::blend::score::fusion_tiles_linear_to_code_space(image_tiles_rgb);
+    }
+    if !highlight_offsets.is_empty() {
+        capture_highlight_boost(image_tiles_rgb, validity_tiles, highlight_offsets);
+    }
+    crate::blend::soften_low_texture_seams(
+        image_tiles_rgb,
+        weight_tiles,
+        validity_tiles,
+        work_w,
+        work_h,
+        auto_feather,
+        auto_end.saturating_sub(work_y0),
+    );
+    let blend_ctx = BlendTileContext {
+        tile_w: work_w,
+        tile_h: work_h,
+        image_tiles_rgb,
+        weight_tiles,
+        score_tiles: score_tiles.as_deref(),
+        validity_tiles: Some(validity_tiles),
+    };
+
+    // GPU multiband blend attempt. Any failure (device loss, capacity
+    // mismatch, dispatch error) records its reason and falls back to the
+    // CPU blender for this tile AND the rest of the render (the CPU
+    // blender is the reference and the fallback; --gpu off never enters
+    // this branch because gpu_blend_supported requires params.gpu).
+    #[cfg(feature = "gpu")]
+    let on_gpu = blend_tile_gpu(gpu, &blend_ctx, feather_radius);
+    #[cfg(not(feature = "gpu"))]
+    let on_gpu = None;
+    let mut blended = match on_gpu {
+        Some(tile) => tile,
+        None => blender.blend_tile(&blend_ctx)?,
+    };
+
+    if effective_blend == BlendMode::MultibandShadowLimit && !params.exposure_fusion {
+        crate::blend::limit_blend_shadow_undershoot(
+            &mut blended.rgba,
+            image_tiles_rgb,
+            validity_tiles,
+            coverage,
+        );
+    }
+
+    // Output gain of the `ExposureWeighted` arm: its fused result carries a
+    // 0.730 linear-light gain, applied here — the earliest shared point
+    // where the fused tile exists as a whole (before hole
+    // fill/patches/tonemap/encode). Only this arm's renders are scaled; the
+    // default recipe's gain is the code-space constant below. RGB channels
+    // only: alpha is coverage, not fused content.
+    if params.exposure_fusion
+        && params.exposure_fusion_algorithm
+            == crate::blend::score::FusionAlgorithm::ExposureWeighted
+    {
+        for px in blended.rgba.as_chunks_mut::<4>().0 {
+            px[0] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
+            px[1] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
+            px[2] *= crate::blend::score::EXPOSURE_WEIGHT_GAIN as f32;
+        }
+    }
+
+    // Default fusion recipe post-step: the blended
+    // result left the blender in gamma (code) space; fold the recipe's
+    // 0.925 code-space gain in and decode back to linear here — the
+    // earliest shared point where the fused tile exists as a whole (the
+    // same site as the `ExposureWeighted` gain above). Only this recipe's renders
+    // pass through it. RGB channels only: alpha is coverage, not fused
+    // content.
+    if fusion_code_space {
+        crate::blend::score::fusion_output_code_space_to_linear(&mut blended.rgba);
+    }
+
+    Ok(blended)
+}
+
+/// Fill the tile's holes by diffusion and mark what was filled as covered.
+fn fill_tile_holes(
+    ctx: &TileLoopCtx<'_>,
+    gpu: Option<&GpuShared<'_, '_>>,
+    chunk: &crate::render::RenderChunk,
+    blended: &mut TileRGBA,
+    coverage: &mut [u8],
+) {
+    let TileLoopCtx {
+        params, hole_area, ..
+    } = *ctx;
+    #[cfg(not(feature = "gpu"))]
+    let _ = gpu;
+    let hole_area_eligible = |x: u32, y: u32| match hole_area {
+        crate::fill::area::HoleAreaSource::Staged(s) => s.area_eligible(x, y),
+        _ => true,
+    };
+
+    // CPU-stays (GPU wiring note, 2026-10-13): the tested GPU fill kernel
+    // (`aurastitch_gpu::render_kernels::fill_diffuse`) is near-exact but
+    // NOT byte-exact vs this CPU reference (f32 neighbor sums vs the CPU's
+    // f64; measured ≤1.2e-7 linear). The u8 path absorbs that residual in
+    // the byte encode; these wide-precision inners keep byte-exact
+    // contracts (the rgb16 GPU gate asserts EXACT), so the diffusion here
+    // stays CPU this pass.
+    if params.hole_fill.mode != crate::fill::HoleFillMode::Off
+        && params.hole_fill.max_area != 0
+        && coverage.contains(&0)
+    {
+        // Eligibility is per PIXEL and schedule-independent: a hole pixel
+        // fills iff a valid (non-hole) pixel lies within the fill reach of
+        // it — exactly the region the Jacobi diffusion can influence — AND
+        // its global connected hole component's pixel area is within
+        // `hole_fill.max_area` (`HoleAreaSource::Staged`; region-limited
+        // preview renders run reach-only, a documented preview divergence).
+        // The reach equals the iteration count and the halo is `max(128,
+        // iterations)`, so the reach ball of every CENTER-crop pixel lies
+        // fully inside the work tile and every tile commits the same
+        // decision for the same pixel. The historical per-tile count could
+        // disagree across a tile boundary inside one connected hole (one
+        // side filled, the other stayed) — an alpha seam aligned to the
+        // tile grid. Halo holes still diffuse (they are cropped; filling
+        // them only improves neighboring tiles' boundary conditions), but
+        // only reachable, area-eligible pixels commit.
+        let reach = crate::fill::fill_reach_for_iterations(params.hole_fill.iterations);
+        let cx0 = (chunk.tile_x0 - chunk.work_x0) as usize;
+        let cy0 = (chunk.tile_y0 - chunk.work_y0) as usize;
+        let cw = blended.w as usize;
+        let mut is_hole = vec![0u8; coverage.len()];
+        for (dst, src) in is_hole.iter_mut().zip(coverage.iter()) {
+            *dst = if *src == 0 { 1 } else { 0 };
+        }
+        let mut reachable = vec![0u8; coverage.len()];
+        crate::fill::reachable_hole_mask(blended.w, blended.h, &is_hole, reach, &mut reachable);
+        let fillable = (0..chunk.tile_h as usize).any(|row| {
+            let base = (cy0 + row) * cw + cx0;
+            (0..chunk.tile_w as usize).any(|col| {
+                reachable[base + col] == 1
+                    && hole_area_eligible(chunk.tile_x0 + col as u32, chunk.tile_y0 + row as u32)
+            })
+        });
+        if fillable {
+            // GPU fill attempt (u8 path): the kernel mirrors
+            // `fill::diffuse_fill_rgba` op-for-op (Jacobi ping-pong,
+            // near-exact ≤1.2e-7 measured) and returns a fresh RGBA f32
+            // buffer that replaces `blended.rgba`. Any Err records its
+            // reason, counts this tile as CPU fallback, and disables the
+            // stage for the remainder of the render — the CPU call below
+            // stays the reference and the fallback.
+            #[cfg(feature = "gpu")]
+            let filled_on_gpu = fill_tile_gpu(gpu, blended, &is_hole, params.hole_fill.iterations);
+            #[cfg(not(feature = "gpu"))]
+            let filled_on_gpu = false;
+            if !filled_on_gpu {
+                crate::fill::diffuse_fill_rgba(
+                    blended.w,
+                    blended.h,
+                    &mut blended.rgba,
+                    &is_hole,
+                    params.hole_fill.iterations,
+                );
+            }
+            // Diffused pixels are real content now; without this the
+            // alpha pass below would punch holes exactly where the
+            // fill just repaired them. Only reachable, area-eligible
+            // pixels commit: what the diffusion cannot influence — or
+            // what belongs to an over-limit connected component — stays
+            // unfilled instead of committing a near-black patch (the
+            // schedule-independent eligibility contract above).
+            for (idx, ((c, h), r)) in coverage
+                .iter_mut()
+                .zip(is_hole.iter())
+                .zip(reachable.iter())
+                .enumerate()
+            {
+                if *h == 1
+                    && *r == 1
+                    && hole_area_eligible(
+                        chunk.work_x0 + (idx % cw) as u32,
+                        chunk.work_y0 + (idx / cw) as u32,
+                    )
+                {
+                    *c = 1;
+                }
+            }
+        }
+    }
 }
