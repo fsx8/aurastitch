@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use crate::fill::area::HoleAreaStaging;
 use crate::Error;
 
-use super::context::TileLoopCtx;
+use super::context::{TileLoopCtx, TileProgress};
 use super::detail_pass::{assemble_detail_rect, assemble_detail_window, detail_pass_b_units};
 use super::gpu_stages::{gpu_stage_failed, GpuShared};
 use super::gradient_pass::GradientTileShared;
@@ -30,10 +30,6 @@ pub(super) struct TileSinks<'o, 'h> {
     pub(super) gradient: Option<Mutex<GradientTileShared>>,
     pub(super) holes: Option<Mutex<&'h mut HoleAreaStaging>>,
 }
-
-/// A caller's `(tiles completed, tiles scheduled)` callback; it stays on the
-/// calling thread.
-pub(super) type TileProgress<'p> = Option<&'p mut dyn FnMut(usize, usize)>;
 
 /// What the tile loop did, for the diagnostics.
 pub(super) struct TileLoopOutcome {

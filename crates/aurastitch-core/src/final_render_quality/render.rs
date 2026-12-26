@@ -14,14 +14,14 @@ use crate::types::{CameraPose, Projection};
 use crate::Error;
 
 use super::context::{
-    estimate_seam_align, is_plain_view, PreparedSources, RenderInputs, TileLoopCtx,
+    estimate_seam_align, is_plain_view, PreparedSources, RenderInputs, TileLoopCtx, TileProgress,
 };
 use super::detail_pass::*;
 use super::diagnostics::*;
 use super::gpu_setup::*;
 use super::gpu_stages::*;
-use super::gradient_pass::{GradientSeamStaging, GradientTileShared};
-use super::output::{encode_rgb_to_f32, encode_rgb_to_u8, QualityOutput};
+use super::gradient_pass::{correct_gradient_seams, GradientSeamStaging, GradientTileShared};
+use super::output::QualityOutput;
 use super::params::*;
 use super::plan::{BlendPlan, TilePlan};
 use super::sample_weight::{masks_have_green_preference, SeamOwnerMemo};
@@ -127,7 +127,7 @@ pub(super) fn render_quality_to_output_inner(
     mut diagnostics: Option<&mut QualityRenderDiagnostics>,
     // Observation only: (tiles completed, tiles scheduled) reported between
     // chunk iterations. Never influences render output or ordering.
-    mut tile_progress: Option<&mut dyn FnMut(usize, usize)>,
+    mut tile_progress: TileProgress<'_>,
     // Hole-area eligibility source (fill/area.rs). The u8 inner is the
     // analysis host: `Auto` runs the coverage-only analysis pass here (this
     // same function in `Record` mode) when the area gate is active; the
@@ -1180,120 +1180,18 @@ pub(super) fn render_quality_to_output_inner(
     }
 
     tile_loop.run_detail_pass(&selection, tile, detail_support, &mut tile_progress)?;
-    {
-        if let Some(gradient) = sinks.gradient {
-            let GradientTileShared {
-                mut staging,
-                staged,
-            } = gradient
-                .into_inner()
-                .expect("gradient staging mutex poisoned");
-            if staged.iter().any(|v| !v) {
-                return Err(Error::InvalidControlPoints {
-                    message: "gradient seam blending requires the full in-memory render path \
-                          (no partial/resume tile subsets or tile filters)"
-                        .to_string(),
-                });
-            }
-            // Owner map = the actual-source labels recorded by the tile loop's
-            // ownership fallback: the image that really supplied each staged
-            // pixel's color (seam owner, or the promoted fallback donor where the
-            // owner's warp sample missed), NONE where nothing was staged.
-            // Uncovered pixels contribute no constraints (a fake delta of 0
-            // between two zero-composite owners would drag the field toward zero
-            // — the documented uncovered-pixel behavior in `blend::gradient`).
-            // Following the actual source (rather than the raw seam label map)
-            // keeps the interface constraints measured between the images whose
-            // colors really meet at every pixel, including the fallback pixels.
-            let owner = std::mem::take(&mut staging.owner);
-            let correction = crate::blend::gradient::GradientSeamCorrection::solve(
-                out_w,
-                out_h,
-                &staging.rgb,
-                &owner,
-                &crate::blend::gradient::GradientSeamParams::default(),
-            )?;
-            correction.apply(&mut staging.rgb, &owner);
-            let gradient_progress_total = order.iter().filter(|tid| grid.contains(tid)).count();
-            let mut gradient_progress_done: usize = 0;
-            for tid in order {
-                if !grid.contains(tid) {
-                    continue;
-                }
-                let chunk = grid.chunk(tid);
-                let x0 = chunk.tile_x0;
-                let y0 = chunk.tile_y0;
-                let tw = chunk.tile_w;
-                let th = chunk.tile_h;
-                if let Some(cb) = tile_progress.as_mut() {
-                    cb(gradient_progress_done, gradient_progress_total);
-                }
-                gradient_progress_done += 1;
-                let mut out_tile = vec![0u8; (tw as usize) * (th as usize) * 4];
-                let mut dither_tile_f32 = if params.dither == crate::dither::DitherMode::Off {
-                    Vec::new()
-                } else {
-                    vec![0.0f32; (tw as usize) * (th as usize) * 3]
-                };
-                for row in 0..th as usize {
-                    for col in 0..tw as usize {
-                        let sp = ((y0 as usize + row) * out_w as usize + x0 as usize + col) * 3;
-                        let mut rgb = [staging.rgb[sp], staging.rgb[sp + 1], staging.rgb[sp + 2]];
-                        if let Some(tm) = &params.tonemap {
-                            rgb = crate::hdr::apply_tonemap_to_pixel_with_mode(
-                                rgb,
-                                tm,
-                                params.tonemap_mode,
-                            );
-                        }
-                        let di = (row * (tw as usize) + col) * 4;
-                        if dither_tile_f32.is_empty() {
-                            let c =
-                                encode_rgb_to_u8(rgb, params.color_policy, params.view_transform);
-                            out_tile[di] = c[0];
-                            out_tile[di + 1] = c[1];
-                            out_tile[di + 2] = c[2];
-                        } else {
-                            let e =
-                                encode_rgb_to_f32(rgb, params.color_policy, params.view_transform);
-                            let fi = (row * (tw as usize) + col) * 3;
-                            dither_tile_f32[fi] = e[0];
-                            dither_tile_f32[fi + 1] = e[1];
-                            dither_tile_f32[fi + 2] = e[2];
-                        }
-                        out_tile[di + 3] = if staging.coverage
-                            [(y0 as usize + row) * out_w as usize + x0 as usize + col]
-                            != 0
-                        {
-                            255
-                        } else {
-                            0
-                        };
-                    }
-                }
-                if !dither_tile_f32.is_empty() {
-                    let rgb8 = crate::dither::quantize_rgb_f32_tile(
-                        &dither_tile_f32,
-                        tw,
-                        th,
-                        x0,
-                        y0,
-                        params.dither,
-                    );
-                    for p in 0..(tw as usize) * (th as usize) {
-                        out_tile[p * 4..p * 4 + 3].copy_from_slice(&rgb8[p * 3..p * 3 + 3]);
-                    }
-                }
-                sinks
-                    .out
-                    .lock()
-                    .expect("tile output mutex poisoned")
-                    .write_tile_rgba8(x0, y0, tw, th, &out_tile)
-                    .map_err(|e| Error::InvalidControlPoints {
-                        message: format!("tile write failed: {e}"),
-                    })?;
-            }
-        }
+    if let Some(gradient) = sinks.gradient {
+        let gradient = gradient
+            .into_inner()
+            .expect("gradient staging mutex poisoned");
+        correct_gradient_seams(
+            gradient,
+            &tile_ctx,
+            &grid,
+            order,
+            &sinks.out,
+            &mut tile_progress,
+        )?;
     }
 
     if let Some(diag) = diagnostics {

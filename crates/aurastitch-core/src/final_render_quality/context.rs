@@ -61,6 +61,10 @@ pub(super) struct TileLoopCtx<'a> {
     pub(super) external_layers_ref: Option<&'a BTreeMap<String, crate::patch::ExternalLayerImage>>,
 }
 
+/// A caller's `(tiles completed, tiles scheduled)` callback; it stays on the
+/// calling thread.
+pub(super) type TileProgress<'p> = Option<&'p mut dyn FnMut(usize, usize)>;
+
 /// What the caller hands to a render.
 #[derive(Clone, Copy)]
 pub(super) struct RenderInputs<'a> {
