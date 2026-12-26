@@ -31,6 +31,9 @@ fn ensure_cli_resource() {
     let mut cmd = std::process::Command::new(cargo);
     cmd.current_dir(&workspace_root)
         .env("CARGO_TARGET_DIR", &cli_target_dir)
+        // Under `cargo clippy` this would lint the helper instead of building it.
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env_remove("CLIPPY_ARGS")
         .arg("build")
         .arg("-p")
         .arg("aurastitch-cli")

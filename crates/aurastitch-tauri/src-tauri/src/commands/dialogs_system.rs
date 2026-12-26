@@ -63,7 +63,7 @@ pub(crate) fn open_path(window: tauri::Window, path: String) -> Result<(), Strin
             .arg(path)
             .spawn()
             .map_err(|e| e.to_string())?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(target_os = "macos")]
@@ -81,7 +81,7 @@ pub(crate) fn open_path(window: tauri::Window, path: String) -> Result<(), Strin
             .arg(path)
             .spawn()
             .map_err(|e| e.to_string())?;
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -337,7 +337,7 @@ pub(crate) fn open_external(window: tauri::Window, url: String) -> Result<(), St
             .args(["url.dll,FileProtocolHandler", &url])
             .spawn()
             .map_err(|e| e.to_string())?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(target_os = "macos")]
@@ -355,7 +355,7 @@ pub(crate) fn open_external(window: tauri::Window, url: String) -> Result<(), St
             .arg(&url)
             .spawn()
             .map_err(|e| e.to_string())?;
-        return Ok(());
+        Ok(())
     }
 }
 

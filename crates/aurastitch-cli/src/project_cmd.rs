@@ -908,7 +908,7 @@ pub(crate) fn cmd_open(cmd: Command) -> anyhow::Result<()> {
         c.arg("/C").arg("start").arg("").arg(&target);
         c.spawn()
             .with_context(|| format!("open {}", target.display()))?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(target_os = "macos")]
     {
@@ -924,7 +924,7 @@ pub(crate) fn cmd_open(cmd: Command) -> anyhow::Result<()> {
             .arg(&target)
             .spawn()
             .with_context(|| format!("open {}", target.display()))?;
-        return Ok(());
+        Ok(())
     }
 }
 
