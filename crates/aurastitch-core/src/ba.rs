@@ -2893,8 +2893,9 @@ fn collect_straightening_vectors(
                 let bb = camera_bearing_from_inputs(&obs.image_sizes, cameras, idx, *point_b)?;
                 let wa = rotations[idx] * ba;
                 let wb = rotations[idx] * bb;
-                let n = wa.cross(&wb).normalize();
-                if n.norm() > 1e-3 {
+                // The cross product's length is the sine of the angle between
+                // the ends: too short a line has no usable direction.
+                if let Some(n) = wa.cross(&wb).try_normalize(1e-3) {
                     vectors.push(n);
                 }
             }
@@ -2940,53 +2941,54 @@ pub fn compute_straightening_rotation_angles(
         return Ok((0.0, 0.0));
     }
 
-    // Descent to minimize sum((Rx(p)*Rz(r)*v).y^2)
+    // Minimize sum((Rx(p)*Rz(r)*v).y^2) with damped Gauss-Newton steps, which
+    // scale with the curvature: a fixed gradient step ends short of level for
+    // a few lines and overshoots, up to upside down, for more than a hundred.
     // Matches rotation order in panorama.rs (Rx * Rz) when Yaw is ignored.
-    let mut pitch = 0.0f64;
-    let mut roll = 0.0f64;
-    let mut rate = 0.01; // Increased initial rate
-
-    for _ in 0..1000 {
-        // Increased iterations
-        let sp = pitch.sin();
-        let cp = pitch.cos();
-        let sr = roll.sin();
-        let cr = roll.cos();
-
-        let mut cost = 0.0;
-        let mut dp = 0.0;
-        let mut dr = 0.0;
-
+    let cost_at = |pitch: f64, roll: f64| -> f64 {
+        let ((sp, cp), (sr, cr)) = (pitch.sin_cos(), roll.sin_cos());
+        vectors
+            .iter()
+            .map(|v| (cp * (sr * v.x + cr * v.y) - sp * v.z).powi(2))
+            .sum()
+    };
+    let (mut pitch, mut roll) = (0.0f64, 0.0f64);
+    let mut cost = cost_at(pitch, roll);
+    // Relative to the curvature. It never vanishes, so a direction the lines
+    // say nothing about (a single vertical line leaves one) stays put.
+    let mut damping = 1e-3;
+    for _ in 0..100 {
+        let ((sp, cp), (sr, cr)) = (pitch.sin_cos(), roll.sin_cos());
+        let (mut h_pp, mut h_pr, mut h_rr, mut g_p, mut g_r) = (0.0, 0.0, 0.0, 0.0, 0.0);
         for v in &vectors {
-            let x = v.x;
-            let y = v.y;
-            let z = v.z;
-
-            // y'' = cp*(sr*x + cr*y) - sp*z
-            let term1 = sr * x + cr * y;
-            let y_prime = cp * term1 - sp * z;
-
-            cost += y_prime * y_prime;
-
-            // dy/dp = -sp*term1 - cp*z
-            let d_y_dp = -sp * term1 - cp * z;
-            dp += 2.0 * y_prime * d_y_dp;
-
-            // dy/dr = cp*(cr*x - sr*y)
-            let d_y_dr = cp * (cr * x - sr * y);
-            dr += 2.0 * y_prime * d_y_dr;
+            let tilted = sr * v.x + cr * v.y;
+            let y = cp * tilted - sp * v.z;
+            let y_dp = -sp * tilted - cp * v.z;
+            let y_dr = cp * (cr * v.x - sr * v.y);
+            h_pp += y_dp * y_dp;
+            h_pr += y_dp * y_dr;
+            h_rr += y_dr * y_dr;
+            g_p += y * y_dp;
+            g_r += y * y_dr;
         }
-
-        if cost < 1e-12 {
+        let shift = damping * (h_pp + h_rr);
+        let (a, d) = (h_pp + shift, h_rr + shift);
+        let det = a * d - h_pr * h_pr;
+        if det <= 0.0 || !det.is_finite() {
             break;
         }
-        let grad_norm = (dp * dp + dr * dr).sqrt();
-        if grad_norm > 1e-9 {
-            pitch -= rate * dp;
-            roll -= rate * dr;
-            // Slowly decay rate
-            rate *= 0.995;
+        let step_p = -(d * g_p - h_pr * g_r) / det;
+        let step_r = -(a * g_r - h_pr * g_p) / det;
+        let trial = cost_at(pitch + step_p, roll + step_r);
+        if trial <= cost {
+            pitch += step_p;
+            roll += step_r;
+            cost = trial;
+            damping = (damping * 0.1).max(1e-9);
         } else {
+            damping *= 10.0;
+        }
+        if step_p.hypot(step_r) < 1e-12 {
             break;
         }
     }
@@ -3115,14 +3117,14 @@ pub fn level_second_pass_plan(
         eig.eigenvectors[(1, smallest)],
         eig.eigenvectors[(2, smallest)],
     );
-    // Eigenvector sign is arbitrary; fix it deterministically (largest-|component|
-    // positive, lowest index winning ties) so equal inputs always yield the
-    // same rotation.
-    let mut pivot = 0usize;
-    for i in 1..3 {
-        if up[i].abs() > up[pivot].abs() {
-            pivot = i;
-        }
+    // Eigenvector sign is arbitrary. The solved world is upright (its up is a
+    // camera's up), so up is the direction with a positive y; picking by the
+    // largest component turned views pitched past 45 degrees upside down.
+    // An exactly horizontal one takes its largest component positive (lowest
+    // index winning ties), so equal inputs always yield the same rotation.
+    let mut pivot = 1usize;
+    if up.y.abs() <= 1e-12 {
+        pivot = if up.z.abs() > up.x.abs() { 2 } else { 0 };
     }
     if up[pivot] < 0.0 {
         up = -up;

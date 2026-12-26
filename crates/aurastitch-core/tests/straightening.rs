@@ -66,3 +66,53 @@ fn test_straightening_vertical_line() {
     assert!(pitch_deg.abs() < 1e-1);
     assert!((roll_deg - 5.0).abs() < 1e-1);
 }
+
+#[test]
+fn any_number_of_lines_straightens_fully() {
+    let p = aurastitch_core::lens::LensParams::from_image_size_default(1000, 1000);
+    let (pitch, roll) = (4.0f64.to_radians(), 3.0f64.to_radians());
+    // The world content sits tilted in front of an identity camera, so the
+    // straightening has to undo exactly this rotation.
+    let straighten = nalgebra::Rotation3::from_axis_angle(&nalgebra::Vector3::x_axis(), pitch)
+        * nalgebra::Rotation3::from_axis_angle(&nalgebra::Vector3::z_axis(), roll);
+    let pixel = |x: f64| {
+        let b = straighten.inverse() * nalgebra::Vector3::new(x, 0.0, 1.0);
+        [p.cx + p.fx * b.x / b.z, p.cy - p.fx * b.y / b.z]
+    };
+    let cameras = vec![CameraPose {
+        rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        focal_length_px: p.fx,
+        lens: Some(p),
+        ca: None,
+        translation: None,
+    }];
+    let obs = ObservationsV2 {
+        version: 2,
+        observations: vec![],
+        image_sizes: vec![(1000, 1000)],
+        initial_cameras: cameras.clone(),
+        lens_groups: vec![],
+        image_lens_group_ids: vec!["lg0".to_string()],
+        optimize: Default::default(),
+        viewpoint_images: vec![],
+        rig: None,
+    };
+    for lines in [2usize, 4, 40, 60, 150, 1000] {
+        let constraints: Vec<_> = (0..lines)
+            .map(|i| {
+                let x = -0.5 + (i % 4) as f64 * 0.1;
+                StraightenConstraint::HorizontalLine {
+                    image_idx: 0,
+                    point_a: pixel(x),
+                    point_b: pixel(x + 0.6),
+                }
+            })
+            .collect();
+        let (pitch_deg, roll_deg) =
+            compute_straightening_rotation_angles_v2(&obs, &cameras, &constraints).unwrap();
+        assert!(
+            (pitch_deg - 4.0).abs() < 1e-6 && (roll_deg - 3.0).abs() < 1e-6,
+            "{lines} lines: pitch {pitch_deg}, roll {roll_deg}"
+        );
+    }
+}

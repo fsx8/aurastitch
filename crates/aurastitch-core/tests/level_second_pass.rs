@@ -329,3 +329,75 @@ fn second_pass_is_deterministic_and_v2_matches_v1() {
     let v2 = level_second_pass_plan_v2(&obs_v2, &cameras, &fixture.constraints).unwrap();
     assert_eq!(v2, a);
 }
+
+/// Vertical lines seen by a camera looking `pitch_deg` above the horizon, each through
+/// two points at elevations around the view direction.
+fn verticals_seen_at(pitch_deg: f64) -> (LensParams, Matrix3<f64>, [[[f64; 2]; 2]; 2]) {
+    let p = LensParams::from_image_size_default(1000, 1000);
+    let (s, c) = pitch_deg.to_radians().sin_cos();
+    // World from camera: forward (0, sin, cos), up (0, cos, -sin).
+    let truth = Matrix3::new(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
+    let lines = [-0.25, 0.25].map(|x| {
+        [-12.0f64, 12.0].map(|offset| {
+            let elevation = (pitch_deg + offset).to_radians();
+            pixel_for_bearing(
+                &p,
+                truth.transpose() * Vector3::new(x, elevation.tan(), 1.0),
+            )
+        })
+    });
+    (p, truth, lines)
+}
+
+#[test]
+fn second_pass_keeps_a_steeply_pitched_view_upright() {
+    for pitch_deg in [65.0f64, 46.0, 30.0, -30.0, -46.0, -65.0] {
+        let (p, truth, lines) = verticals_seen_at(pitch_deg);
+        let constraints = lines.map(|[point_a, point_b]| StraightenConstraint::VerticalLine {
+            image_idx: 0,
+            point_a,
+            point_b,
+        });
+        let plan = level_second_pass_plan(
+            &single_camera_obs(p.fx),
+            &[identity_pose(p.fx)],
+            &constraints,
+        )
+        .unwrap();
+        assert!(plan.applied, "{:?}", plan.skipped_reason);
+        assert!(
+            (plan.mean_tilt_before_deg - pitch_deg.abs()).abs() < 1e-6,
+            "pitch {pitch_deg}: tilt {}",
+            plan.mean_tilt_before_deg
+        );
+        let up = plan.rotation * (truth.transpose() * Vector3::y());
+        assert!((up - Vector3::y()).norm() < 1e-9, "pitch {pitch_deg}: {up}");
+    }
+}
+
+#[test]
+fn second_pass_ignores_a_vertical_line_without_length() {
+    let (p, truth, lines) = verticals_seen_at(10.0);
+    let line = |point_a, point_b| StraightenConstraint::VerticalLine {
+        image_idx: 0,
+        point_a,
+        point_b,
+    };
+    // Both ends on (almost) the same spot: the direction between them is
+    // rounding noise, here across the real verticals.
+    let spot = [700.0, 450.0];
+    let constraints = [
+        line(lines[0][0], lines[0][1]),
+        line(lines[1][0], lines[1][1]),
+        line(spot, [spot[0] + 1e-9, spot[1]]),
+    ];
+    let plan = level_second_pass_plan(
+        &single_camera_obs(p.fx),
+        &[identity_pose(p.fx)],
+        &constraints,
+    )
+    .unwrap();
+    let up = plan.rotation * (truth.transpose() * Vector3::y());
+    let tilt = up.y.clamp(-1.0, 1.0).acos().to_degrees();
+    assert!(tilt < 0.01, "a line without length tilts by {tilt} degrees");
+}
