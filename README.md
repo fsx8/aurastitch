@@ -29,6 +29,9 @@ cd crates/aurastitch-tauri && pnpm install && pnpm tauri dev
 Alignment is pure Rust (ORB features and our own bundle adjustment) and needs no
 other library.
 
+macOS is the main platform; Linux is tested in CI. The code also compiles on
+Windows, but nobody tests it there regularly: expect rough edges.
+
 ### Checks
 
 ```bash
