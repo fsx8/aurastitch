@@ -912,6 +912,17 @@ were EXIF-native compass reading, auto-level, provenance, and an opt-out.
   magnetic declination (declared ref used as-is), desktop UI toggle
   (inherits the on-by-default project setting).
 
+**Addendum (2026-12-26): auto-level measures up in the solved world.** The
+solver holds the first image at the identity, so averaging the priors'
+camera-ups (`R_prior·y`) and turning the solved world by it doubled the tilt.
+Each image now contributes `R_solved·R_priorᵀ·y`, which does not depend on yaw;
+the images must agree within 45 degrees, and their mean is made vertical. Sets
+whose cameras have no level horizon in view are still skipped. Priors of weakly
+matched images are restored after the leveling. DJI gimbal and GPano pitch and
+roll have the opposite sign to ours and are converted where a prior becomes a
+rotation. `auto_level_mean_tilt_before_deg` is now the tilt of the solved world.
+Proven on synthetic captures only: no local photo carries tilt data.
+
 ## ADR-0018 — Factory camera/lens database: user-first merge with provenance, factory entries only ever add matches (2026-10-11)
 
 **Context.** The auto-match machinery (`lens_db.rs`, `camera_db.rs`) shipped
@@ -2781,9 +2792,8 @@ that land in it: no measurable gain.
 the left edge of the panorama (`window_offset` in `panorama.rs`); the new
 `real-lookout` set showed it.
 
-**Known limit.** A gain below one turns clipped white into grey. Frames with
-blown-out sky therefore show grey patches (`real-library`, `real-lookout`);
-see `improvement_backlog.md`.
+**Known limit.** A gain below one turned clipped white into grey; solved by
+ADR-0056.
 
 ## ADR-0055 — Vite+, pnpm and React 19 for the desktop frontend (2026-12-26)
 
@@ -2803,3 +2813,75 @@ at 7. CI runs `pnpm run check`, `pnpm test` and the build.
   group at the top, so the import sorter leaves it there.
 - The formatter skips the fixtures the Rust generators write.
 - Accessibility findings are warnings for now; errors fail CI.
+
+## ADR-0056 — Clipped white stays white under gains below one (2026-12-26)
+
+**Context.** Every stage multiplied samples by the exposure and white balance
+gain, clipped or not. A blown sky at gain 0.6 became a grey patch beside the
+white of the next frame, vignetting correction drew a halo into it, and
+deghosting took the difference for motion.
+
+**Decision.** `photometric/clip.rs` applies all per-image gains. Samples of
+integer sources fade from their gain toward the panorama's white (the largest
+gain of the set per channel, at most one) as their darkest channel, read before
+vignetting correction, nears the clip level. The fade is in linear light,
+starts no lower than 0.5, and its width follows the gain (average slope 2).
+Float sources keep the plain gain (ADR-0046). WGSL and GLSL mirror it.
+Deghosting keeps the plain gains and treats a clipped sample as a range up to
+the brightest frame.
+
+**Measured.** Of 23 corpus sets, 16 are byte-identical and seven change only in
+highlights. In `real-library` and `real-lookout` the grey sky is gone. Render
+time is unchanged.
+
+**Rejected.** Fading to 1.0 always (changes sets with one common gain); a luma
+or brightest-channel criterion (colored objects turn white); a fixed fade
+width; faded values in deghosting (a clipped frame then contradicts one that
+resolves the sky).
+
+**Known limits.** Where one frame clips and its neighbour resolves the sky just
+below white, a faint step remains. Strong brackets blended without seams or
+fusion get brighter midtones. EMoR baking applies its own gains.
+
+## ADR-0057 — Min-cut seams go around objects (2026-12-26)
+
+**Context.** The min-cut refine (band 8 for new projects, ADR-0045) was no
+better than no refine: 74.8k px of clearly visible seam over 22 corpus sets
+against 73.0k. Signed averaging hid objects that one frame shows, a seam at the
+rim of the band was free, only 64 pairs were refined, and the frame centre
+outweighed the content.
+
+**Decision.** An edge costs seam length plus the mean absolute difference in
+square-root luma after removing the pair's median offset; 0.01 costs one pixel.
+Rim edges count, every pair is refined, and passes on cells of 16 and 8 solve
+pixels come first. The frame-centre weight is 0.4 inside the min-cut.
+
+**Measured.** 34.7k px of clearly visible seam (RMS above 0.12 in 15x15 px
+windows of the full-resolution frames, a measure the solver does not use), at
+the render time of the old refine. Band 0 is byte-identical. The constants were
+chosen on the same sets.
+
+**Rejected.** Band 16 (slower, no gain); frame-centre weight 0 (pulls seams to
+the frame edges); correcting only the weights (much smaller gain).
+
+**Known losses.** A thin mast with parallax (`dachterasse`), a palm trunk in
+VV-017, and a tree crown in VV-015 beside a frame that shows only sky there.
+
+## ADR-0058 — Project folders are untrusted (2026-12-26)
+
+A project's `adapters.json` can only add requirements (a tool version, no
+unverified tools). Programs, arguments and the permission for unverified tools
+come from the user's file. Project hooks have their own switch, off by default
+and not settable by managed defaults.
+
+**Rejected.** Asking for approval per project: the user's file already is that
+approval.
+
+## ADR-0059 — Joint refinement in the fixed-pose calibration (2026-12-26)
+
+The fixed-pose calibration fit searched focal length and `k1`/`k2` in turn and
+stopped in the valley where they trade off. The accurate preset now ends with a
+Levenberg-Marquardt refinement of all three on the same residuals and accepts
+only steps that lower the same objective. All 18 cases of `calibration_sweep`
+reach the true lens. The calibration sets are held against the generator's
+lens, not against a recorded fit.

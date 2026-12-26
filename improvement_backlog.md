@@ -5,12 +5,11 @@ git history; larger pieces have a brief in `epics/`.
 
 ## Image quality
 
-- **Blown-out highlights turn grey.** An exposure gain (or tint) below one
-  scales clipped white down, so a blown sky shows grey patches next to white
-  ones (`real-library`, `real-lookout`). Clipped samples should stay white,
-  with a smooth transition below the clip level, in every place that applies
-  gains: quality warp, preview, GPU warp, seam costs, deghosting. RAW sources
-  with highlight recovery have their own path (ADR-0046).
+- **Clipped beside resolved highlights.** Where one frame clips the sky and the
+  next resolves it just below white, a faint step stays (`real-library`). In
+  strong brackets without seams or fusion, clipped midtones brighten the blend.
+  Next to try: less blend weight for clipped samples where another frame
+  resolves the place. EMoR baking still scales clipped white by its own gains.
 - **Level.** Sets without gravity metadata are levelled from the solved
   cameras (ADR-0039). Two corpus sets still roll by 1 to 3 degrees.
 - **Near and far objects in one overlap** (`dachterasse`). Where a near wall
@@ -19,10 +18,10 @@ git history; larger pieces have a brief in `epics/`.
   warping, automatic deghosting, one owner per misaligned region. Next to
   try: warp the losing image toward the seam owner in a band around the final
   seam. It must stay independent of tile size and resume order.
-- **Seams through objects seen in one frame only.** The seam can cut such an
-  object in half. Try a cost for cutting through a connected region of
-  disagreement. The min-cut also refines only the first 64 label pairs
-  (`seam/optimum.rs`).
+- **Seams that still cut objects.** The min-cut goes around most of them
+  (ADR-0057). Left: thin upright objects with parallax (the mast in
+  `dachterasse`, a palm trunk in VV-017), and places where one frame shows only
+  sky behind a tree (VV-015).
 - **Known flaws in accepted corpus outputs** (`known_flaws` in
   `corpus/manifest.json`): exposure steps in clear sky and sand, a blotchy
   building front, half-transparent or cut moving objects.
@@ -46,6 +45,36 @@ git history; larger pieces have a brief in `epics/`.
 - Pair expansion accepts any error increase below 10 px.
 - Two sets moved away from the focal length other programs find
   (`dachterasse`, `vv-024`); find out which solution is right.
+
+- Auto-level from gravity data is not confirmed on a real capture; none of the
+  local photos carries tilt data. Projects saved with a wrong level stay tilted
+  until they are aligned again.
+- The joint polish may break a locked rig when it also fits distortion (read in
+  the code, not reproduced).
+- Pinned images that are not the first ones are ignored by the normal solve.
+- The "not a flat plane" warning compares an image with a mean that includes it.
+- A solution solved with straighten lines stays as it is after they are removed.
+
+## Caching
+
+- Stereo export and exclude-mask suggestions never apply the EMoR stage.
+- `checkpoint_job_key` ignores edits of external layers or the OCIO config
+  between an interruption and the resume.
+
+## Security
+
+- Limit the expansion of compressed JPEG XL metadata boxes.
+- The 512 MiB limit for TIFF inputs could rise with the announced-size check.
+- Optional SHA-256 pin for adapter tools.
+
+## Tests
+
+- The exposure-fusion and sequence baselines are up to 6.6 codes off today's
+  output. Find out why, refresh them, and drop
+  `MAX_COLOR_SHIFT_OF_OLD_BASELINES`.
+- Some tests return early and count as passed: GPU, the high-DR probe, the CLI
+  RAW and full-resolution sets, and the dataset suite when the photos of
+  `real-library` and `real-lookout` are missing. They should show as skipped.
 
 ## RAW and formats
 

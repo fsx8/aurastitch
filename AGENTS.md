@@ -174,6 +174,11 @@ Browser UI inspection notes:
 ## Determinism + rendering notes
 
 - Canonical observations live in `crates/aurastitch-core/src/observations/` and must remain deterministic for fixtures.
+- Every dataset kind needs an entry in `dataset_suites!`
+  (`crates/aurastitch-tests/src/main.rs`). Image gates check luma SSIM, color
+  shift and alpha (`ssim.rs`). Sets with a reduced baseline also have a
+  `native_detail.json` that catches blur at full size; `--update-baseline`
+  rewrites both.
 - Final render profiles live in `crates/aurastitch-core/src/final_render_baseline.rs` and `crates/aurastitch-core/src/final_render_quality.rs`.
 - CLI selects profile via `--final-render-profile baseline|quality`.
 - Dataset/baseline suites are gated behind `AURASTITCH_RUN_DATASETS=1`; if a change affects pixels, update or add a dataset in `crates/aurastitch-tests/` intentionally. Run `AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release` after any render-default change — CI runs these suites only in the manual/weekly `baseline-suites` job, so a missed baseline regeneration can otherwise sit invisible for months (this happened once, after a change of the blend and seam defaults).
@@ -196,6 +201,10 @@ Browser UI inspection notes:
   Projection choice (ADR-0040): sets up to
   120° each way frame rectilinear, wider ones go rectilinear only on a coverage gain, then
   cylindrical.
+- `auto_level_plan` takes the solved cameras: gravity is
+  `R_solved·R_priorᵀ·y`, never the prior's own camera-up. A solve with pinned
+  images must be turned onto their poses before its rotations are used
+  (`adopt_rotations_around_pinned`, `anchor_to_fixed_prefix`).
 - Leveling order for fresh rotation-only solves: gravity metadata
   (ADR-0017) > image lines (opt-in `level_from_lines`) > mean camera-up of
   the solved poses (ADR-0039). Keep the core `AlignmentPipeline` and the
@@ -239,6 +248,15 @@ Browser UI inspection notes:
   even with default/non-shared `CacheStore` settings. Scratch files hold OS
   locks through unlink; dropping an already-closed scratch handle must never
   delete a replacement file at its former path.
+- Stage keys follow the pixels a stage receives. A step that changes the decoded
+  images in place (EMoR bake, chromatic aberration) must call
+  `mark_images_changed` on the project copy handed to later stages. Add a row to
+  the table in `cache_key_tests.rs` when a stage starts reading a new field.
+- Files from outside are read through `aurastitch_core::input_guard` (ordinary
+  files only, checked ranges, announced size against file length). Adapter
+  settings are combined only in `load_effective_adapters`; a project must never
+  choose a program or loosen a check (ADR-0058). C ABI project slots are never
+  freed; do not turn a handle back into a `Box`.
 - Deghost gathering borrows native-precision sources and excludes uncovered
   alpha. Pipeline callers pass the project's integer input transfer policy
   to `gather_deghost_lumas_with_decode`; float inputs remain linear. The
@@ -263,6 +281,10 @@ Project camera solutions:
   solution and skip bundle adjustment; edited control points or image
   content, self-calibration, fixed-image keep-existing, rigs, viewpoint
   correction, and stereo all re-solve as before.
+- Without lens groups the inputs hash also covers lens model, focal length and
+  field of view, because the solve infers the groups from them. When the hash
+  gains an input, add an `InputsHashRevision` so solutions fresh under the old
+  form are re-stamped on load.
 - When fingerprinting, materialize image content hashes first
   (`compute_image_hash_v2` + `record_image_hash_v2`) — the pipeline refreshes
   hashes at load, and a path-vs-content mismatch makes every stored solution
@@ -304,6 +326,13 @@ Project camera solutions:
 
 Blend and seams:
 
+- Per-image gains go through `photometric/clip.rs` (ADR-0056), never
+  `rgb *= gain`: clipped samples of integer sources fade to the panorama's
+  white, float sources keep the plain gain. Pass the sample as decoded and after
+  vignetting correction. Change the WGSL (`warp_sample.wgsl`) and GLSL
+  (`shaders.ts`) mirrors with it; `clipped_white.rs` and the
+  `rectilinear-pinhole-clipped` GL fixture pin them. Deghosting compares plain
+  gains through `reconcile_clipped`.
 - Blend params: `photometric.feather_radius` (weight-softening radius in px, `--feather-radius`; 0 = off, byte-identical legacy behavior) and `photometric.exposure_fusion` (`--exposure-fusion`; feeds score tiles from `blend::score` into the blenders and records winning-source indexes). The default fusion recipe weights by a Gaussian on sRGB-encoded luma × blurred-contrast^0.35, fuses in gamma code space and applies a ×0.925 code-space gain. `--exposure-fusion-algorithm ptgui12` selects `FusionAlgorithm::ExposureWeighted` (exposure weight only, linear light).
 - EMoR photometric response (`photometric.response = "emor"` /
   `--photometric-response emor`, `epics/EMOR_FITTING.md`, `photometric/response_fit.rs`): opt-in joint
@@ -320,6 +349,8 @@ Blend and seams:
   `"srgb"` default stays byte-identical; degenerate fits fall back to
   the exposure-only path with a warning. Fit cached as
   `response_fit:v1`; the mode is part of the exposure cache key.
+  Tests use a synthetic model (`emor::use_synthetic_tables_for_test`); those
+  that need the published tables are ignored, run them with `-- --ignored`.
 - Gradient seam blending (`photometric.blend = "gradient"` / `--blend gradient`, `blend/gradient.rs`): opt-in
   gradient-domain seam corrector — hard seam cut composite (seam forced on,
   ownership crossfade disabled for this mode) + one smooth per-image
@@ -380,9 +411,9 @@ Blend and seams:
 - Time stitches against PTGui with `docs/review/tools/speed_vs_ptgui.py` (alternating cold runs on our geometry; needs Pillow + numpy and a quiet machine).
 - Seam max-flow (`seam/graphcut.rs`): the returned cut is the unique minimal minimum cut, so any solver change that keeps the flow maximal keeps the pixels; `bk_cut_equals_edmonds_karp_cut_exactly` checks BK against Edmonds-Karp cut-for-cut. The per-pixel seam loops (greedy init, full-resolution repair) use the render's warp grid only for the covers/does-not-cover decision (`seam_band_grid`); costs still use the exact projection.
 - Seam min-cut pairs run in waves of label-disjoint pairs (`mincut_pair_waves`): a pair's refine must read and write only its own two labels (`refine_label_pair_changes`). Anything that makes a pair read other labels breaks that exactness — run pairs sequentially if you need it.
-- Optional graph-cut seam refinement: `SeamParams.mincut_band` (>0 enables band-limited min-cut after seam cleanup, using `seam::graphcut::GridGraph`). Exposed as `photometric.seam_mincut_band` / `--seam-mincut-band` (default 0 = off).
+- Graph-cut seam refinement: `SeamParams.mincut_band` / `photometric.seam_mincut_band` / `--seam-mincut-band` (library default 0 = off, new projects 8; ADR-0057). It runs after seam cleanup on cells of 16, 8 and 1 solve pixels; a cell with a pin is pinned. An edge costs `lambda` per pixel of seam plus `PairDisagreement`: take the absolute value before averaging, or objects seen in one frame become free. Edges to same-pair pixels outside the band must stay in the terminals, or the seam jumps to the rim. `tests/seam_mincut.rs` holds scenes with a known best seam.
 - Seam solve precision : `SeamParams.precision_log2` (`<= 0`; exposed as `photometric.seam_precision` / `--seam-precision`, default 0 = full resolution, byte-identical). A negative value solves the whole seam (greedy init, 2-pass final ICM, cleanup/majority, min-cut) at `full/2^(-p)` with the `levels` pyramid extending coarser from that floor, then nearest-upscales the label map to full resolution; hard constraint pins keep their full-resolution contract (re-enforced on the upscaled map). Our costs are already scale-normalized — no threshold compensation is applied (rationale in the `SeamParams::precision_log2` doc comment).
-- Opt-in watershed seam init: `SeamParams.init: SeamInit` (`greedy` default = the historical per-pixel argmin, byte-identical; `watershed` = deterministic marker-based watershed over the same per-pixel data cost, seeds = local minima with a fixed 5x5 window-prominence filter + constraint pins, flood = cost-ordered priority queue with row-major tie-breaks, unreached pixels fall back to greedy). Exposed as `photometric.seam_init` / `--seam-init`. The min-cut refine's edge weights (band > 0): per-band-pair median exposure offsets + 3x3 high-pass + 3x3 smooth of the luma difference feed the unchanged `(d+0.01)*w` weights (documented on `MincutCostModel::pair_edge_weights`).
+- Opt-in watershed seam init: `SeamParams.init: SeamInit` (`greedy` default = the historical per-pixel argmin, byte-identical; `watershed` = deterministic marker-based watershed over the same per-pixel data cost, seeds = local minima with a fixed 5x5 window-prominence filter + constraint pins, flood = cost-ordered priority queue with row-major tie-breaks, unreached pixels fall back to greedy). Exposed as `photometric.seam_init` / `--seam-init`.
 - Blend regression datasets: `final-quality-blend-feather-radius`, `final-quality-blend-exposure-fusion` (plus the pre-existing `final-quality-*` sets).
 
 Legacy outputs:
@@ -437,7 +468,7 @@ Interop / automation notes:
 
 - External tool presets live in `external_tools.json`; layer/final round-trip manifests must stay versioned and deterministic.
 - Hook configs live in `hooks.json` (user or project scope) and are opt-in twice: runner-level enable plus config `enabled=true`.
-- Adapter pins live in `adapters.json`; treat invalid adapter config as an error rather than silently ignoring it.
+- Adapter programs and pins live in the user's `adapters.json`; a project's file only constrains them; treat invalid adapter config as an error rather than silently ignoring it.
 - External adapters (`blend:*`, `cpgen:*`) are outside core determinism unless the backing tool version is pinned and verified.
 - Per-project CP generator adapter selection persists in `control_point_assistant.generator_plugin`; unset means the built-in deterministic generator path.
 - PTO / PTS support is a strict subset: parser validation is wider than the currently mapped Aura project bridge for image geometry, so do not assume full-fidelity PTGui/Hugin roundtrip.
