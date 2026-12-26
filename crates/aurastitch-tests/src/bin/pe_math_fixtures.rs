@@ -13,7 +13,7 @@
 //! - `yaw_pitch_deg_for_world_dir`, `rotation_matrix_from_yaw_pitch_roll_deg`.
 //!
 //! Regenerate with:
-//! `cargo run -p aurastitch-tests --bin pe-math-fixtures`
+//! `cargo run -p aurastitch-tests --bin pe_math_fixtures`
 //! (writes
 //! `crates/aurastitch-tauri/src/workbench/renderer/math/golden/pe-math-fixtures.json`).
 //!
@@ -457,7 +457,7 @@ fn main() {
 /// Freshness gate: the committed frontend fixture must
 /// be exactly what the engine functions generate. Runs in the regular
 /// `cargo test -p aurastitch-tests` CI job — regenerate with
-/// `cargo run -p aurastitch-tests --bin pe-math-fixtures` after any engine
+/// `cargo run -p aurastitch-tests --bin pe_math_fixtures` after any engine
 /// math change and commit the updated file together with the change.
 #[cfg(test)]
 mod tests {
@@ -466,14 +466,14 @@ mod tests {
     #[test]
     fn pe_math_fixtures_fresh() {
         let committed = fs::read_to_string(fixture_path())
-            .expect("committed pe-math-fixtures.json is missing — run `cargo run -p aurastitch-tests --bin pe-math-fixtures`");
+            .expect("committed pe-math-fixtures.json is missing — run `cargo run -p aurastitch-tests --bin pe_math_fixtures`");
         let committed: serde_json::Value = serde_json::from_str(&committed).expect("parse");
         // Through text, so that both sides carry the same number types.
         let fresh = serde_json::to_string(&build_fixture()).expect("serialize");
         let fresh: serde_json::Value = serde_json::from_str(&fresh).expect("parse");
         if let Some(diff) = difference(&committed, &fresh, "$") {
             panic!(
-                "pe-math-fixtures.json is stale ({diff}): regenerate with `cargo run -p aurastitch-tests --bin pe-math-fixtures`"
+                "pe-math-fixtures.json is stale ({diff}): regenerate with `cargo run -p aurastitch-tests --bin pe_math_fixtures`"
             );
         }
     }
