@@ -488,7 +488,7 @@ mod tests {
     }
 }
 
-// NOTE: the in-process Rust solver (`ba.rs` / `ba_lm.rs`) is the production
+// NOTE: the in-process Rust solver (`ba/`) is the production
 // bundle-adjustment path. The `BundleAdjuster`
 // trait is used for the external process boundary (Phase C Ceres integration).
 //

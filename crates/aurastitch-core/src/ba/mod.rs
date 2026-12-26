@@ -1,3 +1,7 @@
+mod lm;
+#[cfg(test)]
+mod tests;
+
 use nalgebra::{Matrix3, Vector3};
 use std::collections::BTreeMap;
 
@@ -423,7 +427,7 @@ fn max_spanning_tree(
 /// there). The equidistant fisheye model legitimately projects bearings
 /// past z = 0 up to theta_max (a 210° lens sees behind the camera), so
 /// guarding it scored valid peripheral observations at the invalid
-/// sentinel — `ba_lm` already documents dropping the guard for that reason.
+/// sentinel — `lm` already documents dropping the guard for that reason.
 fn behind_camera_invalid(lens: Option<&crate::lens::LensParams>, z: f64) -> bool {
     let fisheye = lens.is_some_and(|p| p.kind == crate::lens::LensModelKind::FisheyeEquidistant);
     !fisheye && z <= 1e-9
@@ -2612,7 +2616,7 @@ pub fn solve_observations_tracks_v2(
         && !pure_focal_scene
         && !lm_disabled
     {
-        if let Ok(Some((lm_rotations, lm_groups))) = crate::ba_lm::joint_lm_polish(
+        if let Ok(Some((lm_rotations, lm_groups))) = lm::joint_lm_polish(
             obs,
             &current_rotations,
             &current_translations,
@@ -3305,6 +3309,3 @@ pub fn apply_level_second_pass(cameras: &mut [CameraPose], plan: &LevelSecondPas
     }
     crate::alignment::metadata_placement::apply_world_rotation(cameras, &plan.rotation);
 }
-
-#[cfg(test)]
-mod tests;

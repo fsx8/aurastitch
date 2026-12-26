@@ -67,7 +67,6 @@ compile_error!("The 'mock' stitcher backend feature must be enabled. Enable with
 pub mod alignment;
 pub mod ba;
 pub mod ba_backend;
-pub(crate) mod ba_lm;
 pub mod blend_planes;
 pub mod bundle_adjuster;
 pub mod calibration;

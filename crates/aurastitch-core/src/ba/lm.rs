@@ -488,12 +488,12 @@ fn lm_step(problem: &JointLmProblem, state: &LmState, x: &[f64], mu: f64) -> Opt
 }
 
 /// Polish result: polished rotations + polished lens groups.
-pub(crate) type JointLmPolishResult = (Vec<Matrix3<f64>>, Vec<crate::lens::LensGroup>);
+pub(super) type JointLmPolishResult = (Vec<Matrix3<f64>>, Vec<crate::lens::LensGroup>);
 
 /// Run the joint LM polish. Returns `None` when there is nothing to
 /// parameterize or the polish never lowers the objective — the caller keeps
 /// its input unchanged in that case.
-pub(crate) fn joint_lm_polish(
+pub(super) fn joint_lm_polish(
     obs: &obs_schema::ObservationsV2,
     rotations: &[Matrix3<f64>],
     translations: &[Vector3<f64>],
