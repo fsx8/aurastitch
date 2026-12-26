@@ -1,7 +1,4 @@
-use std::{
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::{path::PathBuf, process::Command};
 
 fn workspace_root() -> PathBuf {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -12,25 +9,17 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-fn ext_path(root: &Path) -> PathBuf {
-    let base = root.join("target").join("debug");
-    if cfg!(target_os = "windows") {
-        base.join("aurastitch_py.dll")
+/// The extension module of this very build: Cargo writes it next to the test
+/// binary because the tests depend on the crate, so no second build is needed.
+fn ext_path() -> PathBuf {
+    let name = if cfg!(target_os = "windows") {
+        "aurastitch_py.dll"
     } else if cfg!(target_os = "macos") {
-        base.join("libaurastitch_py.dylib")
+        "libaurastitch_py.dylib"
     } else {
-        base.join("libaurastitch_py.so")
-    }
-}
-
-fn build_ext(root: &Path) -> PathBuf {
-    let st = Command::new("cargo")
-        .current_dir(root)
-        .args(["build", "-p", "aurastitch-py"])
-        .status()
-        .expect("cargo build");
-    assert!(st.success());
-    let ext = ext_path(root);
+        "libaurastitch_py.so"
+    };
+    let ext = std::env::current_exe().unwrap().with_file_name(name);
     assert!(ext.exists(), "missing extension at {}", ext.display());
     ext
 }
@@ -51,8 +40,7 @@ spec.loader.exec_module(m)
 fn python_binding_matches_cli_headless_for_fixture() {
     let root = workspace_root();
 
-    // Build the extension module.
-    let ext = build_ext(&root);
+    let ext = ext_path();
 
     let fixture_dir = root.join("crates/aurastitch-tests/datasets/rig-preview-2x2");
     let project_path = fixture_dir.join("project.json");
@@ -111,15 +99,19 @@ print(rep.get('output_sha256') or '')
     let sha_py = String::from_utf8_lossy(&out.stdout).trim().to_string();
     assert!(!sha_py.is_empty());
 
-    // Compare against the CLI's headless runner (engine mode).
-    let out2 = Command::new("cargo")
+    // Compare against the CLI's headless runner (engine mode). A caller that has
+    // just built the CLI can name it; otherwise Cargo builds it here.
+    let mut cli = match std::env::var_os("AURASTITCH_CLI_BIN") {
+        Some(bin) => Command::new(bin),
+        None => {
+            let mut cargo = Command::new("cargo");
+            cargo.args(["run", "-p", "aurastitch-cli", "--quiet", "--"]);
+            cargo
+        }
+    };
+    let out2 = cli
         .current_dir(&root)
         .args([
-            "run",
-            "-p",
-            "aurastitch-cli",
-            "--quiet",
-            "--",
             "headless",
             "--project",
             project_path.to_string_lossy().as_ref(),
@@ -163,7 +155,7 @@ print(rep.get('output_sha256') or '')
 #[test]
 fn python_render_reports_progress_and_cancelled_raises_keyboard_interrupt() {
     let root = workspace_root();
-    let ext = build_ext(&root);
+    let ext = ext_path();
 
     let fixture_dir = root.join("crates/aurastitch-tests/datasets/rig-preview-2x2");
     let project_path = fixture_dir.join("project.json");

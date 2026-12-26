@@ -27,6 +27,10 @@ Building the Tauri app on Linux requires system WebView dependencies (GTK/GLib, 
 If `cargo build -p aurastitch-tauri` fails with missing `glib-2.0`/`gobject-2.0`/`gio-2.0` pkg-config errors,
 install the appropriate development packages for your distro.
 
+The desktop crate builds the command line tool a second time, to bundle it. For
+lints and tests, `AURASTITCH_SIDECAR_STUB=1` puts a placeholder there instead.
+Release builds refuse the variable.
+
 ## Optional data that is not in the repository
 
 `.cargo/config.toml` points two variables at the gitignored `local/` folder.

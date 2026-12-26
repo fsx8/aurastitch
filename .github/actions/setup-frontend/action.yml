@@ -1,0 +1,18 @@
+name: Set up the frontend
+description: Node and pnpm in the versions of the desktop crate, and its dependencies.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        package_json_file: crates/aurastitch-tauri/package.json
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: crates/aurastitch-tauri/.nvmrc
+        cache: pnpm
+        cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
+    - name: Install frontend dependencies
+      shell: bash
+      working-directory: crates/aurastitch-tauri
+      run: pnpm install --frozen-lockfile

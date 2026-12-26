@@ -1,7 +1,4 @@
-use std::{
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::{path::PathBuf, process::Command};
 
 fn workspace_root() -> PathBuf {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -13,15 +10,17 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-fn dylib_path(root: &Path) -> PathBuf {
-    let base = root.join("target").join("debug");
-    if cfg!(target_os = "windows") {
-        base.join("aurastitch_cabi.dll")
+/// The C library of this very build: Cargo writes it next to the test binary
+/// because the tests depend on the crate, so no second build is needed.
+fn dylib_path() -> PathBuf {
+    let name = if cfg!(target_os = "windows") {
+        "aurastitch_cabi.dll"
     } else if cfg!(target_os = "macos") {
-        base.join("libaurastitch_cabi.dylib")
+        "libaurastitch_cabi.dylib"
     } else {
-        base.join("libaurastitch_cabi.so")
-    }
+        "libaurastitch_cabi.so"
+    };
+    std::env::current_exe().unwrap().with_file_name(name)
 }
 
 /// A path as it can stand in a C string: Windows accepts forward slashes, and
@@ -34,15 +33,7 @@ fn c_path(path: &std::path::Path) -> String {
 fn c_harness_builds_and_runs() {
     let root = workspace_root();
 
-    // Build the ABI library (cdylib).
-    let st = Command::new("cargo")
-        .current_dir(&root)
-        .args(["build", "-p", "aurastitch-cabi"])
-        .status()
-        .expect("run cargo build");
-    assert!(st.success());
-
-    let lib = dylib_path(&root);
+    let lib = dylib_path();
     assert!(lib.exists(), "missing dylib at {}", lib.display());
 
     let header = root.join("crates/aurastitch-cabi/include/aurastitch.h");

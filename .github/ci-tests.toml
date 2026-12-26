@@ -1,0 +1,16 @@
+# Cargo settings of test-shard.sh: `cargo --config .github/ci-tests.toml`.
+#
+# Nearly all test time is image processing. Lightly optimised, the suite needs
+# about a tenth of the time, for far less than that in compile time. The crates
+# below are large and have little to compute: they compile twice as fast
+# without. Debug assertions and overflow checks stay on everywhere.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package]
+aurastitch-batch = { opt-level = 0 }
+aurastitch-cli = { opt-level = 0 }
+aurastitch-engine = { opt-level = 0 }
+aurastitch-gpu = { opt-level = 0 }
+aurastitch-pipeline = { opt-level = 0 }
+aurastitch-project = { opt-level = 0 }

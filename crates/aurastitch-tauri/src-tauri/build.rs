@@ -25,6 +25,32 @@ fn ensure_cli_resource() {
         return;
     }
 
+    let exe_name = if target.contains("windows") {
+        "aurastitch-cli.exe"
+    } else {
+        "aurastitch-cli"
+    };
+    let out_dir = manifest_dir.join("gen").join("resources");
+    let out = out_dir.join(exe_name);
+
+    // Lint and test runs only need the resource to exist, and building it is a
+    // second full compile. CI sets this variable; a release build refuses it,
+    // so a bundle can never ship the placeholder.
+    println!("cargo:rerun-if-env-changed=AURASTITCH_SIDECAR_STUB");
+    if std::env::var_os("AURASTITCH_SIDECAR_STUB").is_some_and(|v| !v.is_empty()) {
+        assert!(
+            profile != "release",
+            "AURASTITCH_SIDECAR_STUB is only for lint and test builds"
+        );
+        std::fs::create_dir_all(&out_dir).expect("create gen/resources");
+        std::fs::write(
+            &out,
+            "placeholder, see AURASTITCH_SIDECAR_STUB in build.rs\n",
+        )
+        .expect("write aurastitch-cli placeholder");
+        return;
+    }
+
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let cli_target_dir = manifest_dir.join("gen").join("cli-target");
     let _ = std::fs::create_dir_all(&cli_target_dir);
@@ -47,15 +73,8 @@ fn ensure_cli_resource() {
         panic!("failed to build aurastitch-cli for Tauri resources");
     }
 
-    let exe_name = if target.contains("windows") {
-        "aurastitch-cli.exe"
-    } else {
-        "aurastitch-cli"
-    };
     let built = cli_target_dir.join(&target).join(&profile).join(exe_name);
-    let out_dir = manifest_dir.join("gen").join("resources");
     std::fs::create_dir_all(&out_dir).expect("create gen/resources");
-    let out = out_dir.join(exe_name);
     std::fs::copy(&built, &out).expect("copy aurastitch-cli resource");
     if let Ok(meta) = std::fs::metadata(&built) {
         let _ = std::fs::set_permissions(&out, meta.permissions());

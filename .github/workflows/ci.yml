@@ -2,8 +2,21 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  # Other branches: `gh workflow run ci.yml --ref <branch> -f scope=linux`.
   workflow_dispatch:
+    inputs:
+      scope:
+        description: What to run
+        type: choice
+        default: linux
+        options:
+          - linux # every check of a push, on Linux
+          - all # the same, and macOS
+          - windows # lints and tests on Windows only
+          - weekly # the slow suites only
   # The weekly suites (baseline-suites, feature-gates, big-pano-stress) only
   # start by hand while the repository is private: their macOS jobs would use
   # up the free allowance. Once it is public, add:
@@ -12,33 +25,67 @@ on:
 
 # A newer push replaces the running checks of the same branch.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  # A label other than full-ci starts nothing, so it must not cancel either.
+  group: >-
+    ci-${{ github.ref }}-${{ github.event_name }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'full-ci' && github.run_id || '' }}
   cancel-in-progress: true
 
-# Runners start cold and have little disk: no incremental data, no debug info.
+permissions:
+  contents: read
+  actions: read # plan.sh looks up the last run that passed
+
 env:
+  # Runners start cold and have little disk: no incremental data, no debug info.
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
+  # Lints and tests of the desktop crate do not need the command line tool it
+  # bundles, which is a second full compile (see its build.rs).
+  AURASTITCH_SIDECAR_STUB: "1"
 
 jobs:
-  tauri-frontend:
-    name: tauri frontend / ubuntu-latest
+  plan:
+    # Which checks can this change affect, and on which platforms? The rules
+    # and the reasons are in plan.sh.
+    name: plan
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.plan.outputs.rust }}
+      desktop: ${{ steps.plan.outputs.desktop }}
+      frontend: ${{ steps.plan.outputs.frontend }}
+      container: ${{ steps.plan.outputs.container }}
+      weekly: ${{ steps.plan.outputs.weekly }}
+      linux: ${{ steps.plan.outputs.linux }}
+      lint_os: ${{ steps.plan.outputs.lint_os }}
+      test_shards: ${{ steps.plan.outputs.test_shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - id: plan
+        run: .github/scripts/plan.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCOPE: ${{ inputs.scope }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+
+  frontend:
+    name: frontend
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: crates/aurastitch-tauri/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: crates/aurastitch-tauri/.nvmrc
-          cache: pnpm
-          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-frontend
       - name: Static checks (format, lint, types)
         run: pnpm run check
       - name: Run frontend tests
@@ -46,35 +93,42 @@ jobs:
       - name: Build frontend bundle
         run: pnpm run build
 
-  tauri-frontend-e2e:
-    name: tauri frontend e2e (chromium + webkit) / ubuntu-latest
+  e2e:
+    # One runner per Playwright project; together they are `pnpm run e2e`.
+    name: e2e / ${{ matrix.project }}
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+          - project: webkit
+            browser: webkit
+          - project: shots
+            browser: chromium
     defaults:
       run:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: crates/aurastitch-tauri/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: crates/aurastitch-tauri/.nvmrc
-          cache: pnpm
-          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
+      - uses: ./.github/actions/setup-frontend
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Run golden-flow e2e
-        run: pnpm run e2e
+        run: pnpm run e2e --project=${{ matrix.project }}
 
   gl-parity:
     # The GL-parity frame fixtures under software GL.
     # The gate is self-contained (builds a static dev bundle, serves it via
     # `vite preview`, one SwiftShader worker at a time) and must NOT ride the
     # dev-server e2e sweep — see playwright.config.ts `shots` project.
-    name: GL parity fixtures (SwiftShader) / ubuntu-latest
+    name: GL parity fixtures (SwiftShader)
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -82,16 +136,7 @@ jobs:
         working-directory: crates/aurastitch-tauri
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: crates/aurastitch-tauri/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: crates/aurastitch-tauri/.nvmrc
-          cache: pnpm
-          cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-frontend
       - name: Install Playwright chromium (system GL deps included)
         run: pnpm exec playwright install --with-deps chromium
       - name: Install xvfb
@@ -111,98 +156,78 @@ jobs:
           path: crates/aurastitch-tauri/test-results/gl-parity/
           if-no-files-found: ignore
 
-  rust-mock:
-    name: rust (mock) / ${{ matrix.os }}
+  rust-lint:
+    name: rust lint / ${{ matrix.os }}
+    needs: plan
+    if: needs.plan.outputs.desktop == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    env:
-      RUSTC_WRAPPER: sccache
-      # mold link speed on the ELF/Ubuntu runner only; empty elsewhere.
-      RUSTFLAGS: ${{ matrix.os == 'ubuntu-latest' && '-C link-arg=-fuse-ld=mold' || '' }}
+        os: ${{ fromJSON(needs.plan.outputs.lint_os) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: rust-mock
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - uses: taiki-e/install-action@nextest
-      - name: Install Tauri system libraries (and mold)
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libglib2.0-dev \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            mold
-
+          cache-key: lint
+          components: rustfmt clippy
+          desktop-libs: "true"
       - name: Format gate (cargo fmt --check)
         run: cargo fmt --check
       - name: Clippy gate (workspace, zero warnings)
         run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
-      - name: Build + test (full workspace, including desktop backend)
-        run: |
-          cargo nextest run --workspace --exclude aurastitch-tauri --exclude aurastitch-py --no-fail-fast
-          cargo test -p aurastitch-tauri -p aurastitch-py
 
-      - name: IO robustness suite
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          cargo test -p aurastitch-core load_image_reports_actionable_jpeg2000_errors
-          cargo test -p aurastitch-core summarize_input_metadata_reads_jpeg2000_xmp_summary
-          cargo test -p aurastitch-core rawloader_orientation_maps_to_image_transforms
-          cargo test -p aurastitch-pipeline preview_stitches_project_from_non_ascii_paths
-
-      - name: Color preview checks
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          cargo test -p aurastitch-core color_fixture_monitor_icc_preview_transform_is_stable
-          cargo test -p aurastitch-core dng_half_float_is_readable_and_compressed
-
-      - name: HDR and output color regressions
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          cargo test -p aurastitch-project estimate_response_curve_for_bracket_id_rejects_mixed_camera_models
-          cargo test -p aurastitch-project --test output_profiles
-          cargo test -p aurastitch-pipeline --test post_process
-          cargo test -p aurastitch-cli --test output_color_profiles_cli_tests
-          cargo test -p aurastitch-tests --test response_curve_regression
+  rust-test:
+    name: rust test (${{ matrix.shards }}) / ${{ matrix.os }}
+    needs: plan
+    if: needs.plan.outputs.desktop == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.test_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: test-${{ matrix.shards }}
+          nextest: "true"
+          desktop-libs: ${{ contains(matrix.shards, 'desktop') }}
+      - name: Build and test
+        shell: bash
+        run: .github/scripts/test-shard.sh ${{ matrix.shards }}
 
       - name: Compatibility validation harness
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
         run: |
+          cli=target/debug/aurastitch-cli
           mkdir -p out/validate
-          cargo run -p aurastitch-cli -- sample smoke-pack-tiny --out-dir out/validate
-          cargo run -p aurastitch-cli -- export \
+          $cli sample smoke-pack-tiny --out-dir out/validate
+          $cli export \
             --project out/validate/tutorial_tiny/project.json \
             --out out/validate/equirect.jpg \
             --format jpg
-          cargo run -p aurastitch-cli -- validate \
+          $cli validate \
             --input out/validate/equirect.jpg \
             --expect-photosphere \
             --expect-icc \
             --policy aura-export \
             --out out/validate/validation_report.json
-          cargo run -p aurastitch-cli -- validate \
+          $cli validate \
             --input crates/aurastitch-core/tests/fixtures/pto/minimal.pto \
             --out out/validate/pto_report.json
-          cargo run -p aurastitch-cli -- export \
+          $cli export \
             --project out/validate/tutorial_tiny/project.json \
             --out out/validate/equirect.tiff \
             --format tiff16 \
             --bigtiff on
-          cargo run -p aurastitch-cli -- validate \
+          $cli validate \
             --input out/validate/equirect.tiff \
             --out out/validate/tiff_report.json
-
       - name: Upload validation reports
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
         uses: actions/upload-artifact@v4
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
@@ -212,59 +237,50 @@ jobs:
           path: out/validate/*.json
           if-no-files-found: ignore
 
-      - name: Batch regressions
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          cargo test -p aurastitch-batch
-          cargo test -p aurastitch-cli --test batch_builder_grouping_cli_tests
-
-
-      - name: Tauri docs/help validation
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          cargo test -p aurastitch-tauri docs_links_and_assets_resolve
-          cargo test -p aurastitch-tauri docs_version_matches_app_version
-          cargo test -p aurastitch-tauri help_docs_and_assets_are_embedded
-          cargo test -p aurastitch-tauri tauri_conf_includes_docs_resources
-
-      - name: Regression unit tests (mock + baselines)
-        if: matrix.os == 'ubuntu-latest'
-        run: cargo test -p aurastitch-tests --features mock
-      - name: Run regression runner (mock)
-        run: cargo run -p aurastitch-tests --features mock -- --dataset indoor-5
-
-      - name: Upload GPU parity artifacts (if any)
-        if: always()
-        uses: actions/upload-artifact@v4
-        # Only for review: a full artifact store must not fail the checks.
-        continue-on-error: true
-        with:
-          retention-days: 7
-          name: gpu-parity-${{ matrix.os }}
-          path: target/gpu_parity/**
-          if-no-files-found: ignore
-
-  container-headless:
-    name: container (headless) / ubuntu-latest
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+      # container-headless compares its output with this one.
       - name: Native smoke stitch
+        if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
         run: |
-          mkdir -p out
-          cargo run -p aurastitch-cli -- \
+          target/debug/aurastitch-cli \
             stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
             --out out/native.png
+      - uses: actions/cache/save@v4
+        if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
+        with:
+          path: out/native.png
+          key: smoke-native-${{ github.run_id }}-${{ github.run_attempt }}
+
+  container-headless:
+    name: container (headless)
+    needs: plan
+    if: needs.plan.outputs.container == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
       - name: Build headless container
         run: docker build -f docker/headless/Dockerfile -t aurastitch-headless .
       - name: Container smoke stitch
         run: |
+          mkdir -p out
           docker run --rm \
             -v "$PWD":/work \
             -w /work \
             aurastitch-headless \
             stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
             --out out/container.png
+      # The rust-test job of the command line tool draws this one meanwhile.
+      - uses: actions/cache/restore@v4
+        id: native
+        with:
+          path: out/native.png
+          key: smoke-native-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Native smoke stitch (when that job has not)
+        if: steps.native.outputs.cache-hit != 'true'
+        run: |
+          cargo run -p aurastitch-cli -- \
+            stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
+            --out out/native.png
       - name: Compare native and container output
         # Nearly equal, not byte-equal: the image has another libm.
         run: |
@@ -291,11 +307,16 @@ jobs:
     # keystone real-photo + synthetic-detector gates on every push with the
     # production-shaped quality-lab artifacts; the full gated catalog
     # (including real-boat-fullres) stays in the weekly baseline-suites job.
-    name: rust (real-photo gates) / ubuntu-latest
+    name: rust (real-photo gates)
+    needs: plan
+    if: needs.plan.outputs.rust == 'true' && needs.plan.outputs.linux == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: release
       # Two sets use photos from Wikimedia Commons that are not in the
       # repository; the cache keeps CI from downloading them every time.
       - uses: actions/cache@v4
@@ -348,14 +369,16 @@ jobs:
           if-no-files-found: ignore
 
   gpu-compile:
-    name: rust (gpu compile) / ubuntu-latest
+    name: rust (gpu compile)
+    needs: plan
+    if: needs.plan.outputs.rust == 'true' && needs.plan.outputs.linux == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-rust
         with:
-          shared-key: gpu-compile
+          cache-key: gpu-compile
       - name: Check GPU-enabled crates and their tests
         run: |
           cargo check --tests \
@@ -379,16 +402,15 @@ jobs:
     # gpu-parity workflow. Weekly + manual like baseline-suites.
     name: rust (feature gates — gpu + jxl-encode) / macos-latest
     runs-on: macos-latest
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: plan
+    if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
         with:
+          cache-key: feature-gates
           components: clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: feature-gates
       - name: Install libjxl (jxl-encode links the system lib, pkg-config >= 0.12)
         run: brew install jpeg-xl
       - name: Clippy gates (feature-gated code, zero warnings)
@@ -399,6 +421,9 @@ jobs:
           cargo clippy -p aurastitch-wgpu-plugin --features wgpu --all-targets -- -D warnings
           cargo clippy -p aurastitch-cli --features gpu --all-targets -- -D warnings
       - name: Compile gate (aurastitch-tauri ships wgpu via aurastitch-gpu)
+        # With the bundled command line tool, which the other jobs leave out.
+        env:
+          AURASTITCH_SIDECAR_STUB: ""
         run: cargo check -p aurastitch-tauri
       - name: Tests — jxl-encode (CPU feature; executes fully)
         run: cargo test -p aurastitch-core --features jxl-encode
@@ -415,10 +440,13 @@ jobs:
     # execute — keep baselines honest after any render-default change.
     name: baseline suites (gated datasets + ORB real-photo gates) / ubuntu-latest
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: plan
+    if: needs.plan.outputs.weekly == 'true'
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: release
       - uses: actions/cache@v4
         with:
           path: crates/aurastitch-tests/datasets/real-l*/*.jpg
@@ -465,11 +493,14 @@ jobs:
     # harness's own report — not GitHub's kill — decides a slow runner.
     name: rust (big-pano stress, AURASTITCH_STRESS) / macos-latest
     runs-on: macos-latest
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: plan
+    if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: release
       - name: Big-panorama stress run (release, default canvas)
         run: |
           AURASTITCH_STRESS=1 cargo run -j 2 --release -p aurastitch-tests --bin big_pano_stress \
