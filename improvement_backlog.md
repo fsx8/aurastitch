@@ -82,8 +82,6 @@ quiet machine, with cold caches.
 - Signing, notarization and the updater have not been used in production.
 - Batch: queue snapshots that lose their queue are kept forever; they need a
   way to be released.
-- CI: the sharded workflow has only run in part. Run `scope=all` once the
-  repository is public, then turn the weekly timers back on.
 
 ## Code
 

@@ -5,23 +5,20 @@ name: webkitgtk-smoke
 # breakage (screenshot evidence attached).
 #
 # Shape:
-# - The app runs against a plain `cargo build` binary (Tauri v2 embeds
-#   frontendDist ../dist at compile time, so `pnpm run build` + `cargo build`
-#   is the packaged shape without full bundling).
+# - The app is a debug build with Tauri's `custom-protocol` feature, which is
+#   what `tauri build` sets: it shows the embedded frontend. A plain `cargo
+#   build` would look for the development server and show an error page.
 # - Jammy coverage runs in an `ubuntu:22.04` container because the hosted 22.04
 #   image is retired; `libwebkit2gtk-4.1` may be missing there. If it proves
 #   broken, gate the smoke to 24.04+ and record the caveat in OS_INTEGRATION.md.
-# - xvfb screenshots can be black on some runners even when rendering works:
-#   a suspiciously small/uniform screenshot is surfaced as a
-#   warning annotation, not an automatic failure, until calibrated.
+# - A blank window shows as a very small screenshot, and fails.
 #
 # Weekly + manual like the baseline-suites job: the smoke pays a full cargo
 # build of the Tauri crate, too heavy for every push.
 on:
   workflow_dispatch:
-  # By hand only while the repository is private (free allowance). Then add:
-  #   schedule:
-  #     - cron: "0 5 * * 1"
+  schedule:
+    - cron: "0 5 * * 1"
 
 jobs:
   webkitgtk-smoke:
@@ -37,24 +34,29 @@ jobs:
           - name: ubuntu-22.04 (container)
             container: "ubuntu:22.04"
     container: ${{ matrix.container || null }}
+    defaults:
+      run:
+        shell: bash # containers default to sh, which has no pipefail
     steps:
-      - name: Container bootstrap (actions/checkout needs git)
+      - name: Container bootstrap (for checkout, rustup and Node)
         if: matrix.container != ''
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates
+          apt-get install -y --no-install-recommends git ca-certificates curl libatomic1
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: crates/aurastitch-tauri/package.json
+      # Before pnpm, whose installer needs a Node and the container has none.
       - uses: actions/setup-node@v4
         with:
           node-version-file: crates/aurastitch-tauri/.nvmrc
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crates/aurastitch-tauri/package.json
       - name: Install WebKitGTK + xvfb + tooling
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
+          sudo=$(command -v sudo || true) # the container is root without it
+          $sudo apt-get update
+          $sudo apt-get install -y --no-install-recommends \
             build-essential ccache pkg-config curl \
             libssl-dev \
             libgtk-3-dev \
@@ -62,12 +64,14 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libglib2.0-dev \
-            xvfb xdotool imagemagick file
+            xvfb xauth xdotool imagemagick file
       - name: Build frontend bundle (embedded by the binary)
         working-directory: crates/aurastitch-tauri
         run: pnpm install --frozen-lockfile && pnpm run build
       - name: Build the app binary (packaged shape)
-        run: cargo build -p aurastitch-tauri
+        env:
+          AURASTITCH_SIDECAR_STUB: "1" # the shell starts without the bundled CLI
+        run: cargo build -p aurastitch-tauri --features tauri/custom-protocol
       - name: Launch under xvfb and assert the shell came up
         run: |
           set -euo pipefail
@@ -105,10 +109,10 @@ jobs:
           size=$(stat -c%s xvfb-root.png)
           echo "root screenshot: ${size} bytes"
           if [ "$size" -lt 10240 ]; then
-            # Epic risk note: black/uniform screenshots on some runners are an
-            # xvfb artifact, not necessarily a renderer failure — investigate,
-            # do not auto-fail.
-            echo "::warning::root screenshot suspiciously small (${size} bytes) — calibrate"
+            # The start page takes about 36 KB, an empty window far less.
+            echo "::error::the window looks empty (screenshot of ${size} bytes)"
+            cat app.log
+            exit 1
           fi
           if grep -q "panicked" app.log; then
             echo "::error::app log contains a panic"

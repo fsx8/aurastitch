@@ -17,11 +17,10 @@ on:
           - all # the same, and macOS
           - windows # lints and tests on Windows only
           - weekly # the slow suites only
-  # The weekly suites (baseline-suites, feature-gates, big-pano-stress) only
-  # start by hand while the repository is private: their macOS jobs would use
-  # up the free allowance. Once it is public, add:
-  #   schedule:
-  #     - cron: '0 6 * * 1'
+  # Everything, with the slow suites (baseline-suites, feature-gates,
+  # big-pano-stress).
+  schedule:
+    - cron: '0 6 * * 1'
 
 # A newer push replaces the running checks of the same branch.
 concurrency:

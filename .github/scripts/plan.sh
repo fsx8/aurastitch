@@ -6,10 +6,9 @@
 # before it, so a failed or cancelled run never hides behind a later push that
 # touches something else. Whatever cannot be decided runs everything.
 #
-# macOS minutes cost ten times as much as Linux ones, out of a small monthly
-# allowance, as long as the repository is private. macOS then runs by hand
-# (scope "all") or on pull requests with the label "full-ci". In a public
-# repository standard runners are free, and every push checks Linux and macOS.
+# Standard runners are free for a public repository, so every push checks Linux
+# and macOS. In a private copy macOS minutes cost ten times as much as Linux
+# ones: there it only runs by hand (scope "all") or with the label "full-ci".
 # Windows only runs by hand (scope "windows"): nobody develops on it.
 #
 # Usage: plan.sh, or plan.sh classify < list-of-paths (to try the rules).
