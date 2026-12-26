@@ -1,3 +1,32 @@
+//! The quality render: warps, blends and encodes the panorama tile by tile.
+
+mod diagnostics;
+mod params;
+mod tiling;
+
+#[cfg(test)]
+mod dither_render_tests;
+#[cfg(test)]
+mod tests;
+
+pub use diagnostics::{
+    GpuBlendDiagnostics, GpuPixelStageDiagnostics, GpuWarpDiagnostics, GpuWarpParityDiagnostics,
+    QualityRenderDiagnostics,
+};
+pub use params::{
+    blend_mode_from_project_str, default_render_threads, effective_seam_enabled,
+    seam_enabled_from_str, BlendMode, MaskBehavior, QualityRenderParams, SeamEnable, SeamMode,
+    DEFAULT_RENDER_THREADS_CAP,
+};
+pub use tiling::{
+    final_render_tile_size_for, mosaic_halo_for_levels, render_workers_for, RenderTileId,
+    DEFAULT_FINAL_RENDER_TILE_SIZE, LARGE_TILE_MIN_TILES, SMALL_OUTPUT_FINAL_RENDER_TILE_SIZE,
+    WORK_PIXELS_IN_FLIGHT,
+};
+
+use params::{effective_gradient_seam_composite, effective_zero_overlap_blend};
+use tiling::*;
+
 use std::{collections::BTreeMap, path::PathBuf};
 
 use image::{DynamicImage, GenericImageView as _};
@@ -34,12 +63,6 @@ use crate::{
     types::{CameraPose, FeatureDetector, Projection, StitchParams},
     Error, StitchOutput,
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SeamEnable {
-    Off,
-    On,
-}
 
 // The GPU texture sampler interpolates RGB independently of alpha. Sources
 // with any transparent pixel must use the CPU's alpha-weighted interpolation.
@@ -414,252 +437,6 @@ fn seam_weight_for_output_pixel_shared(
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SeamMode {
-    Simple,
-    GraphCut,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BlendMode {
-    Feather,
-    Multiband,
-    /// Multiband blend with a source-supported floor for severe dark ringing.
-    MultibandShadowLimit,
-    /// Widen low-frequency exposure transitions and keep fine seam ownership.
-    MultibandCoarseFeather,
-    /// Multiband blend with wider transitions in smooth overlaps.
-    MultibandLowTexture {
-        /// Normalized start of protected motion, or u16::MAX for a still scene.
-        first_motion_row: u16,
-    },
-    /// Opt-in gradient-domain seam corrector: the composite is rendered as a hard
-    /// seam cut (feather radius 0, seam forced on — the same composite
-    /// policy as `zero_overlap`) and a smooth per-image correction field is
-    /// solved afterwards so the corrected colors agree across every seam,
-    /// anchored to the dominant image's field (see
-    /// [`crate::blend::gradient`]). Not to be confused with `zero_overlap`,
-    /// which is the plain hard cut.
-    ///
-    /// Supported only by the in-memory RGBA8 render path
-    /// ([`render_quality_to_output`] family, full tile set); the RGB16 /
-    /// RGB f32 inners and the planar mosaic reject it with a clear error.
-    GradientSeam,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaskBehavior {
-    Transparent,
-    SeamOnly,
-}
-
-#[derive(Debug, Clone)]
-pub struct QualityRenderParams {
-    pub ba_backend: crate::ba_backend::BaBackend,
-    pub editor: crate::panorama::EditorState,
-    pub masks: BTreeMap<u32, MaskImage>,
-    pub mask_behavior: MaskBehavior,
-    pub tile_size: u32,
-    /// If true and the `aurastitch-core/gpu` feature is enabled, this quality render path may use
-    /// GPU acceleration for warp sampling when the current project settings are supported.
-    ///
-    /// Historical note: this GPU acceleration work was first introduced during Phase L.
-    pub gpu: bool,
-
-    /// Optional explicit GPU device id. When `None`, the runtime selects a suitable adapter.
-    pub gpu_device_id: Option<String>,
-
-    /// Optional VRAM cap for GPU work (bytes). When set, the GPU path will either tile GPU
-    /// dispatches to fit or fall back to CPU if the cap is too small.
-    pub vram_cap_bytes: Option<u64>,
-
-    pub seam: SeamEnable,
-    pub seam_mode: SeamMode,
-    /// Bend the two frames of a seam toward each other where near and far
-    /// objects leave a step (`render::seam_align`). `false` renders exactly
-    /// as before the option existed.
-    pub seam_align: bool,
-    pub seam_params: crate::seam::SeamParams,
-    pub priorities: Option<Vec<i32>>,
-
-    /// Per-image Blend Priority: relative overlap-share
-    /// weights (neutral = 100) applied to the crossfade blend weights while the
-    /// optimum seam finder is NOT driving ownership (`seam = SeamEnable::Off`,
-    /// or the degenerate no-seam-map fallback). With 150 and 100 the
-    /// first image takes the larger part of the overlap. `None` (the default)
-    /// keeps the legacy weight path byte-identical; a list whose entries are
-    /// all 100 normalizes back to `None` in
-    /// [`QualityRenderParams::blend_priority_factors`].
-    pub blend_priorities: Option<Vec<u32>>,
-
-    pub blend: BlendMode,
-    pub multiband_levels: Option<u32>,
-    /// Feather radius (px) applied to blend weights; 0 disables. Ignored in zero-overlap mode.
-    pub feather_radius: u16,
-    pub exposure_fusion: bool,
-    /// Fusion-single modifier: when true
-    /// AND `exposure_fusion` is true, every image is joined by artificial
-    /// darker/brighter copies (`blend::score::fusion_single_variant_scales`,
-    /// 0/-1/+1 EV at the default step) for the fusion score AND
-    /// the composite, recovering detail in shadows/highlights on
-    /// non-bracketed projects. The copies exist ONLY inside their parent
-    /// image's blend-weight footprint: seams/ownership are decided before
-    /// this stage from the real image set, so the variant fusing can never
-    /// move a seam. Callers must pass the effective value — false when the
-    /// project has bracket groups (the flag is a no-op there) — see the
-    /// schema-side predicate. Off (false) is byte-identical. Ignored when
-    /// `exposure_fusion` is false.
-    pub exposure_fusion_single: bool,
-    /// Exposure-fusion well-exposedness sigma (`sigma`, UI
-    /// default 0.2): the width of the default fusion recipe's
-    /// well-exposedness Gaussian in `blend::score`, evaluated on
-    /// sRGB-ENCODED luma. f64 so the default is
-    /// bit-exact with `blend::score::WELL_EXPOSED_SIGMA`. Scores are always
-    /// computed CPU-side with this value (including on the GPU blend path —
-    /// the kernels are domain-agnostic weighted averages fed CPU-computed
-    /// scores), so any sigma renders identically on GPU and CPU.
-    pub exposure_fusion_sigma: f64,
-    /// Exposure-fusion algorithm selector; `Default` is the fitted
-    /// recipe, `ExposureWeighted` the legacy
-    /// arm (the only algorithm refused on the GPU blend path).
-    pub exposure_fusion_algorithm: crate::blend::score::FusionAlgorithm,
-    /// If true, use zero-overlap blending mode for minimal overlap areas.
-    pub zero_overlap: bool,
-
-    pub color_policy: crate::color::ColorPolicy,
-
-    /// Optional display/view transform applied just before output encoding.
-    ///
-    /// This is used to keep preview and display-referred exports consistent.
-    pub view_transform: crate::color::ViewTransform,
-
-    /// Optional local warp meshes, keyed by image id (historical: Phase G).
-    pub localwarp: Option<crate::localwarp::LocalWarpSet>,
-
-    /// Optional hole filling (runs post-blend) (historical: Phase H).
-    pub hole_fill: crate::fill::HoleFillParams,
-
-    /// Vignetting correction settings.
-    pub vignetting: Option<VignettingResult>,
-
-    /// Viewpoint plane axis.
-    pub viewpoint_plane_axis: String,
-
-    /// Optional parallax-aware stitching settings.
-    pub parallax: crate::parallax::ParallaxSettingsV1,
-
-    /// Patches to apply.
-    pub patches: Vec<crate::patch::Patch>,
-
-    /// Optional tone mapping parameters.
-    pub tonemap: Option<crate::hdr::ToneMapParams>,
-    /// Preview can request exposure-only HDR inspection while final renders stay full-tone-mapped.
-    pub tonemap_mode: crate::hdr::ToneMapApplicationMode,
-
-    /// Dithering applied at this render's 8-bit RGBA8 quantization boundary.
-    /// Ignored by the RGB16 / RGB f32 render
-    /// inners — 16-bit and float outputs are never dithered. Default
-    /// [`crate::dither::DitherMode::Off`] keeps the historical
-    /// round-to-nearest output byte-identical.
-    pub dither: crate::dither::DitherMode,
-
-    /// Worker threads for the u8 quality render's tile loop (2026-12-03
-    /// render-speed work). Tiles are independent once the seam and weight
-    /// fields are known, so a worker pool renders them concurrently and the
-    /// output stays byte-identical (per-tile inputs are immutable, writes are
-    /// disjoint rectangles, and every order-dependent piece of render state —
-    /// the GPU stages' parity gate, fallback flags and telemetry — keeps the
-    /// sequential path: a render with any GPU stage active always runs the
-    /// legacy sequential loop). `1` is that legacy sequential loop verbatim.
-    /// The RGB16 / RGB f32 inners stay sequential this pass.
-    ///
-    /// Deliberately a parameters field, NOT an environment variable: the
-    /// count multiplies the render's per-tile working set (each worker holds
-    /// a halo-expanded tile of per-image buffers), so callers should pick it
-    /// with [`Self::default_render_threads`] or their own budget and feed the
-    /// same count to the memory planner (`MemoryBudgetRequest::threads`).
-    pub render_threads: usize,
-}
-
-/// Worker-pool CAP for the u8 quality render
-/// ([`QualityRenderParams::render_threads`], deliberate, NOT an environment
-/// variable). History: a 2026-12-05 sweep on the 8-core Apple M1 reference
-/// machine (4P+4E, 16 GiB, cold, outputs byte-identical at every size)
-/// shipped six (VV-037 120.5 s sequential / 39.6 s at 4 / 35.8 s at 6 /
-/// 33.0 s at 8; the largest export then peaked at 8.8 GiB with six). After
-/// the render speed rounds the extra workers still pay on the usual 1536 px
-/// work tiles (2026-12-09, three alternating cold runs each: VV-035 6.29 ->
-/// 5.98 s, VV-037 4.39 -> 4.24 s, Slovenia 12.45 -> 12.22 s, VV-017 12.80 ->
-/// 12.69 s) but not on VV-015's 1920 px bright-handoff work tiles (34.2 ->
-/// 38.8 s: page reclaims 4.7M -> 7.4M). The cap is therefore eight, and
-/// [`WORK_PIXELS_IN_FLIGHT`] bounds the pool by work-tile area
-/// ([`render_workers_for`]). Bytes never depend on the worker count.
-/// NOT read from an environment variable by design.
-pub const DEFAULT_RENDER_THREADS_CAP: usize = 8;
-
-/// Halo-expanded work-tile pixels the quality render's tile pool keeps in
-/// flight at most: six 1920 px work tiles (VV-015's bright-handoff tiles,
-/// where a seventh and eighth worker made the export 13% slower), which
-/// leaves the usual 1536 px tiles their eight workers.
-pub const WORK_PIXELS_IN_FLIGHT: u64 = 6 * 1920 * 1920;
-
-/// Tile workers for a quality render: the caller's count clamped to
-/// `1..=`[`DEFAULT_RENDER_THREADS_CAP`], then limited so that the
-/// halo-expanded work tiles (`tile + 2 * halo` per edge, clamped to the
-/// output) stay within [`WORK_PIXELS_IN_FLIGHT`]. Always at least one.
-pub fn render_workers_for(requested: usize, tile: u32, halo: u32, out_w: u32, out_h: u32) -> usize {
-    let span = |extent: u32| {
-        u64::from(
-            tile.max(1)
-                .saturating_add(halo.saturating_mul(2))
-                .min(extent)
-                .max(1),
-        )
-    };
-    let fit = usize::try_from(WORK_PIXELS_IN_FLIGHT / (span(out_w) * span(out_h)))
-        .unwrap_or(usize::MAX)
-        .max(1);
-    requested
-        .clamp(1, DEFAULT_RENDER_THREADS_CAP.max(1))
-        .min(fit)
-}
-
-/// The deliberate tile-worker count for a quality render: the machine's
-/// available parallelism clamped to [`DEFAULT_RENDER_THREADS_CAP`] (1 when
-/// parallelism is unknown).
-pub fn default_render_threads() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get().min(DEFAULT_RENDER_THREADS_CAP))
-}
-
-/// Committed tile edge for final renders of outputs large enough to keep
-/// every tile worker busy (see [`final_render_tile_size_for`]). Each tile is warped and blended on a halo-expanded work tile
-/// (`tile + 2*halo` per edge; the multiband halo alone is 256 px at the usual
-/// 7 levels), so small tiles redo most of their work in the halo: at 512 the
-/// work area is ~4x the committed area, at 1024 ~2.3x. Output bytes do not
-/// depend on the tile size (verified 2026-12-09 on Brava, Dachterasse,
-/// Slovenia, VV-004, VV-006, VV-013 and VV-015 at 512/1024, and VV-015 at
-/// 1536/2048). Measured cold, M1 Pro 16 GiB: Brava 11.0 -> 8.1 s, VV-006
-/// 20.2 -> 14.4 s, VV-013 15.8 -> 11.4 s, Slovenia 20.3 -> 16.9 s, VV-015
-/// (832 px bright-handoff halo) 144 -> 95 s; peak RSS +0.5..2.2 GB.
-pub const DEFAULT_FINAL_RENDER_TILE_SIZE: u32 = 1024;
-
-/// Committed tile edge used when an output has too few large tiles to keep
-/// the tile workers busy (the historical default).
-pub const SMALL_OUTPUT_FINAL_RENDER_TILE_SIZE: u32 = 512;
-
-/// Fewest 1024 px tiles for which [`final_render_tile_size_for`] keeps
-/// [`DEFAULT_FINAL_RENDER_TILE_SIZE`]: two per worker of the six-worker
-/// pool the rule was measured with (2026-12-09). Kept at twelve when the
-/// worker cap rose to eight, so the tile choice did not move.
-pub const LARGE_TILE_MIN_TILES: u64 = 12;
-
-/// Default final-render tile edge for an `out_w x out_h` output:
-/// [`DEFAULT_FINAL_RENDER_TILE_SIZE`] when that yields at least
-/// [`LARGE_TILE_MIN_TILES`] tiles (a constant, so the choice does not
-/// depend on the machine), otherwise [`SMALL_OUTPUT_FINAL_RENDER_TILE_SIZE`].
-/// Small outputs gain nothing from big tiles and lose parallelism (a
-/// 2149x541 render has three 1024 tiles for six workers). Output bytes do
-/// not depend on the tile size.
 /// A one-thread rayon pool on the calling thread: parallel iterators run
 /// inside its `install` execute inline, without the shared pool.
 fn inline_rayon_pool() -> Option<rayon::ThreadPool> {
@@ -670,244 +447,12 @@ fn inline_rayon_pool() -> Option<rayon::ThreadPool> {
         .ok()
 }
 
-/// Tile size for halos above this fraction (in tenths) of the default tile.
-const WIDE_HALO_TENTHS: u32 = 3;
-/// Tile size used for such wide-halo renders.
-const WIDE_HALO_TILE_SIZE: u32 = 1536;
-
-/// The wider tile a render with a wide low-texture/handoff halo takes when
-/// the caller asked for the default tile size; `None` keeps the request.
-fn wide_halo_tile_size(
-    requested: u32,
-    auto_end: u32,
-    expanded_halo: u32,
-    out_w: u32,
-    out_h: u32,
-) -> Option<u32> {
-    (auto_end > 0
-        && requested == final_render_tile_size_for(out_w, out_h)
-        && requested < WIDE_HALO_TILE_SIZE
-        && u64::from(expanded_halo) * 10 > u64::from(requested) * u64::from(WIDE_HALO_TENTHS))
-    .then_some(WIDE_HALO_TILE_SIZE)
-}
-
-pub fn final_render_tile_size_for(out_w: u32, out_h: u32) -> u32 {
-    let tile = DEFAULT_FINAL_RENDER_TILE_SIZE;
-    let tiles = u64::from(out_w.div_ceil(tile)) * u64::from(out_h.div_ceil(tile));
-    if tiles >= LARGE_TILE_MIN_TILES {
-        tile
-    } else {
-        SMALL_OUTPUT_FINAL_RENDER_TILE_SIZE
-    }
-}
-
-impl QualityRenderParams {
-    /// The default tile-worker count for a quality render
-    /// ([`default_render_threads`]): the machine's parallelism clamped to
-    /// [`DEFAULT_RENDER_THREADS_CAP`]. Pass `1` for the legacy sequential
-    /// loop.
-    pub fn default_render_threads() -> usize {
-        default_render_threads()
-    }
-
-    /// Per-image crossfade share factors from [`Self::blend_priorities`]
-    /// (Blend Priority). `None` when the list is
-    /// absent, empty, or every value is neutral (100) — so callers can skip
-    /// the factor multiply entirely and the no-priority render stays
-    /// byte-identical. Otherwise `factor_i = blend_priority_i / 100` (150 vs
-    /// 100 gives the first image the larger overlap share).
-    pub fn blend_priority_factors(priorities: Option<&[u32]>) -> Option<Vec<f32>> {
-        let values = priorities?;
-        if values.is_empty() || values.iter().all(|&p| p == 100) {
-            return None;
-        }
-        Some(values.iter().map(|&p| p as f32 / 100.0).collect())
-    }
-
-    /// The exposure-fusion score parameters for this render: the project
-    /// sigma/algorithm selections as consumed by `blend::score`. At the
-    /// defaults this is bit-identical to `FusionScoreParams::default()` (the
-    /// module constants).
-    pub fn fusion_score_params(&self) -> crate::blend::score::FusionScoreParams {
-        crate::blend::score::FusionScoreParams {
-            sigma: self.exposure_fusion_sigma,
-            algorithm: self.exposure_fusion_algorithm,
-        }
-    }
-
-    /// True when the GPU blend stage reproduces this render's exposure
-    /// fusion. Since the pinned-port fusion kernels landed (2026-11-02,
-    /// `aurastitch_gpu::fusion_multires` — a faithful port of the pinned
-    /// 3-band operator: σ = 1.2 reduce/expand with true-reflection padding
-    /// and dropped out-of-range expand taps, level-2 mean amplification +
-    /// membership-mass excursion compression, no per-level
-    /// renormalization), the DEFAULT recipe is parity-eligible (goldens
-    /// bar 1e-3 linear per kernel, <= 1 u8 end-to-end, pinned in
-    /// `crates/aurastitch-core/tests/gpu_parity.rs`). The `ExposureWeighted`
-    /// arm stays CPU-only: it has no GPU kernel, and running it through
-    /// either GPU operator would be a silent CPU/GPU divergence — the
-    /// refusal is deliberate and recorded. Fusion-off renders are
-    /// trivially compatible.
-    pub fn fusion_gpu_parity(&self) -> bool {
-        !self.exposure_fusion
-            || self.exposure_fusion_algorithm
-                != crate::blend::score::FusionAlgorithm::ExposureWeighted
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct QualityRenderDebug {
     pub exposure: Option<ExposureResult>,
     pub seam: Option<SeamMap>,
     pub vignette_result: Option<VignettingResult>,
     pub vignette_previews: BTreeMap<String, DynamicImage>,
-}
-
-#[derive(Debug, Default, Clone)]
-pub struct GpuWarpParityDiagnostics {
-    pub enabled: bool,
-    pub checked: bool,
-    pub tripped: bool,
-    pub samples: u32,
-    pub max_abs: f32,
-    pub mean_abs: f64,
-    pub tolerance_max_abs: f32,
-    pub tolerance_mean_abs: f64,
-    /// Reserved for compatibility; non-opaque sources use the CPU warp.
-    pub rgb_alpha_edge_skips: u32,
-}
-
-#[derive(Debug, Default, Clone)]
-pub struct GpuWarpDiagnostics {
-    pub requested: bool,
-    pub supported: bool,
-    pub enabled: bool,
-    pub used: bool,
-    pub requested_device_id: Option<String>,
-    pub selected_device_id: Option<String>,
-    pub selected_device_name: Option<String>,
-    pub selected_backend: Option<String>,
-    pub vram_cap_bytes: Option<u64>,
-    pub cached_inputs_bytes: u64,
-    pub worst_streaming_input_bytes: u64,
-    pub per_dispatch_fixed_bytes: u64,
-    pub per_pixel_bytes: u64,
-    pub requested_pixels: u32,
-    pub max_dispatch_pixels: u32,
-    pub vram_decision: Option<crate::render::GpuWarpVramBudgetDecision>,
-    pub parity: Option<GpuWarpParityDiagnostics>,
-    pub fallback_reason: Option<String>,
-}
-
-/// Per-stage telemetry for the GPU multiband blend stage (the blend sibling
-/// of [`GpuWarpDiagnostics`]; same requested/supported/enabled/used/
-/// fallback_reason contract, surfaced through
-/// `QualityRenderDiagnostics.gpu_blend` -> `run_report.gpu.blend`).
-///
-/// Parity contract (ADR note, 2026-10-13): the CPU blend accumulates the 5x5
-/// convolutions and the cross-image weighted blend in f64 and stores each
-/// pyramid level as f32; WGSL has no f64, so the GPU kernels accumulate in
-/// f32 with identical operand pairs and tap order. This stage is therefore
-/// NOT byte-exact vs the CPU blend by design: the measured kernel residual
-/// is f32-accumulation noise (~1e-6 linear, kernel goldens bar 1e-3), which
-/// after the u8 encode shows up as an occasional ±1 boundary flip. The
-/// end-to-end u8/SSIM bounds are measured and pinned in
-/// `crates/aurastitch-core/tests/gpu_parity.rs`. The 16-bit and float render
-/// inners keep the byte-exact CPU blend for exactly this reason.
-#[derive(Debug, Default, Clone)]
-pub struct GpuBlendDiagnostics {
-    pub requested: bool,
-    pub supported: bool,
-    pub enabled: bool,
-    pub used: bool,
-    pub requested_device_id: Option<String>,
-    pub selected_device_id: Option<String>,
-    pub selected_device_name: Option<String>,
-    pub selected_backend: Option<String>,
-    /// Multiband level count the stage ran (and the GPU capacity was
-    /// prepared) with. `None` for fusion-multires renders (the pinned
-    /// pyramid is fixed at 3 bands; see [`Self::fusion_multires`]).
-    pub multiband_levels: Option<u32>,
-    /// True when the stage ran the pinned multi-res fusion operator
-    /// (`aurastitch_gpu::fusion_multires`, fixed 3 bands, always
-    /// score-capable) instead of the seam-multiband kernels — default
-    /// fusion-recipe renders. Additive telemetry (2026-11-02).
-    pub fusion_multires: bool,
-    /// Max work tile (tile_size + 2*halo, clamped to the output) the GPU
-    /// buffers were prepared for; real tiles are never larger.
-    pub max_work_tile: Option<(u32, u32)>,
-    /// Tiles blended on the GPU vs on the CPU fallback within this render.
-    pub tiles_gpu: u64,
-    pub tiles_cpu: u64,
-    pub fallback_reason: Option<String>,
-}
-
-/// Per-stage telemetry for the GPU post-blend pixel stages — hole-fill
-/// diffusion (`gpu_fill`), tonemap (`gpu_tonemap`) and ordered-Bayer dither
-/// (`gpu_dither`), the siblings of [`GpuBlendDiagnostics`] — same
-/// requested/supported/enabled/used/tiles/fallback_reason contract
-/// (ADR-0027).
-///
-/// Parity contract (ADR note, 2026-10-13, kernel-library wiring wave): fill
-/// diffusion and tonemap are near-exact but NOT byte-exact by design
-/// (measured kernel residuals: fill ≤1.2e-7 linear across iteration counts
-/// 1..=200; tonemap ~3e-7 vs the f32 CPU arithmetic across all operators;
-/// kernel goldens bar 1e-3 like the warp kernel), so they are wired ONLY on
-/// the quantized u8 output path — the 16-bit/float render inners keep the
-/// byte-exact CPU stages, exactly like the blend stage (ADR-0027/0029).
-/// Ordered-Bayer dither is byte-exact vs the CPU quantizer (strict assert in
-/// the kernel gates). `tiles_cpu` counts tiles of this stage's work that ran
-/// on the CPU because the stage fell back (not tiles where the stage was
-/// inapplicable — no holes, tonemap off, dither off/FS); end-to-end u8 bounds
-/// are measured and pinned in `crates/aurastitch-core/tests/gpu_parity.rs`.
-#[derive(Debug, Default, Clone)]
-pub struct GpuPixelStageDiagnostics {
-    pub requested: bool,
-    pub supported: bool,
-    pub enabled: bool,
-    pub used: bool,
-    pub requested_device_id: Option<String>,
-    pub selected_device_id: Option<String>,
-    pub selected_device_name: Option<String>,
-    pub selected_backend: Option<String>,
-    /// Tiles of this stage's work dispatched on the GPU vs run on the CPU
-    /// after a fallback within this render.
-    pub tiles_gpu: u64,
-    pub tiles_cpu: u64,
-    pub fallback_reason: Option<String>,
-    /// The stage's work ran inside the fused tonemap+encode+dither kernel
-    /// (ADR-0029 v2) for the counted tiles, instead of this stage's separable
-    /// kernel. The byte/parity contracts are per-path: the fused encode is
-    /// byte-exact by construction (threshold tables), the separable path
-    /// keeps its documented bounds. On the dedicated `gpu_fused` slot (see
-    /// [`QualityRenderDiagnostics`]) the flag is definitionally true whenever
-    /// the stage is enabled — that slot exists only for the fused kernel
-    /// itself.
-    pub fused: bool,
-}
-
-#[derive(Debug, Default, Clone)]
-pub struct QualityRenderDiagnostics {
-    pub gpu_warp: Option<GpuWarpDiagnostics>,
-    pub gpu_blend: Option<GpuBlendDiagnostics>,
-    pub gpu_fill: Option<GpuPixelStageDiagnostics>,
-    pub gpu_tonemap: Option<GpuPixelStageDiagnostics>,
-    pub gpu_dither: Option<GpuPixelStageDiagnostics>,
-    /// The fused tonemap+encode+dither kernel (ADR-0029 v2) as its own stage.
-    /// Recorded whenever the encode is table-eligible (ViewTransform::None +
-    /// BT.709 primaries + Off/OrderedBayer8 dither), including the default
-    /// render (no tonemap, dither Off) where no separable stage is applicable
-    /// and this slot is the only telemetry for the GPU crop-out stage (owner
-    /// decision 2026-10-14). The per-stage `fused` markers on
-    /// `gpu_tonemap`/`gpu_dither` are unchanged and independent.
-    pub gpu_fused: Option<GpuPixelStageDiagnostics>,
-}
-
-/// Tile identifier for ordered/partial rendering.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RenderTileId {
-    pub tx: u32,
-    pub ty: u32,
 }
 
 fn maybe_downscale(img: DynamicImage, max_dim: Option<u32>) -> DynamicImage {
@@ -958,147 +503,6 @@ fn image_id_map_from_inputs(inputs: &[PathBuf]) -> BTreeMap<String, u32> {
     full
 }
 
-/// Legacy canvas-size fallback for the auto multiband level count: keyed on
-/// the canvas max dimension. Only used when no per-image geometry is usable
-/// at a call site (see [`auto_multiband_levels`]); behavior is kept stable so
-/// degenerate inputs render exactly as before.
-fn auto_multiband_levels_canvas(out_w: u32, out_h: u32) -> u32 {
-    let m = out_w.max(out_h).max(1);
-    if m <= 512 {
-        4
-    } else if m <= 2048 {
-        5
-    } else if m <= 8192 {
-        6
-    } else {
-        7
-    }
-}
-
-/// Per-image horizontal angular width (radians) in the camera frame: the
-/// image's own field of view, measured with the exact bearing model the warp
-/// path uses. Pinhole (no lens) takes the closed form
-/// `2*atan((w-1)/2 / focal)`; lens models are measured from the horizontal
-/// center row via [`crate::lens::bearing_from_pixel`] (samples outside a
-/// fisheye image circle simply do not contribute). Returns `None` when no
-/// usable bearings exist (zero dimensions, invalid focal, invalid lens).
-fn camera_angular_width_rad(cam: &CameraPose, img_w: u32, img_h: u32) -> Option<f64> {
-    if img_w == 0 || img_h == 0 {
-        return None;
-    }
-    match cam.lens.as_ref() {
-        None => {
-            let f = cam.focal_length_px;
-            if !f.is_finite() || f <= 0.0 {
-                return None;
-            }
-            let width = 2.0 * (((img_w as f64 - 1.0) * 0.5) / f).atan();
-            (width.is_finite() && width > 0.0).then_some(width)
-        }
-        Some(lens) => {
-            let cy = (img_h as f64 - 1.0) * 0.5;
-            let xe = (img_w - 1) as f64;
-            // 17 samples across the center row: exact edges plus an interior
-            // sweep so circular fisheyes (edge pixels outside the image
-            // circle) still measure close to their true extent.
-            let mut min_lon = f64::INFINITY;
-            let mut max_lon = f64::NEG_INFINITY;
-            let mut valid = 0usize;
-            for s in 0..=16u32 {
-                let x = xe * (s as f64 / 16.0);
-                if let Some(v) = crate::lens::bearing_from_pixel(lens, x, cy) {
-                    let lon = v.x.atan2(v.z);
-                    min_lon = min_lon.min(lon);
-                    max_lon = max_lon.max(lon);
-                    valid += 1;
-                }
-            }
-            if valid < 2 {
-                return None;
-            }
-            let width = max_lon - min_lon;
-            (width.is_finite() && width > 0.0).then_some(width)
-        }
-    }
-}
-
-/// Mean per-image footprint width in output pixels: each
-/// image contributes `min(canvas_px, angular_width_i / Σangular_width *
-/// canvas_px)` — its angular share of the canvas width, clamped to the
-/// canvas. Returns `None` when no usable widths exist.
-fn mean_footprint_px_from_angular(angular_widths: &[f64], canvas_px: f64) -> Option<f64> {
-    if angular_widths.is_empty() || !canvas_px.is_finite() || canvas_px <= 0.0 {
-        return None;
-    }
-    let total: f64 = angular_widths.iter().sum();
-    if !total.is_finite() || total <= 0.0 {
-        return None;
-    }
-    let mean = angular_widths
-        .iter()
-        .map(|w| canvas_px.min(w / total * canvas_px))
-        .sum::<f64>()
-        / angular_widths.len() as f64;
-    (mean.is_finite() && mean > 0.0).then_some(mean)
-}
-
-/// Multiband level count from the average per-image footprint
-/// width in output pixels: the coarsest pyramid level is ~16 output pixels
-/// across the average image footprint —
-/// `levels = min(8, max(1, round(log2(clamp(mean_footprint_px / 16, 1, canvas_max/8)))))`.
-///
-/// The final 1..=8 cap bounds memory. User-supplied
-/// `multiband_levels` is validated to 1..=8 in `aurastitch-project`, and the
-/// planar mosaic path clamps to 8; without the same cap the per-tile halo
-/// `2^(L+1)` grows with canvas size — a 2-image 60 000 px wide pano computed
-/// 11 levels / a 4096 px halo, so every 256 px work tile warped and blended an
-/// 8448² px work rect (~1.1 GB per image tile at 16 B/px) where the cap keeps
-/// it at 2304² px (~85 MB).
-fn multiband_levels_from_mean_footprint(mean_footprint_px: f64, out_w: u32, out_h: u32) -> u32 {
-    let canvas_max = out_w.max(out_h).max(1) as f64;
-    // Order matters: min with the canvas cap first, then the 1.0
-    // floor — never `clamp`, which panics when canvas_max < 8 makes the cap
-    // dip below the floor on thumbnail-sized canvases.
-    let x = (mean_footprint_px / 16.0).min(canvas_max / 8.0).max(1.0);
-    // `as u32` saturates; the canvas cap plus the 1..=8 clamp keep this far
-    // below the halo_for_levels shift guard anyway. The max/min chain (not
-    // `clamp`) also pins NaN to 1 level via `max`, matching the line above.
-    #[allow(clippy::manual_clamp)] // constant bounds; NaN semantics documented
-    let levels = x.log2().round().max(1.0).min(8.0);
-    levels as u32
-}
-
-/// Auto multiband level count.
-///
-/// Prefers real per-image output-space footprint widths when the caller has
-/// them (currently no call site does: warped bounds are computed during
-/// framing in `panorama::compute_optimal_output` and are not retained in the
-/// render inners), else measures each image's camera-frame angular width
-/// ([`camera_angular_width_rad`]) and takes its share of the set's total
-/// angular width as the footprint in output pixels. Falls back to the legacy
-/// canvas-size heuristic ([`auto_multiband_levels_canvas`]) only when no
-/// per-image geometry is usable at all (no cameras, or every image lacks a
-/// valid focal/lens model).
-fn auto_multiband_levels(
-    cameras: &[CameraPose],
-    image_sizes: &[(u32, u32)],
-    out_w: u32,
-    out_h: u32,
-) -> u32 {
-    let n = cameras.len().min(image_sizes.len());
-    if n == 0 {
-        return auto_multiband_levels_canvas(out_w, out_h);
-    }
-    let widths: Vec<f64> = (0..n)
-        .filter_map(|i| camera_angular_width_rad(&cameras[i], image_sizes[i].0, image_sizes[i].1))
-        .collect();
-    let canvas_px = out_w.max(out_h).max(1) as f64;
-    match mean_footprint_px_from_angular(&widths, canvas_px) {
-        Some(mean) => multiband_levels_from_mean_footprint(mean, out_w, out_h),
-        None => auto_multiband_levels_canvas(out_w, out_h),
-    }
-}
-
 /// Validate that per-image masks match their image dimensions. Single shared
 /// implementation used by every quality render inner (the u16/f32 inners
 /// previously skipped this upfront check and only failed mid-render).
@@ -1121,23 +525,6 @@ fn validate_mask_dimensions(
     Ok(())
 }
 
-fn halo_for_levels(levels: u32) -> u32 {
-    // Multi-band halo requirement (plan): H = 2^(L+1)
-    //
-    // Using the plan's pinned formula keeps per-tile working sets bounded while still ensuring
-    // enough context for pyramid reconstruction near tile edges.
-    let exp = (levels + 1).min(30);
-    1u32.checked_shl(exp).unwrap_or(u32::MAX)
-}
-
-/// Halo for planar-mosaic multiband tiles (clamped variant of
-/// [`halo_for_levels`]; the mosaic path shares the same pyramid-context
-/// requirement as the quality render). Clamped so absurd level values from
-/// project JSON cannot explode the work-tile size.
-pub fn mosaic_halo_for_levels(levels: u32) -> u32 {
-    halo_for_levels(levels.min(8))
-}
-
 fn mask_weights_or_zero(
     masks: &BTreeMap<u32, MaskImage>,
     idx: usize,
@@ -1158,104 +545,6 @@ fn mask_weights_or_zero(
         Ok(mask.sample_weights(x, y))
     } else {
         Ok((0.0, 0.0))
-    }
-}
-
-/// Effective seam setting after applying the `zero_overlap` policy and the
-/// gradient-seam mode: both must never blend overlapping images into
-/// ghosts, so a seam is forced on even when the project disables it. Single
-/// source of truth used by every quality render path AND by the callers
-/// that decide whether to build the seam map in the first place (pipeline
-/// stages, CLI, panorama entry point).
-pub fn effective_seam_enabled(
-    zero_overlap: bool,
-    blend: BlendMode,
-    seam: SeamEnable,
-) -> SeamEnable {
-    let forced = zero_overlap || blend == BlendMode::GradientSeam;
-    if forced && seam == SeamEnable::Off {
-        SeamEnable::On
-    } else {
-        seam
-    }
-}
-
-/// Parse a project `photometric.blend` string into a [`BlendMode`] for
-/// call sites that consult the blend mode before the per-crate mapping
-/// boilerplate runs (blend-adapter strings are outside the in-core modes
-/// and map to [`BlendMode::Multiband`] here, mirroring the existing
-/// plumbing).
-pub fn blend_mode_from_project_str(s: &str) -> BlendMode {
-    match s.trim() {
-        "feather" | "linear" => BlendMode::Feather,
-        "gradient" => BlendMode::GradientSeam,
-        _ => BlendMode::Multiband,
-    }
-}
-
-/// Convenience wrapper over [`effective_seam_enabled`] for project string flags
-/// (`photometric.seam`: "off" disables, anything else enables).
-pub fn seam_enabled_from_str(zero_overlap: bool, blend: BlendMode, seam: &str) -> SeamEnable {
-    effective_seam_enabled(
-        zero_overlap,
-        blend,
-        if seam == "off" {
-            SeamEnable::Off
-        } else {
-            SeamEnable::On
-        },
-    )
-}
-
-/// Effective (blend mode, feather radius) after applying the `zero_overlap`
-/// policy: force the feather blender with a hard cut (radius 0). Shared by all
-/// quality render inner loops so the copies cannot drift again.
-///
-/// Zero-overlap is a hard seam cut; the gradient-domain seam blender is the
-/// separate [`BlendMode`] variant.
-fn effective_zero_overlap_blend(
-    zero_overlap: bool,
-    blend: BlendMode,
-    feather_radius: u16,
-) -> (BlendMode, u16) {
-    if zero_overlap {
-        // GradientSeam must survive: the composite it needs IS the hard cut,
-        // and `effective_gradient_seam_composite` folds the mode to
-        // (Feather, 0) plus the post-pass. Folding it away here silently
-        // disabled the correction field for zero_overlap + gradient.
-        if blend == BlendMode::GradientSeam {
-            (blend, 0)
-        } else {
-            (BlendMode::Feather, 0)
-        }
-    } else {
-        (blend, feather_radius)
-    }
-}
-
-fn low_texture_feather_radius(params: &QualityRenderParams, w: u32, h: u32) -> u16 {
-    // The capture-pass blend (`MultibandShadowLimit`) corrects its bright
-    // handoffs before the blend instead (`capture_highlight_boost`).
-    let has_smooth_area = matches!(
-        params.blend,
-        BlendMode::MultibandLowTexture { first_motion_row } if first_motion_row > 0
-    );
-    if !has_smooth_area
-        || params.zero_overlap
-        || params.feather_radius != 0
-        || params.exposure_fusion
-        || params.seam == SeamEnable::Off
-    {
-        return 0;
-    }
-    (w.min(h) / 38).clamp(6, 96) as u16
-}
-
-fn coarse_feather_radius(blend: BlendMode, w: u32, h: u32) -> u16 {
-    if blend == BlendMode::MultibandCoarseFeather {
-        (w.min(h) / 24).clamp(6, 128) as u16
-    } else {
-        0
     }
 }
 
@@ -1322,51 +611,6 @@ fn capture_highlight_offsets(
         .as_ref()
         .map(crate::blend::bright_handoff::highlight_exposure_offsets)
         .unwrap_or_default())
-}
-
-fn low_texture_feather_end(
-    blend: BlendMode,
-    image_height: u32,
-    blend_halo: u32,
-    radius: u16,
-) -> u32 {
-    let BlendMode::MultibandLowTexture { first_motion_row } = blend else {
-        return u32::MAX;
-    };
-    if first_motion_row == u16::MAX {
-        return u32::MAX;
-    }
-    let row = (u64::from(first_motion_row) * u64::from(image_height.saturating_sub(1))
-        / u64::from(u16::MAX)) as u32;
-    // Even the coarse pyramid bands must end before the motion region.
-    row.saturating_sub(blend_halo + u32::from(radius))
-}
-
-fn extend_low_texture_halo(blend_halo: u32, radius: u16) -> u32 {
-    if radius == 0 {
-        return blend_halo;
-    }
-    // Keep the work tile origin on the existing multiband pyramid lattice.
-    // The contrast stencil reaches two pixels and its protection blur three.
-    let phase = (blend_halo / 4).max(1);
-    let align = |support: u32| support.div_ceil(phase) * phase;
-    blend_halo + align(u32::from(radius) + 5)
-}
-
-/// Effective (blend, feather radius) for the gradient-seam post-corrector:
-/// the composite it measures must be a hard seam cut (feather radius 0),
-/// exactly the `zero_overlap` composite policy. Returns
-/// `(BlendMode::Feather, 0)` with the third element set when the gradient
-/// post-pass must run after the tile loop.
-fn effective_gradient_seam_composite(
-    blend: BlendMode,
-    feather_radius: u16,
-) -> (BlendMode, u16, bool) {
-    if blend == BlendMode::GradientSeam {
-        (BlendMode::Feather, 0, true)
-    } else {
-        (blend, feather_radius, false)
-    }
 }
 
 /// Full-canvas staging for the gradient-seam post-pass (in-memory RGBA8
@@ -1528,47 +772,6 @@ fn encode_rgb_to_f32(
 ) -> [f32; 3] {
     let rgb = view.apply_linear_rgb(rgb_linear);
     policy.encode_linear_rgb_to_f32(rgb)
-}
-
-fn raw_detail_radius(params: &QualityRenderParams, editor: &crate::panorama::EditorState) -> u32 {
-    if params.tonemap.is_none() && params.blend != BlendMode::GradientSeam {
-        crate::color::local_contrast::radius(params.view_transform, editor)
-    } else {
-        0
-    }
-}
-
-/// Reach of the RAW-detail filter around a committed pixel (0 = no filter).
-fn raw_detail_support(params: &QualityRenderParams, radius: u32) -> u32 {
-    if radius == 0 {
-        0
-    } else {
-        crate::color::local_contrast::support(params.view_transform, radius)
-    }
-}
-
-/// Single-pass context: the filter's support is added to the work-tile halo,
-/// so each tile re-renders the composite under its whole reach. The
-/// two-pass render ([`DetailComposite`]) keeps the blend halos instead.
-fn raw_detail_tile_context(
-    params: &QualityRenderParams,
-    editor: &crate::panorama::EditorState,
-    pyramid_halo: u32,
-    halo: u32,
-    upper_halo: u32,
-) -> (u32, u32, u32) {
-    let radius = raw_detail_radius(params, editor);
-    // The contrast and backlight filters consume composed samples. Extend
-    // their context beyond the blend halo and keep the pyramid phase aligned.
-    let phase = (pyramid_halo / 4).max(1);
-    let support = crate::color::local_contrast::support(params.view_transform, radius)
-        .div_ceil(phase)
-        * phase;
-    (
-        radius,
-        halo.saturating_add(support),
-        upper_halo.saturating_add(support),
-    )
 }
 
 /// True when any Transparent-behavior mask carries green "prefer" values. The
@@ -7556,8 +6759,3 @@ pub fn render_quality_panorama(
         debug,
     ))
 }
-
-#[cfg(test)]
-mod dither_render_tests;
-#[cfg(test)]
-mod tests;
