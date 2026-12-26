@@ -579,7 +579,7 @@ impl Pipeline {
             p.stereo = None;
             p.control_points = None;
             p.masks = BTreeMap::new();
-            // Seam constraints (seam-editing E1) are canvas-space pins
+            // Seam constraints (ADR-0032) are canvas-space pins
             // authored against the mono image set; the per-eye reindexing
             // would silently mislabel them, so per-eye solves run free.
             p.seam_constraints = None;

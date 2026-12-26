@@ -16,7 +16,7 @@ use crate::Error;
 /// ownership while avoiding a one-pixel hard cut in the final panorama.
 pub const DEFAULT_TRANSITION_RADIUS_PX: u32 = 8;
 
-/// Output-resolution hard seam constraints (seam-editing E1).
+/// Output-resolution hard seam constraints (ADR-0032).
 ///
 /// Row-major over the seam solve's full output resolution (`width x height`,
 /// which must equal `editor.output_size()` for the solve). Pixel values encode
@@ -63,7 +63,7 @@ pub struct SeamContext<'a> {
     pub localwarp: Option<&'a crate::localwarp::LocalWarpSet>,
     pub deghost: Option<&'a crate::deghost::DeghostBias>,
     pub input_decode: crate::color::InputDecodePolicy,
-    /// Optional hard seam constraints (seam-editing E1), at the solve's full
+    /// Optional hard seam constraints (ADR-0032), at the solve's full
     /// output resolution. `None` and all-zero fields are byte-identical on
     /// every solver path.
     ///

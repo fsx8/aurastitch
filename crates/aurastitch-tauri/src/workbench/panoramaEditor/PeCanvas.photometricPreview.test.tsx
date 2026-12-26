@@ -98,7 +98,7 @@ beforeEach(() => {
   invokeMock.mockReset();
 });
 
-describe("PE live photometric preview layer (B1 phase 2)", () => {
+describe("PE live photometric preview layer", () => {
   it("hosts the processed-frame layer, hidden by default, in inert jsdom", async () => {
     primeInvoke();
     const view = renderPeCanvas(

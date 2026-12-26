@@ -7382,7 +7382,7 @@ pub fn render_quality_panorama_to_output(
                 input_decode: quality.color_policy.input_decode,
                 // The standalone path has no project context to load the
                 // constraint sidecar from; constraints reach renders through
-                // the pipeline's precomputed seam (seam-editing E1).
+                // the pipeline's precomputed seam (ADR-0032).
                 constraints: None,
             };
             let mode = if quality.zero_overlap && quality.seam == SeamEnable::Off {

@@ -1,5 +1,5 @@
 /**
- * Seam-tool state machine (seam-editing E2): guards, stroke accumulation,
+ * Seam-tool state machine (ADR-0032): guards, stroke accumulation,
  * commit payload. Pure unit tests — no DOM, no IPC.
  */
 

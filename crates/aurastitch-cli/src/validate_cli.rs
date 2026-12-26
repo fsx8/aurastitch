@@ -104,7 +104,7 @@ pub struct ValidationDetailsV1 {
     pub project: Option<ProjectDetailsV1>,
 }
 
-/// Project-level validation details (seam-editing E3): the seam-constraint
+/// Project-level validation details (ADR-0032): the seam-constraint
 /// sidecar is solve-affecting project state, so a missing or corrupt layer is
 /// reported instead of the render path's silent clean recovery.
 #[derive(Debug, Clone, Serialize)]
@@ -281,7 +281,7 @@ fn is_native_project_path(path: &Path) -> bool {
 
 /// Validate a project's seam-constraint layer: the sidecar must exist, decode,
 /// and match its declared dimensions + content hash. The renderer drops a
-/// missing sidecar cleanly (E1 recovery), but the user should hear about it —
+/// missing sidecar cleanly, but the user should hear about it —
 /// solve-affecting edits silently vanishing is the ADR-0006 hazard.
 fn validate_project_seam_constraints(path: &Path, args: &ValidateArgs) -> ValidationFileReportV1 {
     let bytes = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);

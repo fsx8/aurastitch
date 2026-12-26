@@ -247,7 +247,7 @@ export function PanoramaEditorWindow() {
   // modal (toolbar toggle / ESC); the readout stays until the next pick or
   // the tool is left.
   const [samplerReadout, setSamplerReadout] = React.useState<PixelSample | null>(null);
-  // Seam tool (seam-editing E2/E3): ownership target + brush, the constraint
+  // Seam tool (ADR-0032): ownership target + brush, the constraint
   // overlay URL, and the re-solve indicator driven by the settle frame.
   const [seamTargetId, setSeamTargetId] = React.useState<number | null>(null);
   const [seamRadius, setSeamRadius] = React.useState(24);

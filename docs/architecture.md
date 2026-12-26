@@ -85,5 +85,4 @@ files go through `aurastitch_storage::scratch::ScratchPool`.
 
 Phase C surfaces (manual control points via `ControlPointsV1`, heuristic
 `allow_fisheye` undistortion, `hdr::merge_hdr_images` for `--hdr-merge`) are still the
-implemented behavior; later milestones (M1–M27) extend on top
-of them.
+implemented behavior.

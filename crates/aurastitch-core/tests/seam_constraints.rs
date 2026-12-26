@@ -1,4 +1,4 @@
-//! Seam-editing E1 end-to-end gates: paint-based hard label pins through the
+//! ADR-0032 end-to-end gates: paint-based hard label pins through the
 //! public `OptimumSeamFinder` surface (greedy init + ICM sweeps + cleanup +
 //! optional min-cut refine).
 //!
@@ -268,7 +268,7 @@ fn erasing_pins_restores_the_free_solve() {
 
 #[test]
 fn pins_hold_through_the_multi_resolution_pyramid() {
-    // Solver-integration gate (seam-editing E1 §4): with seam_levels > 1 the
+    // Solver-integration gate (ADR-0032 §4): with seam_levels > 1 the
     // pin field is nearest-downsampled per level, the upscaled guess is
     // re-enforced with the level's pins before refinement, and the level-0
     // sweep re-enforces them exactly — so every pin holds in the final map

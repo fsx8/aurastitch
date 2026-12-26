@@ -1,5 +1,5 @@
 /**
- * Seam section in the PE sidebar (seam-editing E2/E3): the Seam tool's
+ * Seam section in the PE sidebar (ADR-0032): the Seam tool's
  * controls — per-image ownership selector, brush radius, eraser, clear —
  * plus the guards for seam settings and the re-solve indicator.
  *

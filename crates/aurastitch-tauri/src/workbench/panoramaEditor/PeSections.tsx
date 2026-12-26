@@ -78,7 +78,7 @@ export type PeSectionsProps = {
    * canvas's frontend-only live preview reads it), or null when no gesture
    * is active. */
   onPhotometricDraftChange?: (photometric: PhotometricSettingsV1 | null) => void;
-  /** Seam-tool state (seam-editing E2); required for the `seam` section. */
+  /** Seam-tool state (ADR-0032); required for the `seam` section. */
   seam?: PeSeamToolState;
   /** Enabled images (the seam ownership selector lists these). */
   seamImages?: ProjectImageV1[];

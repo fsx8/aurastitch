@@ -699,8 +699,7 @@ impl ObservationsGraph {
             // If any pair of images in the track exceeds the distance, we might want to split or trim it.
             // "cleanup" usually means removing the WHOLE track if it connects
             // far-away images, or just disabling the far-away observations.
-            // M2-ALN-07 says "removes CPs that connect images that are 'too far
-            // apart'". In a track with images [0, 1, 10], and max_dist=2,
+            // The clean-up removes points that connect images too far apart. In a track with images [0, 1, 10], and max_dist=2,
             // images 0 and 10 are too far. We should probably remove the
             // observation in image 10.
 

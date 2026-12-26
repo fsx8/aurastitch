@@ -1258,7 +1258,7 @@ function createMaskOverlayResponseFor(data: MutableProfileData, args: Record<str
 }
 
 /**
- * Seam-constraint mocks (seam-editing E2). The overlay answers with the
+ * Seam-constraint mocks (ADR-0032). The overlay answers with the
  * authored-canvas dims sidecar (constraints_present so consumers can skip
  * drawing an empty raster); the mutations flip the mocked project's
  * `seam_constraints` marker so the tool surfaces react like the desktop

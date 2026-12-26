@@ -1,4 +1,4 @@
-//! Seam-constraint painting commands (seam-editing E2): the PE Seam tool
+//! Seam-constraint painting commands (ADR-0032): the PE Seam tool
 //! paints per-image ownership strokes on the output-canvas constraint raster.
 //! Strokes are HARD label pins honored by the optimum seam finder (E1) and
 //! persist through the project sidecar (content-addressed PNG under

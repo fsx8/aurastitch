@@ -9,21 +9,38 @@ AuraStitch is a panorama stitcher written in Rust: a core library, a command-lin
 - `AGENTS.md` — notes for coding agents (commands, invariants, gotchas); start there when working on the code.
 - `DECISIONS.md` — architecture decision records; `improvement_backlog.md` — open work.
 
-## Quick start (mock backend)
+## Quick start
 
-The default build uses a lightweight “mock” side-by-side stitcher for deterministic
-regression output; real-photo alignment is pure Rust (ORB detector + Rust bundle
-adjustment) and works in every build.
-
-Prereqs: Rust toolchain + a system linker (`cc`) typical of standard build environments.
-The desktop app also needs Node 26 and pnpm 12.
+Prereqs: a Rust toolchain and a system linker (`cc`). The desktop app also needs
+Node 26 and pnpm 12.
 
 ```bash
-cargo run -p aurastitch-cli -- --input crates/aurastitch-tests/datasets/indoor-5/*.ppm --output /tmp/out.ppm --metrics /tmp/metrics.json
-cargo run -p aurastitch-tests -- --dataset indoor-5
+# Align, frame and render a set of photos
+cargo run -p aurastitch-cli --release -- stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out /tmp/boat.png
+
+# The same in two steps, with a project file you can edit in between
+cargo run -p aurastitch-cli --release -- align -i crates/aurastitch-tests/datasets/real-boat/*.jpg -o /tmp/boat.json
+cargo run -p aurastitch-cli --release -- export --project /tmp/boat.json --out /tmp/boat.png --format png
+
+# The desktop app
+cd crates/aurastitch-tauri && pnpm install && pnpm tauri dev
 ```
 
-### Quick start (quality final render)
+Alignment is pure Rust (ORB features and our own bundle adjustment) and needs no
+other library.
+
+### Checks
+
+```bash
+cargo test --workspace --exclude aurastitch-tauri
+cargo run -p aurastitch-tests --release                          # all datasets against their baselines
+cargo run -p aurastitch-tests --release -- --dataset real-boat   # one real-photo set
+```
+
+Calling the CLI without a subcommand runs a simple side-by-side stitcher (the
+"mock" backend). It exists for deterministic regression tests, not for photos.
+
+### Final render from control points
 
 The `quality` final render profile is the quality-focused tiled renderer (exposure + seam + multiband).
 
@@ -36,7 +53,7 @@ cargo run -p aurastitch-cli -- \
   --output pano.png
 ```
 
-### Quick start (GPU warp sampling)
+### GPU acceleration
 
 GPU acceleration is opt-in in CLI builds (`--features gpu`) and is the shipped default in the desktop app (GPU-prefer). In the `quality` final render profile it accelerates the warp sampling stage plus the multiband blend and the fill/tonemap/dither pixel stages and the fused sRGB encode (each with per-stage telemetry and automatic CPU fallback; unsupported configurations stay CPU).
 
@@ -48,20 +65,6 @@ cargo run -p aurastitch-cli --features gpu -- \
   --final-width 4096 --final-height 2048 \
   --gpu on \
   --output pano.png
-```
-
-### Quick start (real photos)
-
-Real-photo alignment works in every build via the pure-Rust ORB detector
-(`orb_rust`); the `orb`/`akaze`/`sift` names are deterministic grid fixtures kept
-for tests.
-
-```bash
-# One-shot align + auto-frame + export
-cargo run -p aurastitch-cli --release -- stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out /tmp/boat.png
-
-# Regression gate (keystone suite for the alignment path)
-cargo run -p aurastitch-tests --release -- --dataset real-boat --max-mean-reprojection 10
 ```
 
 ## Local development (Ubuntu 24.04 / arm64)
@@ -318,33 +321,33 @@ In addition to `--final-render`, the CLI also exposes export subcommands for art
 # Final panorama + artifact bundle
 cargo run -p aurastitch-cli -- export --project project.json --out pano.png --bundle pro
 
-  # Per-image warped layers
-  cargo run -p aurastitch-cli -- export-layers --project project.json --out-dir layers/
+# Per-image warped layers
+cargo run -p aurastitch-cli -- export-layers --project project.json --out-dir layers/
 
-  # 360 outputs (equirect + cubemap). Writes `equirect.png` and `equirect.jpg` (with Photo Sphere XMP).
-  cargo run -p aurastitch-cli -- export360 --project project.json --out-dir out360/ --mode both
+# 360 outputs (equirect + cubemap). Writes `equirect.png` and `equirect.jpg` (with Photo Sphere XMP).
+cargo run -p aurastitch-cli -- export360 --project project.json --out-dir out360/ --mode both
 
-  # Optional legacy output (compatibility only): also writes `qtvr.mov`.
-  cargo run -p aurastitch-cli -- export360 --project project.json --out-dir out360/ --mode equirect --qtvr
+# Optional legacy output (compatibility only): also writes `qtvr.mov`.
+cargo run -p aurastitch-cli -- export360 --project project.json --out-dir out360/ --mode equirect --qtvr
 
-  # Convert/extract a legacy QTVR-style `.mov` back to equirect and/or cubemap.
-  cargo run -p aurastitch-cli -- qtvr-convert --input out360/qtvr.mov --out-dir converted/ --mode both
+# Convert/extract a legacy QTVR-style `.mov` back to equirect and/or cubemap.
+cargo run -p aurastitch-cli -- qtvr-convert --input out360/qtvr.mov --out-dir converted/ --mode both
 
-  # Validate exported files / interchange fixtures and write a JSON report.
-  cargo run -p aurastitch-cli -- validate --input out360/equirect.jpg --expect-photosphere --expect-icc --out validation_report.json
+# Validate exported files / interchange fixtures and write a JSON report.
+cargo run -p aurastitch-cli -- validate --input out360/equirect.jpg --expect-photosphere --expect-icc --out validation_report.json
 
-  # Edit project metadata (GPS/heading/orientation) for export embedding
-  cargo run -p aurastitch-cli -- metadata --project project.json --lat-deg 37.5 --lon-deg -122.25 --heading-deg 90
+# Edit project metadata (GPS/heading/orientation) for export embedding
+cargo run -p aurastitch-cli -- metadata --project project.json --lat-deg 37.5 --lon-deg -122.25 --heading-deg 90
 
-  # Minimal interop: export/import a strict PanoTools/Hugin/PTGui `.pto`/`.pts` subset
-  cargo run -p aurastitch-cli -- export-pto --project project.json --out pano.pto
-  cargo run -p aurastitch-cli -- import-pto --input pano.pto --out imported.project.json
+# Minimal interop: export/import a strict PanoTools/Hugin/PTGui `.pto`/`.pts` subset
+cargo run -p aurastitch-cli -- export-pto --project project.json --out pano.pto
+cargo run -p aurastitch-cli -- import-pto --input pano.pto --out imported.project.json
 
-  # Inspect managed/global defaults resolution for fleet deployments
-  cargo run -p aurastitch-cli -- config show
+# Inspect managed/global defaults resolution for fleet deployments
+cargo run -p aurastitch-cli -- config show
 
-  # Support bundle zip (project + cached artifacts)
-  cargo run -p aurastitch-cli -- support-bundle --project project.json --out support.zip
+# Support bundle zip (project + cached artifacts)
+cargo run -p aurastitch-cli -- support-bundle --project project.json --out support.zip
 ```
 
 ## Interop and automation

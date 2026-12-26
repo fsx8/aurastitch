@@ -17,6 +17,9 @@ use clap::Parser;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// Mean reprojection limit for datasets that do not set their own.
+pub(crate) const DEFAULT_MAX_MEAN_REPROJECTION_PX: f64 = 1.0;
+
 #[derive(Parser, Debug)]
 #[command(name = "aurastitch-tests")]
 #[command(about = "Baseline-driven regression runner for AuraStitch")]
@@ -32,8 +35,10 @@ struct Args {
     #[arg(long, default_value_t = 0.95)]
     min_ssim: f64,
 
-    #[arg(long, default_value_t = 1.0)]
-    max_mean_reprojection: f64,
+    /// Mean reprojection limit in pixels. Default: the dataset's own limit
+    /// (`quality_lab.json`), else 1.
+    #[arg(long)]
+    max_mean_reprojection: Option<f64>,
 
     /// Where to write failure artifacts (diff/metrics).
     #[arg(long, default_value = "target/aurastitch-tests")]
@@ -239,6 +244,7 @@ fn add_real_dataset(
         "version": 1,
         "tags": ["real-photo"],
         "min_opaque_fraction": 0.01,
+        "max_mean_reprojection_px": 10,
         "min_ssim": 0.995,
         "diagnostic_variants": [],
     });
@@ -1950,11 +1956,14 @@ fn run_dataset_mock(args: &Args, ds: &datasets::DatasetPaths) -> anyhow::Result<
         serde_json::to_string_pretty(&result.metrics)?,
     )?;
 
-    if result.metrics.reprojection.mean_px > args.max_mean_reprojection {
+    let max_mean_px = args
+        .max_mean_reprojection
+        .unwrap_or(DEFAULT_MAX_MEAN_REPROJECTION_PX);
+    if result.metrics.reprojection.mean_px > max_mean_px {
         anyhow::bail!(
             "mean reprojection {:.3}px exceeds max {:.3}px",
             result.metrics.reprojection.mean_px,
-            args.max_mean_reprojection
+            max_mean_px
         );
     }
 
@@ -3234,7 +3243,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.0,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3274,7 +3283,7 @@ mod tests {
             dataset: None,
             update_baseline,
             min_ssim: 0.995,
-            max_mean_reprojection: 1.0,
+            max_mean_reprojection: Some(1.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3310,7 +3319,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.0,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3347,7 +3356,7 @@ mod tests {
             dataset: None,
             update_baseline,
             min_ssim: 0.995,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3387,7 +3396,7 @@ mod tests {
             dataset: None,
             update_baseline,
             min_ssim: 0.995,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3424,7 +3433,7 @@ mod tests {
             dataset: None,
             update_baseline,
             min_ssim: 0.999,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3465,7 +3474,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.995,
-            max_mean_reprojection: 10.0,
+            max_mean_reprojection: Some(10.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3504,7 +3513,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.0,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3540,7 +3549,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.0,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,
@@ -3577,7 +3586,7 @@ mod tests {
             dataset: None,
             update_baseline: false,
             min_ssim: 0.995,
-            max_mean_reprojection: 999.0,
+            max_mean_reprojection: Some(999.0),
             artifacts_dir,
             force: true,
             generate_synthetic_photo: None,

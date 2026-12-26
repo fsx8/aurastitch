@@ -1942,7 +1942,7 @@ pub fn export_from_engine_out_dir_tiles_rgb16(
 mod tests {
     use super::*;
 
-    /// M29 metadata flags the export mapper honors the two
+    /// Metadata flags: the export mapper honors the two
     /// additive flags; `None` (unset) keeps the historical embed-when-present
     /// behavior byte-identically.
     fn metadata_project(

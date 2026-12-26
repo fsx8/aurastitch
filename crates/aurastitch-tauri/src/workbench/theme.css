@@ -1819,7 +1819,7 @@ td.pt-ip-cell .pt-ip-cell-text:not(.pt-ip-cell-disabled) {
   pointer-events: none;
 }
 
-/* B1 phase-2: live photometric preview stages (white balance / tone mapping)
+/* Live photometric preview stages (white balance / tone mapping)
  * drawn over the decoded engine preview frame. Sits in the settle-frame slot
  * (same inset), hidden (opacity 0) whenever the pending delta is identity so
  * the unmodified preview shows through. */
@@ -1956,7 +1956,7 @@ td.pt-ip-cell .pt-ip-cell-text:not(.pt-ip-cell-disabled) {
   opacity: 0.9;
 }
 
-/* Seam-constraint raster + in-flight stroke dabs (seam-editing E2).
+/* Seam-constraint raster + in-flight stroke dabs (ADR-0032).
  * Contrast: the dabs draw a dark outline so they stay visible over both
  * light and dark render content (checked against the PE checker + blends). */
 .pe-overlay-constraints {

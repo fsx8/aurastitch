@@ -1,5 +1,5 @@
 /**
- * Seam-tool state machine (seam-editing E2). Pure functions — no React, no
+ * Seam-tool state machine (ADR-0032). Pure functions — no React, no
  * IPC — so the tool semantics (guards, stroke accumulation, commit payload)
  * are unit-testable and the React/engine layers stay thin.
  *

@@ -730,13 +730,13 @@ pub struct ProjectMetadataV1 {
     pub pitch_deg: Option<f64>,
     #[serde(default)]
     pub roll_deg: Option<f64>,
-    /// M29 whether the output embeds the GPS/location data.
+    /// Whether the output embeds the GPS/location data.
     /// `None` (older projects, migration default) keeps the historical
     /// behavior (embed when present); `Some(false)` suppresses the GPS tags
     /// at export; `Some(true)` is explicit keep.
     #[serde(default)]
     pub use_source_gps: Option<bool>,
-    /// M29 whether the output embeds the orientation data
+    /// Whether the output embeds the orientation data
     /// (heading/pitch/roll). `None` keeps the historical behavior.
     #[serde(default)]
     pub use_source_orientation: Option<bool>,
@@ -823,7 +823,6 @@ pub struct EditorOverlayPrefsV1 {
     #[serde(default = "default_overlay_horizon_enabled")]
     pub horizon_enabled: bool,
 
-    // Placeholders until M3.
     #[serde(default)]
     pub seam_overlay_enabled: bool,
     #[serde(default = "default_seam_overlay_mode")]
@@ -1551,7 +1550,7 @@ pub struct AuraProjectV1 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub camera_solution: Option<aurastitch_core::observations::schema::ProjectCameraSolutionV1>,
 
-    /// Paint-based hard seam constraints (seam-editing E1). Solve-affecting
+    /// Paint-based hard seam constraints (ADR-0032). Solve-affecting
     /// for the seam stage only: never part of
     /// [`camera_solution_inputs_hash`] (constraint edits keep stored camera
     /// solutions valid) and invalidating the seam stage through the seam
@@ -3973,7 +3972,7 @@ pub fn write_mask_asset_png(
 }
 
 // ---
-// Seam constraints (seam-editing E1)
+// Seam constraints (ADR-0032)
 
 /// In-memory authored seam-constraint raster (canvas space).
 ///
@@ -4000,7 +3999,7 @@ pub struct SeamConstraintLayerRefV1 {
     pub height: Option<u32>,
 }
 
-/// Paint-based hard seam constraints (seam-editing E1).
+/// Paint-based hard seam constraints (ADR-0032).
 ///
 /// Constraints are solve-affecting project state for the *seam stage only*,
 /// mirroring the ADR-0006 discipline: they are never part of
@@ -4208,7 +4207,7 @@ pub fn load_seam_constraints_field(
 }
 
 /// Resample an authored constraint raster onto a new base-canvas size
-/// (seam-editing E2 stroke semantics: the raster is canvas-pinned, so a
+/// (ADR-0032 stroke semantics: the raster is canvas-pinned, so a
 /// canvas-size change rescales existing strokes proportionally instead of
 /// dropping them). Deterministic nearest-neighbor with the same floor mapping
 /// as [`load_seam_constraints_field`]; identity at equal dimensions.
@@ -7623,7 +7622,7 @@ mod tests {
 
     // ---- metadata output flags ----
 
-    /// Golden migration: a pre-M29 project file (no `use_source_gps` /
+    /// Golden migration: an older project file (no `use_source_gps` /
     /// `use_source_orientation` / `resolution_ppi` keys) loads with the new
     /// fields defaulting to `None` — i.e. byte-identical historical behavior.
     #[test]
@@ -7877,7 +7876,7 @@ mod tests {
         );
     }
     // ---
-    // Seam constraints (seam-editing E1)
+    // Seam constraints (ADR-0032)
 
     fn constraint_test_project() -> AuraProjectV1 {
         AuraProjectV1 {

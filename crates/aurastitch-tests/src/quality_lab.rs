@@ -21,6 +21,9 @@ struct QualityLabCaseV1 {
     /// Guard against a technically successful but visually empty render.
     #[serde(default = "default_min_opaque_fraction")]
     min_opaque_fraction: f64,
+    /// Mean reprojection limit in pixels; `--max-mean-reprojection` overrides it.
+    #[serde(default = "default_max_mean_reprojection_px")]
+    max_mean_reprojection_px: f64,
     /// SSIM floor against the reviewed end-to-end panorama baseline.
     #[serde(default = "default_min_ssim")]
     min_ssim: f64,
@@ -122,6 +125,10 @@ struct QualityLabBandStripV1 {
 
 fn default_min_opaque_fraction() -> f64 {
     0.01
+}
+
+fn default_max_mean_reprojection_px() -> f64 {
+    crate::DEFAULT_MAX_MEAN_REPROJECTION_PX
 }
 
 fn default_min_ssim() -> f64 {
@@ -348,12 +355,15 @@ pub(super) fn run_real_photo(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
     if !summary.optimization_converged {
         anyhow::bail!("{}: bundle adjustment did not converge", ds.name);
     }
-    if summary.mean_reprojection_error_px > args.max_mean_reprojection as f32 {
+    let max_mean_px = args
+        .max_mean_reprojection
+        .unwrap_or(case.max_mean_reprojection_px);
+    if f64::from(summary.mean_reprojection_error_px) > max_mean_px {
         anyhow::bail!(
             "{}: mean reprojection {:.3}px exceeds gate {:.3}px -- BA regression",
             ds.name,
             summary.mean_reprojection_error_px,
-            args.max_mean_reprojection
+            max_mean_px
         );
     }
 

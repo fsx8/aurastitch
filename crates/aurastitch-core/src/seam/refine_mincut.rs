@@ -22,7 +22,7 @@ fn quantize(v: f64) -> i64 {
 }
 
 /// Terminal capacity used to saturate a pinned pixel in the min-cut refine
-/// (seam-editing E1). Pin mechanism decision and overflow analysis:
+/// (ADR-0032). Pin mechanism decision and overflow analysis:
 ///
 /// **Mechanism: saturated terminals** (the principled graph-cut pin), not
 /// band exclusion. A pinned pixel keeps its band edges, so the cut optimizes
@@ -405,7 +405,7 @@ fn band_components(in_band: &[bool], w: u32, h: u32) -> BandComponents {
 /// so the union of the per-component graphs equals the historical graph
 /// restricted to band pixels).
 ///
-/// `pins` (seam-editing E1; `None` = unconstrained): a pixel pinned to `a`
+/// `pins` (ADR-0032; `None` = unconstrained): a pixel pinned to `a`
 /// gets a saturated positive terminal (forced to the label-`a` side of the
 /// cut) and a pixel pinned to `b` a saturated negative terminal (forced to
 /// the label-`b` side); see `pin_capacity` for the capacity and overflow
@@ -499,7 +499,7 @@ impl TagView<'_> {
 /// Apply one component's cut to the label field. Returns whether any label
 /// flipped.
 ///
-/// `pins` (seam-editing E1; `None` = unconstrained): pinned pixels are never
+/// `pins` (ADR-0032; `None` = unconstrained): pinned pixels are never
 /// written. With saturated terminals the minimum cut already keeps them (see
 /// `pin_capacity`); the write refusal is the belt-and-braces guarantee that
 /// pin respect never depends on the capacity arithmetic.
@@ -548,7 +548,7 @@ fn collect_cut(
 /// solved in deterministic discovery order (row-major first pixel), so the
 /// whole refinement is a pure function of its inputs.
 ///
-/// `pins` (seam-editing E1; `None` = unconstrained): hard per-pixel label
+/// `pins` (ADR-0032; `None` = unconstrained): hard per-pixel label
 /// pins (`0` = free, `v >= 1` = pinned to image `v - 1`). Pinned pixels enter
 /// the graph with saturated terminals (the cut optimizes around them) and are
 /// additionally never written by `collect_cut`. An all-zero pin field produces
@@ -1389,7 +1389,7 @@ mod tests {
         assert_eq!(new, old);
     }
 
-    // ---- Seam-editing E1: pin gates ----
+    // ---- ADR-0032: pin gates ----
 
     #[test]
     fn pin_capacity_dominates_and_cannot_overflow() {

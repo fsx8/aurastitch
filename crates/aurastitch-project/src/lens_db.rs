@@ -2039,7 +2039,7 @@ mod tests {
             .iter()
             .all(|b| b.entry_camera_model.as_deref() == Some("EOS R5")));
 
-        // Restoring one backup recreates the entry (M29 delete flow).
+        // Restoring one backup recreates the entry.
         let backup_id = db.backups[0].backup_id.clone();
         db.restore_backup(&backup_id).unwrap();
         let restored = db.entry_by_id("canon-r5-24-70-gm2").unwrap();

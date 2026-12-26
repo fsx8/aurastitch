@@ -944,7 +944,7 @@ impl SeamFinder for OptimumSeamFinder {
             }
         };
 
-        // Seam-editing E1: hard label pins at the solve's full resolution.
+        // ADR-0032: hard label pins at the solve's full resolution.
         // Pins referencing an image index at or beyond `n` are dropped
         // (deterministically treated as unconstrained); the field dimensions
         // must match the solve resolution exactly.
@@ -1536,7 +1536,7 @@ impl OptimumSeamFinder {
                                 for (x, slot) in row.iter_mut().enumerate() {
                                     let x = x as u32;
                                     let idx = (y * out_w as usize) + x as usize;
-                                    // Seam-editing E1: pinned pixels skip cost
+                                    // ADR-0032: pinned pixels skip cost
                                     // evaluation and take their pinned label directly
                                     // (the pin field has already been sanitized:
                                     // 0 = free, else label < n).
@@ -1636,7 +1636,7 @@ impl OptimumSeamFinder {
                     if curr_label == u16::MAX {
                         continue;
                     }
-                    // Seam-editing E1: a constrained pixel is never a relabel
+                    // ADR-0032: a constrained pixel is never a relabel
                     // candidate — it keeps its pin. It still participates as a
                     // neighbor, so its fixed label remains in the candidate
                     // sets of adjacent pixels and the seam routes around it.
@@ -2063,7 +2063,7 @@ mod tests {
 
     #[test]
     fn pins_survive_greedy_and_every_icm_pass() {
-        // Stage-boundary gate (seam-editing E1): pinned pixels hold their pin
+        // Stage-boundary gate (ADR-0032): pinned pixels hold their pin
         // after greedy init and after each ICM pass; free pixels descend on
         // the constrained energy (here: the priority sum never decreases).
         //
@@ -2220,7 +2220,7 @@ mod tests {
 
     #[test]
     fn constrained_icm_descends_per_pass_on_the_priority_energy() {
-        // Energy-descent gate (seam-editing E1 acceptance: "each recorded
+        // Energy-descent gate (ADR-0032: "each recorded
         // stage boundary is non-increasing on the constrained problem"). ICM
         // is a per-site descent, so every pass is a descent step on the
         // constrained energy; here the identical-pair fixture makes that
@@ -2339,7 +2339,7 @@ mod tests {
 
     #[test]
     fn empty_constraints_are_byte_identical_to_none() {
-        // Byte-identity gate (seam-editing E1): an all-zero constraint field
+        // Byte-identity gate (ADR-0032): an all-zero constraint field
         // must produce exactly the seam map of the unconstrained solve, on a
         // fixture that also exercises the min-cut and pyramid paths.
         let mut img0_raw = image::RgbaImage::new(64, 32);
@@ -2916,7 +2916,7 @@ mod tests {
 
     #[test]
     fn precision_coarse_solve_keeps_the_full_resolution_pin_contract() {
-        // Hard seam constraints (E1) are authored at full resolution and the
+        // Hard seam constraints are authored at full resolution and the
         // returned map is full resolution, so pins must hold exactly even
         // when the solve happened at 1/8 and was nearest-upscaled.
         let f = TexturedPairFixture::new();

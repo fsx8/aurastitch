@@ -8,7 +8,6 @@ import { PtWindow, type PtWindowProps } from "../widgets/PtWindow";
 /**
  * About dialog: app icon, product name + version,
  * links, scrollable third-party acknowledgments, License info… + OK.
- * Supersedes the E1-era `AboutWindow` stub.
  *
  * The version is injected from `src-tauri/tauri.conf.json` at build time
  * (vite `define`), so the dialog cannot drift from the packaged version.

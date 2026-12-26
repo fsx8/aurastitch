@@ -99,7 +99,7 @@ export class Scene {
     return this.images.filter((img) => img.enabled && img.visible);
   }
 
-  /** Projected center bearing of an image (marker anchor, E3 Euler math). */
+  /** Projected center bearing of an image (marker anchor). */
   imageCenterBearing(image: SceneImage): Vec3 {
     const r = image.rotWorldFromCam;
     // R^T * (0,0,1) = third row of R.

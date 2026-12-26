@@ -1,13 +1,11 @@
 //! Automatic alignment pipeline for panorama stitching.
 //!
-//! This module implements the epic: "Automatic alignment pipeline (CP generation → optimize)"
-//!
-//! ## Stories implemented:
-//! - M2-ALN-01: Feature detection + descriptor strategy (ORB/AKAZE, deterministic)
-//! - M2-ALN-02: Pair selection + matching graph (sub-quadratic, connected)
-//! - M2-ALN-03: Robust CP generation with RANSAC/outlier rejection
-//! - M2-ALN-04: Initial placement + optimizer preset (fast vs accurate)
-//! - M2-ALN-05: Special-case imports (dual-fisheye / one-shot 360)
+//! From images to solved cameras:
+//! - Feature detection + descriptor strategy (ORB, deterministic)
+//! - Pair selection + matching graph (sub-quadratic, connected)
+//! - Robust CP generation with RANSAC/outlier rejection
+//! - Initial placement + optimizer preset (fast vs accurate)
+//! - Special-case imports (dual-fisheye / one-shot 360)
 
 pub mod assistant;
 pub mod debug;

@@ -177,7 +177,7 @@ export type AuraProjectV1 = {
   patches: Patch[];
   control_point_assistant: ControlPointAssistantSettingsV1;
   straighten_constraints?: StraightenConstraint[] | null;
-  /** Paint-based hard seam constraints (seam-editing E1/E2): canvas-pinned
+  /** Paint-based hard seam constraints (ADR-0032/E2): canvas-pinned
    * ownership raster in a content-addressed sidecar PNG under assets/. */
   seam_constraints?: {
     canvas_width: number;

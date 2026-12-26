@@ -276,8 +276,8 @@ impl SeamFinder for SimpleSeamFinder {
         }
 
         // Cleanup: connected component reassignment + majority filter.
-        // The simple finder ignores seam constraints by design (seam-editing
-        // E1: constraints require the optimum seam mode), so pins stay None.
+        // The simple finder ignores seam constraints by design
+        // (they require the optimum seam mode), so pins stay None.
         reassign_small_regions(&mut labels, out_w, out_h, SMALL_REGION_THRESHOLD, None);
         majority_filter(&mut labels, out_w, out_h, MORPHOLOGICAL_KERNEL_SIZE, None);
 

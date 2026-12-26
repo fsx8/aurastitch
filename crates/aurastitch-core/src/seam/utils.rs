@@ -86,7 +86,7 @@ pub fn draw_seam_overlay(img: &mut DynamicImage, seam: &SeamMap, mode: SeamOverl
     }
 }
 
-/// Constraint-pin tint palette (seam-editing E2). Deliberately distinct from
+/// Constraint-pin tint palette (ADR-0032). Deliberately distinct from
 /// [`SeamOverlayMode::Regions`] tints (pure RGBYMC) and from the mask
 /// red/green polarity colors so ownership strokes never read as a mask or as
 /// a seam region. Cyclic over label indexes (index = pin value - 1).
@@ -104,7 +104,7 @@ pub fn constraint_pin_color(index: usize) -> Rgba<u8> {
     COLORS[index % COLORS.len()]
 }
 
-/// Composite hard seam-constraint pins over a preview image (seam-editing E2).
+/// Composite hard seam-constraint pins over a preview image (ADR-0032).
 ///
 /// `pins` is a row-major pin field over `pw x ph` (`0` = free, `v >= 1` =
 /// pinned to image `v - 1`); it is sampled proportionally onto the image the

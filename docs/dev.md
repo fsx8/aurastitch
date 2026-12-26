@@ -7,14 +7,19 @@
 
 ## Workspace
 
-Default workspace builds use the `mock` stitcher backend for the side-by-side
-compositor; real-photo alignment runs in every build through the pure-Rust ORB
-detector (`alignment/features_orb.rs`) + the Rust bundle-adjustment solver:
+See the quick start in the [README](../README.md) and the command list in
+[AGENTS.md](../AGENTS.md). The dataset runner checks every dataset against its
+baseline, with the limits stored next to each dataset:
 
 ```bash
-cargo run -p aurastitch-cli -- --input crates/aurastitch-tests/datasets/indoor-5/*.ppm --output /tmp/out.ppm --metrics /tmp/metrics.json
-cargo run -p aurastitch-tests
+cargo run -p aurastitch-tests --release
 ```
+
+## Frontend
+
+`crates/aurastitch-tauri/` needs Node 26 (`.nvmrc`) and pnpm 12. `pnpm run check`
+checks format, lint and types, `pnpm test` runs the unit tests, `pnpm run e2e`
+the browser tests.
 
 ## Tauri UI (Linux notes)
 

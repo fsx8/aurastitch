@@ -119,27 +119,27 @@ cargo build -p aurastitch-cli --release
 ./target/release/aurastitch-cli stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out /tmp/boat.png
 # Real-image regression gate (the keystone CI suite for the alignment path).
 # Single canonical baselines (panorama.png, pure-Rust ORB pixels).
-cargo run -p aurastitch-tests --release -- --dataset real-boat --max-mean-reprojection 10
+cargo run -p aurastitch-tests --release -- --dataset real-boat
 
 # Full-resolution real-photo gate (same suite, native 3888x2592 inputs; ~10s).
-# 5px threshold: ORB 1.77px, catches the historical
+# Its 5px limit (`quality_lab.json`): ORB 1.77px, catches the historical
 # frozen-focal-sweep failure mode (13.7px) with margin.
-cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres --max-mean-reprojection 5
+cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
 
 # Two sets use public photos that are not in the repository: fetch them once
 # (11 MB, checked against photos.json). Never commit them.
 cargo run -p aurastitch-tests --release --bin fetch-photos
 # Hard-capture gate (ADR-0049): handheld multi-row set; gates the
 # overlap-guided pair expansion with a verified-pair floor.
-cargo run -p aurastitch-tests --release -- --dataset real-library --max-mean-reprojection 10
+cargo run -p aurastitch-tests --release -- --dataset real-library
 # Wide-sweep gate: 265 degrees, also gates the automatic framing.
-cargo run -p aurastitch-tests --release -- --dataset real-lookout --max-mean-reprojection 10
+cargo run -p aurastitch-tests --release -- --dataset real-lookout
 
 # Second-opinion differential gate (ADR-0034): same real-boat capture, materially perturbed ORB FeatureConfig
 # (`datasets/real-boat-orb-perturbed/` + the quality_lab feature_config /
 # ssim_reference harness knobs); must still converge (reprojection + loose
 # gross-geometry SSIM vs the canonical real-boat baseline). Every-push CI.
-cargo run -p aurastitch-tests --release -- --dataset real-boat-orb-perturbed --max-mean-reprojection 10
+cargo run -p aurastitch-tests --release -- --dataset real-boat-orb-perturbed
 
 # Real-photo corpus gate (heavy tier; local payload, see corpus/README.md):
 # full-resolution captures, each with a PTGui reference render and an accepted golden. Fresh align must reproduce the golden

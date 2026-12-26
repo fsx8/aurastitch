@@ -325,7 +325,7 @@ texture density.
 
 ### Context
 
-The M29 Image Parameters panel and the live Panorama Editor need manual
+The Image Parameters panel and the live Panorama Editor need manual
 per-image yaw/pitch/roll editing. Verified state: `ProjectImageV1` has **no**
 pose fields; solved poses live only in `camera_solution.poses`; when the
 solution's inputs fingerprint matches, the render path skips bundle
@@ -406,7 +406,7 @@ independent approximation:
   CI parity oracle (golden math fixtures + frame fixtures per projection ×
   lens, SSIM-gated), and settle path.
 - WebGPU and GPU multiband porting are excluded; the native WGPU path
-  (`aurastitch-wgpu-preview`) remains the M30+ option with the same math.
+  (`aurastitch-wgpu-preview`) remains a later option with the same math.
 
 ### Consequences
 

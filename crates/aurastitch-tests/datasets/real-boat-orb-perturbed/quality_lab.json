@@ -9,6 +9,7 @@
     "orb-perturbed"
   ],
   "min_opaque_fraction": 0.01,
+  "max_mean_reprojection_px": 10,
   "min_ssim": 0.99,
   "feature_config": {
     "pyramid_levels": 5,

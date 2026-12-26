@@ -73,7 +73,7 @@
 //!
 //! Too few images/samples or a diverging solve returns
 //! `used_fallback = true` plus a warning; callers keep the current
-//! exposure-only path (documented fallback, E4 acceptance).
+//! exposure-only path (documented fallback).
 
 use std::collections::BTreeMap;
 
@@ -1986,7 +1986,7 @@ mod tests {
         }
     }
 
-    /// E2 identifiability: the joint solve recovers a known EMoR response
+    /// Identifiability: the joint solve recovers a known EMoR response
     /// (k=3), per-image exposures, and vignetting coefficients from
     /// 16-bit synthetic captures, with the reference gauge exact.
     #[test]
@@ -2413,7 +2413,7 @@ mod tests {
         let params = ResponseFitParams {
             // WB recovery with the curve matched (k=1 = the generator's
             // basis count); joint flare+response stability is the
-            // documented E5 risk (see `flare_recovery_minimal`).
+            // documented risk (see `flare_recovery_minimal`).
             emor_coefficients: 1,
             fit_white_balance: true,
             fit_flare: false,

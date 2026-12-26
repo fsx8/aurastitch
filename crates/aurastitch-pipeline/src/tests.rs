@@ -966,7 +966,7 @@ pub(crate) fn minimal_renderable_project(tmp: &Path) -> aurastitch_project::Aura
 }
 
 // ---
-// Seam-editing E3: the interactive re-solve latency measurement (the
+// ADR-0032: the interactive re-solve latency measurement (the
 // M4/E4 gate data). #[ignore]d: it is a benchmark, not a regression gate
 // — run explicitly with
 //   cargo test -j 2 -p aurastitch-pipeline seam_latency -- --ignored --nocapture
@@ -1066,7 +1066,7 @@ fn run_one_seam_latency(w: u32, h: u32, constrained: bool) -> u128 {
     }
 
     // Four identical cameras with short focal keep the full output
-    // covered by every image (same coverage trick as the E1 core
+    // covered by every image (same coverage trick as the core
     // fixtures); the solve cost is what is under measurement, not the
     // exact label shape.
     let focal = (w as f64) / 4.0;
@@ -2400,7 +2400,7 @@ fn seam_json_cache_is_migrated_to_bin() {
 }
 
 // ---
-// Seam-editing E1: constraint cache-key gates.
+// ADR-0032: constraint cache-key gates.
 
 /// Byte-identity of the seam key for constraint-free projects: the
 /// absent-constraints payload must serialize exactly the historical

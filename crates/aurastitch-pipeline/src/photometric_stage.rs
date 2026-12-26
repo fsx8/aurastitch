@@ -1505,7 +1505,7 @@ impl Pipeline {
             return Ok(None);
         }
 
-        // Seam-editing E1: materialize the authored constraint sidecar into
+        // ADR-0032: materialize the authored constraint sidecar into
         // the solve's full-resolution pin field. Constraints ride the seam
         // cache key (content hash below) but never the camera solution.
         let seam_constraints = aurastitch_project::load_seam_constraints_field(
@@ -1552,7 +1552,7 @@ impl Pipeline {
             deghost_key.as_ref(),
             seam_plugin_sig.as_str(),
             // Key on the LOADED constraint state, not the project field: a
-            // missing sidecar drops the constraints at load (E1 recovery),
+            // missing sidecar drops the constraints at load,
             // and keying the field would serve the cached pin-honoring map
             // for what is now an unpinned render.
             if seam_constraints.is_some() {

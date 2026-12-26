@@ -485,6 +485,7 @@ pub fn write_synthetic_photo_dataset(
         "version": 1,
         "tags": tags,
         "min_opaque_fraction": 0.01,
+        "max_mean_reprojection_px": 10,
         "min_ssim": 0.995,
         "diagnostic_variants": [],
     });

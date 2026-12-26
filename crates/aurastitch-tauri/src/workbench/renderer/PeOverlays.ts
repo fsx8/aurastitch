@@ -52,7 +52,7 @@ export type OverlayData = {
     yawStepDeg: number;
     pitchStepDeg: number;
   }> | null;
-  /** Seam-constraint raster overlay (seam-editing E2): the tinted
+  /** Seam-constraint raster overlay (ADR-0032): the tinted
    * base-canvas PNG (from `seam_constraint_get_overlay`) placed through the
    * engine's base→canvas affine map. Drawn UNDER the other overlay layers so
    * strokes read against the seam view. */

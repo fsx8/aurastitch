@@ -2032,7 +2032,7 @@ impl Pipeline {
                 },
                 // Detail-patch overlays re-solve seams over a patch-cropped
                 // editor window; canvas-space constraints are not remapped to
-                // patch coordinates in E1 (the main seam stage honors them).
+                // patch coordinates (the main seam stage honors them).
                 constraints: None,
             };
             let finder: Box<dyn aurastitch_core::seam::SeamFinder> = match seam_mode {
@@ -2356,7 +2356,7 @@ impl Pipeline {
 
         // For detail view, we re-compute seams if needed, but optimally we should reuse global seams.
         // HOWEVER, global seams are at a different resolution.
-        // For simplicity in this M3 task, we'll re-compute seams for the detail patch if seam is enabled.
+        // For simplicity we re-compute seams for the detail patch if seam is enabled.
 
         let mut seam_for_patch = None;
         if seam_enable == aurastitch_core::final_render_quality::SeamEnable::On {
@@ -2379,7 +2379,7 @@ impl Pipeline {
                 deghost: artifacts.deghost.as_ref(),
                 input_decode: quality_params.color_policy.input_decode,
                 // Detail-view re-solve over a patch-cropped editor window;
-                // constraints are not remapped to patch coordinates in E1.
+                // constraints are not remapped to patch coordinates.
                 constraints: None,
             };
             let finder: Box<dyn aurastitch_core::seam::SeamFinder> = match seam_mode {

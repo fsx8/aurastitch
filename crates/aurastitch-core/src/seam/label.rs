@@ -19,7 +19,7 @@ fn neighbors4(w: u32, h: u32, x: u32, y: u32) -> impl Iterator<Item = (u32, u32)
 /// Cleanup pass 1: dissolve connected regions smaller than `threshold` into
 /// their most frequent boundary label.
 ///
-/// `pins` (seam-editing E1; `None` = unconstrained) freezes constrained
+/// `pins` (ADR-0032; `None` = unconstrained) freezes constrained
 /// pixels: they are never rewritten, so a user's small painted stroke cannot
 /// be "cleaned away". A pinned pixel still participates in its label's region
 /// flood fill and in boundary counting (routing *to* a pin stays possible);
@@ -111,7 +111,7 @@ pub fn reassign_small_regions(
 
 /// Cleanup pass 2: majority filter over a `(2r+1)^2` box.
 ///
-/// `pins` (seam-editing E1; `None` = unconstrained) freezes constrained
+/// `pins` (ADR-0032; `None` = unconstrained) freezes constrained
 /// pixels: the filter never writes them (their own site is excluded from
 /// rewriting), while they still contribute their label to the neighborhood
 /// counts of other sites. With `None` (or an all-zero field) the behavior is
@@ -433,7 +433,7 @@ mod tests {
 
     #[test]
     fn pinned_small_region_survives_cleanup() {
-        // Seam-editing E1 gate: a user's small (sub-threshold) constrained
+        // ADR-0032 gate: a user's small (sub-threshold) constrained
         // stroke must not be cleaned away by either cleanup pass.
         let w = 5;
         let h = 5;

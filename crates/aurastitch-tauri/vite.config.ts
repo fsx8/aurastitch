@@ -5,7 +5,7 @@ import { configDefaults, defineConfig } from "vite-plus";
 
 // About dialog: the app version is read from tauri.conf.json at
 // build/dev time so the About dialog can never drift from the packaged
-// version (the E1-era literal in AboutWindow is superseded).
+// version.
 const tauriConf = JSON.parse(
   readFileSync(new URL("./src-tauri/tauri.conf.json", import.meta.url), "utf8"),
 ) as { version?: string };

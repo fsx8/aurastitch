@@ -109,7 +109,7 @@ fn run_command_output_timeout(cmd: &mut Command, timeout: Duration) -> anyhow::R
 
 /// Seam finder plugin API major version required by the host.
 ///
-/// v2 (seam-editing E1): `SeamContext` gained the `constraints` field
+/// v2 (ADR-0032): `SeamContext` gained the `constraints` field
 /// (hard seam-constraint pins). Adding a struct field is source-breaking for
 /// out-of-tree plugin constructors, so the major is bumped; the plugins
 /// update their `supported_api_majors` accordingly. Owner decision

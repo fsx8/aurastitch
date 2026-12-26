@@ -59,7 +59,7 @@ export type PeCanvasProps = {
   onRectHfovCommit: (hfovDeg: number) => void;
   /** Color sampler pick (output uv; the sampler tool's click). */
   onSamplePick?: (u: number, v: number) => void;
-  /** Seam-tool paint state (seam-editing E2): present only while the guard
+  /** Seam-tool paint state (ADR-0032): present only while the guard
    * allows painting; drives the engine's stroke gesture. */
   seamTool?: { imageId: number; erase: boolean; radius: number } | null;
   /** Merged photometric carrying the in-flight slider draft (WB /
@@ -71,7 +71,7 @@ export type PeCanvasProps = {
   onSeamStrokeCommit?: (stroke: SeamStroke) => void;
   /** Tinted constraint raster overlay (from `seam_constraint_get_overlay`). */
   constraintOverlay?: { url: string; width: number; height: number } | null;
-  /** Bump to request one settle frame after a semantic edit (E3 re-solve
+  /** Bump to request one settle frame after a semantic edit (re-solve
    * visibility: the re-solved seam arrives through this engine frame). */
   settleRequestToken?: number;
   /** Fired when the requested settle frame landed (or failed — the
@@ -103,7 +103,7 @@ export function PeCanvas(props: PeCanvasProps) {
     null,
   );
   const runQueuedPreviewRef = React.useRef<() => void>(() => {});
-  // B1 phase-2 live photometric stages: the decoded preview frame cache
+  // Live photometric stages: the decoded preview frame cache
   // (never mutated) + the processed overlay canvas + one-decode-attempt-per-
   // frame bookkeeping (hosts without a 2D backend decode nothing — the
   // overlay stays inert instead of refetching per sidebar edit).
@@ -123,7 +123,7 @@ export function PeCanvas(props: PeCanvasProps) {
   });
 
   /**
-   * B1 phase-2: redraw the processed overlay from the cached frame. Identity
+   * Redraw the processed overlay from the cached frame. Identity
    * deltas (or no cache) hide the overlay — the unmodified preview shows
    * through and nothing below is mutated.
    */
@@ -298,7 +298,7 @@ export function PeCanvas(props: PeCanvasProps) {
     runQueuedPreviewRef.current();
   }, [fetchCompatFrame]);
 
-  /** B1 phase-2: one engine settle frame when photometric previewing starts
+  /** One engine settle frame when photometric previewing starts
    * without a decoded cache (the same settle machinery as gestures/E3; the
    * edits themselves never round-trip — they redraw from the cache). */
   const requestFrameForStages = React.useCallback((): void => {
@@ -315,7 +315,7 @@ export function PeCanvas(props: PeCanvasProps) {
     }
   }, [fetchSettleFrame]);
 
-  // B1 phase-2: settled photometric/display-exposure changes redraw the
+  // Settled photometric/display-exposure changes redraw the
   // processed overlay from the decoded cache (frontend-only; no engine
   // round-trip per edit). Also lazily requests ONE settle frame when preview
   // processing is active but no frame was decoded yet (fresh webgl2 session).
@@ -402,7 +402,7 @@ export function PeCanvas(props: PeCanvasProps) {
             }, 450);
           }
         }
-        // B1 phase-2: the processed overlay rides the settle-frame slot — it
+        // The processed overlay rides the settle-frame slot — it
         // yields to the live render exactly like the settle frame does.
         const processed = photometricCanvasRef.current;
         if (processed) processed.style.opacity = "0";
@@ -495,7 +495,7 @@ export function PeCanvas(props: PeCanvasProps) {
     fetchCompatFrame();
   }, [props.projectState, props.extras, props.hiddenImageIds, fetchCompatFrame]);
 
-  // E3 re-solve visibility: a settleRequestToken bump fetches one settle
+  // Re-solve visibility: a settleRequestToken bump fetches one settle
   // frame (which carries the re-solved seam) and reports back when it lands.
   const lastSettleTokenRef = React.useRef<number>(0);
   React.useEffect(() => {
@@ -597,7 +597,7 @@ export function PeCanvas(props: PeCanvasProps) {
       <canvas ref={canvasRef} className="pe-canvas" tabIndex={-1} />
       <div ref={frameHostRef} className="pe-settle-frame" aria-hidden="true" />
       <img ref={compatImgRef} className="pe-compat-frame" alt="" data-testid="pe-compat-frame" />
-      {/* B1 phase-2: live photometric preview stages over the decoded engine
+      {/* Live photometric preview stages over the decoded engine
        * frame (same slot as the settle frame; hidden when the pending delta
        * is identity). */}
       <canvas

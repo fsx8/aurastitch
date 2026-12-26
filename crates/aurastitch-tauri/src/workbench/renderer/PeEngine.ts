@@ -53,7 +53,7 @@ export type PeEngineCallbacks = {
   /** Color sampler pick: output uv at the click, crop-adjusted
    * — the same coordinate space the WB/HDR dropper commands take. */
   onSamplePick?: (u: number, v: number) => void;
-  /** Seam-tool stroke commit (seam-editing E2): ONE callback per pointer
+  /** Seam-tool stroke commit (ADR-0032): ONE callback per pointer
    * stroke (drag) — stroke-level undo coalescing happens backend-side. */
   onSeamStrokeCommit?: (stroke: SeamStroke) => void;
   /** Settled values for React (zoom label, drag state, mode). */
@@ -506,7 +506,7 @@ export class PeEngine {
     tool: PeTool;
     /** Crop/FOV edge handles are active only in editable views. */
     cropEditable?: boolean;
-    /** Seam-tool state (seam-editing E2): present only while the guard
+    /** Seam-tool state (ADR-0032): present only while the guard
      * allows painting (the window computes it; the engine stays pure). */
     seam?: { imageId: number; erase: boolean; radius: number };
   }): void {
@@ -527,7 +527,7 @@ export class PeEngine {
     }
     if (event.button !== 0 || world === null) return;
 
-    // 0b. Seam tool (seam-editing E2): the whole canvas is the paint surface
+    // 0b. Seam tool (ADR-0032): the whole canvas is the paint surface
     // (right-drag/shift roll above still navigate). The gesture batches the
     // drag into ONE stroke committed on pointer-up. Base px come from the
     // Authoring chain (view-local rotation undone, wrapped u); points

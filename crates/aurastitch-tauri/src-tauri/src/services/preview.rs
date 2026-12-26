@@ -418,7 +418,7 @@ pub(crate) fn mask_overlay_png(
     Ok(png_bytes)
 }
 
-/// Seam-constraint overlay PNG (seam-editing E2): the authored base-canvas
+/// Seam-constraint overlay PNG (ADR-0032): the authored base-canvas
 /// raster as a transparent RGBA image with one tinted pixel per pin (the
 /// same deterministic per-label palette the engine-frame overlay uses).
 pub(crate) fn seam_constraint_overlay_png(
@@ -692,7 +692,7 @@ fn editor_render_preview_blocking(
     let mut preview_img = image::load_from_memory(&res.preview_png).map_err(|e| e.to_string())?;
 
     if project.editor_ui.overlays.seam_overlay_enabled {
-        // Seam-editing E2: the constraint tint composites UNDER the seam view
+        // ADR-0032: the constraint tint composites UNDER the seam view
         // so an ownership stroke reads against the seam it pins. Best-effort:
         // an unreadable constraint layer never fails the settle frame.
         if project.seam_constraints.is_some() {

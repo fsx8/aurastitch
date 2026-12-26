@@ -698,7 +698,7 @@ pub(crate) fn key_for_seam(
     seam_plugin_sig: &str,
     seam_constraints: Option<&aurastitch_project::SeamConstraintsV1>,
 ) -> anyhow::Result<CacheKey> {
-    // Seam-editing E1: constraint-free projects must keep their previous seam
+    // ADR-0032: constraint-free projects must keep their previous seam
     // keys byte-for-byte, so the absent case serializes exactly the historical
     // `Inputs` payload and only the constrained case uses the extended struct.
     #[derive(serde::Serialize)]

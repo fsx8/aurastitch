@@ -2558,7 +2558,7 @@ pub fn solve_observations_tracks_v2(
 
         // world_pos = t_i + d*wdir. wdir = r_i * bi.
         // The flat-plane world point is only meaningful for viewpoint
-        // correction (cameras genuinely displaced, M4-VP). For rotation-only
+        // correction (cameras genuinely displaced). For rotation-only
         // scenes the cameras share a center and the consistent world locus is
         // the unit sphere — projecting a plane point here inflated the error
         // of geometrically-correct solutions and made V2 results

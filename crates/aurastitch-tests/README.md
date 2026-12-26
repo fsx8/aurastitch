@@ -141,7 +141,7 @@ It runs in the default build (pure-Rust ORB detector):
 
 ```bash
 cargo run -p aurastitch-tests --release -- \
-  --dataset real-boat --max-mean-reprojection 10 \
+  --dataset real-boat \
   --artifacts-dir target/quality-lab
 ```
 
@@ -162,7 +162,7 @@ visually reviewing the newly rendered artifact:
 
 ```bash
 cargo run -p aurastitch-tests --release -- \
-  --dataset real-boat --update-baseline --max-mean-reprojection 10 \
+  --dataset real-boat --update-baseline \
   --artifacts-dir target/quality-lab-review
 ```
 
@@ -180,6 +180,6 @@ SSIM against the canonical `real-boat` baseline (1/8-downscale mean, floor
 
 ```bash
 cargo run -p aurastitch-tests --release -- \
-  --dataset real-boat-orb-perturbed --max-mean-reprojection 10 \
+  --dataset real-boat-orb-perturbed \
   --artifacts-dir target/quality-lab
 ```

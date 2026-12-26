@@ -294,29 +294,29 @@ jobs:
           # reviewed LDR panorama baseline. This catches failures that numeric
           # alignment metrics alone cannot reveal.
           cargo run -p aurastitch-tests --release -- \
-            --dataset real-boat --max-mean-reprojection 10 \
+            --dataset real-boat \
             --artifacts-dir target/quality-lab-ci
           cargo run -p aurastitch-tests --release -- \
-            --dataset real-lookout --max-mean-reprojection 10 \
+            --dataset real-lookout \
             --artifacts-dir target/quality-lab-ci
           # Second-opinion differential gate (ADR-0034): the same real-boat
           # capture through a materially perturbed ORB FeatureConfig must still
           # converge (reprojection + loose SSIM vs the canonical real-boat
           # baseline above).
           cargo run -p aurastitch-tests --release -- \
-            --dataset real-boat-orb-perturbed --max-mean-reprojection 10 \
+            --dataset real-boat-orb-perturbed \
             --artifacts-dir target/quality-lab-ci
           # Hard-capture gate (ADR-0049): handheld multi-row set; the
           # verified-pair floor catches a pair-expansion regression.
           cargo run -p aurastitch-tests --release -- \
-            --dataset real-library --max-mean-reprojection 10 \
+            --dataset real-library \
             --artifacts-dir target/quality-lab-ci
           # Synthetic real-detector gates.
           cargo run -p aurastitch-tests --release -- \
-            --dataset synthetic-photo-parallax --max-mean-reprojection 10 \
+            --dataset synthetic-photo-parallax \
             --artifacts-dir target/quality-lab-ci
           cargo run -p aurastitch-tests --release -- \
-            --dataset synthetic-photo-rolling-shutter --max-mean-reprojection 10 \
+            --dataset synthetic-photo-rolling-shutter \
             --artifacts-dir target/quality-lab-ci
 
       - name: Upload quality-lab review artifacts
@@ -410,15 +410,15 @@ jobs:
         run: AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release
       - name: Real-photo regression gates (default build / pure-Rust ORB)
         run: |
-          cargo run -p aurastitch-tests --release -- --dataset real-boat --max-mean-reprojection 10
-          cargo run -p aurastitch-tests --release -- --dataset real-lookout --max-mean-reprojection 10
-          cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres --max-mean-reprojection 5
-          cargo run -p aurastitch-tests --release -- --dataset real-library --max-mean-reprojection 10
+          cargo run -p aurastitch-tests --release -- --dataset real-boat
+          cargo run -p aurastitch-tests --release -- --dataset real-lookout
+          cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
+          cargo run -p aurastitch-tests --release -- --dataset real-library
           # Synthetic real-detector gates: handheld parallax
           # (foreground depth separation + lateral baseline) and rolling-shutter
           # capture (per-row readout yaw sweep).
-          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-parallax --max-mean-reprojection 10
-          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-rolling-shutter --max-mean-reprojection 10
+          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-parallax
+          cargo run -p aurastitch-tests --release -- --dataset synthetic-photo-rolling-shutter
       - name: Upload baseline diff artifacts (if any)
         if: always()
         uses: actions/upload-artifact@v4

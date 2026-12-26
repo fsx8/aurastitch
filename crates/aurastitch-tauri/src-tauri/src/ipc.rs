@@ -441,7 +441,7 @@ pub const POLICIES: &[CommandPolicy] = &[
         risk: CommandRisk::ProjectMutation,
         requires_user_path: false,
     },
-    // ---- Seam constraints (seam-editing E2) ----
+    // ---- Seam constraints (ADR-0032) ----
     CommandPolicy {
         command: "seam_constraint_apply_stroke",
         capability: CommandCapability::ProjectEdit,

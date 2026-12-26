@@ -231,7 +231,7 @@ export function RigStereoPanel({
     <div className="rounded-box border-base-300 bg-base-100/80 mb-3 border p-3">
       <div className="mb-1.5 text-sm font-bold">Multi-camera Rig</div>
       <div className="text-base-content/60 mb-2.5 text-xs">
-        Define fixed slot transforms and per-instance slot assignments (M10-E4).
+        Define fixed slot transforms and per-instance slot assignments.
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

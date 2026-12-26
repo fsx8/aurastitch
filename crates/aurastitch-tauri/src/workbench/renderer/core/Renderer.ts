@@ -379,7 +379,7 @@ export class Renderer {
   }
 }
 
-/** Image center bearing: Rᵀ·(0,0,1) = third row of R (E3 Euler math). */
+/** Image center bearing: Rᵀ·(0,0,1) = third row of R . */
 export function imageCenterWorld(image: SceneImage): [number, number, number] {
   return [image.rotWorldFromCam[2][0], image.rotWorldFromCam[2][1], image.rotWorldFromCam[2][2]];
 }

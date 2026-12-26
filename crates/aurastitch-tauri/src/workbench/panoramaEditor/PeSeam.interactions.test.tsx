@@ -1,10 +1,10 @@
 /**
- * Seam-tool integration (seam-editing E2/E3):
+ * Seam-tool integration (ADR-0032):
  * - the engine's seam gesture batches a drag into ONE onSeamStrokeCommit
  *   callback carrying base-canvas dabs (stroke-level coalescing);
  * - the guard blocks the gesture when seam finding is off;
  * - the window wires a committed stroke to `seam_constraint_apply_stroke`
- *   and requests a settle frame (the E3 re-solve visibility);
+ *   and requests a settle frame (the re-solve visibility);
  * - the seam-off guard hint renders with its Enable action.
  */
 
@@ -320,7 +320,7 @@ describe("PE window seam tool (E2/E3, app shell)", () => {
     expect(strokeArgs!.canvas_height).toBe(1024);
     expect(Array.isArray(strokeArgs!.dabs)).toBe(true);
 
-    // E3 re-solve visibility: the committed stroke requests a settle frame
+    // re-solve visibility: the committed stroke requests a settle frame
     // (which carries the re-solved seam from the invalidated seam cache).
     await waitFor(() => {
       expect(invokeMock.mock.calls.some(([cmd]) => cmd === "editor_render_preview")).toBe(true);

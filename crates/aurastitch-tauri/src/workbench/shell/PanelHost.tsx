@@ -78,7 +78,7 @@ export function PanelHost(props: PanelHostProps) {
       // Exposure panel: plots over `vignetting_get_preview` +
       // the response-curve commands, Optimize now!/Settings/Reset. The
       // advanced color/seam tools remain in the refine inspector interim
-      // surface (the E3-era host dies in E7).
+      // surface.
       label = tr("Exposure");
       content = <ExposurePanel />;
       break;
