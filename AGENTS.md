@@ -56,8 +56,14 @@ Python bindings:
 ## Git workflow
 
 - One commit per finished piece of work, in the existing message style
-  (`ui: …`, `core: …`, `docs: …`, `chore: …`), with formatting, lints, tests
-  and the gates it touches green.
+  (`ui: …`, `core: …`, `docs: …`, `chore: …`), with formatting and the lints
+  and tests of the crates it touches green.
+- Run the full checks once per group of related commits, on the combined
+  result and before it is pushed, not after each commit: workspace lints and
+  tests, and the dataset, corpus and UI gates the group touches. If one fails,
+  find the commit that caused it and fix that. Run a gate earlier only when the
+  next step depends on its result, such as comparing renders while changing
+  what they look like.
 - Never push or rewrite published history unless the maintainer asks.
 - Screenshot baselines, dataset baselines and golden fixtures belong in
   commits; local scratch files do not.
@@ -149,7 +155,7 @@ cargo run -p aurastitch-tests --release -- --dataset real-boat-orb-perturbed
 # Real-photo corpus gate (heavy tier; local payload, see corpus/README.md):
 # full-resolution captures, each with a PTGui reference render and an accepted golden. Fresh align must reproduce the golden
 # camera solution, export must reproduce the golden render, and wall times
-# must stay within 15% of this machine's baseline. Run before committing
+# must stay within 15% of this machine's baseline. Run before pushing
 # alignment/render changes; intentional output changes go through `accept`.
 cargo run -p aurastitch-tests --release --bin corpus -- run
 
