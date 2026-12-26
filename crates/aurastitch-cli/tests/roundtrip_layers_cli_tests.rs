@@ -435,6 +435,31 @@ fn export_layers_blend_planes_flag_emits_standalone_files_and_named_bundle_layer
             "bundle layer and standalone plane must be byte-identical"
         );
     }
+
+    // The folder can be reimported, also with a layered Photoshop file, but
+    // not with a file the export did not write.
+    let manifest_path = out_dir.join("manifest.json");
+    let mut manifest = v.clone();
+    manifest["layered_psd"] = "layers.psd".into();
+    std::fs::write(&manifest_path, manifest.to_string()).unwrap();
+    std::fs::write(out_dir.join("layers.psd"), b"8BPS").unwrap();
+    let reimport = || {
+        Command::new(bin)
+            .arg("layers-reimport")
+            .arg("--project")
+            .arg(&project)
+            .arg("--layers-dir")
+            .arg(&out_dir)
+            .arg("--dry-run")
+            .output()
+            .unwrap()
+    };
+    let out = reimport();
+    assert!(out.status.success(), "{out:?}");
+    std::fs::write(out_dir.join("other_exposure_9.tif"), b"").unwrap();
+    let out = reimport();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("other_exposure_9.tif"));
 }
 
 #[test]

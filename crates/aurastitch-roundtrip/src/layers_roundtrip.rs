@@ -46,6 +46,18 @@ fn collect_unexpected_export_files(
     for mask in &manifest.masks {
         expected.insert(PathBuf::from(&mask.path));
     }
+    expected.extend(manifest.layered_psd.iter().map(PathBuf::from));
+    for plane in &manifest.blend_planes {
+        expected.insert(PathBuf::from(&plane.rgb));
+        expected.insert(PathBuf::from(&plane.alpha));
+    }
+    // The planes are also exported as `<project>_exposure_<n>.tif`.
+    let is_standalone_plane = |name: &str| {
+        manifest
+            .blend_planes
+            .iter()
+            .any(|p| name.ends_with(&format!("_exposure_{}.tif", p.plane_index + 1)))
+    };
 
     let mut unexpected = Vec::new();
     for entry in
@@ -64,7 +76,7 @@ fn collect_unexpected_export_files(
         if rel_name.starts_with("seam_labels") {
             continue;
         }
-        if !expected.contains(&rel) {
+        if !expected.contains(&rel) && !is_standalone_plane(rel_name) {
             unexpected.push(rel.display().to_string());
         }
     }
