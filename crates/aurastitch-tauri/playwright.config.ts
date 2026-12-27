@@ -71,7 +71,17 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         // Same glyph widths and grey smoothing on every platform.
-        launchOptions: { args: ["--font-render-hinting=none", "--disable-lcd-text"] },
+        launchOptions: {
+          args: [
+            "--font-render-hinting=none",
+            "--disable-lcd-text",
+            // The parity limits are for software GL, which a machine with a
+            // graphics chip only uses when told to.
+            ...(process.env.GL_PARITY
+              ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+              : []),
+          ],
+        },
       },
     },
   ],
