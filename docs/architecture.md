@@ -62,7 +62,7 @@ it is NOT a real stitch and must not be presented as one. Real stitching is:
 - the alignment pipeline: pure-Rust ORB detector + Rust bundle adjustment (single
   detector path; alternative detectors route through the `cpgen:*` adapters)
 - final renders via the quality pipeline in `final_render_baseline.rs` /
-  `final_render_quality.rs` (CLI selects via `--final-render-profile baseline|quality`)
+  `final_render_quality/` (CLI selects via `--final-render-profile baseline|quality`)
 
 Bundle adjustment goes through the `BundleAdjuster` trait
 (`BaBackend::InProcess | Noop | ExternalProcess { cmd, timeout_ms }`); the
@@ -71,7 +71,7 @@ keeping a stable boundary for a future Ceres-backed process.
 
 ## Quality render pipeline shape
 
-`final_render_quality.rs` renders in tiles scheduled by
+`final_render_quality/` renders in tiles scheduled by
 `render::RenderChunkSchedule` (built on `aurastitch-storage::vchunk::ChunkPlan`):
 row-band chunks with halo-expanded work rects; per tile it samples sources, applies
 vignetting/gain, computes seam/feather weights, and blends via

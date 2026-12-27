@@ -1,8 +1,9 @@
 # Split `aurastitch-core` into smaller crates
 
-No crate has been extracted yet. Prepared: `ba` is a directory of modules
-without cycles, the y-up bearing functions are in `lens/model.rs`, and
-`aurastitch-project/src/lib.rs` is split into modules. Each slice can ship alone and leaves the workspace green.
+No crate has been extracted yet. Prepared: `ba` and `final_render_quality` are
+directories of modules without cycles, the y-up bearing functions are in
+`lens/model.rs`, and `aurastitch-project/src/lib.rs` is split into modules. Each
+slice can ship alone and leaves the workspace green.
 
 ## Why
 
