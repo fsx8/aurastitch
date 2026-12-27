@@ -107,17 +107,16 @@ pub(super) fn capture_highlight_offsets(
 // on which worker ran it. The pieces that historically made the loop
 // order-sensitive are pinned to the sequential path or made shared:
 //   * the GPU stages keep their per-render fallback / parity-gate /
-//     telemetry state through `GpuTileBundle` — `None` (the parallel
-//     driver) can never reach them because parallel tiles only run when
-//     every GPU stage is inactive;
+//     telemetry state in `GpuShared`, which the workers lock only around
+//     each GPU stage; if one fails in the pool, every tile runs again on
+//     the CPU;
 //   * progress, cancel, tile-filter and the tile ORDER belong to the
 //     drivers in `tile_loop`;
 //   * the tiled output, the gradient-seam staging and the hole-area
 //     recorder are shared behind mutexes whose critical sections are
 //     short disjoint-rectangle copies (or atomic counters), so lock
 //     order cannot influence any bytes.
-// Returns `Ok(used_gpu)` (always `false` without the `gpu` feature or on
-// the parallel driver).
+// Returns `Ok(used_gpu)` (always `false` without the `gpu` feature).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_tile_rgba8(
     ctx: &TileLoopCtx<'_>,
@@ -523,13 +522,10 @@ fn fill_tile_holes(
         _ => true,
     };
 
-    // CPU-stays (GPU wiring note, 2026-10-13): the tested GPU fill kernel
-    // (`aurastitch_gpu::render_kernels::fill_diffuse`) is near-exact but
-    // NOT byte-exact vs this CPU reference (f32 neighbor sums vs the CPU's
-    // f64; measured ≤1.2e-7 linear). The u8 path absorbs that residual in
-    // the byte encode; these wide-precision inners keep byte-exact
-    // contracts (the rgb16 GPU gate asserts EXACT), so the diffusion here
-    // stays CPU this pass.
+    // The GPU fill kernel is near-exact, not byte-exact, against this CPU
+    // reference (f32 neighbor sums vs f64; measured ≤1.2e-7 linear). The
+    // 8-bit encode absorbs that; 16-bit and float outputs promise exact
+    // bytes, so their GPU fill is never started (`GpuStart::pixel_stages`).
     if params.hole_fill.mode != crate::fill::HoleFillMode::Off
         && params.hole_fill.max_area != 0
         && coverage.contains(&0)

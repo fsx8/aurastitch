@@ -183,6 +183,10 @@ pub(super) fn decide_gpu_warp(
                 "gpu warp unsupported: inputs need >8-bit precision".to_string()
             } else if nonopaque_sources {
                 "gpu warp unsupported: source alpha requires CPU interpolation".to_string()
+            } else if float_output {
+                "gpu warp unsupported: float output".to_string()
+            } else if masks_have_green_preference(masks) {
+                "gpu warp unsupported: masks prefer an image".to_string()
             } else {
                 "gpu warp unsupported: unknown".to_string()
             });

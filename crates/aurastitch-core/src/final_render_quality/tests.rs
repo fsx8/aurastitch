@@ -22,9 +22,6 @@ use super::tiling::{
 };
 use super::*;
 
-/// The pool is capped at eight workers and bounded by work-tile area:
-/// the usual 1536 px work tiles get all eight, VV-015's 1920 px
-/// bright-handoff tiles six, and huge halos still keep one worker.
 #[test]
 fn wide_halo_renders_take_wider_default_tiles() {
     // VV-015: 448 px handoff halo around default 1024 px tiles.
@@ -38,6 +35,9 @@ fn wide_halo_renders_take_wider_default_tiles() {
     assert_eq!(wide_halo_tile_size(512, 1, 160, 2000, 1500), Some(1536));
 }
 
+/// The pool is capped at eight workers and bounded by work-tile area:
+/// the usual 1536 px work tiles get all eight, 1920 px work tiles six, and
+/// huge halos still keep one worker.
 #[test]
 fn render_workers_follow_the_cap_and_the_work_area() {
     assert_eq!(render_workers_for(8, 1024, 256, 7350, 3274), 8);

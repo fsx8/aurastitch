@@ -492,40 +492,22 @@ pub(super) fn warp_rect_cpu(
                 // The parallax plane axis is likewise a pure function of
                 // the OUTPUT pixel (it never uses the localwarp
                 // displacement): once per pixel instead of n times.
-                let plane_axis = if warp_grid.is_some() {
-                    default_axis
-                } else {
-                    crate::parallax::axis_for_output_pixel(
-                        parallax_px,
-                        default_axis,
-                        ox,
-                        oy,
-                        out_w,
-                        out_h,
-                        depth_hints,
-                    )
-                };
+                let plane_axis = crate::parallax::axis_for_output_pixel(
+                    parallax_px,
+                    default_axis,
+                    ox,
+                    oy,
+                    out_w,
+                    out_h,
+                    depth_hints,
+                );
 
-                let grid_px = warp_grid.as_ref().map(|g| g.pixel(ox, oy));
                 for &i in &tile_images {
                     if seam_reach.is_some_and(|reach| !reach.needs(i, ox, oy)) {
                         continue;
                     }
                     let (img_w, img_h) = dims[i];
-                    let projected = if let (Some(grid), Some(px)) =
-                        (warp_grid.as_ref(), grid_px.as_ref())
-                    {
-                        grid.source_xy_at(px, i, img_w, img_h, || {
-                            project_world_dir_to_pixel(
-                                &rots[i],
-                                &cameras[i],
-                                img_w,
-                                img_h,
-                                wdir_no_lw(),
-                                plane_axis.as_str(),
-                            )
-                        })
-                    } else {
+                    let projected = {
                         let wdir = if has_localwarp {
                             let (dx, dy) = params
                                 .localwarp

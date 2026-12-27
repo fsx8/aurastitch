@@ -13,17 +13,9 @@
 //!   every count.
 //! * Determinism: no atomics; one writer per output element; fixed neighbor
 //!   order — bitwise stable run-to-run on a given adapter.
-//! * Integration point (wiring ticket for the fast-follow): replace the call
-//!   in `crates/aurastitch-core/src/final_render_quality/tile.rs`
-//!   (`crate::fill::diffuse_fill_rgba(blended.w, blended.h, &mut blended.rgba,
-//!   &is_hole, params.hole_fill.iterations)`) for the u8 output
-//!   when the GPU is enabled and the hole count passed
-//!   `params.hole_fill.max_area`. The wiring must (a) build
-//!   the tile once with [`FillDiffusion::run`], (b) copy the returned RGBA f32
-//!   buffer back into `blended.rgba`, (c) keep the `coverage` promotion loop
-//!   unchanged, and (d) fall back to the CPU call on any `Err` exactly like
-//!   the warp stage fallback (record a `fallback_reason`, do not fail the
-//!   render). CPU path stays the reference and the default.
+//! * Used by `fill_tile_gpu` in
+//!   `crates/aurastitch-core/src/final_render_quality/gpu_tile.rs` for 8-bit
+//!   output. Any `Err` records a `fallback_reason` and the CPU fills the tile.
 
 use wgpu::util::DeviceExt as _;
 
@@ -144,7 +136,7 @@ impl FillDiffusion {
         anyhow::ensure!(is_hole.len() == len, "hole mask length mismatch");
         // Guard the dispatch shape explicitly: wgpu surfaces
         // over-limit dispatches as async device errors, not Err, and the
-        // wiring contract requires a clean CPU fallback.
+        // caller needs an Err to fall back to the CPU.
         let max_wg = self.device.limits().max_compute_workgroups_per_dimension;
         anyhow::ensure!(
             w.div_ceil(16) <= max_wg && h.div_ceil(16) <= max_wg,
@@ -438,7 +430,7 @@ mod tests {
     }
 
     /// Convergence gate: the GPU diffusion tracks the CPU mirror across the
-    /// iteration axis (including the 200-iteration default), so the wiring can
+    /// iteration axis (including the 200-iteration default), so the render can
     /// trust the kernel for production iteration counts.
     #[test]
     fn gpu_fill_convergence_across_iteration_counts() {

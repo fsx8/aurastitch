@@ -67,11 +67,10 @@ pub(super) fn warp_rect_gpu(
                 t.fill(0.0);
             }
             coverage.fill(0);
-            // Gradient donors too: the GPU loop marks donor_valid for
-            // every sample it staged, and the ownership fallback
-            // trusts those marks — stale marks after a fallback would
-            // promote donors whose RGB was just zeroed above.
-            for t in donor_valid.iter_mut() {
+            // The marks for "holds a sample" too: the blend, the fusion scores
+            // and the ownership fallback of the gradient pass trust them, and
+            // the RGB they vouch for was just zeroed above.
+            for t in validity_tiles.iter_mut().chain(donor_valid.iter_mut()) {
                 t.fill(0);
             }
             false
