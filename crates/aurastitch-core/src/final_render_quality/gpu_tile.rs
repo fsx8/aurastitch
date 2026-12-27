@@ -6,8 +6,8 @@ use crate::blend::{BlendTileContext, TileRGBA};
 use crate::hdr::{ToneMapApplicationMode, ToneMapParams};
 
 use super::gpu_stages::{lock_gpu, tonemap_params_gpu, GpuShared};
-use super::output::TileWindow;
 use super::params::QualityRenderParams;
+use super::tiling::TileWindow;
 
 pub(super) fn blend_tile_gpu(
     gpu: Option<&GpuShared<'_, '_>>,

@@ -9,9 +9,9 @@ use super::context::{TileLoopCtx, TileProgress};
 use super::detail_pass::{assemble_detail_rect, assemble_detail_window, detail_pass_b_units};
 use super::gpu_stages::{gpu_stage_failed, GpuShared};
 use super::gradient_pass::GradientTileShared;
-use super::output::{finish_tile_rgba8, QualityOutput, TileWindow};
+use super::output::{finish_tile_rgba8, QualityOutput};
 use super::tile::render_tile_rgba8;
-use super::tiling::{RenderTileId, TileGrid, TileSelection};
+use super::tiling::{RenderTileId, TileGrid, TileSelection, TileWindow};
 use super::warp_cache::WarpBlockCache;
 
 /// A one-thread rayon pool on the calling thread: parallel iterators run

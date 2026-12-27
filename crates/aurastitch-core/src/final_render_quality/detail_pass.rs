@@ -5,8 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::Error;
 
-use super::output::TileWindow;
-use super::tiling::RenderTileId;
+use super::tiling::{RenderTileId, TileWindow};
 
 /// Two-pass RAW-detail render (the local-contrast view transform). Pass A
 /// renders every needed tile with the blend halos only and stores the

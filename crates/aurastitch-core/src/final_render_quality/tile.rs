@@ -20,9 +20,9 @@ use super::gpu_tile::{blend_tile_gpu, fill_tile_gpu};
 #[cfg(feature = "gpu")]
 use super::gpu_warp::warp_rect_gpu;
 use super::gradient_pass::{gradient_ownership_fallback, GradientTileShared};
-use super::output::{finish_tile_rgba8, QualityOutput, TileWindow};
+use super::output::{finish_tile_rgba8, QualityOutput};
 use super::params::{BlendMode, QualityRenderParams};
-use super::tiling::RenderTileId;
+use super::tiling::{RenderTileId, TileWindow};
 use super::warp::warp_rect_cpu;
 use super::warp_cache::WarpBlockCache;
 

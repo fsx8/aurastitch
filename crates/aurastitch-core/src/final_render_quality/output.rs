@@ -7,6 +7,7 @@ use super::gpu_stages::GpuShared;
 #[cfg(feature = "gpu")]
 use super::gpu_tile::{dither_tile_gpu, encode_tile_gpu, tonemap_tile_gpu};
 use super::params::QualityRenderParams;
+use super::tiling::TileWindow;
 
 pub(super) fn encode_rgb_to_u8(
     rgb_linear: [f32; 3],
@@ -167,19 +168,6 @@ impl QualityOutput<'_> {
         }
         .map_err(map_tiled_output_error)
     }
-}
-
-/// A work window and the committed crop inside it.
-#[derive(Clone, Copy)]
-pub(super) struct TileWindow {
-    pub(super) work_w: u32,
-    pub(super) work_h: u32,
-    pub(super) crop_x: u32,
-    pub(super) crop_y: u32,
-    pub(super) x0: u32,
-    pub(super) y0: u32,
-    pub(super) tw: u32,
-    pub(super) th: u32,
 }
 
 /// Map output-write failures into core errors, keeping caller-driven

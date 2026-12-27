@@ -204,6 +204,19 @@ impl TileSelection<'_> {
     }
 }
 
+/// A work window and the committed crop inside it.
+#[derive(Clone, Copy)]
+pub(super) struct TileWindow {
+    pub(super) work_w: u32,
+    pub(super) work_h: u32,
+    pub(super) crop_x: u32,
+    pub(super) crop_y: u32,
+    pub(super) x0: u32,
+    pub(super) y0: u32,
+    pub(super) tw: u32,
+    pub(super) th: u32,
+}
+
 /// Legacy canvas-size fallback for the auto multiband level count: keyed on
 /// the canvas max dimension. Only used when no per-image geometry is usable
 /// at a call site (see [`auto_multiband_levels`]); behavior is kept stable so
