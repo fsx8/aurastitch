@@ -240,6 +240,9 @@ for (const fixtureCase of manifest.cases) {
             padding: "0",
           }))
             canvas.style.setProperty(property, value, "important");
+          // Lay the canvas out before its buffer is resized: Chrome 160 otherwise
+          // goes on reporting the old size.
+          void canvas.clientWidth;
           if (canvas.width !== engine.scene.view.baseW) canvas.width = engine.scene.view.baseW;
           if (canvas.height !== engine.scene.view.baseH) canvas.height = engine.scene.view.baseH;
           const capture = (): string => {

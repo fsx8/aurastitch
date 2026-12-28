@@ -512,7 +512,8 @@ pub(crate) fn key_for_observations(
         metadata_placement: &project.metadata_placement,
         camera_solution: project.camera_solution.as_ref(),
     })?;
-    Ok(key_with_prefix("obs", "observations:ransac-v3", &payload))
+    // v4: a sequence's lens lock locks the focals.
+    Ok(key_with_prefix("obs", "observations:ransac-v4", &payload))
 }
 
 pub(crate) fn key_for_ba(

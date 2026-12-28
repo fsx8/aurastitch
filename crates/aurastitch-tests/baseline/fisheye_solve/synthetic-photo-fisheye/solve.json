@@ -1,6 +1,6 @@
 {
   "version": 1,
   "control_points": 169,
-  "mean_reprojection_error_px": 0.7762711076665959,
-  "yaw_span_deg": 27.584137020345427
+  "mean_reprojection_error_px": 0.7630860598130574,
+  "yaw_span_deg": 27.912848433207795
 }

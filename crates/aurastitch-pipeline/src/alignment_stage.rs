@@ -1926,6 +1926,16 @@ impl Pipeline {
         }
 
         Self::apply_sequence_alignment_lock_to_initial_cameras(project, &mut cam_with_lens)?;
+        // The focal sweep moves every focal that is not locked, and each frame of
+        // a sequence would end up at its own zoom.
+        if sequence_lock_covers_all_images(project, cam_with_lens.len())
+            && project.sequence.as_ref().is_some_and(|s| s.lock.lock_lens)
+        {
+            for g in &mut lens_groups {
+                g.locks.fx = true;
+                g.locks.fy = true;
+            }
+        }
 
         let rig = rig_constraints_from_project(project)?;
 

@@ -198,3 +198,75 @@ fn observations_cache_key_includes_sequence_lock_camera_seeds() {
     // the cached schema from p1 and keep identity rotation.
     assert_eq!(a2.obs_schema.initial_cameras[1].rotation, rot_z_90());
 }
+
+/// Points that sit a little further apart than the template's focal explains
+/// would be fitted better by another zoom.
+#[test]
+fn locked_lens_keeps_the_template_focal() {
+    use aurastitch_core::control_points::{ControlPoint, ControlPoints, ControlPointsV1};
+
+    let tmp = tempdir().unwrap();
+    let proj_dir = tmp.path().join("proj");
+    write_test_images(&proj_dir);
+    let seed = SequenceCameraSeedV1 {
+        rotation: identity_rot(),
+        translation: None,
+        focal_length_px: Some(60.0),
+        lens: None,
+        ca: None,
+    };
+    let mut project = base_project(&proj_dir);
+    let points = [
+        [4.0, 2.0],
+        [28.0, 2.0],
+        [16.0, 8.0],
+        [4.0, 14.0],
+        [28.0, 14.0],
+    ];
+    project.control_points = Some(ControlPoints::V1(ControlPointsV1 {
+        version: 1,
+        points: points
+            .iter()
+            .map(|&[x, y]| ControlPoint {
+                id: None,
+                image_i: 0,
+                image_j: 1,
+                point_i: [x, y],
+                point_j: [x + 1.5, y],
+                enabled: Some(true),
+                weight: Some(1.0),
+            })
+            .collect(),
+    }));
+    project.sequence = Some(SequenceSettingsV1 {
+        enabled: true,
+        lock: SequenceLockPolicyV1 {
+            lock_lens: true,
+            ..Default::default()
+        },
+        alignment_lock: Some(SequenceAlignmentLockV1 {
+            version: 1,
+            created_at: None,
+            cameras: vec![seed.clone(), seed],
+            connected_pairs: vec![],
+            reference_mean_reprojection_error_px: None,
+        }),
+    });
+    let focals = |project: &AuraProjectV1, name: &str| -> Vec<f64> {
+        Pipeline::new(tmp.path().join(name))
+            .compute_alignment_artifacts(
+                &proj_dir.join("project.json"),
+                project,
+                BaBackend::InProcess,
+            )
+            .unwrap()
+            .ba
+            .cameras
+            .iter()
+            .map(|c| c.lens.map_or(c.focal_length_px, |l| l.fx))
+            .collect()
+    };
+    assert_eq!(focals(&project, "locked"), [60.0, 60.0]);
+    project.sequence.as_mut().unwrap().lock.lock_lens = false;
+    assert_ne!(focals(&project, "free"), [60.0, 60.0]);
+}
