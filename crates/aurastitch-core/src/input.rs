@@ -213,7 +213,8 @@ pub fn load_image_dimensions(path: &Path) -> Result<(u32, u32), Error> {
         return load_image(path).map(|image| image.dimensions());
     }
     let (w, h) = if crate::insp::is_insp_path(path) {
-        ImageReader::open(path)
+        input_guard::open_regular_file(path)
+            .map(|file| ImageReader::new(std::io::BufReader::new(file)))
             .map_err(|source| Error::ReadFile {
                 path: path.to_path_buf(),
                 source,
@@ -225,7 +226,7 @@ pub fn load_image_dimensions(path: &Path) -> Result<(u32, u32), Error> {
             })?
             .into_dimensions()
     } else {
-        image::image_dimensions(path)
+        input_guard::image_reader(path).and_then(|reader| reader.into_dimensions())
     }
     .map_err(|source| Error::DecodeImage {
         path: path.to_path_buf(),

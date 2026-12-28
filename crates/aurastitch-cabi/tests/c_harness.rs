@@ -65,9 +65,40 @@ fn c_harness_builds_and_runs() {
               exit(2);
             }}
 
+            static void expect_invalid(const char* what, as_status_t st) {{
+              as_string_t msg = {{0}};
+              as_last_error_message(&msg);
+              if (st != AS_STATUS_INVALID_ARGUMENT || msg.len == 0) {{
+                fprintf(stderr, "%s: status=%d, message of %d bytes\n", what, (int)st, (int)msg.len);
+                exit(8);
+              }}
+              as_string_free(msg);
+            }}
+
             int main(void) {{
               as_version_t v = as_abi_version();
               if (v.major != 1) {{ fprintf(stderr, "unexpected abi major %u\n", v.major); return 3; }}
+
+              /* Bad arguments are reported, with a message, and touch nothing. */
+              as_project_t* none = NULL;
+              as_string_t unused = {{0}};
+              expect_invalid("open null path", as_project_open(NULL, &none));
+              expect_invalid("open path that is not UTF-8", as_project_open("\xff\xfe", &none));
+              expect_invalid("open without out", as_project_open("{proj}", NULL));
+              expect_invalid("create without images", as_project_create_from_images("x.json", NULL, 2, &none));
+              const char* paths[2] = {{ "a.png", NULL }};
+              expect_invalid("create null image", as_project_create_from_images("x.json", paths, 2, &none));
+              expect_invalid("align null project", as_align(NULL, "{cache}", 0, &unused));
+              expect_invalid("render null project", as_render(NULL, "{out}", "{cache}", 0, &unused));
+              expect_invalid("export null format", as_export_from_tiles_rgb16("{out}", "x.png", NULL, NULL, &unused));
+              if (as_project_open("{out}/missing.json", &none) != AS_STATUS_IO) {{
+                fprintf(stderr, "a missing project is an IO error\n");
+                return 6;
+              }}
+              if (none || unused.ptr) {{ fprintf(stderr, "a failed call wrote its output\n"); return 7; }}
+              as_error_clear();
+              as_project_free(NULL);
+              as_string_free(unused);
 
               as_project_t* proj = NULL;
               as_status_t st = as_project_open("{proj}", &proj);
@@ -85,7 +116,12 @@ fn c_harness_builds_and_runs() {
               if (report_json.len == 0) {{ fprintf(stderr, "empty report json\n"); return 5; }}
               as_string_free(report_json);
 
+              expect_invalid("align without cache dir", as_align(proj, NULL, 0, &unused));
+              expect_invalid("align without out", as_align(proj, "{cache}", 0, NULL));
+
               as_project_free(proj);
+              as_project_free(proj);
+              expect_invalid("render a freed project", as_render(proj, "{out}", "{cache}", 0, &unused));
               return 0;
             }}
             "#,

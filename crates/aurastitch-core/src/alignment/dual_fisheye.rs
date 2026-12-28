@@ -5,7 +5,7 @@
 
 use image::{DynamicImage, GenericImageView};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Dual-fisheye import parameters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -92,8 +92,8 @@ pub struct DualFisheyeProcessor;
 /// one-shot 360 sources must be accepted by content.
 /// Unlike the extension path this never applies EXIF orientation, matching
 /// the historical `image::open` behavior for existing formats.
-fn open_content_sniffed(path: &PathBuf) -> crate::alignment::Result<DynamicImage> {
-    let file = std::fs::File::open(path).map_err(|e| {
+fn open_content_sniffed(path: &Path) -> crate::alignment::Result<DynamicImage> {
+    let file = crate::input_guard::open_regular_file(path).map_err(|e| {
         crate::alignment::AlignmentError::Io(std::io::Error::new(
             std::io::ErrorKind::NotFound,
             e.to_string(),
@@ -116,7 +116,7 @@ fn io_error_other(message: String) -> crate::alignment::AlignmentError {
 impl DualFisheyeProcessor {
     /// Process a dual-fisheye image into two separate images.
     pub fn process(
-        image_path: &PathBuf,
+        image_path: &Path,
         params: &DualFisheyeParams,
     ) -> crate::alignment::Result<DualFisheyeImport> {
         // Load the image
@@ -196,7 +196,7 @@ impl DualFisheyeProcessor {
         };
 
         Ok(DualFisheyeImport {
-            source_path: image_path.clone(),
+            source_path: image_path.to_path_buf(),
             front_image,
             back_image,
             front_mask,
@@ -335,7 +335,7 @@ impl DualFisheyeProcessor {
     }
 
     /// Detect if an image might be dual-fisheye based on aspect ratio.
-    pub fn detect_dual_fisheye(image_path: &PathBuf) -> crate::alignment::Result<bool> {
+    pub fn detect_dual_fisheye(image_path: &Path) -> crate::alignment::Result<bool> {
         let image = open_content_sniffed(image_path)?;
 
         let (w, h) = image.dimensions();

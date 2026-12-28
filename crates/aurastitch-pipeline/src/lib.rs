@@ -86,7 +86,8 @@ const RESPONSE_FIT_V1: &str = "response_fit:v5";
 // so do deghost, flow, localwarp, tile and preview versions of the same date.
 // v8: the min-cut refine sees what one frame alone shows, counts the seam at
 // the rim of its band, and starts with a coarse pass.
-const SEAM_V2: &str = "seam:v8";
+// v9: the min-cut refine compares color, not only luma.
+const SEAM_V2: &str = "seam:v9";
 // Cached meshes now carry the safety attenuation applied during fitting.
 const LOCALWARP_MESH_V1: &str = "localwarp:mesh-v3";
 // v7: DNG OpcodeList2 GainMaps (phone lens shading) applied at decode.
@@ -97,16 +98,17 @@ const LOCALWARP_MESH_V1: &str = "localwarp:mesh-v3";
 const RAW_COLOR_DECODE_VERSION: &str = "raw-color-v8";
 const RASTER_COLOR_DECODE_VERSION: &str = "raster-icc-v1";
 /// Compatibility token for resumable tiles, including the capture highlight correction.
-pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v78";
+pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v79";
 const FLOW_BLOCK_V1: &str = "flow:block-v2";
 // The version also enters seam keys. v3 samples bias in the seam solver's grid.
 const DEGHOST_V1: &str = "deghost:v4";
 // v4: rejected motion regions are split and retried with their full margin.
-const DEGHOST_AUTO_V1: &str = "deghost:coherent-v6";
+// v7: views with a clipped channel have no hue.
+const DEGHOST_AUTO_V1: &str = "deghost:coherent-v7";
 const DEGHOST_AUTO_PASSES_V1: &str = "deghost:capture-passes-v17";
 const DEGHOST_RECTILINEAR_PASSES: &str = "deghost:rectilinear-capture-passes-v12";
-const DEGHOST_ROTATED_CYLINDER: &str = "deghost:upright-cylinder-v6";
-const RENDER_PREVIEW_V1: &str = "render:preview-v57";
+const DEGHOST_ROTATED_CYLINDER: &str = "deghost:upright-cylinder-v7";
+const RENDER_PREVIEW_V1: &str = "render:preview-v58";
 // v6: area-averaged correspondences, joint per-image offsets, two-clamp
 // validation, developed inputs fitted automatically (ADR-0041). v7: three
 // frames suffice; over-cap curves are scaled to one stop, not dropped.

@@ -13,31 +13,18 @@
 //! Point (3) is the guard rail for the historical full-res failure class: the
 //! render pipeline's focal sweep used to silently evaluate every grid point
 //! at the frozen lens-default focal, so export re-solved to 13.7px while
-//! `align` reported 1.77px. Gated behind `AURASTITCH_RUN_DATASETS=1` because
-//! a run costs ~10s.
+//! `align` reported 1.77px. A run takes about ten seconds in a release build,
+//! so CI runs it with the weekly suites:
+//! `cargo test -p aurastitch-cli --release --test stitch_fullres_cli_tests -- --ignored`
 
 use std::path::PathBuf;
 use std::process::Command;
 
-fn dataset_dir() -> Option<PathBuf> {
-    let enabled = std::env::var("AURASTITCH_RUN_DATASETS")
-        .ok()
-        .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
-    if !enabled {
-        return None;
-    }
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../aurastitch-tests/datasets/real-boat-fullres");
-    dir.is_dir().then_some(dir)
-}
-
 #[test]
+#[ignore = "slow; run in release with --ignored"]
 fn stitch_fullres_boat_persists_and_reuses_camera_solution() {
-    let Some(dataset) = dataset_dir() else {
-        // Same env gate as the dataset suites: AURASTITCH_RUN_DATASETS=1.
-        return;
-    };
-
+    let dataset = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../aurastitch-tests/datasets/real-boat-fullres");
     let tmp = tempfile::TempDir::new().unwrap();
     let out = tmp.path().join("pano.png");
     let project = tmp.path().join("pano.aurastitch.json");

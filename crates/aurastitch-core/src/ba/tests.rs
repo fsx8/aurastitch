@@ -7,7 +7,9 @@ use crate::observations::schema as obs_schema;
 use crate::types::{CameraPose, Observation, ObservationsV1, StraightenConstraint};
 
 use super::geometry::bearing_to_pixel_pinhole_yup;
-use super::rotation_init::{max_spanning_tree, PairAccum};
+use super::rotation_init::{
+    kabsch_rotation, kabsch_rotation_weighted, max_spanning_tree, PairAccum,
+};
 use super::v2_camera::rs_apply_for_projection_v2;
 use super::v2_lens::optimize_lens_groups_v2;
 use super::v2_objective::objective_tracks_v2;
@@ -2265,4 +2267,212 @@ fn solve_tracks_v1_all_unprojectable_pairs_still_error() {
         format!("{err}").contains("degenerate"),
         "unexpected error: {err}"
     );
+}
+
+/// Images that turn about one point, at exact poses with the default lens, and
+/// a track for every direction that two or more of them see.
+fn turning_scene(poses: &[Matrix3<f64>]) -> obs_schema::ObservationsV2 {
+    let (w, h) = (640u32, 480u32);
+    let lens = crate::lens::LensParams::from_image_size_default(w, h);
+    let mut observations = Vec::new();
+    let mut point_idx = 0;
+    for yaw in (-180..180).step_by(6) {
+        for pitch in [-16.0f64, -5.0, 7.0, 15.0] {
+            let elevation = Vector3::new(0.0, pitch.to_radians().tan(), 1.0);
+            let world = (rot_y((yaw as f64).to_radians()) * elevation).normalize();
+            let seen: Vec<_> = poses
+                .iter()
+                .enumerate()
+                .filter_map(|(i, r)| {
+                    let (x, y) = bearing_to_pixel_yup(&lens, r.transpose() * world)?;
+                    ((0.0..w as f64).contains(&x) && (0.0..h as f64).contains(&y))
+                        .then_some((i, x, y))
+                })
+                .collect();
+            if seen.len() < 2 {
+                continue;
+            }
+            for (i, x_px, y_px) in seen {
+                observations.push(obs_schema::ObservationV1 {
+                    image_idx: i as u32,
+                    point_idx,
+                    x_px,
+                    y_px,
+                    weight: 1.0,
+                    enabled: true,
+                    source: "auto".to_string(),
+                    user_id: None,
+                });
+            }
+            point_idx += 1;
+        }
+    }
+    let n = poses.len();
+    obs_schema::ObservationsV2 {
+        version: 2,
+        observations,
+        image_sizes: vec![(w, h); n],
+        initial_cameras: vec![
+            CameraPose {
+                rotation: mat3_to_arr(Matrix3::identity()),
+                focal_length_px: lens.fx,
+                lens: Some(lens),
+                ca: None,
+                translation: None,
+            };
+            n
+        ],
+        lens_groups: vec![crate::lens::LensGroup {
+            id: "lg0".to_string(),
+            kind: lens.kind,
+            params: lens,
+            locks: crate::lens::LensLocks::default(),
+            priors: crate::lens::LensPriors::default(),
+            rolling_shutter: None,
+            vignetting: None,
+            chromatic_aberration: None,
+        }],
+        image_lens_group_ids: vec!["lg0".to_string(); n],
+        optimize: obs_schema::OptimizeV1 {
+            optimize_lens: false,
+            ..Default::default()
+        },
+        viewpoint_images: Vec::new(),
+        rig: None,
+    }
+}
+
+/// Four stations 45 degrees apart with two locked cameras each.
+fn four_station_rig() -> (Vec<Matrix3<f64>>, Matrix3<f64>, obs_schema::ObservationsV2) {
+    let slot1 = rot_y(40f64.to_radians());
+    let poses: Vec<_> = (0..4)
+        .flat_map(|k| {
+            let station = rot_y((45.0 * k as f64).to_radians());
+            [station, station * slot1]
+        })
+        .collect();
+    let mut obs = turning_scene(&poses);
+    let slot = |id: &str, r| obs_schema::RigSlotConstraintV1 {
+        id: id.to_string(),
+        rotation_rig_from_cam: mat3_to_arr(r),
+        translation_rig: None,
+        lock_rotation: true,
+        lock_translation: true,
+    };
+    obs.rig = Some(obs_schema::RigConstraintsV1 {
+        version: 1,
+        slots: vec![slot("s0", Matrix3::identity()), slot("s1", slot1)],
+        instances: (0..4).map(|k| format!("i{k}")).collect(),
+        image_instance: (0..8).map(|i| Some(i / 2)).collect(),
+        image_slot: (0..8).map(|i| Some(i % 2)).collect(),
+    });
+    (poses, slot1, obs)
+}
+
+#[test]
+fn rig_stations_far_apart_are_placed_exactly() {
+    let (poses, _, obs) = four_station_rig();
+    let res = solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap();
+    for (i, (cam, truth)) in res.cameras.iter().zip(&poses).enumerate() {
+        let off = (rotation_array_to_matrix(&cam.rotation) - truth).norm();
+        assert!(off < 1e-6, "image {i} is off by {off}");
+    }
+    assert!(res.mean_reprojection_error < 1e-3);
+}
+
+/// Moves every point by up to two pixels and starts from a focal that is off.
+fn disturb(obs: &mut obs_schema::ObservationsV2) {
+    for (k, o) in obs.observations.iter_mut().enumerate() {
+        o.x_px += ((k * 7) % 5) as f64 - 2.0;
+        o.y_px += ((k * 11) % 5) as f64 - 2.0;
+    }
+    let lens = &mut obs.lens_groups[0].params;
+    (lens.fx, lens.fy) = (lens.fx * 0.93, lens.fy * 0.93);
+    obs.optimize.self_calib = "focal+dist".to_string();
+}
+
+#[test]
+fn calibrating_a_locked_rig_keeps_its_shape() {
+    let (_, slot1, mut obs) = four_station_rig();
+    disturb(&mut obs);
+    let res = solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap();
+    assert_ne!(res.lens_groups[0].params, obs.lens_groups[0].params);
+    let r = |i: usize| rotation_array_to_matrix(&res.cameras[i].rotation);
+    for k in 0..4 {
+        let bent = (r(2 * k).transpose() * r(2 * k + 1) - slot1).norm();
+        assert!(bent < 1e-9, "station {k} is bent by {bent}");
+    }
+}
+
+#[test]
+fn calibration_alone_leaves_the_poses() {
+    // The poses are a little off, so that turning them would pay.
+    let truth = [0.0, 0.4, 0.8].map(rot_y);
+    let held = [0.0, 0.37, 0.75].map(|a| mat3_to_arr(rot_y(a)));
+    for self_calib in ["focal", "focal+dist"] {
+        let mut obs = turning_scene(&truth);
+        disturb(&mut obs);
+        obs.optimize.optimize_poses = false;
+        for (cam, r) in obs.initial_cameras.iter_mut().zip(held) {
+            cam.rotation = r;
+        }
+        obs.optimize.self_calib = "none".to_string();
+        let before = solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap();
+        obs.optimize.self_calib = self_calib.to_string();
+        let res = solve_observations_tracks_v2(&obs, BaOptions::default()).unwrap();
+        for (cam, r) in res.cameras.iter().zip(held) {
+            assert_eq!(cam.rotation, r, "{self_calib}");
+        }
+        assert!(
+            res.mean_reprojection_error < before.mean_reprojection_error,
+            "{self_calib}: {} -> {}",
+            before.mean_reprojection_error,
+            res.mean_reprojection_error
+        );
+        // The held poses are too close together for the true focal, so the
+        // best one for them is longer.
+        if self_calib == "focal" {
+            assert!(res.lens_groups[0].params.fx > 1.03 * 512.0);
+        }
+    }
+}
+
+#[test]
+fn a_rotation_needs_two_directions() {
+    let turn = rot_y(0.3) * Matrix3::new(1.0, 0.0, 0.0, 0.0, 0.8, -0.6, 0.0, 0.6, 0.8);
+    let horizon: Vec<_> = (-5..=5)
+        .map(|x| Vector3::new(x as f64 * 0.1, 0.0, 1.0).normalize())
+        .collect();
+    let turned = |from: &[Vector3<f64>]| from.iter().map(|v| turn * v).collect::<Vec<_>>();
+    // Points on a line are enough.
+    let solved = kabsch_rotation(&horizon, &turned(&horizon)).unwrap();
+    assert!((solved - turn).norm() < 1e-9);
+    // Points in one spot leave the roll open.
+    let spot = vec![horizon[2]; 6];
+    assert!(kabsch_rotation(&spot, &turned(&spot)).is_err());
+    // So does having no usable weight.
+    for w in [0.0, f64::NAN] {
+        let weights = vec![w; horizon.len()];
+        assert!(kabsch_rotation_weighted(&horizon, &turned(&horizon), &weights).is_err());
+    }
+}
+
+#[test]
+fn stacked_control_points_do_not_roll_an_image() {
+    // Six points on one spot at the right edge of image 0 and the left one of
+    // image 1, as repeated clicks leave them.
+    let mut obs = turning_scene(&[Matrix3::identity(), rot_y(0.5)]);
+    let first: Vec<_> = obs.observations.drain(..2).collect();
+    obs.observations = (0..6)
+        .flat_map(|k| {
+            first.iter().cloned().map(move |mut o| {
+                o.point_idx = k;
+                o
+            })
+        })
+        .collect();
+    let schema = super::pair_obs::observations_v2_to_v1(&obs);
+    let res = solve_observations_tracks_v1(&schema, BaOptions::default()).unwrap();
+    let roll = res.cameras[1].rotation[1][0].asin().to_degrees();
+    assert!(roll.abs() < 1.0, "rolled by {roll} degrees");
 }

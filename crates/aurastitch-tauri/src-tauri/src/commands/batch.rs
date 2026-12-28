@@ -350,7 +350,7 @@ impl aurastitch_batch::JobRunner for UiBatchRunner {
         std::fs::create_dir_all(&job.output_dir)
             .with_context(|| format!("create {}", job.output_dir.display()))?;
 
-        let project_bytes = std::fs::read(&job.project_path)
+        let project_bytes = aurastitch_core::input_guard::read_regular_file(&job.project_path)
             .with_context(|| format!("read {}", job.project_path.display()))?;
         let project: aurastitch_project::AuraProjectV1 =
             serde_json::from_slice(&project_bytes).context("parse project json")?;

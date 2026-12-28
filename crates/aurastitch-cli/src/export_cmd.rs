@@ -1267,10 +1267,8 @@ pub(crate) fn push_dual_fisheye_split(
     assets_dir: &Path,
     params: &aurastitch_core::alignment::dual_fisheye::DualFisheyeParams,
 ) -> anyhow::Result<()> {
-    let import = aurastitch_core::alignment::dual_fisheye::DualFisheyeProcessor::process(
-        &path.to_path_buf(),
-        params,
-    )?;
+    let import =
+        aurastitch_core::alignment::dual_fisheye::DualFisheyeProcessor::process(path, params)?;
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("image");
 
     let front_path = assets_dir.join(format!("{}_front_{index}.png", stem));

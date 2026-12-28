@@ -112,34 +112,33 @@ impl AuraProjectV1 {
         source_label: Option<&str>,
         tool_version: &str,
     ) -> anyhow::Result<aurastitch_core::hdr::ResponseCurveEstimateV1> {
-        let image_ids: Vec<u32> = self
-            .images
-            .iter()
-            .filter(|image| image.bracket_id.as_deref() == Some(bracket_id))
-            .map(|image| image.id)
+        // Lookups are by position, like everywhere else in this file; the id
+        // written in the project may be any number.
+        let members: Vec<(u32, &crate::ProjectImageV1)> = (0..)
+            .zip(&self.images)
+            .filter(|(_, image)| image.bracket_id.as_deref() == Some(bracket_id))
             .collect();
-        if image_ids.len() < 2 {
+        if members.len() < 2 {
             anyhow::bail!(
                 "bracket '{}' needs at least 2 images to estimate a response curve",
                 bracket_id
             );
         }
 
-        let mut images = Vec::with_capacity(image_ids.len());
-        let mut exposure_values = Vec::with_capacity(image_ids.len());
-        for image_id in &image_ids {
-            let image = &self.images[*image_id as usize];
+        let mut images = Vec::with_capacity(members.len());
+        let mut exposure_values = Vec::with_capacity(members.len());
+        for (_, image) in &members {
             let path = project_dir.join(&image.image.path);
             images.push(
-                image::open(&path)
+                aurastitch_core::input_guard::open_image(&path)
                     .with_context(|| format!("open bracket image {}", path.display()))?,
             );
             exposure_values.push(image.exposure_value.unwrap_or(1.0));
         }
 
         let mut camera_model_key: Option<String> = None;
-        for &image_id in &image_ids {
-            if let Some(key) = self.normalized_camera_model_key_for_image(image_id) {
+        for &(index, _) in &members {
+            if let Some(key) = self.normalized_camera_model_key_for_image(index) {
                 match camera_model_key.as_deref() {
                     None => camera_model_key = Some(key),
                     Some(existing) if existing == key => {}

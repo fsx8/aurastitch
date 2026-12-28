@@ -191,7 +191,8 @@ pub fn solve_observations_tracks_v2(
                 &mut groups,
                 &group_index_by_id,
                 opts,
-                pure_focal_scene,
+                // Refitted rotations say nothing about poses that stay put.
+                pure_focal_scene && obs.optimize.optimize_poses,
             )?
         } else {
             false
@@ -202,6 +203,7 @@ pub fn solve_observations_tracks_v2(
                 let (new_rots, derived_trans) = rotations_from_tracks_v2_with_rig(
                     obs,
                     &current_translations,
+                    &current_rotations,
                     &groups,
                     &group_index_by_id,
                     opts,

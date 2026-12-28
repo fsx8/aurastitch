@@ -90,7 +90,8 @@ fn compute_pixel_hash_for_file(
     expected_w: u32,
     expected_h: u32,
 ) -> anyhow::Result<String> {
-    let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = aurastitch_core::input_guard::read_regular_file(path)
+        .with_context(|| format!("read {}", path.display()))?;
     let img =
         image::load_from_memory(&bytes).with_context(|| format!("decode {}", path.display()))?;
     if img.width() != expected_w || img.height() != expected_h {
@@ -130,7 +131,8 @@ fn compute_pixel_hash_for_file(
 }
 
 fn compute_mask_values_hash(path: &Path) -> anyhow::Result<String> {
-    let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let bytes = aurastitch_core::input_guard::read_regular_file(path)
+        .with_context(|| format!("read {}", path.display()))?;
     let img =
         image::load_from_memory(&bytes).with_context(|| format!("decode {}", path.display()))?;
     let mask = aurastitch_core::render::MaskImage::from_image_rgb(&img);
@@ -670,7 +672,8 @@ pub fn reimport_layers_export(
                 .as_deref()
                 .unwrap_or("unknown");
 
-            let bytes = std::fs::read(&p).with_context(|| format!("read {}", p.display()))?;
+            let bytes = aurastitch_core::input_guard::read_regular_file(&p)
+                .with_context(|| format!("read {}", p.display()))?;
             let img = image::load_from_memory(&bytes)
                 .with_context(|| format!("decode {}", p.display()))?;
             let mask = aurastitch_core::render::MaskImage::from_image_rgb(&img);

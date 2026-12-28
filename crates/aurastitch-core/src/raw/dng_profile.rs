@@ -5,7 +5,6 @@
 //! colour matrix (`SensorImage::cam_to_xyz`) in the caller.
 use nalgebra::{Matrix3, Vector3};
 use std::{
-    fs::File,
     io::{self, BufReader, Read, Seek, SeekFrom},
     path::Path,
 };
@@ -14,7 +13,7 @@ use std::{
 /// the RAW pixel payload into memory. `None` means the container could not be
 /// inspected; the caller can then conservatively fall back to its extension.
 pub(super) fn has_dng_version(path: &Path) -> Option<bool> {
-    let mut file = File::open(path).ok()?;
+    let mut file = crate::input_guard::open_regular_file(path).ok()?;
     tiff_has_dng_version(&mut file).ok()
 }
 
@@ -220,7 +219,9 @@ fn correlated_temperature(x: f64, y: f64) -> Option<f64> {
 impl Profile {
     fn read(path: &Path) -> Option<Self> {
         let exif = exif::Reader::new()
-            .read_from_container(&mut BufReader::new(File::open(path).ok()?))
+            .read_from_container(&mut BufReader::new(
+                crate::input_guard::open_regular_file(path).ok()?,
+            ))
             .ok()?;
         let field = |id| {
             exif.fields()
@@ -547,11 +548,10 @@ mod tests {
     /// as an sRGB PNG to `<path>.develop.png`, for colour comparisons
     /// against other RAW engines.
     #[test]
-    #[ignore = "local colour probe"]
+    #[ignore = "needs a local DNG; set AURASTITCH_DNG_DEVELOP_PROBE"]
     fn develop_probe() {
-        let Some(path) = std::env::var_os("AURASTITCH_DNG_DEVELOP_PROBE") else {
-            return;
-        };
+        let path = std::env::var_os("AURASTITCH_DNG_DEVELOP_PROBE")
+            .expect("AURASTITCH_DNG_DEVELOP_PROBE is not set");
         let path = Path::new(&path);
         let img = if std::env::var_os("AURASTITCH_DNG_DEVELOP_NO_SHADING").is_some() {
             super::super::RawProcessor::process_to_f32_without_lens_shading(

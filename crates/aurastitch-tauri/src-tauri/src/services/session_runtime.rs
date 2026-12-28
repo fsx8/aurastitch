@@ -40,10 +40,12 @@ pub(crate) fn save_session_runtime(runtime: &SessionRuntimeStateV1) -> Result<()
 }
 #[cfg(unix)]
 pub(crate) fn pid_is_alive(pid: u32) -> bool {
-    if pid == 0 {
+    // Zero and negative numbers address groups of processes, so a number that
+    // does not fit is no process either.
+    let Some(pid) = libc::pid_t::try_from(pid).ok().filter(|&pid| pid > 0) else {
         return false;
-    }
-    let rc = unsafe { libc::kill(pid as libc::pid_t, 0) };
+    };
+    let rc = unsafe { libc::kill(pid, 0) };
     if rc == 0 {
         return true;
     }
@@ -111,6 +113,18 @@ mod tests {
     use super::*;
     use crate::settings;
     use std::path::PathBuf;
+
+    /// On Unix a number above `i32::MAX` would turn into a group of processes.
+    #[test]
+    fn numbers_that_are_no_process_are_not_alive() {
+        assert!(pid_is_alive(std::process::id()));
+        assert!(!pid_is_alive(0));
+        #[cfg(unix)]
+        for pid in [u32::MAX, i32::MAX as u32 + 1] {
+            assert!(!pid_is_alive(pid));
+        }
+    }
+
     #[test]
     fn prune_runtime_windows_removes_dead_and_stale_entries() {
         let mut runtime = SessionRuntimeStateV1 {

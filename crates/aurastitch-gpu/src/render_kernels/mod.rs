@@ -112,11 +112,17 @@ pub mod tonemap;
 
 /// True when an `anyhow::Error` from `wgpu_device::request_device` means "no
 /// usable adapter on this host" — the shared self-skip contract used by the
-/// execution tests (`lib.rs` tests use the same message sniffing).
+/// execution tests. A machine that is there to test the GPU sets
+/// `AURASTITCH_REQUIRE_GPU=1`, and then they fail instead.
 #[cfg(test)]
 pub(crate) fn is_adapter_absent(err: &anyhow::Error) -> bool {
     let msg = format!("{err:#}");
-    msg.contains("no wgpu adapter available") || msg.contains("request_device failed")
+    let absent = msg.contains("no wgpu adapter available") || msg.contains("request_device failed");
+    assert!(
+        !absent || std::env::var_os("AURASTITCH_REQUIRE_GPU").is_none(),
+        "AURASTITCH_REQUIRE_GPU is set: {msg}"
+    );
+    absent
 }
 
 /// Parse + naga-validate one of this module's WGSL sources (works on every

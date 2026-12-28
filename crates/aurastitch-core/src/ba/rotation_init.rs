@@ -35,12 +35,34 @@ pub(crate) fn kabsch_rotation(
         h += b * a.transpose();
     }
 
+    rotation_from_cross_covariance(h)
+}
+
+/// The rotation closest to `Σ to · fromᵀ`. Two distinct directions fix it; with
+/// only one, any roll about it fits equally well and the decomposition would
+/// return an arbitrary one.
+fn rotation_from_cross_covariance(h: Matrix3<f64>) -> Result<Matrix3<f64>, crate::Error> {
+    /// Second over first singular value. Bearings spread by an angle `s` give
+    /// about `s²`, so this is a milliradian: a pixel or so.
+    const MIN_SPREAD_RATIO: f64 = 1e-6;
+
+    if !h.iter().all(|v| v.is_finite()) {
+        return Err(crate::Error::InvalidControlPoints {
+            message: "non-finite correspondences cannot determine a rotation".to_string(),
+        });
+    }
     let svd = h.svd(true, true);
     let (Some(u), Some(vt)) = (svd.u, svd.v_t) else {
         return Err(crate::Error::InvalidControlPoints {
             message: "SVD failed".to_string(),
         });
     };
+    let spread = svd.singular_values;
+    if spread[0] <= 0.0 || spread[1] <= MIN_SPREAD_RATIO * spread[0] {
+        return Err(crate::Error::InvalidControlPoints {
+            message: "correspondences share one direction and leave the roll open".to_string(),
+        });
+    }
 
     let mut r = u * vt;
     if r.determinant() < 0.0 {
@@ -76,22 +98,7 @@ pub(super) fn kabsch_rotation_weighted(
         h += (b * a.transpose()) * ww;
     }
 
-    let svd = h.svd(true, true);
-    let (Some(u), Some(vt)) = (svd.u, svd.v_t) else {
-        return Err(crate::Error::InvalidControlPoints {
-            message: "SVD failed".to_string(),
-        });
-    };
-
-    let mut r = u * vt;
-    if r.determinant() < 0.0 {
-        let mut u_fix = u;
-        u_fix[(0, 2)] *= -1.0;
-        u_fix[(1, 2)] *= -1.0;
-        u_fix[(2, 2)] *= -1.0;
-        r = u_fix * vt;
-    }
-    Ok(r)
+    rotation_from_cross_covariance(h)
 }
 
 fn fallback_rotation_from_pixel_translation(
@@ -101,7 +108,8 @@ fn fallback_rotation_from_pixel_translation(
     points_a: &[[f64; 2]],
     points_b: &[[f64; 2]],
 ) -> Result<Matrix3<f64>, crate::Error> {
-    // When we cannot estimate a full rotation from bearings (not enough points),
+    // When we cannot estimate a full rotation from bearings (not enough points,
+    // or all of them in one spot),
     // approximate by converting the average pixel translation into a small yaw/pitch.
     if points_a.len() != points_b.len() || points_a.is_empty() {
         return Ok(Matrix3::identity());

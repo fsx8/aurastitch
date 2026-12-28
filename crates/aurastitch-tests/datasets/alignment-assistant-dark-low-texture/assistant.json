@@ -7,8 +7,8 @@
   "exclusion_rects": {},
   "masks": {},
   "inputs": [
-    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 12 },
-    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 12 }
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 14 },
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 10, "b": 14 }
   ],
   "compare_against_default": true,
   "expect": {

@@ -29,7 +29,7 @@ internals of a closed program.
 - `crates/aurastitch-preview/`: preview scheduler (headless).
 - `crates/aurastitch-engine/`: headless orchestration entrypoints (engine/daemon mode).
 - `crates/aurastitch-batch/`: batch runner + queue integration.
-- `crates/aurastitch-cli/`: CLI entry point + project/cache/batch/export utilities (includes web viewer assets). `args.rs` defines every command; `main.rs` only dispatches to `*_cmd.rs` modules (one per command family).
+- `crates/aurastitch-cli/`: CLI entry point + project/cache/batch/export utilities (includes web viewer assets). `args/` defines every command; `main.rs` only dispatches to `*_cmd.rs` modules (one per command family).
 - `crates/aurastitch-tauri/`: React UI + Tauri v2 backend (`crates/aurastitch-tauri/src-tauri/`).
 - `crates/aurastitch-plugins/`: plugin interfaces/registry hooks.
 - `crates/aurastitch-diagnostics/`: diagnostic artifacts (reports, overlays, support bundles) + the shared redaction helpers (`src/redact.rs` — hook/crash/project redaction used by the support-bundle builders).
@@ -133,7 +133,7 @@ cargo build -p aurastitch-cli --release
 cargo run -p aurastitch-tests --release -- --dataset real-boat
 
 # Full-resolution real-photo gate (same suite, native 3888x2592 inputs; ~10s).
-# Its 5px limit (`quality_lab.json`): ORB 1.77px, catches the historical
+# Its 2.7px limit (`quality_lab.json`): ORB 1.71px, catches the historical
 # frozen-focal-sweep failure mode (13.7px) with margin.
 cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
 
@@ -187,7 +187,7 @@ Browser UI inspection notes:
   rewrites both.
 - Final render profiles live in `crates/aurastitch-core/src/final_render_baseline.rs` and `crates/aurastitch-core/src/final_render_quality/` (`render.rs` runs a render, `plan.rs` decides blend and tiles, `tile_loop.rs` runs the tiles, `tile.rs` is one tile).
 - CLI selects profile via `--final-render-profile baseline|quality`.
-- Dataset/baseline suites are gated behind `AURASTITCH_RUN_DATASETS=1`; if a change affects pixels, update or add a dataset in `crates/aurastitch-tests/` intentionally. Run `AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release` after any render-default change — CI runs these suites only in the manual/weekly `baseline-suites` job, so a missed baseline regeneration can otherwise sit invisible for months (this happened once, after a change of the blend and seam defaults).
+- Dataset/baseline suites are gated behind `AURASTITCH_RUN_DATASETS=1`; if a change affects pixels, update or add a dataset in `crates/aurastitch-tests/` intentionally. Run `AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release` after any render-default change — CI runs every dataset on a push that touches Rust code (job `datasets`), and the suites with their slow tests weekly (`baseline-suites`). Without the variable `cargo test` lists the suites as ignored.
 - The weekly/manual `feature-gates` CI job clippy-gates and tests the optional feature surfaces (`gpu`/`wgpu`, `jxl-encode`) that default-feature builds never compile. GPU execution tests self-skip without a wgpu adapter, so that job always gates build+lint and gates execution only where an adapter exists. `jxl-encode` needs system libjxl >= 0.12 (macOS: `brew install jpeg-xl`; ubuntu runners ship 0.7 and cannot build it). Any new feature-gated crate must be added to that job explicitly.
 - The weekly/manual `big-pano-stress` CI job (`workflow_dispatch` + weekly cron only) runs the `big_pano_stress` harness (`crates/aurastitch-tests/src/bin/big_pano_stress.rs`, env-gated `AURASTITCH_STRESS=1`: out-of-core stress, RSS ceiling, SIGKILL-resume byte-equivalence). The full dataset/baseline catalog with per-dataset gates lives in `crates/aurastitch-tests/README.md` .
 - `ci.yml` runs what the changed files can affect; the rules are in `.github/scripts/plan.sh`, which compares a push with the last commit that passed. A new top-level path runs everything until it gets a rule there. Every push checks Linux and macOS (in a private copy macOS only runs by hand). GitHub sometimes has no free Mac and cancels the job after 15 minutes ("not acquired by Runner"): run `gh run rerun <run> --failed`. Windows only runs by hand (`scope=windows`).
@@ -199,7 +199,8 @@ Browser UI inspection notes:
   translations (rigs, viewpoint correction, stereo) routes to the V2 solver
   (gated by `needs_translations` in `compute_bundle_adjust`). Do not route
   stereo through V1, and do not seed rig/stereo V2 solves from Kabsch — the
-  stereo regression suite asserts on translations.
+  stereo regression suite asserts on translations. (A rig without viewpoint
+  images has none, and V2 chains its stations itself.)
 - Framing lives in `align`/`stitch` (`panorama::compute_optimal_output` sets
   `editor.crop_rect`), not the render path (ADR-0004): the final-quality
   datasets supply cameras with no control points and expect full-canvas
@@ -222,7 +223,7 @@ Browser UI inspection notes:
   fewest radial terms within 3% of the best fit, so most wide-angle sets
   stay pinhole). Both `InitialPlacement` (`global_refine`) and the project
   pipeline's focal-sweep re-solve run it (k1/k2 lens locks respected; BA
-  cache `ba:lm-v5`). Only the core pipeline then re-matches every unverified
+  cache `ba:lm-v6`). Only the core pipeline then re-matches every unverified
   pair the solution predicts to overlap (`alignment/expand.rs`,
   `pair_expansion`) and re-solves, so a render-time re-solve can still differ
   slightly from `align`'s persisted solution. Refined poses may carry a
@@ -288,9 +289,11 @@ Project camera solutions:
   content, self-calibration, fixed-image keep-existing, rigs, viewpoint
   correction, and stereo all re-solve as before.
 - Without lens groups the inputs hash also covers lens model, focal length and
-  field of view, because the solve infers the groups from them. When the hash
-  gains an input, add an `InputsHashRevision` so solutions fresh under the old
-  form are re-stamped on load.
+  field of view, because the solve infers the groups from them. The geometry of
+  a RAW image's embedded lens profile counts too; `raw_preprocess` does not,
+  because it leaves the geometry as it is. When the hash gains an input, add an
+  `InputsHashRevision` so solutions fresh under the old form are re-stamped on
+  load.
 - When fingerprinting, materialize image content hashes first
   (`compute_image_hash_v2` + `record_image_hash_v2`) — the pipeline refreshes
   hashes at load, and a path-vs-content mismatch makes every stored solution

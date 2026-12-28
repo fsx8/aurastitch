@@ -1454,8 +1454,8 @@ no SFU, no fma-contraction surface, adapter-independent by construction.
 Validation: exhaustive sweep **0 flips** (chunked 2^24, ~200 MB peak RSS)
 on both arms; every threshold of every phase swept ±8 ulp; sRGB branch
 ±4096 ulp; 1M randoms; NaN/±Inf/denormals. The sweep is repeatable via
-`AURASTITCH_RUN_ENCODE_SWEEP=1` (candidate for the self-hosted
-gpu-parity workflow).
+`cargo test -p aurastitch-core --features gpu --test gpu_encode_sweep --
+--ignored` (candidate for the self-hosted gpu-parity workflow).
 
 **Fused kernel.** One dispatch per crop window: tonemap (verbatim
 separable-kernel ops) → table encode → OrderedBayer/round quantize →
@@ -2629,6 +2629,11 @@ from the benchmark (battery) and were not re-timed.
   error could not beat the cleaned sweep's, so rescued sets silently kept the
   sweep's focal and no distortion. Images appended to a fixed prefix now
   inherit its distortion when they share lens group and size.
+- 2026-12-27 addendum (`ba:lm-v6`): the project pipeline's sweep also has to beat
+  the solve at the hinted focal (ADR-0012), and neither sweep's rescue may drop
+  an image's last connection. Rigs without viewpoint images chain their stations
+  before the averaging, which now runs until it settles; three rounds from the
+  identity left a station up to 51 degrees off.
 
 ## ADR-0050 — Spread-keypoint retry for scenes with one busy region (2026-12-25)
 
@@ -2828,7 +2833,9 @@ vignetting correction, nears the clip level. The fade is in linear light,
 starts no lower than 0.5, and its width follows the gain (average slope 2).
 Float sources keep the plain gain (ADR-0046). WGSL and GLSL mirror it.
 Deghosting keeps the plain gains and treats a clipped sample as a range up to
-the brightest frame.
+the brightest frame; one with a clipped channel has no hue there. What
+vignetting correction adds above white fades out toward the clip level too, so a
+blown sky has no brighter corners.
 
 **Measured.** Of 23 corpus sets, 16 are byte-identical and seven change only in
 highlights. In `real-library` and `real-lookout` the grey sky is gone. Render
@@ -2852,7 +2859,8 @@ rim of the band was free, only 64 pairs were refined, and the frame centre
 outweighed the content.
 
 **Decision.** An edge costs seam length plus the mean absolute difference in
-square-root luma after removing the pair's median offset; 0.01 costs one pixel.
+square-root RGB (weighted 0.3, 0.55, 0.15; luma alone until 2026-12-27) after
+removing the pair's median offset per channel; 0.01 costs one pixel.
 Rim edges count, every pair is refined, and passes on cells of 16 and 8 solve
 pixels come first. The frame-centre weight is 0.4 inside the min-cut.
 
@@ -2912,7 +2920,8 @@ between the two frames along each seam (dynamic programming; matching along the
 seam after Jia and Tang, "Image Stitching Using Structure Deformation", TPAMI
 2008) and bends both frames by half of it, fading out over 4 % of a frame's
 long side. A stretch keeps its bend only if it also helps beside the seam,
-where the search did not look. On for new projects; absent = off, with the same
+where the search did not look; places there that a frame does not cover do not
+count, and half of them must be covered. On for new projects; absent = off, with the same
 bytes and cache keys as before.
 
 **Measured** on the 20 corpus sets with seams: places where an edge breaks at a

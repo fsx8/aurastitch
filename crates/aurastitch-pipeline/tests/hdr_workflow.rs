@@ -1,4 +1,4 @@
-use aurastitch_core::hdr::{HdrWorkflow, ToneMapParams};
+use aurastitch_core::hdr::HdrWorkflow;
 use aurastitch_pipeline::Pipeline;
 use aurastitch_project::{AuraProjectV1, ImageRef, ProjectImageV1};
 use image::{Rgba, RgbaImage};
@@ -65,78 +65,129 @@ fn test_auto_detect_brackets() {
     assert!(project.images[1].exposure_value.unwrap() > project.images[0].exposure_value.unwrap());
 }
 
+/// Two viewpoints with three exposures each. The scene spans more light than
+/// one exposure records, and its red-to-green ratio names the longitude, so the
+/// render shows whether each viewpoint was merged from its own exposures and
+/// put in its own place.
 #[test]
-fn test_load_and_merge_logic() {
-    let tmp = tempdir().unwrap();
-    let img_path = tmp.path().join("img.png");
-    RgbaImage::from_pixel(10, 10, Rgba([128, 128, 128, 255]))
-        .save(&img_path)
-        .unwrap();
+fn brackets_merge_per_viewpoint_and_stitch_into_one_panorama() {
+    use aurastitch_core::color::transfer::linear_f32_to_srgb_u8;
+    use aurastitch_core::control_points::{ControlPoint, ControlPoints, ControlPointsV1};
 
-    let project = AuraProjectV1 {
-        version: 1,
-        images: vec![
-            ProjectImageV1 {
-                id: 0,
-                image: ImageRef {
-                    path: img_path.clone(),
-                    content_hash: None,
-                    hash_algorithm: "none".to_string(),
-                    hash_mtime: None,
-                    hash_size: None,
-                },
-                exif: Some(aurastitch_core::exif::ExifSummary {
-                    has_exif: true,
-                    capture_time: Some("2026:02:08 12:00:00".to_string()),
-                    ..Default::default()
-                }),
-                enabled: true,
-                bracket_id: Some("b1".to_string()),
-                exposure_value: Some(1.0),
-                embedded_lens_profile: None,
-                ..default_image()
-            },
-            ProjectImageV1 {
-                id: 1,
-                image: ImageRef {
-                    path: img_path.clone(),
-                    content_hash: None,
-                    hash_algorithm: "none".to_string(),
-                    hash_mtime: None,
-                    hash_size: None,
-                },
-                exif: Some(aurastitch_core::exif::ExifSummary {
-                    has_exif: true,
-                    capture_time: Some("2026:02:08 12:00:01".to_string()),
-                    ..Default::default()
-                }),
-                enabled: true,
-                bracket_id: Some("b1".to_string()),
-                exposure_value: Some(4.0),
-                embedded_lens_profile: None,
-                ..default_image()
-            },
-        ],
-        photometric: aurastitch_project::PhotometricSettingsV1 {
-            hdr_workflow: HdrWorkflow::MergeToHdr,
-            tonemap: ToneMapParams {
-                exposure: 0.0,
-                contrast: 1.0,
-                saturation: 1.0,
-                gamma: 2.2,
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-        ..blank_project()
+    const SIZE: (u32, u32) = (240, 160);
+    const YAWS: [f64; 2] = [0.0, 35.0];
+    const EXPOSURES: [f32; 3] = [0.25, 1.0, 4.0];
+    let focal = 120.0 / 30f64.to_radians().tan();
+    let red_per_green = |lon: f64| 0.5 + (lon + 40.0) / 120.0;
+    let green = |lat: f64| 10f64.powf(-0.8 + lat / 20.0);
+
+    let dir = tempdir().unwrap();
+    let mut images = Vec::new();
+    for (view, yaw) in YAWS.iter().enumerate() {
+        for exposure in EXPOSURES {
+            let id = images.len() as u32;
+            let name = format!("{id}.png");
+            RgbaImage::from_fn(SIZE.0, SIZE.1, |x, y| {
+                let right = (f64::from(x) + 0.5 - 120.0) / focal;
+                let up = (80.0 - f64::from(y) - 0.5) / focal;
+                let lon = yaw + right.atan().to_degrees();
+                let lat = (up / right.hypot(1.0)).atan().to_degrees();
+                let code = |v: f64| linear_f32_to_srgb_u8((v as f32 * exposure).min(1.0));
+                let g = green(lat);
+                Rgba([code(g * red_per_green(lon)), code(g), code(g), 255])
+            })
+            .save(dir.path().join(&name))
+            .unwrap();
+            let mut image = default_image();
+            image.id = id;
+            image.image.path = name.into();
+            image.bracket_id = Some(format!("view{view}"));
+            image.exposure_value = Some(exposure);
+            images.push(image);
+        }
+    }
+    let pixel = |yaw: f64, lon: f64, lat: f64| {
+        let turn = (lon - yaw).to_radians();
+        [
+            120.0 + focal * turn.tan(),
+            80.0 - focal * lat.to_radians().tan() / turn.cos(),
+        ]
+    };
+    let points = (0..25)
+        .map(|k| {
+            let lon = 8.0 + 4.75 * f64::from(k % 5);
+            let lat = -14.0 + 7.0 * f64::from(k / 5);
+            ControlPoint {
+                id: None,
+                image_i: 0,
+                image_j: 3,
+                point_i: pixel(YAWS[0], lon, lat),
+                point_j: pixel(YAWS[1], lon, lat),
+                enabled: Some(true),
+                weight: Some(1.0),
+            }
+        })
+        .collect();
+
+    let mut project = blank_project();
+    project.images = images;
+    project.control_points = Some(ControlPoints::V1(ControlPointsV1 { version: 1, points }));
+    project.photometric.hdr_workflow = HdrWorkflow::MergeToHdr;
+    project.photometric.exposure_comp = "off".to_string();
+    project.photometric.wb_kelvin = 0;
+    // The multiband blend spreads color past the covered area, and this output
+    // has no alpha to tell the two apart.
+    project.photometric.blend = "feather".to_string();
+    project.editor.projection = aurastitch_core::types::Projection::Spherical;
+    project.editor.output_width = 720;
+    project.editor.output_height = 360;
+
+    let mut out = aurastitch_core::render::InMemoryTiledOutputRgbF32::default();
+    Pipeline::new(dir.path().join("cache"))
+        .render_final_to_output_rgb_f32(
+            &dir.path().join("project.json"),
+            &project,
+            aurastitch_core::ba_backend::BaBackend::InProcess,
+            &mut out,
+        )
+        .unwrap();
+    let (width, height, rgb) = out.into_rgb_f32().unwrap();
+    let at = |x: u32, y: u32| {
+        let k = (y * width + x) as usize * 3;
+        [f64::from(rgb[k]), f64::from(rgb[k + 1])]
     };
 
-    let pipeline = Pipeline::new(tmp.path().join("cache"));
-    // Since we shadowed project in lib.rs, we can't easily test load_and_merge_images directly if it's private.
-    // But we verified the logic in core::hdr.
-
-    let groups = pipeline.auto_detect_brackets(&mut project.clone()).unwrap();
-    assert_eq!(groups, 1);
+    // Along the horizon: two pixels per degree, from -30 to 65 degrees.
+    let row = height / 2;
+    let covered: Vec<u32> = (0..width).filter(|&x| at(x, row)[1] > 0.0).collect();
+    assert!(
+        (186..=194).contains(&covered.len()),
+        "{} columns covered",
+        covered.len()
+    );
+    let first = covered[0];
+    for &x in &covered[3..covered.len() - 3] {
+        let [r, g] = at(x, row);
+        let lon = -30.0 + (f64::from(x - first) + 0.5) / 2.0;
+        let want = red_per_green(lon);
+        assert!(
+            (r / g / want - 1.0).abs() < 0.04,
+            "column {x}: ratio {} instead of {want}",
+            r / g
+        );
+    }
+    // Up and down in the middle of each viewpoint: no exposure alone holds both.
+    for yaw in YAWS {
+        let x = first + ((yaw + 30.0) * 2.0) as u32;
+        for lat in [-16.0, 0.0, 16.0] {
+            let y = (f64::from(row) - lat * 2.0) as u32;
+            let (got, want) = (at(x, y)[1], green(lat));
+            assert!(
+                (got / want - 1.0).abs() < 0.12,
+                "view {yaw}, latitude {lat}: {got} instead of {want}"
+            );
+        }
+    }
 }
 
 #[test]

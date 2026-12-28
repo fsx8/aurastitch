@@ -19,5 +19,5 @@ differences and blown-out sky.
   photos, reduced to 1200 px, and is under the same licence.
 
 Gates: alignment success, at least 50 verified pairs (catches a regression of
-the overlap-guided pair expansion, ADR-0049), reprojection <= 3.5 px, SSIM
+the overlap-guided pair expansion, ADR-0049), reprojection <= 2 px, SSIM
 against the reviewed baseline. It renders with the settings of `stitch`.

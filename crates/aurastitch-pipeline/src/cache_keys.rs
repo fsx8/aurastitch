@@ -376,14 +376,20 @@ pub(crate) fn decoded_images_changed(
     after: &aurastitch_project::AuraProjectV1,
 ) -> bool {
     let (b, a) = (&before.photometric, &after.photometric);
+    // Merging a bracket reads the exposures and the clipping threshold.
+    let merges = a.hdr_workflow != aurastitch_core::hdr::HdrWorkflow::None;
     before.images.len() != after.images.len()
         || before.images.iter().zip(&after.images).any(|(b, a)| {
             b.image.content_hash != a.image.content_hash
                 || b.bracket_id != a.bracket_id
+                || (merges && b.exposure_value != a.exposure_value)
                 || json_changed(&b.embedded_lens_profile, &a.embedded_lens_profile)
         })
         || json_changed(&b.raw_preprocess, &a.raw_preprocess)
         || b.hdr_workflow != a.hdr_workflow
+        || (merges
+            && (b.hdr_raw_motion_rejection != a.hdr_raw_motion_rejection
+                || b.saturation_threshold != a.saturation_threshold))
         || b.response != a.response
         || before.output.input_assume != after.output.input_assume
         || before.response_curves != after.response_curves
@@ -394,17 +400,20 @@ pub(crate) fn decoded_images_changed(
         )
 }
 
-/// True when any alignment-affecting project input changed: control points,
-/// lens assignment and metadata, viewpoint flags, solve options, stored or
-/// locked poses, rig, stereo, metadata placement, straightening lines.
+/// True when any alignment-affecting project input changed: stitch mode, the
+/// images taking part, control points, lens assignment and metadata, viewpoint
+/// flags, solve options, stored or locked poses, rig, stereo, metadata
+/// placement, straightening lines.
 pub(crate) fn alignment_inputs_changed(
     before: &aurastitch_project::AuraProjectV1,
     after: &aurastitch_project::AuraProjectV1,
 ) -> bool {
-    before.control_points != after.control_points
+    before.stitch_mode != after.stitch_mode
+        || before.control_points != after.control_points
         || before.images.len() != after.images.len()
         || before.images.iter().zip(&after.images).any(|(b, a)| {
-            b.viewpoint_correction != a.viewpoint_correction
+            b.enabled != a.enabled
+                || b.viewpoint_correction != a.viewpoint_correction
                 || b.lens_group_id != a.lens_group_id
                 || b.exif != a.exif
         })
@@ -543,8 +552,9 @@ pub(crate) fn key_for_ba(
         "ba:locked-focal-v1"
     } else {
         // v4: the focal-sweep solve runs the ADR-0049 global refinement. v5: it
-        // refines rescued solves too; appended images inherit distortion.
-        "ba:lm-v5"
+        // refines rescued solves too; appended images inherit distortion. v6:
+        // rig stations are chained, the sweep has to beat the hinted focal.
+        "ba:lm-v6"
     };
     Ok(key_with_prefix("ba", solver, &payload))
 }
@@ -752,6 +762,8 @@ pub(crate) fn key_for_ca(
         ca_model: &'a str,
         input_assume: &'a str,
         cameras: &'a [aurastitch_core::types::CameraPose],
+        // The lens of every camera the solve returned without one.
+        lens_groups: &'a [aurastitch_core::lens::LensGroup],
         image_lens_group_ids: &'a [String],
         image_sigs: Vec<(u32, String)>,
     }
@@ -762,6 +774,7 @@ pub(crate) fn key_for_ca(
         ca_model: optimize.ca_model.as_str(),
         input_assume: project.output.input_assume.as_str(),
         cameras,
+        lens_groups: &obs_schema.lens_groups,
         image_lens_group_ids: &obs_schema.image_lens_group_ids,
         image_sigs,
     })?;
@@ -1082,9 +1095,7 @@ pub(crate) fn deghost_key_with_passes(
     Ok(key_with_prefix("deghost", version, &payload))
 }
 
-/// A file the preview reads by path: its size and modification time stand
-/// for the content, as in the source-image refresh. Hashing a large layer on
-/// every preview would cost more than the check is worth.
+/// A file the preview reads by path, with its [`aurastitch_project::file_stamp`].
 #[derive(serde::Serialize)]
 pub(crate) struct ExternalFileStamp {
     path: PathBuf,
@@ -1120,16 +1131,7 @@ pub(crate) fn external_file_stamps(
         .into_iter()
         .map(|path| ExternalFileStamp {
             path: path.to_path_buf(),
-            stat: std::fs::metadata(resolve_project_path(project_dir, path))
-                .ok()
-                .map(|meta| {
-                    let mtime = meta
-                        .modified()
-                        .ok()
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |d| aurastitch_project::image_mtime_key(&d));
-                    (meta.len(), mtime)
-                }),
+            stat: aurastitch_project::file_stamp(&resolve_project_path(project_dir, path)),
         })
         .collect()
 }
@@ -1174,6 +1176,14 @@ pub(crate) fn key_for_preview(
         gpu: bool,
         #[serde(skip_serializing_if = "<[_]>::is_empty")]
         external_files: &'a [ExternalFileStamp],
+        // The view transform and the automatic blend read these three. They
+        // are left out at their defaults, which keeps those keys as they were.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        disabled_images: Vec<u32>,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        stereo: bool,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        seam_constraints: bool,
     }
     let mut mask_hashes = Vec::new();
     for (id, m) in masks {
@@ -1202,6 +1212,15 @@ pub(crate) fn key_for_preview(
         editor_ui_preview_mode: &project.editor_ui.post_process.preview_mode,
         gpu,
         external_files,
+        disabled_images: project
+            .images
+            .iter()
+            .filter(|image| !image.enabled)
+            .map(|image| image.id)
+            .collect(),
+        stereo: project.stereo.as_ref().is_some_and(|s| s.enabled),
+        // Presence only: the pins themselves are in the seam key.
+        seam_constraints: project.seam_constraints.is_some(),
     })?;
     Ok(key_with_prefix("preview", RENDER_PREVIEW_V1, &payload))
 }

@@ -484,10 +484,13 @@ fn fusion_band1(@builtin(global_invocation_id) gcoord: vec3<u32>) {
 
 // ---------------------------------------------------------------------------
 // fusion_finish: level-0 collapse + clamp: out = sum_i alpha_i^0 * L_i^0
-// (alpha <= 0 skipped) + up(b1), clamped to [0, 1] per channel where
+// (alpha <= 0 skipped) + up(b1), clamped to [0, MAX_CODE] per channel where
 // coverage > 0; coverage <= 0 -> exact 0 (hole semantics — the pyramid's
 // coarse bleed is masked off). CPU: the final loop in fusion_multires.rs.
 // ---------------------------------------------------------------------------
+
+// What the 0.925 output gain turns into 1 (DEFAULT_FUSION_MAX_CODE).
+const MAX_CODE: f32 = 1.0 / 0.925;
 
 @group(0) @binding(1) var<storage, read> fin_a0_buf: array<f32>;
 @group(0) @binding(2) var<storage, read> fin_l0_buf: array<f32>;
@@ -524,9 +527,9 @@ fn fusion_finish(@builtin(global_invocation_id) gcoord: vec3<u32>) {
         fin_out_buf[di + 2u] = 0.0;
         return;
     }
-    fin_out_buf[di] = clamp(acc.x, 0.0, 1.0);
-    fin_out_buf[di + 1u] = clamp(acc.y, 0.0, 1.0);
-    fin_out_buf[di + 2u] = clamp(acc.z, 0.0, 1.0);
+    fin_out_buf[di] = clamp(acc.x, 0.0, MAX_CODE);
+    fin_out_buf[di + 1u] = clamp(acc.y, 0.0, MAX_CODE);
+    fin_out_buf[di + 2u] = clamp(acc.z, 0.0, MAX_CODE);
 }
 
 // ---------------------------------------------------------------------------

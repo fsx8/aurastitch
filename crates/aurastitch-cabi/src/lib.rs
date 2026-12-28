@@ -161,13 +161,21 @@ where
     }
 }
 
-unsafe fn cstr_to_pathbuf(s: *const c_char) -> anyhow::Result<PathBuf> {
+fn invalid_argument(msg: &str) -> anyhow::Error {
+    aurastitch_sdk::v1::Error::InvalidArgument(msg.to_string()).into()
+}
+
+unsafe fn cstr_to_str<'a>(s: *const c_char) -> anyhow::Result<&'a str> {
     if s.is_null() {
-        anyhow::bail!("null pointer");
+        return Err(invalid_argument("null pointer"));
     }
-    let c = CStr::from_ptr(s);
-    let st = c.to_str().map_err(|_| anyhow::anyhow!("non-utf8 string"))?;
-    Ok(PathBuf::from(st))
+    CStr::from_ptr(s)
+        .to_str()
+        .map_err(|_| invalid_argument("non-utf8 string"))
+}
+
+unsafe fn cstr_to_pathbuf(s: *const c_char) -> anyhow::Result<PathBuf> {
+    Ok(PathBuf::from(cstr_to_str(s)?))
 }
 
 unsafe fn write_string(out: *mut as_string_t, s: &str) -> as_status_t {
@@ -242,14 +250,10 @@ pub unsafe extern "C" fn as_string_free(s: as_string_t) {
 /// `p` must be null or a handle returned by this library, freed or not.
 unsafe fn project_from_handle(p: *const as_project_t) -> anyhow::Result<Arc<Project>> {
     let Some(slot) = (unsafe { ProjectHandle::slot(p) }) else {
-        anyhow::bail!("null project");
+        return Err(invalid_argument("null project"));
     };
-    slot.clone().ok_or_else(|| {
-        aurastitch_sdk::v1::Error::InvalidArgument(
-            "project handle is not live (already freed or invalid)".to_string(),
-        )
-        .into()
-    })
+    slot.clone()
+        .ok_or_else(|| invalid_argument("project handle is not live (already freed or invalid)"))
 }
 
 ///
@@ -303,7 +307,7 @@ pub unsafe extern "C" fn as_project_create_from_images(
     let result = run_guarded(|| -> anyhow::Result<*mut as_project_t> {
         let project_path = unsafe { cstr_to_pathbuf(project_path)? };
         if image_paths.is_null() {
-            anyhow::bail!("null image_paths");
+            return Err(invalid_argument("null image_paths"));
         }
         let mut paths = Vec::with_capacity(image_count);
         for i in 0..image_count {
@@ -432,15 +436,7 @@ pub unsafe extern "C" fn as_export_from_tiles_rgb16(
     let result = run_guarded(|| -> anyhow::Result<String> {
         let out_dir = unsafe { cstr_to_pathbuf(out_dir)? };
         let output_path = unsafe { cstr_to_pathbuf(output_path)? };
-        let format = unsafe {
-            if format.is_null() {
-                anyhow::bail!("null format");
-            }
-            CStr::from_ptr(format)
-                .to_str()
-                .map_err(|_| anyhow::anyhow!("non-utf8 string"))?
-                .to_string()
-        };
+        let format = unsafe { cstr_to_str(format)? };
         let project_path = unsafe {
             if project_json_path_or_null.is_null() {
                 None
@@ -457,7 +453,7 @@ pub unsafe extern "C" fn as_export_from_tiles_rgb16(
         aurastitch_engine::export_from_engine_out_dir_tiles_rgb16(
             &out_dir,
             &output_path,
-            format.as_str(),
+            format,
             aurastitch_core::export::options::TiffOptions::default(),
             project_for_xmp.as_ref(),
         )

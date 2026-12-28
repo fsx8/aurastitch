@@ -76,9 +76,10 @@
 //!   them is masked off — hole semantics and the hole-fill pipeline are
 //!   unchanged); covered pixels near a coverage boundary keep the genuine
 //!   bleed of the margin step.
-//! * The operator clamps the fused code to [0, 1] after reconstruction
-//!   (the fit's `clip(·, 0, 255)`; the γ amplification can overshoot the
-//!   bracket range).
+//! * The operator clamps the fused code after reconstruction (the γ
+//!   amplification can overshoot the bracket range). The upper limit is what
+//!   the output gain turns into 1: a limit of 1 here would make 0.925 the
+//!   brightest code a render can hold.
 //! * Tiling: the pyramid is computed per work tile. A full-res output pixel
 //!   depends on input within ~±30 px (reduce²/expand support), so fusion
 //!   renders run with at least [`FUSION_MULTIGRES_HALO`] work-tile halo;
@@ -95,6 +96,7 @@
 //!   [`crate::final_render_quality::QualityRenderParams::fusion_gpu_parity`]
 //!   gates the stage: default recipe eligible, `ExposureWeighted` refused.
 
+use crate::blend::score::DEFAULT_FUSION_MAX_CODE;
 use crate::blend::{effective_weight, softened_weights, BlendTileContext, Blender, TileRGBA};
 use crate::Error;
 
@@ -632,7 +634,8 @@ impl Blender for FusionMultiResBlender {
                 }
             }
             for c in 0..3 {
-                let fused = (acc[c] + f64::from(up_b1[p * 3 + c])).clamp(0.0, 1.0);
+                let fused =
+                    (acc[c] + f64::from(up_b1[p * 3 + c])).clamp(0.0, DEFAULT_FUSION_MAX_CODE);
                 out[o + c] = fused as f32;
             }
             out[o + 3] = 1.0;

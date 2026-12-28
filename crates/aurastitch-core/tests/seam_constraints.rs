@@ -46,7 +46,7 @@ impl Fixture {
             image::Rgba([128, 96, 64, 255]),
         ));
         // Short focal keeps the (small) output fully inside the source
-        // coverage; see the projection notes in `seam/optimum.rs` tests.
+        // coverage; see the projection notes in `seam/optimum/tests.rs`.
         let focal = (W as f64) / 4.0;
         Self {
             images: [img.clone(), img],

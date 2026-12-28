@@ -8,7 +8,7 @@
     "water"
   ],
   "min_opaque_fraction": 0.85,
-  "max_mean_reprojection_px": 5,
+  "max_mean_reprojection_px": 2.7,
   "min_ssim": 0.995,
   "diagnostic_variants": [],
   "band_strips": [

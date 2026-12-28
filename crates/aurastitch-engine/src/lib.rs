@@ -913,8 +913,8 @@ pub fn run_project_with_progress_and_cancel(
     let _sleep_inhibitor =
         sleep_inhibit::SleepInhibitor::acquire_best_effort("AuraStitch final render");
 
-    let project_bytes =
-        std::fs::read(&cfg.project_path).with_context(|| cfg.project_path.display().to_string())?;
+    let project_bytes = aurastitch_core::input_guard::read_regular_file(&cfg.project_path)
+        .with_context(|| cfg.project_path.display().to_string())?;
     let project_hash = sha256_hex(&project_bytes);
     let project: aurastitch_project::AuraProjectV1 =
         aurastitch_project::AuraProjectV1::parse_bytes(&project_bytes)

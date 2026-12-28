@@ -16,6 +16,8 @@ jobs:
       AURASTITCH_GPU_PARITY_ARTIFACTS: "1"
       # Keep the runtime parity gate enabled (default), but make it explicit.
       AURASTITCH_GPU_PARITY: "on"
+      # The tests skip themselves without a GPU; here that must fail.
+      AURASTITCH_REQUIRE_GPU: "1"
       RUST_LOG: info
       # wgpu/egl can complain if missing; /tmp is fine for CI.
       XDG_RUNTIME_DIR: /tmp

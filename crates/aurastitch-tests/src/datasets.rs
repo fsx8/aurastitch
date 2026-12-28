@@ -71,17 +71,13 @@ pub fn missing_photos(name: &str) -> anyhow::Result<usize> {
         .count())
 }
 
-/// The datasets that can run here. Sets with photos still to be fetched are
-/// left out, so nothing in the repository needs the network.
+/// All datasets. Loading one with photos still to be fetched fails.
 pub fn list_datasets() -> anyhow::Result<Vec<String>> {
     let mut names = Vec::new();
     for entry in std::fs::read_dir(datasets_dir())? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
-            let name = entry.file_name().to_string_lossy().to_string();
-            if missing_photos(&name)? == 0 {
-                names.push(name);
-            }
+            names.push(entry.file_name().to_string_lossy().to_string());
         }
     }
     names.sort();

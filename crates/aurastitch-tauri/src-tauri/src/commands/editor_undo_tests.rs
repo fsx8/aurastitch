@@ -84,14 +84,102 @@ mod tests {
         let state = test_state();
         let empty = crate::commands::editor::editor_get_render_extras_inner(&state).expect("read");
         assert!(empty.is_none(), "extras are empty before the first preview");
-        *state.render_extras.lock().unwrap() = Some(crate::RenderExtrasSnapshot {
-            gains: [("3".to_string(), [1.1, 0.9, 1.0])].into_iter().collect(),
-            seam: None,
-        });
+        publish_extras(&state);
         let snapshot =
             crate::commands::editor::editor_get_render_extras_inner(&state).expect("read");
         let snapshot = snapshot.expect("populated after publish");
         assert_eq!(snapshot.gains.get("3"), Some(&[1.1, 0.9, 1.0]));
-        assert!(snapshot.seam.is_none());
+        assert_eq!(snapshot.seam.unwrap().labels, [3, 3]);
+    }
+
+    /// What a preview of the current session project would publish.
+    fn publish_extras(state: &AppState) {
+        use crate::services::preview::{render_extras_keys, session_project_path};
+        let session = state.session.lock().unwrap();
+        *state.render_extras.lock().unwrap() = Some(crate::RenderExtrasSnapshot {
+            gains: [("3".to_string(), [1.1, 0.9, 1.0])].into_iter().collect(),
+            seam: Some(crate::SeamLabelMapSnapshot {
+                width: 2,
+                height: 1,
+                labels: vec![3, 3],
+            }),
+            keys: render_extras_keys(&session_project_path(&session), &session.project),
+        });
+    }
+
+    /// The solved gains and seam of one project state must not be drawn over
+    /// another, and an edit that leaves them valid must not take them away.
+    #[test]
+    fn render_extras_follow_the_project_they_were_solved_for() {
+        type Edit = fn(&mut aurastitch_project::AuraProjectV1);
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("a.png");
+        std::fs::write(&image, b"one").unwrap();
+        let state = test_state();
+        let mut project: aurastitch_project::AuraProjectV1 =
+            serde_json::from_value(serde_json::json!({
+                "version": 1,
+                "images": [{"id": 3, "image": {"path": image}}],
+            }))
+            .unwrap();
+        project.photometric = blank_project().photometric;
+        state.session.lock().unwrap().project = project.clone();
+        let read = || {
+            let extras = crate::commands::editor::editor_get_render_extras_inner(&state).unwrap();
+            (extras.is_some(), extras.is_some_and(|e| e.seam.is_some()))
+        };
+        let edits: [(&str, Edit, (bool, bool)); 10] = [
+            ("nothing", |_| {}, (true, true)),
+            (
+                "recorded hash",
+                |p| p.images[0].image.content_hash = Some("h".into()),
+                (true, true),
+            ),
+            (
+                "output quality",
+                |p| p.output.format = "tiff".into(),
+                (true, true),
+            ),
+            ("rotation", |p| p.editor.global_yaw_deg = 9.0, (true, false)),
+            ("seam", |p| p.photometric.seam = "off".into(), (true, false)),
+            (
+                "tone mapping",
+                |p| p.photometric.tonemap.exposure += 1.0,
+                (true, true),
+            ),
+            (
+                "seam pins",
+                |p| {
+                    let pins = serde_json::json!({
+                        "canvas_width": 2,
+                        "canvas_height": 1,
+                        "layer": {"path": "pins.png", "content_hash": "h"},
+                    });
+                    p.seam_constraints = serde_json::from_value(pins).unwrap();
+                },
+                (true, false),
+            ),
+            (
+                "exposure",
+                |p| p.photometric.exposure_comp = "off".into(),
+                (false, false),
+            ),
+            (
+                "image gain",
+                |p| p.images[0].exposure_gain_rgb = Some([2.0; 3]),
+                (false, false),
+            ),
+            ("other project", |p| *p = blank_project(), (false, false)),
+        ];
+        for (name, edit, expected) in edits {
+            state.session.lock().unwrap().project = project.clone();
+            publish_extras(&state);
+            edit(&mut state.session.lock().unwrap().project);
+            assert_eq!(read(), expected, "{name}");
+        }
+        state.session.lock().unwrap().project = project.clone();
+        publish_extras(&state);
+        std::fs::write(&image, b"longer").unwrap();
+        assert_eq!(read(), (false, false), "image edited in place");
     }
 }

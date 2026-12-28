@@ -24,9 +24,11 @@ export type PreviewRenderStatus = {
   startedAt: number | null;
   /** Backend error text from the most recent failed render, or null. */
   lastError: string | null;
+  /** Renders finished without an error so far. */
+  finished: number;
 };
 
-let status: PreviewRenderStatus = { inFlight: 0, startedAt: null, lastError: null };
+let status: PreviewRenderStatus = { inFlight: 0, startedAt: null, lastError: null, finished: 0 };
 const listeners = new Set<(status: PreviewRenderStatus) => void>();
 
 function emit(): void {
@@ -53,6 +55,7 @@ export function beginPreviewRender(): void {
     startedAt: status.startedAt ?? performance.now(),
     // A new attempt invalidates the previous failure.
     lastError: null,
+    finished: status.finished,
   };
   emit();
 }
@@ -64,6 +67,7 @@ export function endPreviewRender(error?: string | null): void {
     inFlight,
     startedAt: inFlight > 0 ? status.startedAt : null,
     lastError: error ? error : status.lastError,
+    finished: status.finished + (error ? 0 : 1),
   };
   emit();
 }

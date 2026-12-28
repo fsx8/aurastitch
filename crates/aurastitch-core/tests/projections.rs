@@ -89,6 +89,113 @@ fn projection_bearing_roundtrip_for_centerish_samples() {
     }
 }
 
+/// Directions known without the code: the hashes below only notice a change,
+/// not a projection that was mirrored from the start. The world is y-up, looks
+/// along +z and has +x on the right.
+#[test]
+fn known_canvas_points_look_in_the_known_direction() {
+    const RIGHT: [f64; 3] = [1.0, 0.0, 0.0];
+    const LEFT: [f64; 3] = [-1.0, 0.0, 0.0];
+    const UP: [f64; 3] = [0.0, 1.0, 0.0];
+    const DOWN: [f64; 3] = [0.0, -1.0, 0.0];
+    const AHEAD: [f64; 3] = [0.0, 0.0, 1.0];
+    const BEHIND: [f64; 3] = [0.0, 0.0, -1.0];
+    // The canvas is 33 x 17: its center is (16, 8).
+    let aspect = 17.0 / 33.0;
+    let half_height = aspect * std::f64::consts::PI;
+    let corner = (16.0f64 / 16.0f64.hypot(8.0)) * std::f64::consts::FRAC_PI_2;
+    type Looks = [(u32, u32, [f64; 3])];
+    let cases: [(Projection, &Looks); 13] = [
+        (
+            Projection::Spherical,
+            &[
+                (16, 8, AHEAD),
+                (24, 8, RIGHT),
+                (8, 8, LEFT),
+                (16, 0, UP),
+                (16, 16, DOWN),
+            ],
+        ),
+        (
+            Projection::Cylindrical,
+            &[
+                (16, 8, AHEAD),
+                (24, 8, RIGHT),
+                (16, 0, [0.0, half_height, 1.0]),
+            ],
+        ),
+        (
+            Projection::Mercator,
+            &[
+                (16, 8, AHEAD),
+                (24, 8, RIGHT),
+                (16, 0, [0.0, half_height.sinh(), 1.0]),
+            ],
+        ),
+        (
+            Projection::TransverseEquirectangular,
+            &[
+                (16, 8, UP),
+                (24, 8, RIGHT),
+                (16, 16, AHEAD),
+                (16, 0, BEHIND),
+            ],
+        ),
+        (
+            Projection::TransverseCylindrical,
+            &[(16, 8, UP), (24, 8, RIGHT)],
+        ),
+        (
+            Projection::TransverseMercator,
+            &[(16, 8, UP), (24, 8, RIGHT)],
+        ),
+        (
+            Projection::Rectilinear,
+            &[
+                (16, 8, AHEAD),
+                (32, 8, [1.0, 0.0, 1.0]),
+                (16, 0, [0.0, aspect, 1.0]),
+            ],
+        ),
+        (
+            Projection::CircularFisheye,
+            &[(16, 8, AHEAD), (24, 8, RIGHT), (16, 0, UP)],
+        ),
+        (
+            Projection::FullframeFisheye,
+            &[(16, 8, AHEAD), (32, 8, [corner.sin(), 0.0, corner.cos()])],
+        ),
+        (
+            Projection::Vedutismo,
+            &[(16, 8, AHEAD), (32, 8, [1.0, 0.0, 1.0])],
+        ),
+        (
+            Projection::TransverseVedutismo,
+            &[(16, 8, UP), (32, 8, [1.0, 1.0, 0.0])],
+        ),
+        (
+            Projection::Stereographic,
+            &[(16, 8, AHEAD), (32, 8, RIGHT), (0, 8, LEFT)],
+        ),
+        (
+            Projection::StereographicDown,
+            &[(16, 8, DOWN), (32, 8, RIGHT)],
+        ),
+    ];
+    for (projection, points) in cases {
+        let editor = editor_for_projection(projection);
+        for &(x, y, expected) in points {
+            let got = world_direction_for_output_with_editor(&editor, &Matrix3::identity(), x, y);
+            let expected = nalgebra::Vector3::from(expected).normalize();
+            assert!(
+                (got - expected).norm() < 1e-9,
+                "{} at ({x},{y}): {got:?}, expected {expected:?}",
+                projection.as_str()
+            );
+        }
+    }
+}
+
 #[test]
 fn projection_grid_hash_fixtures() {
     // Each case is a deterministic "golden" fixture for projection math.

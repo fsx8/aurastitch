@@ -160,8 +160,8 @@ fn copy_asset_into_project_assets(
     src_abs: &Path,
     filename: &str,
 ) -> anyhow::Result<(PathBuf, String, Option<u64>)> {
-    let bytes =
-        std::fs::read(src_abs).with_context(|| format!("read asset {}", src_abs.display()))?;
+    let bytes = aurastitch_core::input_guard::read_regular_file(src_abs)
+        .with_context(|| format!("read asset {}", src_abs.display()))?;
     let mut hasher = sha2::Sha256::new();
     hasher.update(&bytes);
     let hash = hex::encode(hasher.finalize());

@@ -23,8 +23,8 @@
 //!   the CPU byte map is monotone — asserted around every threshold at build
 //!   time, cross-checked against the real (non-mirrored) core encoders by
 //!   `crates/aurastitch-core/tests/gpu_encode_sweep.rs`, and verified
-//!   exhaustively over the f32 [0,1] domain by the env-gated sweep there
-//!   (`AURASTITCH_RUN_ENCODE_SWEEP=1`).
+//!   exhaustively over the f32 [0,1] domain by the ignored sweep there
+//!   (`-- --ignored`).
 //! * Scope: ViewTransform::None + BT.709 output primaries, one
 //!   OutputEncoding per table set (sRGB or Linear — the encoding is baked
 //!   into the thresholds). Floyd–Steinberg stays CPU (see

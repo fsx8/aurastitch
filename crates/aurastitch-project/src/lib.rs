@@ -59,9 +59,9 @@ pub use editor_ui::{
 pub use global_db::{default_camera_sensor_db_path, default_lens_db_path, default_user_config_dir};
 pub use hashing::{
     compute_image_hash_first_1mb, compute_image_hash_full, compute_image_hash_v2,
-    compute_mask_hash, image_mtime_key, is_known_image_hash_algorithm, record_image_hash_v2,
-    refresh_image_hash_identities, write_mask_asset_png, ImageHashRefreshSummaryV1,
-    HASH_ALGORITHM_FULL_V2, HASH_ALGORITHM_PREFIX_1MB_V1,
+    compute_mask_hash, file_stamp, image_mtime_key, is_known_image_hash_algorithm,
+    record_image_hash_v2, refresh_image_hash_identities, write_mask_asset_png,
+    ImageHashRefreshSummaryV1, HASH_ALGORITHM_FULL_V2, HASH_ALGORITHM_PREFIX_1MB_V1,
 };
 pub use index_remap::project_enabled_only;
 pub use index_remap::remap_project_image_indices_inplace;

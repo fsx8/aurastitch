@@ -153,7 +153,104 @@ pub(crate) fn compute_artifacts_cache_key(
     if let Some(parent) = project_path.parent() {
         hasher.update(parent.to_string_lossy().as_bytes());
     }
+    hasher.update(input_file_stamps(project_path, project));
     hex::encode(hasher.finalize())
+}
+
+/// Stamps of the files a render of the project reads: images, masks and the
+/// seam constraint layer. They change when a file is edited in place, which
+/// leaves the project itself as it was.
+fn input_file_stamps(project_path: &Path, project: &aurastitch_project::AuraProjectV1) -> Vec<u8> {
+    let dir = project_path.parent().unwrap_or_else(|| Path::new("."));
+    let images = project.images.iter().map(|image| &image.image.path);
+    let masks = project.masks.values().map(|mask| &mask.path);
+    let pins = project.seam_constraints.iter().map(|sc| &sc.layer.path);
+    let stamps: Vec<_> = images
+        .chain(masks)
+        .chain(pins)
+        .map(|path| aurastitch_project::file_stamp(&dir.join(path)))
+        .collect();
+    serde_json::to_vec(&stamps).unwrap_or_default()
+}
+
+/// Which project state solved gains and a seam map belong to. They are apart
+/// because turning or cropping the panorama leaves the gains valid.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct RenderExtrasKeys {
+    pub(crate) gains: String,
+    pub(crate) seam: String,
+}
+
+pub(crate) fn render_extras_keys(
+    project_path: &Path,
+    project: &aurastitch_project::AuraProjectV1,
+) -> RenderExtrasKeys {
+    let digest = |project: &aurastitch_project::AuraProjectV1| {
+        use sha2::Digest as _;
+        let mut hasher = sha2::Sha256::new();
+        hasher.update(serde_json::to_vec(project).unwrap_or_default());
+        hasher.update(input_file_stamps(project_path, project));
+        hex::encode(hasher.finalize())
+    };
+
+    let mut p = project.clone();
+    p.app_version = None;
+    p.created_at = None;
+    p.editor_ui = Default::default();
+    p.metadata = Default::default();
+    p.patches.clear();
+    p.lens_profiles.clear();
+    p.lens_profile_bindings.clear();
+    p.lens_db_decisions.clear();
+    p.output = aurastitch_project::OutputSettingsV1 {
+        input_assume: std::mem::take(&mut p.output.input_assume),
+        ..Default::default()
+    };
+    for image in &mut p.images {
+        // Saving records hashes; the file stamps already say what is there.
+        image.image.content_hash = None;
+        image.image.hash_algorithm.clear();
+        image.image.hash_mtime = None;
+        image.image.hash_size = None;
+    }
+    let defaults = aurastitch_project::PhotometricSettingsV1::default();
+    p.photometric.tonemap = defaults.tonemap;
+    let seam = digest(&p);
+
+    p.editor = aurastitch_core::panorama::EditorState {
+        projection: p.editor.projection,
+        ..Default::default()
+    };
+    p.parallax = Default::default();
+    p.seam_constraints = None;
+    for image in &mut p.images {
+        image.priority = 0;
+        image.blend_priority = 0;
+    }
+    let photo = &mut p.photometric;
+    photo.seam = defaults.seam;
+    photo.seam_mode = defaults.seam_mode;
+    photo.seam_align = defaults.seam_align;
+    photo.seam_priority_weight = defaults.seam_priority_weight;
+    photo.seam_smoothness_weight = defaults.seam_smoothness_weight;
+    photo.seam_mincut_band = defaults.seam_mincut_band;
+    photo.deghost = defaults.deghost;
+    photo.feather_radius = defaults.feather_radius;
+    photo.multiband_levels = defaults.multiband_levels;
+    photo.vignetting_strength = defaults.vignetting_strength;
+    RenderExtrasKeys {
+        gains: digest(&p),
+        seam,
+    }
+}
+
+/// Where the session project lives, or would live before its first save.
+pub(crate) fn session_project_path(session: &crate::SessionState) -> PathBuf {
+    session.project_path.clone().unwrap_or_else(|| {
+        paths::config_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join("unsaved.project.json")
+    })
 }
 pub(crate) fn get_cached_artifacts(
     pipeline: &Mutex<aurastitch_pipeline::Pipeline>,
@@ -463,7 +560,7 @@ pub(crate) async fn editor_render_preview_inner(
     // Cheap session/settings snapshot on the async worker; the heavy render +
     // overlay + encode core runs on spawn_blocking. Shared-state handles
     // are cloned Arcs so the closure stays 'static.
-    let (project_path, mut project, prefs, cache_dir, gpu_enabled, gpu_device_id) = {
+    let (project_path, mut project, extras_keys, prefs, cache_dir, gpu_enabled, gpu_device_id) = {
         let settings = state
             .settings
             .lock()
@@ -473,11 +570,8 @@ pub(crate) async fn editor_render_preview_inner(
             .lock()
             .map_err(|_| "session lock poisoned".to_string())?;
 
-        let proj_path = session.project_path.clone().unwrap_or_else(|| {
-            paths::config_dir()
-                .unwrap_or_else(|_| PathBuf::from("."))
-                .join("unsaved.project.json")
-        });
+        let proj_path = session_project_path(&session);
+        let extras_keys = render_extras_keys(&proj_path, &session.project);
         let cache_dir = settings
             .preferences
             .cache_dir
@@ -491,6 +585,7 @@ pub(crate) async fn editor_render_preview_inner(
                 session.project.clone(),
                 session.editor_preview_mode,
             )),
+            extras_keys,
             settings.preferences.clone(),
             cache_dir,
             gpu_enabled,
@@ -603,6 +698,7 @@ pub(crate) async fn editor_render_preview_inner(
             pipeline,
             gpu_diagnostics,
             render_extras,
+            extras_keys,
             project_path,
             project,
             prefs,
@@ -626,6 +722,7 @@ fn editor_render_preview_blocking(
     pipeline: Arc<Mutex<aurastitch_pipeline::Pipeline>>,
     gpu_diagnostics: crate::services::pipeline::GpuDiagnosticsSlot,
     render_extras: Arc<Mutex<Option<crate::RenderExtrasSnapshot>>>,
+    extras_keys: RenderExtrasKeys,
     project_path: PathBuf,
     project: aurastitch_project::AuraProjectV1,
     prefs: crate::settings::PreferencesV1,
@@ -685,7 +782,11 @@ fn editor_render_preview_blocking(
             },
         });
         if let Ok(mut extras) = render_extras.lock() {
-            *extras = Some(crate::RenderExtrasSnapshot { gains, seam });
+            *extras = Some(crate::RenderExtrasSnapshot {
+                gains,
+                seam,
+                keys: extras_keys,
+            });
         }
     };
 
@@ -736,7 +837,7 @@ fn editor_render_preview_blocking(
                 let image_id = img.id;
                 let mask = if let Some(m_ref) = project.masks.get(&image_id) {
                     let p = project_dir.join(&m_ref.path);
-                    match image::open(&p) {
+                    match aurastitch_core::input_guard::open_image(&p) {
                         Ok(im) => aurastitch_core::render::MaskImage::from_image_rgb(&im),
                         Err(_) => {
                             // Best-effort: missing/bad mask file -> treat as empty.
@@ -1112,6 +1213,24 @@ mod tests {
         p.editor.global_yaw_deg += 1.0;
         let after_edit = compute_artifacts_cache_key(&project_path, &p);
         assert_ne!(base_key, after_edit);
+
+        // So must an edit of a source image or a mask in place.
+        let (image, mask) = (dir.path().join("x.png"), dir.path().join("mask.png"));
+        std::fs::write(&image, b"one").unwrap();
+        std::fs::write(&mask, b"one").unwrap();
+        p.images[0].image.path = image.clone();
+        p.masks.insert(
+            0,
+            serde_json::from_value(serde_json::json!({ "path": "mask.png" })).unwrap(),
+        );
+        let mut before = compute_artifacts_cache_key(&project_path, &p);
+        assert_eq!(before, compute_artifacts_cache_key(&project_path, &p));
+        for file in [image, mask] {
+            std::fs::write(&file, b"longer").unwrap();
+            let after = compute_artifacts_cache_key(&project_path, &p);
+            assert_ne!(before, after, "{}", file.display());
+            before = after;
+        }
     }
     use crate::commands::batch::BatchQueueRegistry;
     use crate::jobs;

@@ -5,13 +5,13 @@
   "exclude_from_mask_red": false,
   "mask_red_threshold": 128,
   "exclusion_rects": {
-    "0": [{ "x": 120, "y": 0, "w": 20, "h": 256 }],
-    "1": [{ "x": 120, "y": 0, "w": 20, "h": 256 }]
+    "0": [{ "x": 90, "y": 0, "w": 76, "h": 256 }],
+    "1": [{ "x": 90, "y": 0, "w": 76, "h": 256 }]
   },
   "masks": {},
   "inputs": [
-    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 },
-    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 }
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 40, "b": 220, "x": 100, "strip_w": 56 },
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 40, "b": 220, "x": 100, "strip_w": 56 }
   ],
   "compare_against_default": false,
   "expect": {

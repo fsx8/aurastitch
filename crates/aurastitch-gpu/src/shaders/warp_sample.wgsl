@@ -214,11 +214,22 @@ fn sample_mask_nearest(sx: f32, sy: f32) -> f32 {
 // moves from its gain toward the panorama's white.
 const FADE_SLOPE: f32 = 2.0;
 
-fn keep_clipped_white(source: vec3<f32>, scaled: vec3<f32>) -> vec3<f32> {
+fn keep_clipped_white(source: vec3<f32>, corrected: vec3<f32>) -> vec3<f32> {
     let white = params.white_rgba.xyz;
     let level = min(min(source.x, source.y), source.z);
     if (level <= (FADE_SLOPE - 1.0) / FADE_SLOPE || min(min(white.x, white.y), white.z) <= 0.0) {
-        return scaled;
+        return corrected;
+    }
+    // A sample that vignetting correction lifts above white comes back down to
+    // it (`limit_lift`).
+    let excesses = corrected / max(source * params.gain_rgba.xyz, white);
+    let excess = max(max(excesses.x, excesses.y), excesses.z);
+    var scaled = corrected;
+    if (excess > 1.0) {
+        let from_level = (FADE_SLOPE - 1.0) / (FADE_SLOPE - 1.0 / excess);
+        if (from_level < 1.0) {
+            scaled = corrected / (1.0 + (excess - 1.0) * smoothstep(from_level, 1.0, level));
+        }
     }
     let lifted = source * white;
     let ratios = scaled / lifted;

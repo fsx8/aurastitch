@@ -2,6 +2,9 @@
 //! below one, in every stage that applies gains, and the stages that compare
 //! frames see the same white in all of them.
 
+#[cfg(feature = "gpu")]
+mod gpu_adapter;
+
 use aurastitch_core::deghost::{
     compute_coherent_deghost_bias, gather_deghost_lumas, DeghostParams,
 };
@@ -472,7 +475,7 @@ fn an_exposure_difference_costs_no_seam_in_a_blown_sky() {
 #[cfg(feature = "gpu")]
 #[test]
 fn the_gpu_warp_keeps_clipped_white_like_the_cpu() {
-    if pollster::block_on(aurastitch_gpu::wgpu_device::request_device(None)).is_err() {
+    if !gpu_adapter::has_wgpu_adapter() {
         eprintln!("skipping: no wgpu adapter available");
         return;
     }

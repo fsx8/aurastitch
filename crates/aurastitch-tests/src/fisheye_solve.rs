@@ -10,7 +10,8 @@
 //! 2. the pipeline BA over a project whose lens group is
 //!    `FisheyeEquidistant` lands mean reprojection <= 1.0 px;
 //! 3. every solved camera carries the fisheye lens into the render warp;
-//! 4. the solved yaw span recovers the fixture truth (28 deg +- tol).
+//! 4. the solved yaw span recovers the fixture truth (28 deg +- tol);
+//! 5. the render covers what the lenses see and matches its baseline.
 
 use crate::datasets::{ensure_parent, DatasetPaths};
 use anyhow::Context as _;
@@ -219,6 +220,8 @@ pub fn run_fisheye_solve_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyho
     let artifacts_dir = args.artifacts_dir.join("fisheye_solve").join(&ds.name);
     std::fs::create_dir_all(&artifacts_dir)?;
     let proj_path = artifacts_dir.join("fisheye.aurastitch.json");
+    project.editor.output_width = 512;
+    project.editor.output_height = 256;
     project.save_json(&proj_path)?;
 
     let mut pipeline = aurastitch_pipeline::Pipeline::new(artifacts_dir.join(".aurastitch-cache"));
@@ -281,6 +284,35 @@ pub fn run_fisheye_solve_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyho
         cfg.yaw_span_tol_deg
     );
 
+    // Step 5: circles of 180 degrees cover every direction within 90 degrees of
+    // an axis, so together they cover 180 degrees plus the yaw span of the
+    // canvas width.
+    let mut pixels = aurastitch_core::render::InMemoryTiledOutput::default();
+    pipeline
+        .render_final_to_output(
+            &proj_path,
+            &project,
+            aurastitch_core::ba_backend::BaBackend::InProcess,
+            &mut pixels,
+        )
+        .map_err(|e| anyhow::anyhow!("{}: render failed: {e}", ds.name))?;
+    let pano = pixels.into_image_rgba8()?;
+    let covered = pano.pixels().filter(|p| p[3] == 255).count() as f64
+        / f64::from(pano.width() * pano.height());
+    let expected_coverage = (180.0 + span) / 360.0;
+    tracing::info!(
+        "fisheye-solve {}: the render covers {covered:.4} of the canvas, expected {expected_coverage:.4}",
+        ds.name
+    );
+    anyhow::ensure!(
+        (covered - expected_coverage).abs() <= 0.03,
+        "{}: the render covers {covered:.4} of the canvas, the lenses see {expected_coverage:.4}",
+        ds.name
+    );
+    let pano = image::DynamicImage::ImageRgba8(pano);
+    pano.save(artifacts_dir.join("panorama.png"))?;
+    let pano_baseline = ds.baseline.with_file_name("panorama.png");
+
     let measured = FisheyeSolveBaseline {
         version: 1,
         control_points: alignment.control_points.len(),
@@ -299,6 +331,7 @@ pub fn run_fisheye_solve_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyho
     if args.update_baseline {
         ensure_parent(&ds.baseline)?;
         std::fs::write(&ds.baseline, serde_json::to_string_pretty(&measured)?)?;
+        pano.save(&pano_baseline)?;
         tracing::info!("updated fisheye-solve baseline {}", ds.baseline.display());
         return Ok(());
     }
@@ -337,10 +370,15 @@ pub fn run_fisheye_solve_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyho
         expected.yaw_span_deg
     );
 
-    tracing::info!(
-        "fisheye-solve {}: {} cps, mean reprojection {mean_px:.4}px, yaw span {span:.3}deg",
+    let baseline =
+        image::open(&pano_baseline).with_context(|| format!("read {}", pano_baseline.display()))?;
+    let score = crate::ssim::ssim(&pano, &baseline)?;
+    anyhow::ensure!(
+        score >= args.min_ssim,
+        "{}: SSIM {score:.4} below {} (render in {})",
         ds.name,
-        expected.control_points
+        args.min_ssim,
+        artifacts_dir.display()
     );
     Ok(())
 }

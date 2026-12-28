@@ -113,12 +113,7 @@ impl AuraProjectV1 {
                 // Stale solutions must still be recomputed after loading.
                 if p.camera_solution.as_ref().is_some_and(|solution| {
                     solution.version == 2
-                        && [
-                            InputsHashRevision::WholeOptimize,
-                            InputsHashRevision::NoLensMetadata,
-                        ]
-                        .iter()
-                        .any(|&old| {
+                        && InputsHashRevision::OLD.iter().any(|&old| {
                             solution.inputs_hash == camera_solution_inputs_hash_impl(&p, old)
                         })
                 }) {

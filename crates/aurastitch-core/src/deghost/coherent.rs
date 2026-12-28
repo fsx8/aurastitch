@@ -165,7 +165,13 @@ fn chroma_disagreement(
         .par_iter()
         .zip(&maps.vis)
         .map(|(rgb, vis)| {
-            let [r, g, b] = [0, 1, 2].map(|c| smooth(&mut rgb.iter().map(|v| v[c]), vis));
+            // Without a hue a view does not take part, as if it saw nothing.
+            let vis: Vec<u8> = rgb
+                .iter()
+                .zip(vis)
+                .map(|(rgb, &vis)| if rgb[0].is_nan() { 0 } else { vis })
+                .collect();
+            let [r, g, b] = [0, 1, 2].map(|c| smooth(&mut rgb.iter().map(|v| v[c]), &vis));
             (0..len)
                 .map(|p| {
                     let level = (r[p] + g[p] + b[p]).max(MIN_CHROMA_LEVEL);
@@ -835,6 +841,61 @@ mod tests {
         assert!(coherent_bias(&maps, &params, None, true).is_none());
         maps.rgb.clear();
         assert!(coherent_bias(&maps, &params, None, true).is_none());
+    }
+
+    /// One frame blows the sky, two resolve its blue: white is no hue.
+    #[test]
+    fn blown_sky_beside_resolved_sky_is_not_motion() {
+        let image = |rgb: [u8; 3]| {
+            image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(400, 300, image::Rgb(rgb)))
+        };
+        let images = [
+            image([255, 255, 255]),
+            image([137, 208, 250]),
+            image([137, 208, 250]),
+        ];
+        let camera = crate::types::CameraPose {
+            rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            focal_length_px: 300.0,
+            lens: None,
+            ca: None,
+            translation: None,
+        };
+        let gains = [0.6, 1.0, 1.0].map(|g| crate::photometric::exposure::ImageGain {
+            gain_rgb: [g; 3],
+            enabled: true,
+            group_id: None,
+        });
+        let editor = crate::panorama::EditorState {
+            output_width: 1600,
+            output_height: 800,
+            // The middle of what the frames cover.
+            crop_rect: Some(crate::panorama::CropRect {
+                x: 680,
+                y: 320,
+                width: 240,
+                height: 160,
+            }),
+            ..Default::default()
+        };
+        let bias = super::super::compute_coherent_deghost_bias(
+            &images,
+            &vec![camera; 3],
+            &editor,
+            &Default::default(),
+            &gains,
+            None,
+            &DeghostParams {
+                enabled: true,
+                ghost_res: 0.5,
+                ..Default::default()
+            },
+            "z",
+            crate::color::InputDecodePolicy::AssumeSRGB,
+            None,
+        )
+        .unwrap();
+        assert!(bias.is_none());
     }
 
     /// Color evidence next to a subject joins both into a region that no

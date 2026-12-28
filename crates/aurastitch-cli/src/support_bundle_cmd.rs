@@ -76,7 +76,7 @@ pub(crate) fn collect_hook_config_bundle_entries(
     }
     let project_hooks_path =
         aurastitch_project::hooks::default_project_hooks_config_path(project_path);
-    if let Ok(bytes) = std::fs::read(&project_hooks_path) {
+    if let Ok(bytes) = aurastitch_core::input_guard::read_regular_file(&project_hooks_path) {
         out.push((
             "hooks/config.project.json".to_string(),
             aurastitch_diagnostics::redact::redact_hook_bundle_bytes(
@@ -163,15 +163,17 @@ pub(crate) fn collect_seam_constraint_bundle_entries(
     let Ok(meta) = std::fs::metadata(&contained_file) else {
         return;
     };
-    if meta.len() > MAX_SIDECAR_BYTES {
+    if !meta.is_file() || meta.len() > MAX_SIDECAR_BYTES {
         tracing::warn!(
-            "support bundle: seam constraint sidecar {} is {} bytes (cap {MAX_SIDECAR_BYTES}); skipping",
+            "support bundle: seam constraint sidecar {} is not an ordinary file of at most {MAX_SIDECAR_BYTES} bytes ({}); skipping",
             abs.display(),
             meta.len()
         );
         return;
     }
-    if let Ok(bytes) = std::fs::read(&contained_file) {
+    if let Ok(bytes) =
+        aurastitch_core::input_guard::read_regular_file_up_to(&contained_file, MAX_SIDECAR_BYTES)
+    {
         let name = abs
             .file_name()
             .and_then(|v| v.to_str())
@@ -728,6 +730,18 @@ mod support_bundle_collector_tests {
             entries[0].1,
             std::fs::read(dir.path().join(&sc.layer.path)).unwrap()
         );
+
+        // Something that is no ordinary file cannot be read to its end.
+        #[cfg(unix)]
+        {
+            let sidecar = dir.path().join(&sc.layer.path);
+            std::fs::remove_file(&sidecar).unwrap();
+            let made = std::process::Command::new("mkfifo").arg(&sidecar).status();
+            assert!(made.unwrap().success());
+            let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+            collect_seam_constraint_bundle_entries(&project_path, &mut entries);
+            assert!(entries.is_empty());
+        }
 
         // Unparsable project bytes: best-effort, nothing contributed.
         std::fs::write(&project_path, b"{ not json").unwrap();

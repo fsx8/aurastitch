@@ -46,6 +46,11 @@ const CHANGE_PRICE: f64 = 0.010;
 /// difference and leaves at most this part of it, at the seam and beside it.
 const MIN_GAIN: f64 = 0.15;
 const MAX_LEFT: f64 = 0.9;
+/// A thin object crosses only a few points of a seam. For such a stretch less
+/// is enough, if one point gains clearly and little of the difference is left.
+const MIN_THIN_GAIN: f64 = 0.08;
+const MIN_THIN_BEST: f64 = 0.03;
+const MAX_THIN_LEFT: f64 = 0.7;
 /// Distance from the seam, in units, of the windows that check a shift: just
 /// past everything the search looked at, so a chance match does not fit there.
 const BESIDE: f64 = 19.0;
@@ -647,7 +652,7 @@ impl Look<'_> {
                 }
             }
         }
-        let path = cheapest_path(&cost, side, CHANGE_PRICE as f32);
+        let path = cheapest_path(&cost, side, CHANGE_PRICE as f32, 1, |_| [0; 2]);
         if path.iter().all(|&l| l == side * side / 2) {
             return zero;
         }
@@ -712,7 +717,8 @@ impl Look<'_> {
             offset(aligned.iter())
         };
         // Difference at point `k` with the frames shifted by `d`, `beside`
-        // units off the seam.
+        // units off the seam, and the part of the window that one of the
+        // frames does not cover.
         let compare = |k: usize, d: [i32; 2], beside: f64| {
             let q = &chain.points;
             let (p, n) = (q[k.saturating_sub(1)], q[(k + 1).min(len - 1)]);
@@ -722,7 +728,9 @@ impl Look<'_> {
             let mut a = self.window(chain.a, off(at(k, d, 1.0)), WINDOW, self.unit);
             let b = self.window(chain.b, off(at(k, d, -1.0)), WINDOW, self.unit);
             a.darken(bias);
-            f64::from(difference(&a, &b, [0, 0], [0, 0]))
+            let blind = a.rgb.iter().zip(&b.rgb).filter(|(a, b)| (*a - *b).is_nan());
+            let blind = blind.count() as f64 / a.rgb.len() as f64;
+            (f64::from(difference(&a, &b, [0, 0], [0, 0])), blind)
         };
         let mut cost = vec![0.0f32; len * side * side];
         for k in 0..len {
@@ -740,7 +748,10 @@ impl Look<'_> {
                     difference(&a, &b, to_a, to_b) + (SHIFT_PRICE * d[0].hypot(d[1])) as f32;
             }
         }
-        let path = cheapest_path(&cost, side, (CHANGE_PRICE / COARSE) as f32);
+        let price = (CHANGE_PRICE / COARSE) as f32;
+        let path = cheapest_path(&cost, side, price, COARSE as i32, |k| {
+            [0, 1].map(|c| centre[k][c] - centre[k - 1][c])
+        });
         // How firmly each place holds its shift: the rise of the cost around
         // it. Flat places take the shift of their neighbours.
         let mut wanted = vec![[0.0f64; 2]; len];
@@ -787,21 +798,36 @@ impl Look<'_> {
                 continue;
             }
             let end = (start..len).find(|&k| shift[k] == [0.0; 2]).unwrap_or(len);
-            let (mut old, mut new, mut top) = (0.0f64, 0.0f64, 0.0f64);
-            let (mut old_beside, mut new_beside) = (0.0f64, 0.0f64);
+            let (mut old, mut new, mut top, mut best) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            let (mut old_beside, mut new_beside, mut seen_beside) = (0.0f64, 0.0f64, 0);
             for (k, d) in shift.iter().enumerate().take(end).skip(start) {
                 top = top.max(d[0].hypot(d[1]));
                 let d = d.map(|v| v.round() as i32);
-                old += compare(k, [0, 0], 0.0);
-                new += compare(k, d, 0.0);
+                let (before, after) = (compare(k, [0, 0], 0.0).0, compare(k, d, 0.0).0);
+                old += before;
+                new += after;
+                best = best.max(before - after);
                 for beside in [-BESIDE, BESIDE] {
-                    old_beside += compare(k, [0, 0], beside);
-                    new_beside += compare(k, d, beside);
+                    let (before, blind_before) = compare(k, [0, 0], beside);
+                    let (after, blind_after) = compare(k, d, beside);
+                    // What a frame does not cover says nothing about the
+                    // shift, and a shift must not win by covering more.
+                    if blind_before.max(blind_after) <= 0.5 {
+                        let covered = |mean: f64, blind: f64| {
+                            (mean - blind * f64::from(TRUNCATE)) / (1.0 - blind)
+                        };
+                        old_beside += covered(before, blind_before);
+                        new_beside += covered(after, blind_after);
+                        seen_beside += 1;
+                    }
                 }
             }
+            let gain = old - new;
+            let thin = gain >= MIN_THIN_GAIN && best >= MIN_THIN_BEST && new <= MAX_THIN_LEFT * old;
             let keep = top >= MIN_SHIFT
-                && old - new >= MIN_GAIN
+                && (gain >= MIN_GAIN || thin)
                 && new <= MAX_LEFT * old
+                && seen_beside >= end - start
                 && new_beside <= MAX_LEFT * old_beside;
             for d in &mut shift[start..end] {
                 *d = if keep {
@@ -904,22 +930,41 @@ fn difference(a: &Window, b: &Window, to_a: [i32; 2], to_b: [i32; 2]) -> f32 {
     sums.iter().sum::<f32>() / (3 * ROW * ROW) as f32
 }
 
-/// One label per point with the lowest total cost, where neighbours differ by
-/// at most one label in x and in y and each such step costs `lam`.
-fn cheapest_path(cost: &[f32], side: usize, lam: f32) -> Vec<usize> {
+/// One label per point with the lowest total cost, where the shift of
+/// neighbours differs by at most `reach` in x and in y and each such step costs
+/// `lam`. `drift(k)` is how much further the middle label of point `k` shifts
+/// than that of point `k - 1`, at most `reach`.
+fn cheapest_path(
+    cost: &[f32],
+    side: usize,
+    lam: f32,
+    reach: i32,
+    drift: impl Fn(usize) -> [i32; 2],
+) -> Vec<usize> {
     let count = side * side;
     let len = cost.len() / count;
     let mut total = cost[..count].to_vec();
     let mut from: Vec<u16> = vec![0; cost.len()];
     let mut next = vec![0.0f32; count];
+    let range = |at: i32| (at - reach).max(0)..=(at + reach).min(side as i32 - 1);
     for k in 1..len {
+        let drift = drift(k);
         for label in 0..count {
-            let (x, y) = (label % side, label / side);
+            // The label with the same shift at the point before.
+            let x = (label % side) as i32 + drift[0];
+            let y = (label / side) as i32 + drift[1];
             // Staying wins ties, then the order below.
-            let (mut best, mut arg) = (total[label], label);
-            for v in y.saturating_sub(1)..=(y + 1).min(side - 1) {
-                for u in x.saturating_sub(1)..=(x + 1).min(side - 1) {
+            let inside = |v: i32| (0..side as i32).contains(&v);
+            let (mut best, mut arg) = if inside(x) && inside(y) {
+                let stay = y as usize * side + x as usize;
+                (total[stay], stay)
+            } else {
+                (f32::INFINITY, label)
+            };
+            for v in range(y) {
+                for u in range(x) {
                     let steps = u.abs_diff(x) + v.abs_diff(y);
+                    let (u, v) = (u as usize, v as usize);
                     let c = total[v * side + u] + lam * steps as f32;
                     if c < best {
                         (best, arg) = (c, v * side + u);
@@ -1366,6 +1411,42 @@ mod tests {
         })));
     }
 
+    /// Plain wall and a dark bar of width `w` that frame 1 shows 10 px further
+    /// right; frame 0 ends at row `edge`.
+    fn bar(w: f64, edge: f64) -> impl Fn(usize, f64, f64) -> Option<[f32; 3]> {
+        move |i, x, y| {
+            let px = if i == 1 { x - 10.0 } else { x };
+            let v = if (600.0..600.0 + w).contains(&px) {
+                0.05 + 0.05 * texture(px, y, 9.0, 1)
+            } else {
+                0.45 + 0.004 * texture(x, y, 3.0, 2)
+            };
+            (i == 1 || y < edge).then_some([v; 3])
+        }
+    }
+
+    /// What a frame does not cover beside the seam is no evidence against a
+    /// shift, and none for it.
+    #[test]
+    fn a_frame_edge_beside_the_seam_neither_blocks_nor_allows_a_bend() {
+        let seam = labels(|_, y| u16::from(y >= 400));
+        let align = SeamAlign::estimate(&seam, 2, &Scene(bar(16.0, 410.0)));
+        assert!(bend_at(&align.expect("a step"), 1, 613, 400)[0].abs() > 1.0);
+        let unrelated = |i: usize, x: f64, y: f64| {
+            let v = 0.1 + 0.5 * texture(x, y, 12.0, 20 + i as u32);
+            (i == 1 || y < 410.0).then_some([v; 3])
+        };
+        assert!(SeamAlign::estimate(&seam, 2, &Scene(unrelated)).is_none());
+    }
+
+    #[test]
+    fn a_thin_line_meets_at_the_seam() {
+        let seam = labels(|_, y| u16::from(y >= 400));
+        let align = SeamAlign::estimate(&seam, 2, &Scene(bar(4.0, 800.0))).expect("a step");
+        let (a, b) = (bend_at(&align, 0, 607, 400), bend_at(&align, 1, 607, 400));
+        assert!((a[0] - b[0] + 10.0).abs() < 2.0, "{a:?} {b:?}");
+    }
+
     #[test]
     fn three_frames_agree_where_they_meet() {
         let seam = labels(|x, y| if y < 400 { 0 } else { 1 + u16::from(x >= 600) });
@@ -1489,34 +1570,39 @@ mod tests {
 
     #[test]
     fn the_path_is_the_cheapest_one() {
-        let (side, len, lam) = (3usize, 4usize, 0.07f32);
-        let cost: Vec<f32> = (0..side * side * len)
-            .map(|k| texture(k as f64, 0.0, 0.7, 5))
-            .collect();
-        let price = |path: &[usize]| -> f32 {
-            let steps = |a: usize, b: usize| {
-                let (dx, dy) = ((a % side).abs_diff(b % side), (a / side).abs_diff(b / side));
-                if dx.max(dy) > 1 {
-                    f32::INFINITY
-                } else {
-                    lam * (dx + dy) as f32
-                }
+        // `drift` moves the middle label of each point; steps count in shifts.
+        for (reach, drift) in [(1, [[0; 2]; 4]), (2, [[0, 0], [2, 0], [-1, 1], [0, -2]])] {
+            let (side, len, lam) = (3usize, 4usize, 0.07f32);
+            let cost: Vec<f32> = (0..side * side * len)
+                .map(|k| texture(k as f64, 0.0, 0.7, 5))
+                .collect();
+            let price = |path: &[usize]| -> f32 {
+                let step = |k: usize| {
+                    let at = |l: usize| [(l % side) as i32, (l / side) as i32];
+                    let (a, b) = (at(path[k - 1]), at(path[k]));
+                    let [dx, dy] = [0, 1].map(|c| (b[c] + drift[k][c] - a[c]).abs());
+                    if dx.max(dy) > reach {
+                        f32::INFINITY
+                    } else {
+                        lam * (dx + dy) as f32
+                    }
+                };
+                path.iter()
+                    .enumerate()
+                    .map(|(k, &l)| cost[k * side * side + l])
+                    .sum::<f32>()
+                    + (1..len).map(step).sum::<f32>()
             };
-            path.iter()
-                .enumerate()
-                .map(|(k, &l)| cost[k * side * side + l])
-                .sum::<f32>()
-                + path.windows(2).map(|p| steps(p[0], p[1])).sum::<f32>()
-        };
-        let best = (0..(side * side).pow(len as u32))
-            .map(|code| {
-                let path: Vec<usize> = (0..len as u32)
-                    .map(|k| code / (side * side).pow(k) % (side * side))
-                    .collect();
-                price(&path)
-            })
-            .fold(f32::INFINITY, f32::min);
-        let path = cheapest_path(&cost, side, lam);
-        assert!((price(&path) - best).abs() < 1e-5);
+            let best = (0..(side * side).pow(len as u32))
+                .map(|code| {
+                    let path: Vec<usize> = (0..len as u32)
+                        .map(|k| code / (side * side).pow(k) % (side * side))
+                        .collect();
+                    price(&path)
+                })
+                .fold(f32::INFINITY, f32::min);
+            let path = cheapest_path(&cost, side, lam, reach, |k| drift[k]);
+            assert!((price(&path) - best).abs() < 1e-5);
+        }
     }
 }

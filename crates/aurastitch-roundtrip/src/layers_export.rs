@@ -693,7 +693,8 @@ pub fn write_layers_export(
             };
             let dst = masks_dir.join(&dst_name);
 
-            std::fs::copy(&src, &dst)
+            aurastitch_core::input_guard::read_regular_file(&src)
+                .and_then(|bytes| std::fs::write(&dst, bytes))
                 .with_context(|| format!("copy mask {} -> {}", src.display(), dst.display()))?;
 
             // Mask hash for roundtrip integrity (required if we export masks).

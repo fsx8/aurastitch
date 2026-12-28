@@ -1474,6 +1474,11 @@ fn exposure_fusion_score_shifts_overlap_toward_well_exposed_image() {
          coarse mean: got {on_equal_code}, expected ≈155"
     );
 
+    // Blown white stays white: the output gain must not cap it at 0.925.
+    let white = [solid_gray(255), solid_gray(255)];
+    let on_white = render_two_exposures(&white, &params_with_fusion(true));
+    assert_eq!(on_white.get_pixel(eq_x, ye).0, [255; 4]);
+
     // Unequal exposures (gray 64 vs 200): the recipe's Gaussian runs on
     // sRGB-ENCODED luma centered at 0.5 ≈ mid-gray, so the fused
     // overlap must move TOWARD mid-gray (128) relative to the brighter

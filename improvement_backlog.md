@@ -76,9 +76,9 @@ git history; larger pieces have a brief in `epics/`.
 
 ## Tests
 
-- Some tests return early and count as passed: GPU, the high-DR probe, the CLI
-  RAW and full-resolution sets, and the dataset suite when the photos of
-  `real-library` and `real-lookout` are missing. They should show as skipped.
+- GPU tests return early and count as passed on a machine without a GPU, and so
+  does the ffmpeg test without ffmpeg. `AURASTITCH_REQUIRE_GPU=1` makes the GPU
+  tests fail instead.
 - The GL parity check draws in software. On an Apple graphics chip 8 of its 45
   cases miss the limits (transverse and downward stereographic projections, and
   the edges of clipped areas; under 1 % of the pixels).

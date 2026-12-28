@@ -6,43 +6,30 @@ use aurastitch_core::types::{CameraPose, Projection};
 use image::{DynamicImage, RgbaImage};
 use std::collections::BTreeMap;
 
-#[test]
-fn test_renderer_respects_translation() {
-    // Two identical images.
-    let img = DynamicImage::ImageRgba8(RgbaImage::from_pixel(
-        100,
-        100,
-        image::Rgba([255, 0, 0, 255]),
-    ));
-    let images = vec![img.clone(), img.clone()];
-
-    // Camera 0 at origin.
-    let cam0 = CameraPose {
+/// Renders one black picture with a white column in its center, taken `t` to
+/// the right of the viewpoint, and returns where the column lands (canvas x).
+fn column_after_moving_the_camera(t: f64) -> f64 {
+    let images = [DynamicImage::ImageRgba8(RgbaImage::from_fn(
+        101,
+        101,
+        |x, _| {
+            let v = if x.abs_diff(50) <= 1 { 255 } else { 0 };
+            image::Rgba([v, v, v, 255])
+        },
+    ))];
+    let cameras = [CameraPose {
         rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
         focal_length_px: 100.0,
         lens: None,
         ca: None,
-        translation: Some([0.0, 0.0, 0.0]),
-    };
-
-    // Camera 1 translated by 0.1 units to the right.
-    // We look at Z=1 plane.
-    let cam1 = CameraPose {
-        rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-        focal_length_px: 100.0,
-        lens: None,
-        ca: None,
-        translation: Some([0.1, 0.0, 0.0]),
-    };
-
-    let cameras = vec![cam0, cam1];
-
+        translation: Some([t, 0.0, 0.0]),
+    }];
     let params = QualityRenderParams {
         render_threads: aurastitch_core::final_render_quality::default_render_threads(),
         ba_backend: aurastitch_core::ba_backend::BaBackend::Noop,
         editor: aurastitch_core::panorama::EditorState {
-            output_width: 200,
-            output_height: 100,
+            output_width: 720,
+            output_height: 360,
             projection: Projection::Spherical,
             ..Default::default()
         },
@@ -96,29 +83,28 @@ fn test_renderer_respects_translation() {
         None,
     )
     .unwrap();
+    let pano = out.into_image_rgba8().unwrap();
+    let (mut sum, mut weight) = (0.0, 0.0);
+    for x in 0..pano.width() {
+        let v = f64::from(pano.get_pixel(x, pano.height() / 2)[0]);
+        sum += v * f64::from(x);
+        weight += v;
+    }
+    assert!(weight > 0.0, "the column is not on the canvas");
+    sum / weight
+}
 
-    let result = out.into_image_rgba8().unwrap();
-
-    let mut out2 = InMemoryTiledOutput::default();
-    let mut cameras2 = cameras.clone();
-    // Change translation of camera 1.
-    cameras2[1].translation = Some([0.2, 0.0, 0.0]);
-    render_quality_to_output(
-        &images,
-        &cameras2,
-        &params.editor,
-        &params.masks,
-        &params,
-        &mut out2,
-        None,
-        None,
-        None,
-    )
-    .unwrap();
-    let result2 = out2.into_image_rgba8().unwrap();
-
-    assert_ne!(
-        result, result2,
-        "Output should be different if translation was respected!"
-    );
+/// The viewpoint plane is at distance one, so a point straight ahead of a
+/// camera moved by `t` lies at the angle `atan(t)` from the viewpoint.
+#[test]
+fn a_moved_camera_shifts_its_picture_by_the_parallax_of_the_plane() {
+    let px_per_rad = 719.0 / std::f64::consts::TAU;
+    for t in [-0.2, 0.0, 0.1, 0.2f64] {
+        let expected = 359.5 + t.atan() * px_per_rad;
+        let got = column_after_moving_the_camera(t);
+        assert!(
+            (got - expected).abs() < 0.3,
+            "camera at {t}: column at {got:.2}, expected {expected:.2}"
+        );
+    }
 }

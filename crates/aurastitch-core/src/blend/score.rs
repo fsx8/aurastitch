@@ -118,6 +118,9 @@ pub const DEFAULT_FUSION_WC: f64 = 0.35;
 /// applied in linear light. `ExposureWeighted` renders never touch it.
 pub const DEFAULT_FUSION_GAIN: f64 = 0.925;
 
+/// Largest fused code before [`DEFAULT_FUSION_GAIN`]: it becomes white.
+pub const DEFAULT_FUSION_MAX_CODE: f64 = 1.0 / DEFAULT_FUSION_GAIN;
+
 /// Floor of the default fusion recipe's blurred-contrast term `C̃`:
 /// the fit used `box9(code) + 1e-3`
 /// on 0..255 code values; in this module's normalized [0, 1] encoded-luma
@@ -226,14 +229,15 @@ pub fn fusion_tiles_linear_to_code_space(image_tiles_rgb: &mut [Vec<f32>]) {
 /// left the blender in gamma (code) space; apply the recipe's
 /// [`DEFAULT_FUSION_GAIN`] there and sRGB-decode back to linear for the
 /// rest of the pipeline (hole fill, patches, tonemap, encode).
-/// `F = srgb_decode(DEFAULT_FUSION_GAIN · code)`. RGB channels only — alpha
+/// `F = srgb_decode(min(DEFAULT_FUSION_GAIN · code, 1))`, limited after the
+/// gain so that white stays white. RGB channels only — alpha
 /// is coverage, not fused content. Pair with
 /// [`fusion_tiles_linear_to_code_space`].
 pub fn fusion_output_code_space_to_linear(rgba: &mut [f32]) {
     use crate::color::transfer::srgb_f32_to_linear_f32;
     for px in rgba.as_chunks_mut::<4>().0 {
         for v in &mut px[..3] {
-            *v = srgb_f32_to_linear_f32(*v * DEFAULT_FUSION_GAIN as f32);
+            *v = srgb_f32_to_linear_f32((*v * DEFAULT_FUSION_GAIN as f32).min(1.0));
         }
     }
 }
@@ -1146,6 +1150,12 @@ mod tests {
             (rgba[0] - linear_gain).abs() > 1e-6,
             "decode(0.925·enc(x)) must differ from the linear gain 0.925·x"
         );
+        // White is reachable and is the limit.
+        for code in [DEFAULT_FUSION_MAX_CODE as f32, 1.3] {
+            let mut white = vec![code, code, code, 1.0];
+            fusion_output_code_space_to_linear(&mut white);
+            assert!((white[0] - 1.0).abs() < 1e-6, "{white:?}");
+        }
         // Alpha untouched, HDR-range inputs clamp at code 1.0 (LDR fusion
         // domain; the encode's top end is
         // 1.0 within f32 rounding, like the sibling u8/u16 encoders).

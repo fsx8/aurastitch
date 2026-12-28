@@ -279,7 +279,7 @@ fn cp_edges(project: &aurastitch_project::AuraProjectV1) -> Vec<(u32, u32)> {
     edges
 }
 
-fn components(n: usize, edges: &[(u32, u32)]) -> u32 {
+pub(crate) fn components(n: usize, edges: &[(u32, u32)]) -> u32 {
     if n == 0 {
         return 0;
     }

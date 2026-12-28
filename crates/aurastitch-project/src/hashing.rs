@@ -116,6 +116,19 @@ pub fn image_mtime_key(d: &std::time::Duration) -> u64 {
         .wrapping_add(d.subsec_nanos() as u64)
 }
 
+/// Size and modification time of a file, `None` when it cannot be read. They
+/// stand for the content where hashing the file on every use would cost more
+/// than the check is worth: previews and thumbnails.
+pub fn file_stamp(path: &Path) -> Option<(u64, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| image_mtime_key(&d));
+    Some((meta.len(), mtime))
+}
+
 /// Summary of one [`refresh_image_hash_identities`] pass, for caller logging
 /// and tests.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]

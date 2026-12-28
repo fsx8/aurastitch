@@ -1137,7 +1137,8 @@ pub(crate) async fn editor_render_preview(
 }
 
 /// Read exposure: solved photometric gains + the SeamMap label
-/// map from the last `editor_render_preview` run. Read-only; the live PE
+/// map from the last `editor_render_preview` run, each as long as the project
+/// still is what it was solved for. Read-only; the live PE
 /// renderer falls back to project overrides (gains) / footprint boundaries
 /// (seams) when fields are absent — with documented fallbacks
 /// §4/§7.
@@ -1151,11 +1152,26 @@ pub(crate) fn editor_get_render_extras(
 pub(crate) fn editor_get_render_extras_inner(
     state: &AppState,
 ) -> Result<Option<crate::RenderExtrasSnapshot>, String> {
-    state
+    use crate::services::preview::{render_extras_keys, session_project_path};
+    let extras = state
         .render_extras
         .lock()
-        .map(|extras| extras.clone())
-        .map_err(|_| "render extras lock poisoned".to_string())
+        .map_err(|_| "render extras lock poisoned".to_string())?
+        .clone();
+    let Some(mut extras) = extras else {
+        return Ok(None);
+    };
+    let keys = {
+        let session = state.session.lock().map_err(|_| "session lock poisoned")?;
+        render_extras_keys(&session_project_path(&session), &session.project)
+    };
+    if extras.keys.gains != keys.gains {
+        return Ok(None);
+    }
+    if extras.keys.seam != keys.seam {
+        extras.seam = None;
+    }
+    Ok(Some(extras))
 }
 
 #[tauri::command(rename_all = "snake_case")]

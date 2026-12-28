@@ -1,7 +1,7 @@
 {
   "diagnostic_variants": [],
   "min_opaque_fraction": 0.85,
-  "max_mean_reprojection_px": 3,
+  "max_mean_reprojection_px": 1.9,
   "min_ssim": 0.995,
   "tags": [
     "synthetic",

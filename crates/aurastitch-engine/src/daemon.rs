@@ -188,8 +188,8 @@ fn rpc_err(id: &str, code: &str, message: &str) -> RpcResponse {
 }
 
 fn load_project(project_path: &Path) -> anyhow::Result<aurastitch_project::AuraProjectV1> {
-    let bytes =
-        std::fs::read(project_path).with_context(|| format!("read {}", project_path.display()))?;
+    let bytes = aurastitch_core::input_guard::read_regular_file(project_path)
+        .with_context(|| format!("read {}", project_path.display()))?;
     let project: aurastitch_project::AuraProjectV1 =
         aurastitch_project::AuraProjectV1::parse_bytes(&bytes).context("parse project")?;
     Ok(project)

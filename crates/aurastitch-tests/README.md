@@ -60,14 +60,14 @@ per-dataset READMEs under `datasets/<name>/` carry the gate details.
 | Baseline sanity | `indoor-5`, `outdoor-5`, `low-texture` | MockPreview | reprojection <= 1 px + SSIM >= 0.999 |
 | Handheld parallax | `synthetic-photo-parallax`, `final-quality-parallax-edge` | RealPhotoStitch / FinalQualityRender | reprojection <= 3 px + canonical SSIM baseline; pins the rotation-only residual band |
 | Rolling shutter | `synthetic-photo-rolling-shutter` | RealPhotoStitch | same gates; catches solve collapse under the RS perturbation |
-| Multi-row | `synthetic-photo-multirow` | RealPhotoStitch | 3x2 yaw/pitch grid; real ORB solve, reprojection <= 2.5 px, non-degenerate framing + opaque coverage (full-canvas render), canonical SSIM >= 0.995 |
-| Fisheye / ultra-wide | `synthetic-photo-fisheye` (+ `calibration-fisheye` for radtan fits) | FisheyeSolve | `orb_rust` alignment; solve THROUGH `LensModelKind::FisheyeEquidistant` sub-pixel (< 1.0 px), fisheye lens carried on every solved camera, yaw span 28 deg +- 1.5; build-independent metric baseline |
+| Multi-row | `synthetic-photo-multirow` | RealPhotoStitch | 3x2 yaw/pitch grid; real ORB solve, reprojection <= 1.6 px, non-degenerate framing + opaque coverage (full-canvas render), canonical SSIM >= 0.995 |
+| Fisheye / ultra-wide | `synthetic-photo-fisheye` (+ `calibration-fisheye` for radtan fits) | FisheyeSolve | `orb_rust` alignment; solve THROUGH `LensModelKind::FisheyeEquidistant` sub-pixel (< 1.0 px), fisheye lens carried on every solved camera, yaw span 28 deg +- 1.5; metric baseline; the render covers what the lenses see, SSIM >= 0.99 |
 | Dual-fisheye / one-shot 360 | `dual-fisheye-oneshot` | DualFisheyeSplit | byte-exact eye extraction vs the committed expected renders (incl. the `flip_back_horizontally` convention), EXCLUDE-polarity circular auto masks, overlap metadata; rig-prior one-shot SOLVE pins the known rig geometry (zero ring CPs — the prior carries it, ADR-0032) with fisheye lens on every pose; full-360 render coverage floors + pipeline-scale gate (2048px eyes through the default quality stages) |
-| HDR brackets | `final-quality-hdr-brackets` | FinalQualityRender (merge + tonemap) | EV count + strictly ascending order asserted; merge recovers the EV=1.0 bracket over unsaturated pixels (mean rel err <= 10%, measured 0.23%); exposure-fusion smoke render; SSIM >= 0.995 |
+| HDR brackets | `final-quality-hdr-brackets` | FinalQualityRender (merge + tonemap) | EV count + strictly ascending order asserted; merge recovers the EV=1.0 bracket over unsaturated pixels (mean rel err <= 10%, measured 0.23%); exposure fusion keeps the scene and exposes more of it well than any bracket; SSIM >= 0.995 |
 | Moving subjects | `final-quality-moving-subject` (+ `final-quality-smartmask-moving` at fixture scale) | FinalQualityRender + deghost eval | honest gate = machinery sanity, not seam beauty: deghost must flag the moved disc and the suggested exclude masks must cut the ghost metric to a quarter or less (require_nonempty + require_improvement) + SSIM baseline; visual correctness stays a manual-review step (`target/aurastitch-tests/render/`) |
 | Patch retouch | `final-quality-patch-content` (+ `final-quality-patch-retouch`, `final-quality-tripod-patch` for SSIM regression) | FinalQualityRender | patch-free control byte-identical outside the patch regions, >= 90% of region pixels changed, region mean color within 40/channel of the marker — patched pixels == patch content (feather 0, opacity 1) |
 | Huge / out-of-core | `out-of-core-spill` | OutOfCoreRender | 1536x768 canvas through the disk-backed `MemmapTiledOutput` byte-identical vs the in-memory control; tile schedule >= 288 chunks, work-pixel-budget banding >= 1152; SCALING KNOB: `final_width`/`final_height` in `out_of_core.json` (for very large canvases + RSS/resume proofs use the stress harness above) |
-| Real photographs | `real-boat`, `real-boat-fullres` | RealPhotoStitch | reprojection <= 2.5 px (5 px fullres) + reviewed SSIM baselines (see Panorama Quality Lab below); `real-boat` also renders with other blends and with the stored camera solution |
+| Real photographs | `real-boat`, `real-boat-fullres` | RealPhotoStitch | reprojection <= 1.3 px (2.7 px fullres) + reviewed SSIM baselines (see Panorama Quality Lab below); `real-boat` also renders with other blends and with the stored camera solution |
 | Real photographs, downloaded | `real-library`, `real-lookout` | RealPhotoStitch | the settings of `stitch`; verified-pair floors, a field-of-view floor for the 265 degree sweep, reprojection <= 3.5 and 6 px + reviewed SSIM baselines. Photos come from `fetch-photos` (see below) |
 | Real-photo second opinion  | `real-boat-orb-perturbed` | RealPhotoStitch | the `real-boat` capture through a materially perturbed ORB `FeatureConfig` (`quality_lab.json` `feature_config` override): reprojection <= 4 px + loose gross-geometry SSIM vs the canonical `real-boat` baseline (1/8-downscale mean, floor 0.75) + own reviewed baseline |
 | Coarse seam coverage | `final-quality-coarse-seam-coverage` | FinalQualityRender | diagonal red/green mask must affect ownership; repaired coarse graph-cut must preserve every pixel covered by a seam-off reference; a block-origin reconstruction must expose holes; SSIM >= 0.995 |
@@ -90,9 +90,9 @@ pipeline; `every_dataset_belongs_to_a_suite` fails when a new kind has none.
 
 An image comparison (`src/ssim.rs`) checks more than the SSIM of the table,
 which only sees luma. It also fails on one bad 16 px tile, on a color shift of
-12 codes in a tile or 2 over the image (8 for the exposure fusion and sequence
-sets, whose baselines are older than today's output), on a pixel that is 100
-codes off, and when alpha changes in more than 0.5% of the covered pixels.
+4.5 codes in a tile or 1 over the image, on a pixel that is 60 codes off, on
+more than 0.1% of the covered pixels being 16 codes off, and when alpha changes
+in more than 0.1% of them. Linux and macOS measure the same to two digits.
 
 ## Run
 
@@ -104,9 +104,8 @@ cargo run -p aurastitch-tests
 
 By default, `cargo test -p aurastitch-tests` only runs logic/unit tests.
 
-The baseline/dataset SSIM suites read and decode images from `datasets/` + `baseline/`, so they are
-gated behind an env var to keep test runs robust in environments where image IO/decoding is
-unavailable or flaky.
+The dataset suites are slow without optimisation, so they are listed as ignored unless an
+environment variable is set. With it, a set whose photos were not fetched fails.
 
 Enable dataset suites explicitly:
 

@@ -35,7 +35,6 @@ import {
 } from "../icons";
 import type { RenderStats } from "../renderer/core/Renderer";
 import type { DisplayMode } from "../renderer/core/Scene";
-import type { RenderExtras } from "../renderer/interop";
 import type { PeEngine, PeSettledState, PeTool } from "../renderer/PeEngine";
 import type { OverlayData } from "../renderer/PeOverlays";
 import {
@@ -50,6 +49,7 @@ import { PeSections, type PeSectionId, type PeSeamToolState } from "./PeSections
 import { getPreviewRenderStatus, subscribePreviewRenderStatus } from "./previewRenderStatus";
 import { evaluateSeamToolGuard, seamStrokePayload } from "./seam/seamTool";
 import type { SeamStroke } from "./seam/seamTool";
+import { useRenderExtras } from "./useRenderExtras";
 
 function SelectGlyph(props: PtIconProps) {
   return (
@@ -236,7 +236,7 @@ export function PanoramaEditorWindow() {
   }>({
     mode: "webgl2",
   });
-  const [extras, setExtras] = React.useState<RenderExtras | null>(null);
+  const extras = useRenderExtras(projectState);
   const [hiddenImageIds, setHiddenImageIds] = React.useState<Set<number>>(new Set());
   const [layersOpen, setLayersOpen] = React.useState(false);
   const [infoOpen, setInfoOpen] = React.useState(false);
@@ -278,21 +278,6 @@ export function PanoramaEditorWindow() {
     getPreviewRenderStatus,
     getPreviewRenderStatus,
   );
-
-  // Read: solved gains + SeamMap (fallbacks documented in RenderExtras).
-  React.useEffect(() => {
-    let active = true;
-    appInvoke<RenderExtras>("editor_get_render_extras")
-      .then((value) => {
-        if (active) setExtras(value);
-      })
-      .catch(() => {
-        // Fallbacks apply (project overrides → 1; footprint seams).
-      });
-    return () => {
-      active = false;
-    };
-  }, [projectState?.dirty]);
 
   // CP markers come from `cp_list` (on-demand residuals).
   // Refreshes with every project state change (CP edits, optimizer runs);

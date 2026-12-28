@@ -351,8 +351,10 @@ fn stereo_tiny_is_pixel_deterministic() {
     // and the vertical-disparity proxy still passes (geometry untouched).
     // Updated 2026-12-26: area-averaged exposure sampling (ADR-0054); gains
     // only, at most 1 levels, seam labels unchanged.
-    const EXPECT_LEFT: &str = "97fd5306812596946e41d976162e1977a6fa8fdec8528858d34803ac2b57744b";
-    const EXPECT_RIGHT: &str = "615d72d2ec4ef4e0bd5cb866228c86837614bd15365333636b7a9e934a8cedae";
+    // Updated 2026-12-27: the rig solve stops when nothing moves, so these poses
+    // are the exact identity instead of 1e-15 off; one level in seven samples.
+    const EXPECT_LEFT: &str = "ed762b1f506736170619e67528d0711ee6cf79aefee134583213f360145d3b5c";
+    const EXPECT_RIGHT: &str = "b568b7b6899a7bdfb230cb907bfb7d64d65e8ee63e52ed894471f1f7562e0a83";
     const EXPECT_SEAM: &str = "f527a5a96fdb2f63e0b5d84a54021fe46ab1546d94e8511c78843e1a67103703";
     assert_eq!(h_l, EXPECT_LEFT, "left hash changed: {h_l}");
     assert_eq!(h_r, EXPECT_RIGHT, "right hash changed: {h_r}");

@@ -102,9 +102,10 @@ pub fn apply_gain(
         corrected[2] * gain[2],
     ];
     let level = source[0].min(source[1]).min(source[2]);
-    if !may_be_clipped(level) {
+    if !may_be_clipped(level) || white.contains(&0.0) {
         return scaled;
     }
+    let scaled = limit_lift(level, source, scaled, gain, white);
     let target = [
         source[0] * white[0],
         source[1] * white[1],
@@ -118,6 +119,29 @@ pub fn apply_gain(
         return scaled;
     }
     std::array::from_fn(|c| scaled[c] + (target[c] - scaled[c]).max(0.0) * fade)
+}
+
+/// Vignetting correction makes the corners of a blown sky brighter than its
+/// center, although both only say "at least white". Near the clip level a
+/// sample lifted above white (or above its plain gain, if that is higher) comes
+/// back down to it. One factor for all channels keeps the hue.
+#[inline]
+fn limit_lift(
+    level: f32,
+    source: [f32; 3],
+    scaled: [f32; 3],
+    gain: [f32; 3],
+    white: [f32; 3],
+) -> [f32; 3] {
+    let excess = (scaled[0] / (source[0] * gain[0]).max(white[0]))
+        .max(scaled[1] / (source[1] * gain[1]).max(white[1]))
+        .max(scaled[2] / (source[2] * gain[2]).max(white[2]));
+    let fade = clip_fade(level, 1.0 / excess);
+    if fade <= 0.0 {
+        return scaled;
+    }
+    let factor = 1.0 / (1.0 + (excess - 1.0) * fade);
+    scaled.map(|v| v * factor)
 }
 
 /// False for NaN too.
@@ -214,6 +238,39 @@ mod tests {
         for falloff in [1.0f32, 0.9, 0.75, 0.6] {
             let corrected = WHITE.map(|v| v / falloff);
             assert_eq!(apply_gain(WHITE, corrected, [0.6; 3], WHITE), WHITE);
+            // White below one, white at one, and a gain above it.
+            for (gain, white) in [(0.6, 0.6), (1.0, 1.0), (1.4, 1.0)] {
+                for v in apply_gain(WHITE, corrected, [gain; 3], [white; 3]) {
+                    assert!((v - gain).abs() < 1e-6, "{v} {gain} {falloff}");
+                }
+            }
+            // Sources with highlights above white keep the whole correction.
+            assert_eq!(apply_gain(WHITE, corrected, [1.0; 3], [0.0; 3]), corrected);
+        }
+    }
+
+    #[test]
+    fn the_vignetting_lift_changes_nothing_up_to_white_and_has_no_steps() {
+        for falloff in [0.9f32, 0.6, 0.3] {
+            let mut previous = 0.0;
+            for step in 0..=4096 {
+                let level = step as f32 / 4096.0;
+                let lifted = level / falloff;
+                let out = apply_gain([level; 3], [lifted; 3], [1.0; 3], WHITE)[0];
+                if lifted <= 1.0 {
+                    assert_eq!(out, lifted);
+                }
+                assert!(out <= lifted.max(1.0) && out >= lifted.min(1.0) - 1e-6);
+                assert!((out - previous).abs() < 6.0 / falloff / 4096.0);
+                previous = out;
+            }
+        }
+        // A bright tinted sheet of paper in a corner keeps its hue.
+        let (paper, gain) = ([0.9, 0.85, 0.75], [0.86, 0.84, 0.8]);
+        let out = apply_gain(paper, paper.map(|v| v / 0.85), gain, [0.88, 0.86, 0.84]);
+        for c in 1..3 {
+            let hue = paper[c] * gain[c] / (paper[0] * gain[0]);
+            assert!((out[c] / out[0] - hue).abs() < 1e-5, "{out:?}");
         }
     }
 

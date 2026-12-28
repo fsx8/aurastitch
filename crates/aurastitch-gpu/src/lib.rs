@@ -200,7 +200,7 @@ mod tests {
         let res = crate::blend::tests::gpu_blend_kernels_match_f64_reference();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -214,7 +214,7 @@ mod tests {
         let res = crate::blend::tests::gpu_blend_tile_matches_f64_mirror_and_is_deterministic();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -228,7 +228,7 @@ mod tests {
         let res = crate::blend::tests::gpu_blend_prepared_flat_field_is_constant();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -242,7 +242,7 @@ mod tests {
         let res = crate::blend::tests::gpu_blend_anti_vacuous_gate();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -256,7 +256,7 @@ mod tests {
         let res = crate::fusion_multires::tests::gpu_fusion_kernels_match_f64_reference();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -272,7 +272,7 @@ mod tests {
             );
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -286,7 +286,7 @@ mod tests {
         let res = crate::fusion_multires::tests::gpu_fusion_anti_vacuous_gate();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -300,7 +300,7 @@ mod tests {
         let res = crate::fusion_multires::tests::gpu_fusion_tile_perf_smoke();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -314,7 +314,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_matches_cpu_on_simple_case();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -333,7 +333,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_transparent_source_zero_coverage();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -353,7 +353,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_partial_alpha_ramp_tint_confined_to_support();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -371,7 +371,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_radtan_fold_guard_no_coverage();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -385,7 +385,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_center_sampling_convention_golden();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -399,7 +399,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_fisheye_circular180_matches_cpu();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -413,7 +413,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_fisheye_fullframe210_with_distortion_matches_cpu();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -427,7 +427,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_fisheye_morph_rectilinear_side_matches_cpu();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -441,7 +441,7 @@ mod tests {
         let res = crate::warp::tests::gpu_warp_fisheye_morph_orthographic_side_matches_cpu();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }

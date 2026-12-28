@@ -49,7 +49,7 @@ Per case `run` checks:
 | stage | passes when |
 |---|---|
 | align | a fresh `align` from `source/` connects every frame; mean reprojection <= golden x 1.25 + 0.5 px; pairwise relative camera rotations within 0.2 deg, horizon within 0.2 deg and focal within 1 % of the golden solution; same projection, and canvas, crop and view within 1 % |
-| render | `export` of the case project (golden camera solution) has the golden size, mean abs RGB diff <= 0.5, <= 0.1 % pixels off by more than 16, no 64 px block more than a quarter off, alpha agrees, SSIM >= 0.995; the golden file still has its recorded SHA-256 |
+| render | `export` of the case project uses its stored camera solution (unless the golden was accepted without: `camera_solution_reused_at_render` in the manifest) and has the golden size, mean abs RGB diff <= 0.5, <= 0.1 % pixels off by more than 16, no 64 px block more than a quarter off, alpha agrees, SSIM >= 0.995; the golden file still has its recorded SHA-256 |
 | speed | align and render wall times <= this machine's baseline x 1.15 + 0.3 s |
 
 Per-case overrides go in the case's `gates` object in `manifest.json`

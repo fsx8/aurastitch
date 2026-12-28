@@ -783,7 +783,9 @@ impl RobustMatcher {
                 s_j.push((points_j[k].0 as f64, points_j[k].1 as f64));
             }
 
-            let Some(model) = estimate_affine_ls(&s_i, &s_j) else {
+            let Some(model) =
+                estimate_affine_ls(&s_i, &s_j).filter(|m| affine_keeps_orientation(m))
+            else {
                 continue;
             };
 
@@ -901,13 +903,13 @@ impl RobustMatcher {
                 s_i.push((points_i[k].0 as f64, points_i[k].1 as f64));
                 s_j.push((points_j[k].0 as f64, points_j[k].1 as f64));
             }
-            // Reject near-degenerate minimal samples before fitting: the
+            // Reject unusable minimal samples before fitting: the
             // 4-point DLT silently produces a garbage homography when any
             // three sample points are (nearly) collinear on either side.
             // Skipping happens AFTER the sample draw, so the RNG stream and
             // the iteration accounting behave exactly like a sample whose
             // `estimate_homography_dlt` returned None.
-            if homography_sample_is_degenerate(&s_i, &s_j) {
+            if homography_sample_is_unusable(&s_i, &s_j) {
                 continue;
             }
             let Some(model) = estimate_homography_dlt(&s_i, &s_j) else {
@@ -1229,22 +1231,28 @@ fn sample_unique_indices(rng: &mut DeterministicRng, n: usize, k: usize) -> Opti
     }
 }
 
-/// True when a minimal 4-point homography sample is near-degenerate: any
-/// three of its points are (nearly) collinear on either side of the match,
-/// which makes the DLT system underdetermined and its smallest-eigenvector
+/// True when no camera turn can produce a minimal 4-point sample's homography:
+/// near-degenerate samples, and those that turn a triangle inside out. The
+/// signed area of a triangle changes by `det(H) / (w1·w2·w3)`, which is positive
+/// for points in front of both cameras, so a flipped triangle means a mirror
+/// image (reflections in water, symmetric facades) or a fold across the horizon.
+///
+/// Near-degenerate means that any three of its points are (nearly) collinear on
+/// either side of the match, which makes the DLT system underdetermined and its smallest-eigenvector
 /// "solution" arbitrary garbage. The per-triple area is compared against the
 /// side's squared point spread (`MIN_AREA_RATIO`), so the check is
 /// scale-invariant and never rejects well-spread wide-baseline samples in
 /// large-coordinate frames (the same tolerance style as `normalize_points`'s
 /// 1e-9 spread floor, tightened to a relative area form).
-fn homography_sample_is_degenerate(s_i: &[(f64, f64)], s_j: &[(f64, f64)]) -> bool {
+pub(crate) fn homography_sample_is_unusable(s_i: &[(f64, f64)], s_j: &[(f64, f64)]) -> bool {
     /// Smallest accepted twice-triangle-area / spread^2 ratio for a triple.
     /// 1e-4 means the middle point may sit at most ~spread * 1e-4 off the
     /// line through the other two (e.g. 0.1px on a 1000px baseline) before
     /// the sample counts as collinear.
     const MIN_AREA_RATIO: f64 = 1.0e-4;
 
-    let side_is_degenerate = |pts: &[(f64, f64)]| -> bool {
+    // Whether each triangle runs clockwise; `None` when one is degenerate.
+    let orientations = |pts: &[(f64, f64)]| -> Option<Vec<bool>> {
         // Spread: the longest pairwise distance (4 points -> 6 pairs).
         let mut spread_sq = 0.0f64;
         for a in 0..pts.len() {
@@ -1256,8 +1264,9 @@ fn homography_sample_is_degenerate(s_i: &[(f64, f64)], s_j: &[(f64, f64)]) -> bo
         }
         if !spread_sq.is_finite() || spread_sq <= 0.0 {
             // Coincident (or non-finite) points cannot constrain a homography.
-            return true;
+            return None;
         }
+        let mut clockwise = Vec::with_capacity(4);
         for a in 0..pts.len() {
             for b in (a + 1)..pts.len() {
                 for c in (b + 1)..pts.len() {
@@ -1266,17 +1275,34 @@ fn homography_sample_is_degenerate(s_i: &[(f64, f64)], s_j: &[(f64, f64)]) -> bo
                     let acx = pts[c].0 - pts[a].0;
                     let acy = pts[c].1 - pts[a].1;
                     // Twice the triangle area relative to the squared spread.
-                    let area2 = (abx * acy - aby * acx).abs();
-                    if !area2.is_finite() || area2 < MIN_AREA_RATIO * spread_sq {
-                        return true;
+                    let area2 = abx * acy - aby * acx;
+                    if !area2.is_finite() || area2.abs() < MIN_AREA_RATIO * spread_sq {
+                        return None;
                     }
+                    clockwise.push(area2 > 0.0);
                 }
             }
         }
-        false
+        Some(clockwise)
     };
 
-    side_is_degenerate(s_i) || side_is_degenerate(s_j)
+    match (orientations(s_i), orientations(s_j)) {
+        (Some(i), Some(j)) => i != j,
+        _ => true,
+    }
+}
+
+/// Whether the affine model (`[a, b, c, d, e, f, ..]`, row by row) keeps triangles
+/// the way round they are: a negative determinant is a mirror image, which no
+/// camera sees.
+pub(crate) fn affine_keeps_orientation(m: &[f64]) -> bool {
+    m[0] * m[4] > m[1] * m[3]
+}
+
+/// Whether the homography with determinant `det` keeps the point in front of the
+/// camera: `det(H)·w` is positive there, whatever the scale (and sign) of `H`.
+pub(crate) fn homography_keeps_in_front(det: f64, h: &[f64; 9], x: f64, y: f64) -> bool {
+    det * (h[6] * x + h[7] * y + h[8]) > 0.0
 }
 
 fn apply_affine(m: &[f64; 6], x: f64, y: f64) -> (f64, f64) {
@@ -1327,6 +1353,8 @@ fn affine_inliers(
     (inliers, mean)
 }
 
+/// Points the homography carries to their match. One it takes behind the camera
+/// is none, however well it lands.
 fn homography_inliers(
     points_i: &[(f32, f32)],
     points_j: &[(f32, f32)],
@@ -1334,13 +1362,17 @@ fn homography_inliers(
     thresh_px: f64,
 ) -> (Vec<usize>, f64) {
     let t = thresh_px.max(0.0);
+    let det = nalgebra::Matrix3::from_row_slice(model).determinant();
     let mut inliers = Vec::new();
     let mut sum = 0.0f64;
     let mut n = 0u32;
     for (idx, (&(xi, yi), &(xj, yj))) in points_i.iter().zip(points_j.iter()).enumerate() {
         let (xp, yp) = apply_homography(model, xi as f64, yi as f64);
         let err = ((xp - xj as f64).powi(2) + (yp - yj as f64).powi(2)).sqrt();
-        if err.is_finite() && err <= t {
+        if err.is_finite()
+            && err <= t
+            && homography_keeps_in_front(det, model, xi as f64, yi as f64)
+        {
             inliers.push(idx);
             sum += err;
             n += 1;
@@ -2544,10 +2576,10 @@ mod tests {
     fn homography_sample_degeneracy_flags_collinear_minimal_samples() {
         // Exact collinearity (three points on one line) is rejected.
         let collinear = [(0.0, 0.0), (100.0, 0.0), (200.0, 0.0), (0.0, 150.0)];
-        assert!(homography_sample_is_degenerate(&collinear, &collinear));
+        assert!(homography_sample_is_unusable(&collinear, &collinear));
         // Near-collinear (0.002px sag on a 400px baseline) is rejected.
         let near_collinear = [(0.0, 0.0), (200.0, 0.002), (400.0, 0.0), (0.0, 150.0)];
-        assert!(homography_sample_is_degenerate(
+        assert!(homography_sample_is_unusable(
             &near_collinear,
             &near_collinear
         ));
@@ -2561,20 +2593,14 @@ mod tests {
             (800.0, 3000.0),
             (3900.0, 2900.0),
         ];
-        assert!(!homography_sample_is_degenerate(
-            &spread_small,
-            &spread_small
-        ));
-        assert!(!homography_sample_is_degenerate(
-            &spread_large,
-            &spread_large
-        ));
+        assert!(!homography_sample_is_unusable(&spread_small, &spread_small));
+        assert!(!homography_sample_is_unusable(&spread_large, &spread_large));
         // Degeneracy on either side alone rejects the sample.
-        assert!(homography_sample_is_degenerate(&spread_large, &collinear));
-        assert!(homography_sample_is_degenerate(&collinear, &spread_large));
+        assert!(homography_sample_is_unusable(&spread_large, &collinear));
+        assert!(homography_sample_is_unusable(&collinear, &spread_large));
         // Coincident points have no spread and cannot constrain a model.
         let flat = [(1.0, 1.0); 4];
-        assert!(homography_sample_is_degenerate(&flat, &spread_large));
+        assert!(homography_sample_is_unusable(&flat, &spread_large));
     }
 
     /// 12 good correspondences on a circle under a ground-truth homography
@@ -2584,7 +2610,7 @@ mod tests {
     /// with the outliers projectively along the whole line, so the degenerate
     /// consensus (16 inliers) beat the true model (12) and won RANSAC. The
     /// minimal-sample collinearity rejection drops those samples, so the true
-    /// model wins. Disabling `homography_sample_is_degenerate` in
+    /// model wins. Disabling `homography_sample_is_unusable` in
     /// `ransac_homography` flips this test: the degenerate model is returned.
     #[test]
     fn ransac_homography_rejects_collinear_minimal_samples_and_recovers_true_model() {
@@ -2702,5 +2728,46 @@ mod tests {
         assert_eq!(sorted.len(), 4, "indices must be unique");
         // Pool < sample stays None.
         assert_eq!(sample_unique_indices(&mut rng, 3, 4), None);
+    }
+
+    /// Mirror images (water, symmetric facades) and folds across the horizon
+    /// fit a homography exactly, but no camera turn produces one.
+    #[test]
+    fn ransac_rejects_mirrored_and_folded_matches() {
+        let points: Vec<(f32, f32)> = (0..40)
+            .map(|k| ((k * 53 % 600) as f32, (k * 97 % 400) as f32))
+            .collect();
+        let matcher = |model_type| {
+            RobustMatcher::new(RansacConfig {
+                model_type,
+                ..Default::default()
+            })
+        };
+        let homography = matcher(GeometricModel::Homography);
+        let affine = matcher(GeometricModel::Affine);
+
+        let mirrored: Vec<_> = points.iter().map(|&(x, y)| (620.0 - x, y)).collect();
+        let (inliers, _, _) = homography.ransac_homography(&points, &mirrored, points.len());
+        assert!(inliers.iter().filter(|&&i| i).count() < 6);
+        let (inliers, _, _) = affine.ransac_affine(&points, &mirrored, points.len());
+        assert!(inliers.iter().filter(|&&i| i).count() < 6);
+
+        // w = 0 at x = 300: only one side can be in front of the camera.
+        let fold = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.01, 0.0, -3.005];
+        let folded: Vec<_> = points
+            .iter()
+            .map(|&(x, y)| {
+                let (u, v) = apply_h(&fold, x as f64, y as f64);
+                (u as f32, v as f32)
+            })
+            .collect();
+        let (inliers, _, _) = homography.ransac_homography(&points, &folded, points.len());
+        let sides: std::collections::BTreeSet<bool> = points
+            .iter()
+            .zip(&inliers)
+            .filter(|(_, &inlier)| inlier)
+            .map(|(p, _)| p.0 > 300.5)
+            .collect();
+        assert_eq!(sides.len(), 1);
     }
 }

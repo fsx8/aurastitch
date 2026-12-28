@@ -38,6 +38,9 @@ pub(crate) struct PreviewPathState {
 pub(crate) struct RenderExtrasSnapshot {
     pub(crate) gains: BTreeMap<String, [f64; 3]>,
     pub(crate) seam: Option<SeamLabelMapSnapshot>,
+    /// The project state the two were solved for.
+    #[serde(skip)]
+    pub(crate) keys: services::preview::RenderExtrasKeys,
 }
 
 #[derive(Debug, Clone, Serialize)]

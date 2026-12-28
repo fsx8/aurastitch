@@ -7,7 +7,10 @@ use crate::lens::bearing_from_pixel_yup;
 use crate::observations::schema as obs_schema;
 
 use super::geometry::rotation_array_to_matrix;
-use super::rotation_init::{kabsch_rotation_weighted, rotation_between_frames};
+use super::pair_obs::build_pair_obs_from_tracks_v2;
+use super::rotation_init::{
+    kabsch_rotation_weighted, max_spanning_tree, rotation_between_frames, PairAccum,
+};
 use super::v1_solver::BaOptions;
 use super::v2_camera::{
     lens_params_for_image_v2, rolling_shutter_for_image_v2, rs_correct_bearing_from_pixel_v2,
@@ -290,12 +293,13 @@ pub(super) fn rotations_from_tracks_v2(
             }
         }
 
-        if from.len() >= 2 {
-            *rotations_idx = kabsch_rotation_weighted(&from, &to, &w_list)?;
+        if let Ok(fitted) = kabsch_rotation_weighted(&from, &to, &w_list) {
+            *rotations_idx = fitted;
         } else {
-            // Fallback when this image has fewer than 2 usable tracks: keep
-            // the SOLVE-ENTRY pose rather than the initial camera — resetting
-            // to the pre-solve rotation discarded every iteration's progress
+            // Fallback when this image's tracks cannot fix a rotation (fewer
+            // than 2, or all in one spot): keep the SOLVE-ENTRY pose rather
+            // than the initial camera — resetting to the pre-solve rotation
+            // discarded every iteration's progress
             // for images the track pass could not refit (e.g. rear-facing
             // images in a viewpoint-enabled scene).
             match current_rotations.get(idx) {
@@ -406,6 +410,7 @@ type RigRotationsV2 = (Vec<Matrix3<f64>>, Vec<Option<Vector3<f64>>>);
 pub(super) fn rotations_from_tracks_v2_with_rig(
     obs: &obs_schema::ObservationsV2,
     translations: &[Vector3<f64>],
+    current_rotations: &[Matrix3<f64>],
     groups: &[crate::lens::LensGroup],
     group_index_by_id: &std::collections::BTreeMap<String, usize>,
     opts: BaOptions,
@@ -436,13 +441,45 @@ pub(super) fn rotations_from_tracks_v2_with_rig(
     }
 
     // Iterative alternating solve: estimate track positions then group rotations.
-    let mut group_rot = vec![Matrix3::<f64>::identity(); images_in_group.len()];
-    let iters = 3u32;
+    // Averaging moves a station only as far as its neighbours let it, so a long
+    // row needs a start near the solution and more than a few rounds.
+    const MAX_ITERS: usize = 50;
+    const CONVERGED: f64 = 1e-9;
+
+    let slot_rotation = |img: usize| {
+        slot_index_for_image[img].map_or_else(Matrix3::identity, |slot| slot_rot[slot])
+    };
+    let root = opts.root.min(n_images.saturating_sub(1));
+    // Turns the world so that the root image has the identity rotation.
+    let root_at_identity = |group_rot: &mut [Matrix3<f64>]| {
+        let inv = (group_rot[group_for_image[root]] * slot_rotation(root)).transpose();
+        for r in group_rot {
+            *r = inv * *r;
+        }
+    };
+    let mut group_rot: Vec<Matrix3<f64>> = images_in_group
+        .iter()
+        .map(|imgs| current_rotations[imgs[0]] * slot_rotation(imgs[0]).transpose())
+        .collect();
+    root_at_identity(&mut group_rot);
+    if obs.viewpoint_images.is_empty() {
+        chain_group_rotations(
+            obs,
+            groups,
+            group_index_by_id,
+            &group_for_image,
+            slot_rotation,
+            group_for_image[root],
+            &mut group_rot,
+        )?;
+        root_at_identity(&mut group_rot);
+    }
 
     // Precompute by_track once (stable order).
     let by_track = obs.group_by_track();
 
-    for _iter in 0..iters {
+    for _ in 0..MAX_ITERS {
+        let previous = group_rot.clone();
         // Effective rotations/translations per image.
         let mut eff_rot = vec![Matrix3::<f64>::identity(); n_images];
         let mut eff_trans = vec![Vector3::<f64>::zeros(); n_images];
@@ -590,22 +627,21 @@ pub(super) fn rotations_from_tracks_v2_with_rig(
                 }
             }
 
-            if from.len() >= 2 {
-                group_rot[gidx] = kabsch_rotation_weighted(&from, &to, &w_list)?;
+            if let Ok(fitted) = kabsch_rotation_weighted(&from, &to, &w_list) {
+                group_rot[gidx] = fitted;
             }
         }
 
-        // Normalize gauge so root image rotation is identity.
-        let root = opts.root.min(n_images.saturating_sub(1));
-        let root_group = group_for_image[root];
-        let root_slot_rot = slot_index_for_image[root]
-            .and_then(|s| slot_lock_rot.get(s).copied().map(|lock| (s, lock)))
-            .and_then(|(s, lock)| if lock { Some(slot_rot[s]) } else { None })
-            .unwrap_or_else(Matrix3::identity);
-        let root_img_rot = group_rot[root_group] * root_slot_rot;
-        let inv = root_img_rot.transpose();
-        for r in &mut group_rot {
-            *r = inv * *r;
+        root_at_identity(&mut group_rot);
+        let moved = group_rot
+            .iter()
+            .zip(&previous)
+            .map(|(new, old)| (new - old).norm())
+            .fold(0.0, f64::max);
+        if moved < CONVERGED {
+            // The last round only added rounding.
+            group_rot = previous;
+            break;
         }
     }
 
@@ -634,6 +670,70 @@ pub(super) fn rotations_from_tracks_v2_with_rig(
     }
 
     Ok((rotations, derived_translations))
+}
+
+/// Places the rig stations (and images outside the rig) by chaining the
+/// rotations between them along a maximum spanning tree from `root`. Those
+/// without a measured connection keep their pose relative to the root.
+fn chain_group_rotations(
+    obs: &obs_schema::ObservationsV2,
+    groups: &[crate::lens::LensGroup],
+    group_index_by_id: &std::collections::BTreeMap<String, usize>,
+    group_for_image: &[usize],
+    slot_rotation: impl Fn(usize) -> Matrix3<f64>,
+    root: usize,
+    group_rot: &mut [Matrix3<f64>],
+) -> Result<(), crate::Error> {
+    // Bearing in the frame of the image's group.
+    let group_bearing = |img: usize, [x, y]: [f64; 2]| {
+        let p = lens_params_for_image_v2(obs, img, groups, group_index_by_id);
+        let rs = rolling_shutter_for_image_v2(obs, img, groups, group_index_by_id);
+        let (_, h) = obs.image_sizes[img];
+        bearing_from_pixel_yup(&p, x, y)
+            .map(|b| slot_rotation(img) * rs_correct_bearing_from_pixel_v2(rs, y, h, b))
+    };
+    type Bearings = (Vec<Vector3<f64>>, Vec<Vector3<f64>>, Vec<f64>);
+    let mut by_pair: std::collections::BTreeMap<(usize, usize), Bearings> = Default::default();
+    for p in build_pair_obs_from_tracks_v2(obs)? {
+        let (ga, gb) = (group_for_image[p.image_i], group_for_image[p.image_j]);
+        let (Some(a), Some(b)) = (
+            group_bearing(p.image_i, p.point_i),
+            group_bearing(p.image_j, p.point_j),
+        ) else {
+            continue;
+        };
+        let (key, a, b) = match ga.cmp(&gb) {
+            std::cmp::Ordering::Less => ((ga, gb), a, b),
+            std::cmp::Ordering::Greater => ((gb, ga), b, a),
+            std::cmp::Ordering::Equal => continue,
+        };
+        let (from, to, w) = by_pair.entry(key).or_default();
+        from.push(a);
+        to.push(b);
+        w.push(p.weight.max(1e-6));
+    }
+    let measured = by_pair.into_iter().filter_map(|((a, b), (from, to, w))| {
+        Some(PairAccum {
+            a,
+            b,
+            weight: from.len() as u32,
+            rot_a_to_b: kabsch_rotation_weighted(&from, &to, &w).ok()?,
+        })
+    });
+    let unmeasured = (0..group_rot.len())
+        .filter(|g| *g != root)
+        .map(|g| PairAccum {
+            a: root,
+            b: g,
+            weight: 0,
+            rot_a_to_b: group_rot[g].transpose() * group_rot[root],
+        });
+    let edges: Vec<PairAccum> = measured.chain(unmeasured).collect();
+    // Parents come before their children.
+    for (parent, child, parent_to_child) in max_spanning_tree(group_rot.len(), root, &edges) {
+        group_rot[child] = group_rot[parent] * parent_to_child.transpose();
+    }
+    Ok(())
 }
 
 /// Which pinned images take part in the solve. One without points (excluded

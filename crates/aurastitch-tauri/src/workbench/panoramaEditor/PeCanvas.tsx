@@ -492,8 +492,12 @@ export function PeCanvas(props: PeCanvasProps) {
   // Settled prop sync (project state, mode, exposure, layers).
   React.useEffect(() => {
     engineRef.current?.syncProject(props.projectState, props.extras, props.hiddenImageIds);
+  }, [props.projectState, props.extras, props.hiddenImageIds]);
+  // Not on new extras: they are read after each finished frame, and the frame
+  // already contains them, so asking for another one would never end.
+  React.useEffect(() => {
     fetchCompatFrame();
-  }, [props.projectState, props.extras, props.hiddenImageIds, fetchCompatFrame]);
+  }, [props.projectState, props.hiddenImageIds, fetchCompatFrame]);
 
   // Re-solve visibility: a settleRequestToken bump fetches one settle
   // frame (which carries the re-solved seam) and reports back when it lands.

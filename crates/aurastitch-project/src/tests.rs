@@ -2162,6 +2162,13 @@ fn estimate_response_curve_for_bracket_id_rejects_mixed_camera_models() {
         .estimate_response_curve_for_bracket_id(tmp.path(), "br-1", None, "0.1.0")
         .unwrap_err();
     assert!(err.to_string().contains("mixes camera models"));
+
+    // Ids are free numbers in the file, not positions in the list.
+    project.images[1].id = 999;
+    let err = project
+        .estimate_response_curve_for_bracket_id(tmp.path(), "br-1", None, "0.1.0")
+        .unwrap_err();
+    assert!(err.to_string().contains("mixes camera models"));
 }
 
 #[test]
@@ -2355,6 +2362,57 @@ fn vignetting_edits_preserve_loaded_camera_solution() {
     assert_eq!(camera_solution_inputs_hash(&loaded), plain);
     loaded.optimize.as_mut().unwrap().optimize_distortion = true;
     assert_ne!(camera_solution_inputs_hash(&loaded), plain);
+}
+
+/// The embedded profile of a RAW image bends the pixels the poses were solved
+/// on. Its vignetting does not, and other formats ignore the profile.
+#[test]
+fn embedded_lens_geometry_is_part_of_the_camera_solution_inputs() {
+    let hash = camera_solution_inputs_hash;
+    let old = |p: &AuraProjectV1| {
+        camera_solution_inputs_hash_impl(p, InputsHashRevision::NoEmbeddedProfiles)
+    };
+    let plain = fixture_project(vec![tiny_image(0, "a.dng"), tiny_image(1, "b.dng")]);
+    let with_profile = |path: &str, distortion: &[f64], vignetting: &[f64]| {
+        let mut p = plain.clone();
+        p.images[1].image.path = path.into();
+        p.images[1].embedded_lens_profile = Some(aurastitch_core::raw::EmbeddedLensProfile {
+            distortion: distortion.to_vec(),
+            vignetting: vignetting.to_vec(),
+            rectilinear_warp: None,
+        });
+        p
+    };
+    let project = with_profile("b.dng", &[0.01], &[]);
+    assert_eq!(hash(&plain), old(&plain));
+    assert_ne!(hash(&project), hash(&plain));
+    assert_ne!(hash(&project), hash(&with_profile("b.dng", &[0.02], &[])));
+    assert_eq!(
+        hash(&project),
+        hash(&with_profile("b.dng", &[0.01], &[0.3]))
+    );
+    assert_eq!(hash(&plain), hash(&with_profile("b.dng", &[], &[0.3])));
+    let jpeg = with_profile("b.jpg", &[0.01], &[]);
+    assert_eq!(hash(&jpeg), old(&jpeg));
+
+    let mut denoised = project.clone();
+    denoised.photometric.raw_preprocess.noise_reduction = true;
+    assert_eq!(hash(&project), hash(&denoised));
+
+    // A solution that was fresh before profiles were covered stays usable.
+    let pose = aurastitch_core::types::CameraPose {
+        rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        focal_length_px: 20.0,
+        lens: None,
+        ca: None,
+        translation: None,
+    };
+    let mut saved = project.clone();
+    let mut solution = build_camera_solution(&saved, &[pose.clone(), pose], "t", 0.0).unwrap();
+    solution.inputs_hash = old(&project);
+    saved.camera_solution = Some(solution);
+    let loaded = AuraProjectV1::parse_bytes(&serde_json::to_vec(&saved).unwrap()).unwrap();
+    assert_eq!(loaded.camera_solution.unwrap().inputs_hash, hash(&project));
 }
 
 /// Without lens groups the solve groups the images and starts the focal

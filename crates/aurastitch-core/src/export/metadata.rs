@@ -1208,7 +1208,7 @@ fn detect_embedded_metadata_format(bytes: &[u8]) -> anyhow::Result<EmbeddedMetad
 }
 
 pub fn read_embedded_metadata(path: &Path) -> anyhow::Result<EmbeddedMetadata> {
-    let bytes = std::fs::read(path)
+    let bytes = crate::input_guard::read_regular_file(path)
         .with_context(|| format!("read metadata container {}", path.display()))?;
     let format = detect_embedded_metadata_format(&bytes)?;
     // RAW-aware: `image::image_dimensions` sniffs the format from the file
@@ -1242,7 +1242,7 @@ pub fn write_embedded_metadata(
     meta: &OutputMetadata,
     photosphere_equirect: bool,
 ) -> anyhow::Result<EmbeddedMetadata> {
-    let bytes = std::fs::read(path)
+    let bytes = crate::input_guard::read_regular_file(path)
         .with_context(|| format!("read metadata container {}", path.display()))?;
     let format = detect_embedded_metadata_format(&bytes)?;
     // RAW-aware: `image::image_dimensions` sniffs the format from the file

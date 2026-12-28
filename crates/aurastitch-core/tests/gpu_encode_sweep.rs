@@ -12,7 +12,7 @@
 //! 2. GPU, always on (adapter-permitting): stratified boundary sweep — every
 //!    threshold window of every phase, the sRGB linear/pow branch, randoms,
 //!    specials — byte-exact assert.
-//! 3. GPU, opt-in exhaustive: `AURASTITCH_RUN_ENCODE_SWEEP=1` sweeps EVERY
+//! 3. GPU, opt-in exhaustive (`-- --ignored`): sweeps EVERY
 //!    f32 value in [0, 1] (all bit patterns 0x0..=0x3F800000, 1,065,353,217
 //!    inputs) in bounded chunks against the real encoders and asserts ZERO
 //!    byte flips on the Off arm and the Bayer arm (phase 0). Memory is
@@ -20,17 +20,13 @@
 //!    build and is the exhaustive half of the byte-exactness evidence.
 #![cfg(feature = "gpu")]
 
+mod gpu_adapter;
+
 use aurastitch_core::color::{ColorPolicy, OutputEncoding};
 use aurastitch_gpu::render_kernels::encode_srgb::{
     threshold_table, EncodeProbe, ENCODING_LINEAR, ENCODING_SRGB,
 };
-
-fn has_wgpu_adapter() -> bool {
-    if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
-        std::env::set_var("XDG_RUNTIME_DIR", "/tmp");
-    }
-    pollster::block_on(aurastitch_gpu::wgpu_device::request_device(None)).is_ok()
-}
+use gpu_adapter::has_wgpu_adapter;
 
 fn adapter_absent(e: &anyhow::Error) -> bool {
     let msg = format!("{e:#}");
@@ -226,19 +222,16 @@ fn gpu_encode_matches_real_cpu_stratified() {
 
 // ---- 3. the exhaustive full-domain sweep (opt-in) -----------------------------
 
-/// `AURASTITCH_RUN_ENCODE_SWEEP=1 cargo test -p aurastitch-core --features gpu
-/// gpu_encode_matches_real_cpu_exhaustive` — every f32 value in [0, 1]
+/// `cargo test -p aurastitch-core --features gpu --test gpu_encode_sweep
+/// -- --ignored` — every f32 value in [0, 1]
 /// (all bit patterns through 0x3F800000), chunked at 2^24 inputs (~200MB peak
 /// resident, bounded), compared byte-for-byte against the real CPU encoders
 /// on the Off arm and the Bayer arm (phase 0; every phase's exact threshold
 /// windows are exhaustively covered by the stratified gates above, and a
 /// libm wiggle is an x-property that phase 0 exposes). Asserts ZERO flips.
 #[test]
+#[ignore = "takes minutes"]
 fn gpu_encode_matches_real_cpu_exhaustive() {
-    if std::env::var_os("AURASTITCH_RUN_ENCODE_SWEEP").is_none() {
-        eprintln!("skipping exhaustive encode sweep (set AURASTITCH_RUN_ENCODE_SWEEP=1)");
-        return;
-    }
     if !has_wgpu_adapter() {
         eprintln!("skipping exhaustive encode sweep: no wgpu adapter available");
         return;

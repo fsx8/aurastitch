@@ -563,7 +563,7 @@ pub fn build_ptgui_project(
                 } else {
                     project_dir.join(&mask.path)
                 };
-                let rgb = image::open(&mask_path)
+                let rgb = aurastitch_core::input_guard::open_image(&mask_path)
                     .with_context(|| format!("read mask {}", mask_path.display()))?
                     .to_rgb8();
                 let rgb = if rgb.dimensions() == (w, h) {

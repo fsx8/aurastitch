@@ -64,6 +64,10 @@ pub struct CapturePassBias {
 
 const CAPTURE_PASS_PENALTY: f32 = 6.0;
 
+/// A channel from this level on (linear, just below the top code of an 8-bit
+/// file) may stand for anything brighter, so the sample's hue says nothing.
+const HUE_CLIP_LEVEL: f32 = 0.98;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeghostBias {
     pub out_w: u32,
@@ -812,11 +816,13 @@ fn gather_lumas(
                 if !crate::sample::alpha_is_coverage(alpha) || !rgb.iter().all(|v| v.is_finite()) {
                     continue;
                 }
-                let level = if sources[i].clips_at_white() {
+                let clips = sources[i].clips_at_white();
+                let level = if clips {
                     rgb[0].min(rgb[1]).min(rgb[2])
                 } else {
                     0.0
                 };
+                let hue_known = !clips || rgb.iter().all(|&v| v < HUE_CLIP_LEVEL);
                 let gain = SampleGain::new(gains, i, false).gain;
                 for (v, g) in rgb.iter_mut().zip(gain) {
                     *v *= g;
@@ -825,7 +831,7 @@ fn gather_lumas(
                 seen_lumas.push(luma(rgb));
                 seen_levels.push(level);
                 if let Some(color) = row_rgb.get_mut(i * row_len + p) {
-                    *color = rgb;
+                    *color = if hue_known { rgb } else { [f32::NAN; 3] };
                 }
                 row_vis[i * row_len + p] = if weight_coverage {
                     // Favor a region donor that sees it well inside its frame.

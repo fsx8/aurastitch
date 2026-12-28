@@ -28,8 +28,9 @@
 //! the caller's metric rejects.
 //!
 //! Gauge fixing: the root image's rotation is held fixed (the global
-//! rotation is unobservable), `optimize.fixed_images` rotations are
-//! excluded, and locked lens parameters (`LensLocks`) are not
+//! rotation is unobservable), `optimize.fixed_images` rotations and those of
+//! images in locked rig slots are excluded, all of them without
+//! `optimize.optimize_poses`, and locked lens parameters (`LensLocks`) are not
 //! parameterized. Rolling shutter and principal point stay at their input
 //! values (RS estimation remains the coordinate-descent grid's job; cx/cy
 //! are locked by default).
@@ -51,6 +52,7 @@ use super::v2_camera::{rs_apply_for_projection_v2, rs_correct_bearing_from_pixel
 use super::v2_objective::{
     direction_via_plane_v2, objective_tracks_v2_with_pairs, viewpoint_plane_axis_v2,
 };
+use super::v2_pose::rig_grouping_for_obs_v2;
 
 const HUBER_DELTA_PX: f64 = 3.0;
 
@@ -125,9 +127,16 @@ impl JointLmProblem {
         allow_dist: bool,
     ) -> Result<Self, crate::Error> {
         let pairs = build_pair_obs_from_tracks_v1(&observations_v2_to_v1(obs))?;
+        // An image in a locked rig slot turns only with its station, which has
+        // no parameter here.
+        let (_, _, locked_slot, _) = rig_grouping_for_obs_v2(obs);
         let mut params = Vec::new();
         for i in 0..obs.image_sizes.len() {
-            if i == root || obs.optimize.fixed_images.contains(&(i as u32)) {
+            if !obs.optimize.optimize_poses
+                || i == root
+                || obs.optimize.fixed_images.contains(&(i as u32))
+                || locked_slot.get(i).is_some_and(Option::is_some)
+            {
                 continue;
             }
             for axis in 0..3 {

@@ -1083,6 +1083,21 @@ pub(crate) fn solve_rotation_panorama_v1_with_seeded_lenses(
     })
 }
 
+/// Whether dropping observations left an image without its last connection. The
+/// solve would put it at the identity, outside the error it reports.
+pub(crate) fn strands_an_image(
+    before: &aurastitch_core::observations::schema::ObservationsV1,
+    after: &aurastitch_core::observations::schema::ObservationsV1,
+) -> bool {
+    let components = |schema| {
+        let pairs =
+            aurastitch_core::ba::pair_observations_from_tracks_v1(schema).unwrap_or_default();
+        let edges: Vec<_> = pairs.iter().map(|p| (p.image_i, p.image_j)).collect();
+        crate::preflight::components(before.image_sizes.len(), &edges)
+    };
+    components(after) > components(before)
+}
+
 /// Also returns the observations the solution rests on: the rescue pass may
 /// have dropped degenerate tracks, and a later refinement must not see them.
 pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
@@ -1165,6 +1180,9 @@ pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
         best.map(|r| (r, best_focal))
     };
 
+    // Reference the sweep has to beat, as in `align` (ADR-0012): its grid steps
+    // over the hint and can settle in a worse minimum.
+    let at_hint = solve_rotation_panorama_v1_tracks_at_focal(&schema_v1, focal_hint).ok();
     let mut best = run_sweep(&schema_v1);
     let mut rescued = None;
 
@@ -1198,11 +1216,7 @@ pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
                 // so a median-relative test against IT cannot isolate the
                 // degenerate tracks. The hint-focal solve stays close to the
                 // healthy optimum, where the poison tracks stand out.
-                let mut reference_cameras =
-                    match solve_rotation_panorama_v1_tracks_at_focal(&schema_v1, focal_hint) {
-                        Ok(r) => r.cameras,
-                        Err(_) => boundary.cameras.clone(),
-                    };
+                let mut reference_cameras = at_hint.as_ref().unwrap_or(boundary).cameras.clone();
                 for cam in &mut reference_cameras {
                     if let Some(lens) = cam.lens.as_mut() {
                         lens.fx = focal_hint;
@@ -1235,6 +1249,14 @@ pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
                 if bad.is_empty() {
                     return None;
                 }
+                let mut cleaned = schema_v1.clone();
+                cleaned.observations.retain(|o| !bad.contains(&o.point_idx));
+                if strands_an_image(&schema_v1, &cleaned) {
+                    tracing::info!(
+                        "robust BA rescue (pipeline): skipped, dropping outliers would strand an image"
+                    );
+                    return None;
+                }
                 tracing::info!(
                     "robust BA rescue (pipeline): dropping {}/{} degenerate tracks \
                      (median {:.2}px, threshold {:.2}px) before sweep re-run",
@@ -1243,8 +1265,6 @@ pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
                     median,
                     threshold
                 );
-                let mut cleaned = schema_v1.clone();
-                cleaned.observations.retain(|o| !bad.contains(&o.point_idx));
                 Some(cleaned)
             })();
             if let Some(cleaned) = cleaned {
@@ -1259,6 +1279,22 @@ pub(crate) fn solve_rotation_panorama_v1_focal_sweep(
                     rescued = Some(cleaned);
                 }
             }
+        }
+    }
+
+    if let Some(hinted) = at_hint {
+        let swept = best
+            .as_ref()
+            .map_or(f64::INFINITY, |(r, _)| r.mean_reprojection_error);
+        if hinted.mean_reprojection_error < swept {
+            tracing::info!(
+                "focal sweep rejected: {:.3}px, against {:.3}px at the hinted {:.1}px",
+                swept,
+                hinted.mean_reprojection_error,
+                focal_hint
+            );
+            best = Some((hinted, focal_hint));
+            rescued = None;
         }
     }
 

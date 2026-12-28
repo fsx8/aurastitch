@@ -20,6 +20,11 @@ use aurastitch_core::render::InMemoryTiledOutputRgb16;
 #[cfg(feature = "gpu")]
 use aurastitch_core::seam::SeamMap;
 
+#[cfg(feature = "gpu")]
+mod gpu_adapter;
+#[cfg(feature = "gpu")]
+use gpu_adapter::has_wgpu_adapter;
+
 fn cam_yaw_deg(yaw_deg: f64, focal_px: f64) -> CameraPose {
     let yaw = yaw_deg.to_radians();
     let (s, c) = yaw.sin_cos();
@@ -379,16 +384,6 @@ fn gpu_blend_tiles_cpu_is_reported_by_the_tile_pool() {
     );
     assert_eq!(pool_blend.tiles_gpu, 0);
     assert_eq!(pool_pixels, seq_pixels, "tile pool must be byte-identical");
-}
-
-#[cfg(feature = "gpu")]
-fn has_wgpu_adapter() -> bool {
-    if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
-        // wgpu/egl logs an error if XDG_RUNTIME_DIR is missing; /tmp is fine for tests.
-        std::env::set_var("XDG_RUNTIME_DIR", "/tmp");
-    }
-    let res = pollster::block_on(aurastitch_gpu::wgpu_device::request_device(None));
-    res.is_ok()
 }
 
 #[cfg(feature = "gpu")]

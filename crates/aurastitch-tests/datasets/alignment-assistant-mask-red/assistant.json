@@ -6,12 +6,12 @@
   "mask_red_threshold": 128,
   "exclusion_rects": {},
   "masks": {
-    "0": { "kind": "red_rect", "w": 256, "h": 256, "x": 120, "y": 0, "rect_w": 20, "rect_h": 256, "value": 255 },
-    "1": { "kind": "red_rect", "w": 256, "h": 256, "x": 120, "y": 0, "rect_w": 20, "rect_h": 256, "value": 255 }
+    "0": { "kind": "red_rect", "w": 256, "h": 256, "x": 90, "y": 0, "rect_w": 76, "rect_h": 256, "value": 255 },
+    "1": { "kind": "red_rect", "w": 256, "h": 256, "x": 90, "y": 0, "rect_w": 76, "rect_h": 256, "value": 255 }
   },
   "inputs": [
-    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 },
-    { "kind": "vertical_step", "w": 256, "h": 256, "a": 0, "b": 255, "x": 128 }
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 40, "b": 220, "x": 100, "strip_w": 56 },
+    { "kind": "hash_noise", "w": 256, "h": 256, "a": 40, "b": 220, "x": 100, "strip_w": 56 }
   ],
   "compare_against_default": false,
   "expect": {

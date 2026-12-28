@@ -543,9 +543,7 @@ pub fn write_hdr_bracket_dataset(datasets_dir: &Path, name: &str) -> anyhow::Res
         "hdr_expect": {
             "reference_bracket": 2,
             "max_mean_rel_err": 0.10,
-            "fusion_smoke": true,
-            "fusion_mean_min": 1.0,
-            "fusion_mean_max": 254.0
+            "check_fusion": true
         }
     });
     std::fs::write(
@@ -559,7 +557,8 @@ pub fn write_hdr_bracket_dataset(datasets_dir: &Path, name: &str) -> anyhow::Res
         "HDR-bracket gate: four EV-shifted captures (0.25/0.5/1.0/2.0) merged\n\
 to radiance and tonemapped. Gates: bracket count/EV ordering, radiance\n\
 recovery vs the EV=1.0 reference over unsaturated reference pixels (mean\n\
-relative error <= 10%), an exposure-fusion smoke render, and SSIM >= 0.995\n\
+relative error <= 10%), an exposure fusion that keeps the scene and exposes\n\
+more of it well than any single bracket, and SSIM >= 0.995\n\
 against the committed baseline.",
     )?;
     Ok(dir)

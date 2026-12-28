@@ -564,9 +564,12 @@ the trust of the process environment, which is user-owned on desktop.
 
 **Mechanism.**
 - Whole-file reads accept ordinary files only, so a link to a pipe or a device
-  can neither hang the app nor fill the memory. Project files, templates, hook
-  and adapter configurations, ICC profiles and OCIO configurations are read up
-  to 1 GiB.
+  can neither hang the app nor fill the memory. The same goes for every image,
+  mask, patch layer and seam-constraint layer a project, manifest or bundle
+  names (`open_regular_file`, `open_image`); links to ordinary files work, and
+  so do files of any length. A path typed on the command line for a document
+  may still be a pipe. Project files, templates, hook and adapter
+  configurations, ICC profiles and OCIO configurations are read up to 1 GiB.
 - The size a JPEG 2000 or JPEG XL header announces is compared with the length
   of the file before decoding. Images up to 2^28 samples (89 megapixels of RGB)
   always pass; larger ones need a byte per 8192 samples, far less than any
@@ -659,14 +662,13 @@ recommended one-time follow-up — see register F3).
   protections (notarization, Gatekeeper, file permissions) are the layer for
   that.
 - **Native memory corruption** in the Rust core or its dependencies. Out of
-  scope for this document. Ten crates forbid `unsafe`. Our own `unsafe` code is
-  in:
+  scope for this document. Twelve crates forbid `unsafe`. Outside tests,
+  our own `unsafe` code is in:
   - the C ABI (`aurastitch-cabi`, §3.12);
   - calls into C and system libraries: the JPEG 2000 encoder
     (`export/formats/jp2.rs`), HEIF decoding on macOS (`input_heif_macos.rs`),
     the free-space query (`pipeline/preflight.rs`), and on the desktop
-    `macos_terminate.rs`, `monitor_preview.rs`, `sleep_inhibit.rs` and
-    `services/session_runtime.rs`;
+    `macos_terminate.rs`, `sleep_inhibit.rs` and `services/session_runtime.rs`;
   - signals and process groups: `engine/hooks.rs`, `engine/daemon.rs`,
     `engine/sleep_inhibit.rs` and `plugins/lib.rs`;
   - memory-mapped scratch files (`render/tiled_output.rs`,
@@ -746,7 +748,8 @@ path:
   image paths, cameras, lens groups, editing choices: this is the
   confidentiality-sensitive payload; the failure-path minimal bundle carries
   it **verbatim by design** for reproducibility, and the explicit
-  `support-bundle --redact-paths` builder basenames asset refs + drops GPS),
+  `support-bundle --redact-paths` builder basenames asset refs, patch layers,
+  lens profile sources and the files named in metadata notes, and drops GPS),
 - the authored seam-constraint sidecar (see below, 2026-10-17),
 - roundtrip audit reports (`collect_roundtrip_bundle_entries` →
   `roundtrip/reports/*`), render state/report/drift JSON,
@@ -854,7 +857,7 @@ string literals in that script.
 | Hook runner hardening | `engine/src/hooks.rs` → `hook_version_query_times_out_and_env_is_minimal` (:580, env allowlist asserted), `hook_work_dir_rejects_project_escape` (:669), `hook_version_query_drains_large_stdout_without_deadlock` (:643); event recording: `hooks_integration.rs` → `hooks_run_pre_and_post_and_record_events` (:160), `hook_spawn_failures_are_recorded_in_events` (:417), `hook_events_capture_reported_version` (:477); output purity: `hooks_do_not_change_output_hash_when_they_only_log` (:245) |
 | External editor fingerprint (all launch paths; F1 closed) | CLI: `crates/aurastitch-cli/src/main.rs` → `external_editor_approval_rejects_unapproved_and_changed_fingerprint` (:16401); shared invariant: `crates/aurastitch-project/src/external_tools.rs` → `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint` (:388); desktop launch: `commands/integrations.rs` → `validate_external_editor_launch_refuses_swapped_binary` (:1363) |
 | Project hooks need their own switch | `src-tauri/src/settings.rs` → `managed_defaults_cannot_pre_set_security_class_preferences` and the default asserted there; `crates/aurastitch-engine/tests/hooks_integration.rs` for the scopes |
-| Adapter files: the project only constrains | `crates/aurastitch-project/src/adapters.rs` → `a_project_cannot_choose_programs_arguments_or_allow_unverified_tools`, `a_project_can_forbid_unverified_tools_and_leave_the_choice_open`; end to end: `crates/aurastitch-pipeline/src/tests.rs` → `project_adapters_config_cannot_run_programs`; version comparison: `crates/aurastitch-plugins/src/lib.rs` → `version_pin_verification_is_token_safe_and_query_gated` |
+| Adapter files: the project only constrains | `crates/aurastitch-project/src/adapters.rs` → `a_project_cannot_choose_programs_arguments_or_allow_unverified_tools`, `a_project_can_forbid_unverified_tools_and_leave_the_choice_open`; end to end: `crates/aurastitch-pipeline/src/tests/adapters.rs` → `project_adapters_config_cannot_run_programs`; version comparison: `crates/aurastitch-plugins/src/lib.rs` → `version_pin_verification_is_token_safe_and_query_gated` |
 | Received files | `crates/aurastitch-core/src/input_guard.rs` tests; `input.rs` → `jpeg2000_sizes_the_file_cannot_hold_are_refused`, `jpeg_xl_sizes_the_file_cannot_hold_are_refused`, `jpeg2000_box_lengths_cannot_overflow`, `a_device_is_not_an_image`; `raw/dng.rs` → `sizes_the_file_cannot_hold_are_refused_up_front`; `dng_opcodes.rs` → `offsets_near_the_end_of_the_address_space_are_errors` |
 | Export manifests stay in their folder | `crates/aurastitch-roundtrip/src/manifest_paths.rs` tests; `crates/aurastitch-cli/tests/external_editor_roundtrip_cli_tests.rs` → `manifests_cannot_name_files_outside_their_folder` |
 | C ABI handles | `crates/aurastitch-cabi/src/lib.rs` → `a_handle_can_be_used_and_freed_from_several_threads`, `freed_project_handle_fails_cleanly_and_last_error_clears_on_read` |
@@ -893,6 +896,9 @@ Known gaps, in order of severity.
 | **F11** | **Low — CLOSED 2026-12-26** | A 64-bit box length in a JPEG 2000 file could overflow and panic; so could a DNG directory offset in builds with overflow checks (§3.11). |
 | **F12** | **Medium — CLOSED 2026-12-26** | The paths in a layers or handoff manifest could lead to any file, which the reimport copied into the project (§5.3). |
 | **F13** | **Low — CLOSED 2026-12-26** | The JPEG 2000 encoder's error log was freed before the codec that pointed to it. No message was seen to arrive in between; the log now lives longer than the codec. |
+| **F14** | **Medium — CLOSED 2026-12-27** | Several readers of files named by a project, manifest or bundle did not check that they were ordinary files (§3.11). |
+| **F15** | **Low — CLOSED 2026-12-27** | An image id that did not match its position in the project could stop the response-curve estimate with a panic; image positions are used now. |
+| **F16** | **Low — CLOSED 2026-12-27** | `--redact-paths` left the paths of external patch layers, lens profile sources and metadata notes in the bundled project (§5.1). |
 | **O1** | Note | Grant elevation (`grants_grant`) is not itself protected by the grant store (`ProjectMutation` risk never consults it, `ipc.rs:142-147`); the per-window model is accident-resistance, not renderer-containment. Documented as such in §3.1.2; the fix direction (grant elevation requiring an interactive confirmation outside IPC reach) is future work per `grants.rs:42-43`. |
 | **O2** | Note | `requires_user_path` is enforced at runtime only for the commands that return file contents (F2). For the others it documents intent, and their own path checks apply (§3.1, §3.3). |
 | **O3** | Note | Adapter pins compare the version a program reports, not a hash (§3.6) — weaker than the editor fingerprint model; a hash pin option would close the gap. |

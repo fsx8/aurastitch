@@ -23,9 +23,14 @@ use crate::{AuraProjectV1, ProjectOptimizeV1};
 ///
 /// Projects without lens groups derive them from the image metadata at solve
 /// time, so there the metadata that shapes the groups is covered as well.
+/// The embedded lens profile of a RAW image is covered as far as it bends
+/// the decoded image.
 ///
 /// Not covered, deliberately: `seam_constraints` (seam-stage only, per its
 /// own contract) and render/photometric settings that never feed the solve.
+/// That includes `raw_preprocess`: noise reduction, highlight recovery and
+/// the red and blue scales leave the image geometry where it is, and a solve
+/// run again at render time can be worse than the one `align` stored.
 pub fn camera_solution_inputs_hash(project: &AuraProjectV1) -> String {
     camera_solution_inputs_hash_impl(project, InputsHashRevision::Current)
 }
@@ -38,7 +43,17 @@ pub(crate) enum InputsHashRevision {
     WholeOptimize,
     /// Without the metadata that inferred lens groups come from.
     NoLensMetadata,
+    /// Without the geometry of embedded lens profiles.
+    NoEmbeddedProfiles,
     Current,
+}
+
+impl InputsHashRevision {
+    pub(crate) const OLD: [Self; 3] = [
+        Self::WholeOptimize,
+        Self::NoLensMetadata,
+        Self::NoEmbeddedProfiles,
+    ];
 }
 
 pub(crate) fn camera_solution_inputs_hash_impl(
@@ -88,10 +103,19 @@ pub(crate) fn camera_solution_inputs_hash_impl(
     // Lens parameters shape the bearings the rotations were solved from.
     hasher.update(b";lens_groups:");
     hasher.update(serde_json::to_vec(&project.lens_groups).unwrap_or_else(|_| Vec::new()));
-    if revision == InputsHashRevision::Current {
+    if matches!(
+        revision,
+        InputsHashRevision::NoEmbeddedProfiles | InputsHashRevision::Current
+    ) {
         if let Some(metadata) = inferred_lens_metadata_bytes(project) {
             hasher.update(b";lens_metadata:");
             hasher.update(metadata);
+        }
+    }
+    if revision == InputsHashRevision::Current {
+        if let Some(profiles) = embedded_profile_geometry_bytes(project) {
+            hasher.update(b";embedded_profiles:");
+            hasher.update(profiles);
         }
     }
     // The optimize configuration selects the solve itself (self-calibration
@@ -187,6 +211,30 @@ fn inferred_lens_metadata_bytes(project: &AuraProjectV1) -> Option<Vec<u8>> {
         .iter()
         .any(Option::is_some)
         .then(|| serde_json::to_vec(&metadata).unwrap_or_default())
+}
+
+/// The part of the embedded lens profiles that moves pixels when a RAW image
+/// is decoded: the exact warp, which replaces the radial series, or that
+/// series. `None` when no image has one.
+fn embedded_profile_geometry_bytes(project: &AuraProjectV1) -> Option<Vec<u8>> {
+    let geometry: Vec<_> = project
+        .images
+        .iter()
+        .map(|image| {
+            let profile = image.embedded_lens_profile.as_ref()?;
+            if !aurastitch_core::raw::RawProcessor::is_raw(&image.image.path) {
+                return None;
+            }
+            let warp = profile.rectilinear_warp.as_ref();
+            let distortion = (warp.is_none() && !profile.distortion.is_empty())
+                .then_some(profile.distortion.as_slice());
+            (warp.is_some() || distortion.is_some()).then_some((warp, distortion))
+        })
+        .collect();
+    geometry
+        .iter()
+        .any(Option::is_some)
+        .then(|| serde_json::to_vec(&geometry).unwrap_or_default())
 }
 
 fn geometry_optimize_bytes(optimize: Option<&ProjectOptimizeV1>) -> Vec<u8> {

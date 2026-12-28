@@ -619,7 +619,7 @@ fn connect_components(
     }
 }
 
-fn connected_components(num_images: u32, pairs: &BTreeSet<ImagePair>) -> Vec<Vec<u32>> {
+pub(super) fn connected_components(num_images: u32, pairs: &BTreeSet<ImagePair>) -> Vec<Vec<u32>> {
     let mut adjacency = vec![Vec::new(); num_images as usize];
     for pair in pairs {
         adjacency[pair.i as usize].push(pair.j);

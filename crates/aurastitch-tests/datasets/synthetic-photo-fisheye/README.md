@@ -13,3 +13,4 @@ real correspondences.
 points, the project solve THROUGH `LensModelKind::FisheyeEquidistant` must
 land mean reprojection < 1.0 px, every solved camera must carry the fisheye
 lens, and the solved yaw span must recover the fixture truth (28deg +- 1.5).
+The 512x256 render must cover what the three lenses see and match its baseline.

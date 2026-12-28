@@ -132,3 +132,58 @@ fn stitch_persists_line_level_and_no_auto_level_flags() {
     assert!(project.metadata_placement.level_from_lines);
     assert!(!project.metadata_placement.auto_level);
 }
+
+/// Cameras store a portrait picture lying on its side and say so in EXIF.
+/// Aligning, framing and rendering must all see it upright.
+#[test]
+fn stitch_turns_pictures_upright_as_their_exif_says() {
+    use image::ImageEncoder as _;
+
+    fn save(path: &std::path::Path, img: &image::RgbImage, orientation: u8) {
+        // One little-endian IFD with the orientation tag.
+        let mut exif = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".to_vec();
+        exif.extend([orientation, 0, 0, 0, 0, 0, 0, 0]);
+        let file = std::fs::File::create(path).unwrap();
+        let mut encoder = image::codecs::png::PngEncoder::new(file);
+        encoder.set_exif_metadata(exif).unwrap();
+        encoder
+            .write_image(
+                img,
+                img.width(),
+                img.height(),
+                image::ExtendedColorType::Rgb8,
+            )
+            .unwrap();
+    }
+
+    let photos = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../aurastitch-tests/datasets/real-boat");
+    let tmp = TempDir::new().unwrap();
+    let mut panoramas = Vec::new();
+    for (name, orientation) in [("upright", 1), ("turned", 6)] {
+        let dir = tmp.path().join(name);
+        std::fs::create_dir(&dir).unwrap();
+        let mut stitch = Command::new(env!("CARGO_BIN_EXE_aurastitch-cli"));
+        stitch.arg("stitch").arg("-i");
+        for photo in ["boat1.jpg", "boat2.jpg"] {
+            let upright = image::open(photos.join(photo)).unwrap();
+            let upright = upright.thumbnail(240, 160).to_rgb8();
+            let path = dir.join(photo).with_extension("png");
+            if orientation == 6 {
+                // Shown after a quarter turn clockwise.
+                save(&path, &image::imageops::rotate270(&upright), 6);
+            } else {
+                save(&path, &upright, 1);
+            }
+            stitch.arg(path);
+        }
+        let out = dir.join("pano.png");
+        assert!(stitch.arg("--out").arg(&out).status().unwrap().success());
+        panoramas.push(image::open(&out).unwrap().to_rgba8());
+    }
+    assert!(panoramas[0].width() > panoramas[0].height());
+    assert!(
+        panoramas[0] == panoramas[1],
+        "the turned pictures gave another panorama"
+    );
+}

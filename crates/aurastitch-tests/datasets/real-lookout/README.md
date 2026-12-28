@@ -19,5 +19,5 @@ partly blown-out sky.
 
 Gates: alignment success, at least 10 verified pairs, at least 250 degrees
 kept by the automatic framing (it once cut off everything more than 180
-degrees from the left edge), reprojection <= 6 px, SSIM against the reviewed
+degrees from the left edge), reprojection <= 3.6 px, SSIM against the reviewed
 baseline. It renders with the settings of `stitch`.

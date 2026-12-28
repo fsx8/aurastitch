@@ -135,8 +135,8 @@ fn mask_image_source(session: &SessionState, image_id: u32) -> Result<MaskImageS
 fn load_mask_image(source: MaskImageSource) -> Result<aurastitch_core::render::MaskImage, String> {
     match source {
         MaskImageSource::Mask(p) => {
-            let img =
-                image::open(&p).map_err(|e| format!("failed to open mask {}: {e}", p.display()))?;
+            let img = aurastitch_core::input_guard::open_image(&p)
+                .map_err(|e| format!("failed to open mask {}: {e}", p.display()))?;
             Ok(aurastitch_core::render::MaskImage::from_image_rgb(&img))
         }
         MaskImageSource::Image(abs) => {
@@ -1263,7 +1263,7 @@ pub(crate) async fn mask_load_png_inner(
     // in-memory session edit below.
     let path = path.to_path_buf();
     let loaded = tauri::async_runtime::spawn_blocking(move || {
-        let img = image::open(&path)
+        let img = aurastitch_core::input_guard::open_image(&path)
             .map_err(|e| format!("failed to open mask {}: {e}", path.display()))?;
         Ok::<_, String>(aurastitch_core::render::MaskImage::from_image_rgb(&img))
     })

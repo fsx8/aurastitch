@@ -124,7 +124,7 @@ impl PipelineJobRunner {
     fn load_project(
         job: &aurastitch_batch::BatchJob,
     ) -> anyhow::Result<aurastitch_project::AuraProjectV1> {
-        let bytes = std::fs::read(&job.project_path)
+        let bytes = aurastitch_core::input_guard::read_regular_file(&job.project_path)
             .with_context(|| format!("read {}", job.project_path.display()))?;
         // Shared parse entry point: applies the same normalization as the
         // CLI's load_json (exif mirroring, metadata placement, validate,

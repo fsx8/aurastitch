@@ -270,8 +270,8 @@ pub fn export_review_bundle_zip(
 type ReviewBundleZipParts = (ReviewBundleManifestV1, Vec<u8>, Vec<u8>, Option<Vec<u8>>);
 
 pub fn read_review_bundle_zip(zip_path: &Path) -> anyhow::Result<ReviewBundleZipParts> {
-    let f =
-        std::fs::File::open(zip_path).with_context(|| format!("open {}", zip_path.display()))?;
+    let f = aurastitch_core::input_guard::open_regular_file(zip_path)
+        .with_context(|| format!("open {}", zip_path.display()))?;
     let mut archive = zip::ZipArchive::new(std::io::BufReader::new(f))
         .with_context(|| format!("read zip {}", zip_path.display()))?;
 

@@ -131,7 +131,8 @@ pub fn read_seam_constraint_asset_png(
             project_dir.join(rel)
         }
     };
-    let img = image::open(&abs).with_context(|| format!("open {}", abs.display()))?;
+    let img = aurastitch_core::input_guard::open_image(&abs)
+        .with_context(|| format!("open {}", abs.display()))?;
     let img = img.to_rgb8();
     let (fw, fh) = (img.width(), img.height());
     if let (Some(w), Some(h)) = (constraints.layer.width, constraints.layer.height) {

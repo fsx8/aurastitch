@@ -4,8 +4,10 @@
 //! for it, and byte ranges from a file cannot overflow.
 
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, BufReader, Read};
 use std::path::Path;
+
+use image::{DynamicImage, ImageFormat, ImageReader, ImageResult};
 
 /// Largest document or profile read whole into memory: project files,
 /// templates, OCIO configurations and ICC profiles. Real ones stay far below.
@@ -70,6 +72,20 @@ pub fn read_regular_file_up_to(path: &Path, max_bytes: u64) -> io::Result<Vec<u8
     Ok(bytes)
 }
 
+/// Like `ImageReader::open`, for ordinary files only.
+pub fn image_reader(path: &Path) -> ImageResult<ImageReader<BufReader<File>>> {
+    let mut reader = ImageReader::new(BufReader::new(open_regular_file(path)?));
+    if let Ok(format) = ImageFormat::from_path(path) {
+        reader.set_format(format);
+    }
+    Ok(reader)
+}
+
+/// Like `image::open`, for ordinary files only.
+pub fn open_image(path: &Path) -> ImageResult<DynamicImage> {
+    image_reader(path)?.decode()
+}
+
 /// Checks the size a compressed image announces before it is decoded, and
 /// returns its number of samples.
 pub fn check_announced_size(
@@ -128,6 +144,34 @@ mod tests {
         let err = read_regular_file_up_to(&path, 10).unwrap_err();
         assert!(err.to_string().contains("too large"), "{err}");
         assert!(read_regular_file(dir.path()).is_err());
+    }
+
+    /// A pipe without a writer blocks whoever opens it, so a missed check
+    /// shows as a test that never ends.
+    #[cfg(unix)]
+    #[test]
+    fn images_are_read_from_ordinary_files_and_links_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = dir.path().join("a.png");
+        image::RgbImage::new(3, 2).save(&png).unwrap();
+        let link = dir.path().join("link.png");
+        std::os::unix::fs::symlink(&png, &link).unwrap();
+        for path in [&png, &link] {
+            assert_eq!(open_image(path).unwrap().width(), 3);
+            assert_eq!(
+                image_reader(path).unwrap().into_dimensions().unwrap(),
+                (3, 2)
+            );
+            assert_eq!(crate::input::load_image_dimensions(path).unwrap(), (3, 2));
+        }
+        for name in ["pipe.png", "pipe.dng", "pipe.insp"] {
+            let pipe = dir.path().join(name);
+            let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+            assert!(made.unwrap().success());
+            assert!(open_image(&pipe).is_err());
+            assert!(crate::input::load_image_dimensions(&pipe).is_err());
+            assert!(crate::input::load_image(&pipe).is_err());
+        }
     }
 
     #[cfg(unix)]

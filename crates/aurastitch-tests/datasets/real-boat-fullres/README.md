@@ -35,20 +35,19 @@ Adobe Photoshop Lightroom 3.4).
 
 ## Expected use
 
-Drives the `RealPhotoStitch` gate at full resolution (env-gated because a run
-costs ~10s):
+Drives the `RealPhotoStitch` gate at full resolution (a run takes about 5 s):
 
 ```bash
 # Pure-Rust ORB, canonical baseline panorama.png
-cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres --max-mean-reprojection 5
+cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
 ```
 
-At full resolution the pure-Rust ORB sits at 1.77px, and the historical
-full-res failure mode (frozen-focal sweep) produced 13.7px: the 5px gate
+At full resolution the pure-Rust ORB sits at 1.71px, and the historical
+full-res failure mode (frozen-focal sweep) produced 13.7px: the 2.7px gate
 catches it with margin. `native_detail.json` next to the baseline guards the
 full-size panorama against blur, which the reduced baseline image hides.
 
 Gated additionally by the CLI stitch test
-(`crates/aurastitch-cli/tests/stitch_fullres_cli_tests.rs`, also behind
-`AURASTITCH_RUN_DATASETS=1`), which asserts the end-to-end stitch succeeds,
+(`crates/aurastitch-cli/tests/stitch_fullres_cli_tests.rs`, run weekly and with
+`-- --ignored`), which asserts the end-to-end stitch succeeds,
 reuses the persisted camera solution at export, and emits a sane panorama.

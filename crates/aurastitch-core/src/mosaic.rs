@@ -5,6 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::alignment::matching::{
+    affine_keeps_orientation, homography_keeps_in_front, homography_sample_is_unusable,
+};
 use crate::types::PlanarTransformModel;
 
 /// Settings for planar/mosaic stitching.
@@ -317,8 +320,13 @@ fn ransac_estimate(
             src.push((a[0], a[1]));
             dst.push((b[0], b[1]));
         }
+        // The same rejections as feature matching: no camera sees a mirror
+        // image or a fold across the horizon.
         let h = match model {
-            PlanarTransformModel::Affine => estimate_affine_ls(&src, &dst),
+            PlanarTransformModel::Affine => {
+                estimate_affine_ls(&src, &dst).filter(|h| affine_keeps_orientation(h))
+            }
+            PlanarTransformModel::Homography if homography_sample_is_unusable(&src, &dst) => None,
             PlanarTransformModel::Homography => estimate_homography_dlt(&src, &dst),
         };
         let Some(h) = h else {
@@ -326,6 +334,7 @@ fn ransac_estimate(
             continue;
         };
 
+        let det = mat3_from_arr(&h).determinant();
         let mut inliers = Vec::new();
         let mut sum = 0.0f64;
         let mut n = 0u32;
@@ -334,7 +343,11 @@ fn ransac_estimate(
                 continue;
             };
             let err = ((xp - b[0]).powi(2) + (yp - b[1]).powi(2)).sqrt();
-            if err.is_finite() && err <= thresh {
+            let in_front = match model {
+                PlanarTransformModel::Affine => true,
+                PlanarTransformModel::Homography => homography_keeps_in_front(det, &h, a[0], a[1]),
+            };
+            if err.is_finite() && err <= thresh && in_front {
                 inliers.push(idx);
                 sum += err;
                 n += 1;
@@ -1293,6 +1306,34 @@ mod tests {
         let xforms = estimate_planar_pair_transforms(PlanarTransformModel::Homography, &pairs, cfg);
         assert_eq!(xforms.len(), 1, "expected one pair transform");
         assert!(xforms[0].inliers >= 4);
+    }
+
+    #[test]
+    fn planar_ransac_rejects_mirrored_and_folded_points() {
+        let points: Vec<[f64; 2]> = (0..40)
+            .map(|k| [(k * 53 % 600) as f64, (k * 97 % 400) as f64])
+            .collect();
+        let estimate = |model, map: &dyn Fn([f64; 2]) -> [f64; 2]| {
+            let pairs = [PairCorrespondencesV1 {
+                i: 0,
+                j: 1,
+                points: points.iter().map(|&p| (p, map(p))).collect(),
+            }];
+            estimate_planar_pair_transforms(model, &pairs, PlanarRansacConfigV1::default())
+        };
+
+        let mirror = |[x, y]: [f64; 2]| [620.0 - x, y];
+        assert!(estimate(PlanarTransformModel::Affine, &mirror).is_empty());
+        assert!(estimate(PlanarTransformModel::Homography, &mirror).is_empty());
+
+        // w = 0 at x = 300: only one side can be in front of the camera.
+        let fold = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.01, 0.0, -3.005];
+        let folded = |[x, y]: [f64; 2]| apply_h(&fold, x, y).unwrap().into();
+        let inliers = estimate(PlanarTransformModel::Homography, &folded)
+            .first()
+            .map_or(0, |t| t.inliers as usize);
+        let larger_side = points.iter().filter(|p| p[0] > 300.5).count();
+        assert!(inliers <= larger_side.max(points.len() - larger_side));
     }
 
     #[test]

@@ -32,7 +32,7 @@ struct Args {
     #[arg(long, default_value_t = false)]
     update_baseline: bool,
 
-    #[arg(long, default_value_t = 0.95)]
+    #[arg(long, default_value_t = 0.99)]
     min_ssim: f64,
 
     /// Mean reprojection limit in pixels. Default: the dataset's own limit
@@ -174,7 +174,20 @@ verify it passes WITHOUT --update-baseline, then commit the directory",
 
     let dataset_names = match &args.dataset {
         Some(name) => vec![name.clone()],
-        None => datasets::list_datasets()?,
+        // Photos still to be fetched need the network: say so and go on.
+        None => {
+            let mut names = datasets::list_datasets()?;
+            names.retain(|name| match datasets::missing_photos(name) {
+                Ok(0) | Err(_) => true,
+                Ok(missing) => {
+                    tracing::warn!(
+                        "SKIPPED {name}: {missing} photos missing, run the fetch-photos binary"
+                    );
+                    false
+                }
+            });
+            names
+        }
     };
 
     let mut failures = 0u32;
@@ -395,6 +408,8 @@ fn write_fisheye_solve_config(dir: &std::path::Path) -> anyhow::Result<()> {
         "baseline_tol": { "mean_abs": 0.05, "yaw_span_abs": 0.25 }
     });
     std::fs::write(dir.join("fisheye.json"), serde_json::to_vec_pretty(&cfg)?)?;
+    // The generic writer's limits belong to another pipeline.
+    std::fs::remove_file(dir.join("quality_lab.json"))?;
     // Document the solve gate in the dataset README (append; the generic
     // writer already explained regeneration).
     let readme_path = dir.join("README.md");
@@ -405,7 +420,8 @@ fn write_fisheye_solve_config(dir: &std::path::Path) -> anyhow::Result<()> {
 (orb_rust, compiled into BOTH builds) alignment must produce >= 8 control\n\
 points, the project solve THROUGH `LensModelKind::FisheyeEquidistant` must\n\
 land mean reprojection < 1.0 px, every solved camera must carry the fisheye\n\
-lens, and the solved yaw span must recover the fixture truth (28deg +- 1.5).\n",
+lens, and the solved yaw span must recover the fixture truth (28deg +- 1.5).\n\
+The 512x256 render must cover what the three lenses see and match its baseline.\n",
     );
     std::fs::write(&readme_path, readme)?;
     Ok(())
@@ -948,6 +964,8 @@ enum GeneratedImageKindV1 {
     VerticalStep,
     HorizontalStep,
     Checker,
+    /// Noise in `[a, b]`, or only in the columns `x..x + strip_w` of a plain
+    /// picture.
     HashNoise,
 }
 
@@ -966,6 +984,10 @@ struct GeneratedImageV1 {
     y: u32,
     #[serde(default = "default_checker_cell")]
     cell: u32,
+    #[serde(default)]
+    strip_w: Option<u32>,
+    #[serde(default)]
+    seed: u32,
 }
 
 fn default_checker_cell() -> u32 {
@@ -1019,11 +1041,14 @@ fn matching_sensitivity_from_str(s: &str) -> aurastitch_core::alignment::Matchin
 }
 
 fn alignment_cfg_from_str(s: &str) -> aurastitch_core::alignment::AlignmentPipelineConfig {
-    match s.trim().to_ascii_lowercase().as_str() {
+    let mut cfg = match s.trim().to_ascii_lowercase().as_str() {
         "fast" => aurastitch_core::alignment::AlignmentPipelineConfig::fast(),
         "accurate" => aurastitch_core::alignment::AlignmentPipelineConfig::accurate(),
         _ => aurastitch_core::alignment::AlignmentPipelineConfig::default(),
-    }
+    };
+    // The presets name grid fixtures; users align with the real detector.
+    cfg.feature_config.detector = aurastitch_core::alignment::FeatureDetector::OrbRust;
+    cfg
 }
 
 fn generate_image(spec: &GeneratedImageV1) -> image::DynamicImage {
@@ -1074,10 +1099,16 @@ fn generate_image(spec: &GeneratedImageV1) -> image::DynamicImage {
                 .saturating_sub(lo as u32)
                 .saturating_add(1)
                 .max(1);
+            let strip = spec.strip_w.map_or(0..w, |width| spec.x..spec.x + width);
             for y in 0..h {
                 for x in 0..w {
+                    if !strip.contains(&x) {
+                        g.put_pixel(x, y, image::Luma([lo]));
+                        continue;
+                    }
                     // Deterministic integer hash; good enough for a synthetic fixture.
                     let mut v = x.wrapping_mul(73856093) ^ y.wrapping_mul(19349663);
+                    v ^= spec.seed.wrapping_mul(83492791);
                     v ^= v >> 13;
                     v = v.wrapping_mul(1274126177);
                     v ^= v >> 16;
@@ -1164,6 +1195,17 @@ fn run_dataset_alignment_assistant(args: &Args, ds: &datasets::DatasetPaths) -> 
 
     let pipe = AlignmentPipeline::new(preset_cfg);
     let res = pipe.align_images_with_masks(&images, None, Some(&masks), Some(&rects))?;
+
+    // Finding nothing under an exclusion proves something only when the same
+    // pictures match without it.
+    if !(masks.is_empty() && rects.is_empty()) {
+        let open = pipe.align_images_with_masks(&images, None, None, None)?;
+        anyhow::ensure!(
+            open.success && !open.control_points.is_empty(),
+            "{}: the pictures do not match without the exclusion either",
+            ds.name
+        );
+    }
 
     // Write artifacts for debugging.
     let out_dir = args
@@ -2081,23 +2123,13 @@ struct HdrExpectConfig {
     /// bracket (linear-light decode), over unsaturated reference pixels.
     #[serde(default = "default_hdr_max_rel_err")]
     max_mean_rel_err: f64,
-    /// Also run a `hdr::exposure_fusion` smoke render.
+    /// Also check `hdr::exposure_fusion` on the brackets.
     #[serde(default)]
-    fusion_smoke: bool,
-    #[serde(default = "default_fusion_mean_min")]
-    fusion_mean_min: f64,
-    #[serde(default = "default_fusion_mean_max")]
-    fusion_mean_max: f64,
+    check_fusion: bool,
 }
 
 fn default_hdr_max_rel_err() -> f64 {
     0.10
-}
-fn default_fusion_mean_min() -> f64 {
-    1.0
-}
-fn default_fusion_mean_max() -> f64 {
-    254.0
 }
 
 /// Patch gate: a patch-free control render must be byte-identical outside
@@ -2257,27 +2289,51 @@ EV=1.0 bracket over unsaturated pixels — check bracket order/values)",
     Ok(())
 }
 
-/// HDR fusion smoke gate: `hdr::exposure_fusion` runs over the brackets and
-/// produces a non-degenerate LDR mean-luminance band.
-fn assert_hdr_fusion_smoke(
+/// HDR fusion gate: the fused picture shows the scene of the reference bracket
+/// (their lumas correlate) and exposes more of it well than any single bracket.
+fn assert_hdr_fusion(
     expect: &HdrExpectConfig,
     brackets: &[image::DynamicImage],
 ) -> anyhow::Result<()> {
-    let fused = aurastitch_core::hdr::exposure_fusion(brackets, 1.0, 1.0, 1.0)?;
-    let mut sum = 0.0f64;
-    let mut n = 0u64;
-    for p in fused.to_rgb8().pixels() {
-        sum += (f64::from(p.0[0]) + f64::from(p.0[1]) + f64::from(p.0[2])) / 3.0;
-        n += 1;
+    let luma = |img: &image::DynamicImage| -> Vec<f64> {
+        img.to_luma8().pixels().map(|p| f64::from(p[0])).collect()
+    };
+    let well_exposed = |luma: &[f64]| {
+        let n = luma.iter().filter(|v| (64.0..=192.0).contains(*v)).count();
+        n as f64 / luma.len() as f64
+    };
+    let fused = luma(&aurastitch_core::hdr::exposure_fusion(
+        brackets, 1.0, 1.0, 1.0,
+    )?);
+    let scene = luma(&brackets[expect.reference_bracket]);
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    let (fused_mean, scene_mean) = (mean(&fused), mean(&scene));
+    let (mut cov, mut var_fused, mut var_scene) = (0.0, 0.0, 0.0);
+    for (a, b) in fused.iter().zip(&scene) {
+        let (a, b) = (a - fused_mean, b - scene_mean);
+        cov += a * b;
+        var_fused += a * a;
+        var_scene += b * b;
     }
-    let mean = if n == 0 { 0.0 } else { sum / n as f64 };
-    anyhow::ensure!(
-        mean >= expect.fusion_mean_min && mean <= expect.fusion_mean_max,
-        "hdr fusion smoke mean luminance {mean:.2} outside [{}, {}]",
-        expect.fusion_mean_min,
-        expect.fusion_mean_max
+    let correlation = cov / (var_fused * var_scene).sqrt();
+    let contrast = (var_fused / var_scene).sqrt();
+    let exposed = well_exposed(&fused);
+    let best_bracket = brackets
+        .iter()
+        .map(|b| well_exposed(&luma(b)))
+        .fold(0.0, f64::max);
+    tracing::info!(
+        "hdr fusion: correlation {correlation:.3}, contrast {contrast:.2} of the reference, \
+         {exposed:.3} well exposed (best bracket {best_bracket:.3})"
     );
-    tracing::info!("hdr fusion smoke mean luminance {mean:.2}");
+    anyhow::ensure!(
+        correlation >= 0.9 && contrast >= 0.4,
+        "hdr fusion lost the scene: correlation {correlation:.3}, contrast {contrast:.2}"
+    );
+    anyhow::ensure!(
+        exposed > best_bracket,
+        "hdr fusion exposes {exposed:.3} of the picture well, one bracket alone {best_bracket:.3}"
+    );
     Ok(())
 }
 
@@ -2451,11 +2507,9 @@ fn run_dataset_final_quality(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
                 .ok_or_else(|| anyhow::anyhow!("HDR dataset has no images to merge"))?,
         };
 
-        // Exposure-fusion smoke render for HDR datasets: the
-        // fusion pipeline must run over the same brackets and land in a
-        // sane LDR band regardless of which workflow the render uses.
-        if let Some(expect) = cfg.hdr_expect.as_ref().filter(|e| e.fusion_smoke) {
-            assert_hdr_fusion_smoke(expect, &images)?;
+        // Fusion of the same brackets, whichever workflow the render uses.
+        if let Some(expect) = cfg.hdr_expect.as_ref().filter(|e| e.check_fusion) {
+            assert_hdr_fusion(expect, &images)?;
         }
 
         // Remap masks: union of all.
@@ -3136,12 +3190,6 @@ mod tests {
         }
     }
 
-    fn dataset_tests_enabled() -> bool {
-        std::env::var("AURASTITCH_RUN_DATASETS")
-            .ok()
-            .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-    }
-
     #[test]
     fn add_real_dataset_copies_images_and_writes_case() {
         let src = tempfile::tempdir().unwrap();
@@ -3166,10 +3214,8 @@ mod tests {
 
     #[test]
     #[cfg(feature = "mock")]
+    #[cfg_attr(not(run_datasets), ignore = "slow; set AURASTITCH_RUN_DATASETS=1")]
     fn all_baseline_datasets_match_ssim_threshold() {
-        if !dataset_tests_enabled() {
-            return;
-        }
         let names = datasets::list_datasets().unwrap();
         assert!(!names.is_empty());
 
@@ -3235,9 +3281,6 @@ mod tests {
     /// Runs every dataset of `pipeline` as the command line does, with
     /// `min_ssim` as the floor for its baseline images.
     fn run_suite(suite: &str, pipeline: datasets::DatasetPipeline, min_ssim: f64) {
-        if !dataset_tests_enabled() {
-            return;
-        }
         let (artifacts_dir, _tmp) = test_artifacts_dir(suite);
         let args = Args {
             dataset: None,
@@ -3276,6 +3319,10 @@ mod tests {
                 $(#[$doc])*
                 #[test]
                 #[cfg(feature = "mock")]
+                #[cfg_attr(
+                    not(run_datasets),
+                    ignore = "slow; set AURASTITCH_RUN_DATASETS=1"
+                )]
                 fn $suite() {
                     run_suite(
                         stringify!($suite),
@@ -3303,8 +3350,8 @@ mod tests {
         /// Real photos and synthetic ones through the real detector, each with
         /// the limits of its `quality_lab.json`.
         photo_datasets_match_baselines(RealPhotoStitch, 0.0);
-        /// Sub-pixel solve through the equidistant model.
-        fisheye_solve_datasets_match_metric_baselines(FisheyeSolve, 0.0);
+        /// Sub-pixel solve through the equidistant model, and its render.
+        fisheye_solve_datasets_match_baselines(FisheyeSolve, 0.99);
         /// Byte-exact split, masks and conventions.
         dual_fisheye_datasets_match_split_baselines(DualFisheyeSplit, 0.0);
         /// Byte-identical output of the in-memory and the disk-backed render.

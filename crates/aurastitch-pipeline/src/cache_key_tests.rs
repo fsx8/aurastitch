@@ -291,7 +291,7 @@ impl Fixture {
             observations: Vec::new(),
             image_sizes: vec![(32, 16); n],
             initial_cameras: cameras.clone(),
-            lens_groups: Vec::new(),
+            lens_groups: project.lens_groups.clone(),
             image_lens_group_ids: vec!["lg0".into(); n],
             optimize: Default::default(),
             viewpoint_images: Vec::new(),
@@ -324,7 +324,7 @@ impl Fixture {
             Some(&warp),
             (project.photometric.deghost != "off").then_some(&deghost),
             "seam",
-            None,
+            project.seam_constraints.as_ref(),
         )
         .unwrap();
         let preview = key_for_preview(
@@ -519,6 +519,140 @@ fn project_edits_reach_the_stages_that_read_them() {
                 "solve options",
                 |p| p.optimize.as_mut().unwrap().optimize_distortion = true,
                 &["obs", "localwarp", "deghost", "seam", "preview"],
+            ),
+            (
+                "lens parameters",
+                |p| {
+                    p.lens_groups = aurastitch_core::lens::grouping::infer_lens_groups(
+                        &[(32, 16); 2],
+                        &[None, None],
+                        &Default::default(),
+                    )
+                    .0;
+                },
+                &["obs", "response", "ca"],
+            ),
+            (
+                "stereo",
+                |p| {
+                    p.stereo = Some(aurastitch_project::StereoSettingsV1 {
+                        enabled: true,
+                        ..Default::default()
+                    });
+                },
+                &["obs", "preview"],
+            ),
+            (
+                "disabled image",
+                |p| p.images[1].enabled = false,
+                &["preview"],
+            ),
+            (
+                "seam constraints",
+                |p| p.seam_constraints = Some(seam_pins("one")),
+                &["seam", "preview"],
+            ),
+            (
+                "seam alignment",
+                |p| p.photometric.seam_align ^= true,
+                RENDER_SETTING,
+            ),
+            (
+                "exposure fusion algorithm",
+                |p| {
+                    p.photometric.exposure_fusion_algorithm =
+                        aurastitch_core::blend::score::FusionAlgorithm::ExposureWeighted;
+                },
+                RENDER_SETTING,
+            ),
+            (
+                "automatic exposure fusion",
+                |p| p.photometric.exposure_fusion_auto ^= true,
+                RENDER_SETTING,
+            ),
+            (
+                "exposure value without a merge",
+                |p| p.images[1].exposure_value = Some(4.0),
+                &[],
+            ),
+        ],
+    );
+}
+
+/// The stages keyed on the whole photometric block.
+const RENDER_SETTING: &[&str] = &["localwarp", "deghost", "seam", "preview"];
+
+fn seam_pins(hash: &str) -> aurastitch_project::SeamConstraintsV1 {
+    serde_json::from_value(serde_json::json!({
+        "canvas_width": 32,
+        "canvas_height": 16,
+        "layer": { "path": "assets/pins.png", "content_hash": hash },
+    }))
+    .unwrap()
+}
+
+/// Pins whose file is missing are dropped from the seam, but the automatic
+/// blend still stands down for them.
+#[test]
+fn seam_constraints_reach_the_preview_without_their_file() {
+    let f = Fixture::new();
+    let mut pinned = f.project.clone();
+    pinned.seam_constraints = Some(seam_pins("one"));
+    let key = |project: &AuraProjectV1| {
+        key_for_preview(
+            project,
+            &[],
+            &BTreeMap::new(),
+            &CacheKey::from_bytes(b"exposure"),
+            Some(&CacheKey::from_bytes(b"seam")),
+            None,
+            None,
+            None,
+            false,
+            &[],
+        )
+        .unwrap()
+        .0
+    };
+    assert_ne!(key(&f.project), key(&pinned));
+    let one = key(&pinned);
+    pinned.seam_constraints = Some(seam_pins("two"));
+    assert_eq!(one, key(&pinned), "the pins are in the seam key");
+}
+
+/// The merged pixels depend on the exposures, on the motion handling and on
+/// the clipping threshold that goes with it.
+#[test]
+fn bracket_settings_reach_every_stage() {
+    let mut f = Fixture::new();
+    f.project.photometric.hdr_workflow = HdrWorkflow::MergeToHdr;
+    f.project.photometric.hdr_raw_motion_rejection = true;
+    let mut third = f.project.images[1].clone();
+    third.id = 2;
+    third.image.content_hash = Some("hc".into());
+    f.project.images.push(third);
+    for image in &mut f.project.images[..2] {
+        image.image.path.set_extension("dng");
+        image.bracket_id = Some("b0".into());
+        image.exposure_value = Some(1.0);
+    }
+    f.check(
+        &f.project,
+        &[
+            (
+                "bracket exposure",
+                |p| p.images[1].exposure_value = Some(4.0),
+                ALL,
+            ),
+            (
+                "motion rejection",
+                |p| p.photometric.hdr_raw_motion_rejection = false,
+                ALL,
+            ),
+            (
+                "saturation threshold",
+                |p| p.photometric.saturation_threshold = 0.9,
+                ALL,
             ),
         ],
     );

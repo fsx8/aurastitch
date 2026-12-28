@@ -106,19 +106,20 @@ fn desc_tag(name: &str) -> Vec<u8> {
     pad4(out)
 }
 
-fn make_srgb_monitor_profile() -> Vec<u8> {
+/// Display P3, so that the transform has something to do.
+fn make_p3_monitor_profile() -> Vec<u8> {
     let sig = |s: &str| {
         let bytes = s.as_bytes();
         [bytes[0], bytes[1], bytes[2], bytes[3]]
     };
     let matrix = [
-        [0.436_074_7, 0.385_064_9, 0.143_080_4],
-        [0.222_504_5, 0.716_878_6, 0.060_616_9],
-        [0.013_932_2, 0.097_104_5, 0.714_173_3],
+        [0.515_102, 0.291_965, 0.157_153],
+        [0.241_182, 0.692_236, 0.066_582],
+        [-0.001_049, 0.041_882, 0.784_378],
     ];
     let curve = para_curve_tag_srgb();
     let tags: Vec<([u8; 4], Vec<u8>)> = vec![
-        (sig("desc"), desc_tag("sRGB Test Monitor")),
+        (sig("desc"), desc_tag("P3 Test Monitor")),
         (
             sig("rXYZ"),
             xyz_tag(matrix[0][0], matrix[1][0], matrix[2][0]),
@@ -229,50 +230,26 @@ fn color_fixture_hdr_aces_fitted_is_stable() {
     );
 }
 
+/// The published Display P3 codes of the sRGB primaries. Neutral colors keep
+/// their code, because both spaces share white point and tone curve.
 #[test]
-fn color_fixture_monitor_icc_preview_transform_is_stable() {
-    let pix = make_linear_rgb_grid(48, 24, 1.0);
-    let rgb = apply_view_and_encode_srgb_u8(&pix, ViewTransform::AcesFittedSdr);
-    let mut rgba = Vec::with_capacity((rgb.len() / 3) * 4);
-    for chunk in rgb.as_chunks::<3>().0 {
-        rgba.extend_from_slice(chunk);
-        rgba.push(255);
-    }
-
-    let profile = DisplayIccProfile::from_icc_bytes(&make_srgb_monitor_profile()).unwrap();
-    profile.apply_to_srgb_rgba8(&mut rgba);
-
-    let bytes: Vec<u8> = rgba
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .flat_map(|px| [px[0], px[1], px[2]])
-        .collect();
-
-    if std::env::var("DUMP_COLOR_FIXTURES").is_ok() {
-        eprintln!("Monitor ICC samples:");
-        for (x, y) in [(0, 0), (47, 0), (0, 23), (47, 23), (24, 12)] {
-            eprintln!("  ({x},{y}) = {:?}", sample_rgb(&bytes, 48, x, y));
-        }
-        eprintln!("Monitor ICC hash: {}", sha256_hex(&bytes));
-    }
-
-    for (x, y, expected) in [
-        (0, 0, [0, 0, 204]),
-        (47, 0, [216, 0, 9]),
-        (0, 23, [90, 207, 47]),
-        (47, 23, [209, 206, 64]),
-        (24, 12, [166, 167, 118]),
+fn a_wide_gamut_monitor_profile_converts_srgb_colors() {
+    let profile = DisplayIccProfile::from_icc_bytes(&make_p3_monitor_profile()).unwrap();
+    for (srgb, expected) in [
+        ([255, 0, 0], [234, 51, 35]),
+        ([0, 255, 0], [117, 251, 76]),
+        ([0, 0, 255], [0, 0, 245]),
+        ([255, 255, 255], [255, 255, 255]),
+        ([128, 128, 128], [128, 128, 128]),
     ] {
-        assert_eq!(
-            sample_rgb(&bytes, 48, x, y),
-            expected,
-            "sample mismatch at ({x},{y})"
-        );
+        let mut px = [srgb[0], srgb[1], srgb[2], 77];
+        profile.apply_to_srgb_rgba8(&mut px);
+        for c in 0..3 {
+            assert!(
+                px[c].abs_diff(expected[c]) <= 1,
+                "sRGB {srgb:?} became {px:?}, expected {expected:?}"
+            );
+        }
+        assert_eq!(px[3], 77, "alpha is not a color");
     }
-
-    assert_eq!(
-        sha256_hex(&bytes),
-        "6308b585842f43ff43e6ef18adeb8589b481feebc2b0492415042563c8bfc162"
-    );
 }

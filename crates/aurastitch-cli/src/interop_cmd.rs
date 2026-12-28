@@ -134,7 +134,9 @@ pub(crate) fn cmd_export_pto(cmd: Command) -> anyhow::Result<()> {
         } else {
             project_dir.join(&img.image.path)
         };
-        if let Ok((iw, ih)) = image::image_dimensions(&abs_image_path) {
+        if let Ok((iw, ih)) = aurastitch_core::input_guard::image_reader(&abs_image_path)
+            .and_then(|reader| reader.into_dimensions())
+        {
             pi.extras.insert(
                 "w".to_string(),
                 aurastitch_core::interop::pto::PtoValue::Number(iw as f64),

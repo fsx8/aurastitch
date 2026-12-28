@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
-use aurastitch_core::input_guard::{read_regular_file_up_to, MAX_DOCUMENT_BYTES};
+use aurastitch_core::input_guard::{
+    open_regular_file, read_regular_file, read_regular_file_up_to, MAX_DOCUMENT_BYTES,
+};
 
 use crate::handoff_manifest;
 use crate::interop_pixel_hash;
@@ -189,7 +191,7 @@ fn pixel_hash_for_path(
     let fmt = expected_format.trim();
     match fmt {
         "rgb16" => {
-            let mut dec = tiff::decoder::Decoder::new(std::fs::File::open(path)?)
+            let mut dec = tiff::decoder::Decoder::new(open_regular_file(path)?)
                 .with_context(|| format!("decode {}", path.display()))?;
             let (w, h) = dec.dimensions()?;
             anyhow::ensure!(
@@ -212,7 +214,7 @@ fn pixel_hash_for_path(
             }
         }
         "rgbf32" => {
-            let mut dec = tiff::decoder::Decoder::new(std::fs::File::open(path)?)
+            let mut dec = tiff::decoder::Decoder::new(open_regular_file(path)?)
                 .with_context(|| format!("decode {}", path.display()))?;
             let (w, h) = dec.dimensions()?;
             anyhow::ensure!(
@@ -235,7 +237,7 @@ fn pixel_hash_for_path(
             }
         }
         "rgbf16" => {
-            let mut dec = tiff::decoder::Decoder::new(std::fs::File::open(path)?)
+            let mut dec = tiff::decoder::Decoder::new(open_regular_file(path)?)
                 .with_context(|| format!("decode {}", path.display()))?;
             let (w, h) = dec.dimensions()?;
             anyhow::ensure!(
@@ -261,7 +263,8 @@ fn pixel_hash_for_path(
             }
         }
         "rgba8" => {
-            let bytes = std::fs::read(path).with_context(|| format!("read {}", path.display()))?;
+            let bytes =
+                read_regular_file(path).with_context(|| format!("read {}", path.display()))?;
             let img = image::load_from_memory(&bytes)
                 .with_context(|| format!("decode {}", path.display()))?;
             anyhow::ensure!(

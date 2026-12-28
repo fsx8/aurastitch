@@ -3,20 +3,27 @@ use image::DynamicImage;
 /// Safety net: a single 16px tile cratering far below the mean indicates a
 /// localized defect (shifted seam, bad patch) even when the mean passes.
 const MIN_TILE_SSIM_GAP: f64 = 0.10;
-/// Largest difference of one color channel in one pixel.
-const MAX_ABS_RGB_DIFF: u8 = 100;
+/// Largest difference of one color channel in one pixel; today's output stays
+/// within 21.
+const MAX_ABS_RGB_DIFF: u8 = 60;
+/// A pixel with a channel this many codes off counts as clearly different.
+const LARGE_RGB_DIFF: u8 = 16;
+/// Largest share of the covered pixels that are clearly different.
+const MAX_LARGE_DIFF: f64 = 0.001;
 /// Largest shift of a channel's mean in one tile, in 8-bit codes; today's
 /// output stays within 3.3.
-const MAX_TILE_COLOR_SHIFT: f64 = 6.0;
-/// Largest shift of a channel's mean over the whole image, in 8-bit codes.
-const MAX_IMAGE_COLOR_SHIFT: f64 = 2.0;
+const MAX_TILE_COLOR_SHIFT: f64 = 4.5;
+/// Largest shift of a channel's mean over the whole image, in 8-bit codes;
+/// today's output stays within 0.3.
+const MAX_IMAGE_COLOR_SHIFT: f64 = 1.0;
 /// Alpha may differ by this many codes before a pixel counts as changed.
-const ALPHA_TOLERANCE: u8 = 16;
-/// Largest share of the covered pixels with a changed alpha.
-const MAX_ALPHA_MISMATCH: f64 = 0.005;
+const ALPHA_TOLERANCE: u8 = 4;
+/// Largest share of the covered pixels with a changed alpha; none changes in
+/// today's output.
+const MAX_ALPHA_MISMATCH: f64 = 0.001;
 /// So many changed pixels are fine in any image: some baselines cover only a
 /// few hundred.
-const MIN_ALPHA_CHANGES: u64 = 8;
+const MIN_CHANGED_PIXELS: u64 = 8;
 
 /// The baseline gate of the dataset suites. Returns the mean SSIM of the luma
 /// tiles, which the caller holds against its own floor, and fails by itself on
@@ -27,8 +34,9 @@ pub fn ssim(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<f64> {
     let color = color_and_alpha_diff(a, b)?;
     tracing::info!(
         "compared with the baseline: mean ssim {mean:.5}, min tile {min:.5}, max rgb diff {}, \
-         max color shift {:.2} in a tile and {:.2} overall, alpha changed in {} pixels",
+         {} pixels clearly different, max color shift {:.2} in a tile and {:.2} overall, alpha changed in {} pixels",
         color.max_abs_rgb,
+        color.large_diffs,
         color.max_tile_shift,
         color.image_shift,
         color.alpha_changed
@@ -39,7 +47,7 @@ pub fn ssim(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<f64> {
             gap = mean - min,
         );
     }
-    if color.alpha_changed > MIN_ALPHA_CHANGES
+    if color.alpha_changed > MIN_CHANGED_PIXELS
         && color.alpha_changed as f64 > color.covered as f64 * MAX_ALPHA_MISMATCH
     {
         anyhow::bail!(
@@ -64,6 +72,15 @@ pub fn ssim(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<f64> {
         anyhow::bail!(
             "channel regression: max abs RGB diff {} exceeds {MAX_ABS_RGB_DIFF}",
             color.max_abs_rgb
+        );
+    }
+    if color.large_diffs > MIN_CHANGED_PIXELS
+        && color.large_diffs as f64 > color.covered as f64 * MAX_LARGE_DIFF
+    {
+        anyhow::bail!(
+            "scattered defects: {} of {} pixels are more than {LARGE_RGB_DIFF} codes off",
+            color.large_diffs,
+            color.covered
         );
     }
     Ok(mean)
@@ -153,6 +170,8 @@ pub fn ssim_tiled_stats(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<(f
 struct ColorAndAlphaDiff {
     /// Largest difference of one color channel in one pixel.
     max_abs_rgb: u8,
+    /// Pixels with a channel more than [`LARGE_RGB_DIFF`] codes off.
+    large_diffs: u64,
     /// Largest shift of a channel's mean in one tile. Noise and edges that
     /// move by a fraction of a pixel cancel out in it; a wrong white balance,
     /// gain or channel order does not.
@@ -178,6 +197,7 @@ fn color_and_alpha_diff(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<Co
     }
     let (w, h) = a.dimensions();
     let mut max_abs_rgb = 0u8;
+    let mut large_diffs = 0u64;
     let mut max_tile_shift = 0f64;
     let mut alpha_changed = 0u64;
     let mut covered = 0u64;
@@ -199,10 +219,13 @@ fn color_and_alpha_diff(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<Co
                         continue;
                     }
                     n += 1;
+                    let mut largest = 0;
                     for c in 0..3 {
                         sum[c] += i64::from(pa[c]) - i64::from(pb[c]);
-                        max_abs_rgb = max_abs_rgb.max(pa[c].abs_diff(pb[c]));
+                        largest = largest.max(pa[c].abs_diff(pb[c]));
                     }
+                    max_abs_rgb = max_abs_rgb.max(largest);
+                    large_diffs += u64::from(largest > LARGE_RGB_DIFF);
                 }
             }
             for c in 0..3 {
@@ -215,6 +238,7 @@ fn color_and_alpha_diff(a: &DynamicImage, b: &DynamicImage) -> anyhow::Result<Co
     }
     Ok(ColorAndAlphaDiff {
         max_abs_rgb,
+        large_diffs,
         max_tile_shift,
         image_shift: total
             .iter()
@@ -358,8 +382,8 @@ mod tests {
         // The same, too weak to show in one tile.
         let e = error_after(|_, _, p| {
             if p[3] == 255 {
-                p[0] += 7;
-                p[1] -= 2;
+                p[0] += 3;
+                p[1] -= 1;
             }
         });
         assert!(e.contains("color regression"), "{e}");
@@ -373,6 +397,17 @@ mod tests {
             }
         });
         assert!(e.contains("channel regression"), "{e}");
+    }
+
+    /// Isolated pixels, too few per tile to move its SSIM or its mean.
+    #[test]
+    fn scattered_spikes_are_caught() {
+        let e = error_after(|x, y, p| {
+            if x % 16 == 5 && y % 16 == 5 && p[3] == 255 {
+                p[2] += 40;
+            }
+        });
+        assert!(e.contains("scattered defects"), "{e}");
     }
 
     #[test]

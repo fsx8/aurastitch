@@ -867,17 +867,16 @@ mod tests {
         assert!(report.entries[1].stable_id.starts_with("ptgui-same-name--"));
     }
 
-    /// Opt-in real-data check (mirrors the dataset-suite env-gate pattern):
+    /// Real-data check, run with `--ignored`:
     /// `PTGUI_LENSDB_IMPORT_PATH=<path to a .ptglensdb>` runs the importer
     /// against that file and asserts only structural sanity. Never runs in
     /// CI (no data committed); exists so future PTGui DB schemas can be
     /// re-verified against the local installation in seconds.
     #[test]
+    #[ignore = "needs a local lens database; set PTGUI_LENSDB_IMPORT_PATH"]
     fn real_data_check_when_env_path_set() {
-        let Ok(path) = std::env::var("PTGUI_LENSDB_IMPORT_PATH") else {
-            eprintln!("skipping: PTGUI_LENSDB_IMPORT_PATH not set");
-            return;
-        };
+        let path =
+            std::env::var("PTGUI_LENSDB_IMPORT_PATH").expect("PTGUI_LENSDB_IMPORT_PATH is not set");
         let bytes = std::fs::read(&path).expect("read PTGUI_LENSDB_IMPORT_PATH");
         let report = import_ptgui_lens_db(&bytes).expect("import real lens DB");
         println!(

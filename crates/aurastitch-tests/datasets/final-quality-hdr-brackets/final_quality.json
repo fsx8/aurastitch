@@ -33,9 +33,7 @@
   "final_height": 32,
   "final_width": 64,
   "hdr_expect": {
-    "fusion_mean_max": 254.0,
-    "fusion_mean_min": 1.0,
-    "fusion_smoke": true,
+    "check_fusion": true,
     "max_mean_rel_err": 0.1,
     "reference_bracket": 2
   },

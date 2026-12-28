@@ -425,13 +425,12 @@ mod tests {
 #[cfg(test)]
 mod real_probe {
     /// Calibration probe: run the detector over a directory of real sources.
-    /// `AURASTITCH_HIGHDR_PROBE_DIR=<dir> cargo test -p aurastitch-core --lib photometric::high_dr::real_probe -- --nocapture`
+    /// `AURASTITCH_HIGHDR_PROBE_DIR=<dir> cargo test -p aurastitch-core --lib photometric::high_dr::real_probe -- --ignored --nocapture`
     #[test]
+    #[ignore = "needs local photos; set AURASTITCH_HIGHDR_PROBE_DIR"]
     fn probe_directory_profiles() {
-        let Some(dir) = std::env::var_os("AURASTITCH_HIGHDR_PROBE_DIR") else {
-            eprintln!("AURASTITCH_HIGHDR_PROBE_DIR not set; skipping");
-            return;
-        };
+        let dir = std::env::var_os("AURASTITCH_HIGHDR_PROBE_DIR")
+            .expect("AURASTITCH_HIGHDR_PROBE_DIR is not set");
         let mut paths: Vec<_> = std::fs::read_dir(std::path::Path::new(&dir))
             .expect("read probe dir")
             .filter_map(|e| e.ok().map(|e| e.path()))

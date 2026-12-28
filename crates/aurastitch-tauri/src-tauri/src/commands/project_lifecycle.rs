@@ -1152,6 +1152,10 @@ pub(crate) fn project_reload_images(
             .lock()
             .map_err(|_| "preview cache lock poisoned".to_string())?
             .take();
+        *state_ref
+            .thumb_cache
+            .lock()
+            .map_err(|_| "thumb cache lock poisoned".to_string())? = Default::default();
         Ok(())
     })
 }

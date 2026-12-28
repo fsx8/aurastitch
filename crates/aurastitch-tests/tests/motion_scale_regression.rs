@@ -140,15 +140,6 @@ fn motion_owners(bias: &aurastitch_core::deghost::DeghostBias) -> std::collectio
         .collect()
 }
 
-/// The native canvas of this scene is about 2 MP. Solving its seam and
-/// rendering it costs minutes in a debug build, so that half of the evidence
-/// runs under the same env gate as the dataset suites.
-fn datasets_enabled() -> bool {
-    std::env::var("AURASTITCH_RUN_DATASETS")
-        .ok()
-        .is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-}
-
 struct Fixture {
     dir: tempfile::TempDir,
     cameras: Vec<CameraPose>,
@@ -242,20 +233,16 @@ fn reduced_export_keeps_one_owner_whatever_the_tile_layout() -> anyhow::Result<(
             "the seam leaves the whole subject to its owner"
         );
     }
-    if !datasets_enabled() {
-        return Ok(());
-    }
     let [small_tiles, one_tile] = render_tiles(&mut pipeline, &path, &project, [128, 1024])?;
     assert_eq!(small_tiles, one_tile);
     Ok(())
 }
 
+/// The native canvas of this scene is about 2 MP: solving its seam and
+/// rendering it costs minutes in a debug build.
 #[test]
+#[cfg_attr(not(run_datasets), ignore = "slow; set AURASTITCH_RUN_DATASETS=1")]
 fn native_export_matches_the_reduced_motion_decision() -> anyhow::Result<()> {
-    if !datasets_enabled() {
-        // Same env gate as the dataset suites: AURASTITCH_RUN_DATASETS=1.
-        return Ok(());
-    }
     let scene = fixture()?;
     let reduced_path = scene.dir.path().join("reduced.json");
     let native_path = scene.dir.path().join("native.json");

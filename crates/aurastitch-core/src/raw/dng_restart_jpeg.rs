@@ -3,7 +3,6 @@
 //! lossless scans, resetting the entropy state and pixel predictor together.
 
 use std::{
-    fs::File,
     io::{self, BufReader, Read, Seek, SeekFrom},
     path::Path,
 };
@@ -68,7 +67,7 @@ impl PrimaryDirectory {
 }
 
 pub(super) fn permits_linear_shadow_rendering(path: &Path) -> bool {
-    let Ok(file) = File::open(path) else {
+    let Ok(file) = crate::input_guard::open_regular_file(path) else {
         return false;
     };
     primary_directory(&mut BufReader::new(file))
@@ -1034,9 +1033,8 @@ mod tests {
     #[test]
     #[ignore = "needs local RAW files; set AURASTITCH_RAW_PARITY_LIST"]
     fn dng_decoder_matches_rawloader_on_listed_files() {
-        let Ok(list) = std::env::var("AURASTITCH_RAW_PARITY_LIST") else {
-            return;
-        };
+        let list = std::env::var("AURASTITCH_RAW_PARITY_LIST")
+            .expect("AURASTITCH_RAW_PARITY_LIST is not set");
         let paths: Vec<String> = std::fs::read_to_string(list)
             .unwrap()
             .lines()

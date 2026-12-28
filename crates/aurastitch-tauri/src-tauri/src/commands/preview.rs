@@ -128,8 +128,9 @@ pub(crate) async fn load_image_preview(
 /// current lens assumption — identity rotation plus the image's lens group
 /// `LensParams` (or the FOV heuristic focal when the image has no lens
 /// group). The rendered thumb is cached in-process, keyed on the source
-/// path, thumb size and the effective pose (which embeds the lens state),
-/// so a lens edit invalidates it by changing the key.
+/// path, its size and modification time, thumb size and the effective pose
+/// (which embeds the lens state), so a lens edit or a replaced file
+/// invalidates it by changing the key.
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) async fn image_render_warped_thumb(
     state: tauri::State<'_, AppState>,
@@ -166,8 +167,9 @@ pub(crate) async fn image_render_warped_thumb(
 
     let max_dimension = max_dimension.unwrap_or(160);
     let cache_key = format!(
-        "{}|{max_dimension}|{:?}|{:?}|{:?}",
+        "{}|{:?}|{max_dimension}|{:?}|{:?}|{:?}",
         path.display(),
+        aurastitch_project::file_stamp(&path),
         pose.rotation,
         pose.focal_length_px,
         pose.lens

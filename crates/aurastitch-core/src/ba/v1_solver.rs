@@ -177,16 +177,16 @@ pub fn solve_observations_tracks_v1(
         }
         usable_pairs += from.len();
 
-        let rot_a_to_b = if from.len() >= 2 {
-            kabsch_rotation_weighted(&from, &to, &w)?
-        } else {
-            sparse_identity_pairs.push((a, b));
-            Matrix3::identity()
-        };
-
         // Only points with a bearing measured the rotation: counting the raw
-        // observations let a pair without any outrank a measured one.
-        let weight = from.len().min(u32::MAX as usize) as u32;
+        // observations let a pair without any outrank a measured one. Points
+        // in one spot measure no more than a single one does.
+        let (rot_a_to_b, weight) = match kabsch_rotation_weighted(&from, &to, &w) {
+            Ok(rotation) => (rotation, from.len().min(u32::MAX as usize) as u32),
+            Err(_) => {
+                sparse_identity_pairs.push((a, b));
+                (Matrix3::identity(), from.len().min(1) as u32)
+            }
+        };
         edges.push(PairAccum {
             a,
             b,
@@ -197,7 +197,7 @@ pub fn solve_observations_tracks_v1(
 
     if !sparse_identity_pairs.is_empty() {
         tracing::warn!(
-            "{} of {} image-pair rotations approximated with identity because fewer than 2 shared tracks are available: {:?}",
+            "{} of {} image-pair rotations approximated with identity because they share fewer than 2 separate points: {:?}",
             sparse_identity_pairs.len(),
             edges.len(),
             sparse_identity_pairs

@@ -414,6 +414,26 @@ impl CaseResult {
         }
     }
 
+    /// A render that solves the cameras again draws another geometry than the
+    /// one `align` reported. That fails unless the golden was accepted so.
+    fn check_solution_reuse(&mut self, golden: &Value, reused: bool) {
+        let expected = golden["camera_solution_reused_at_render"] != false;
+        if expected && !reused {
+            self.failures.push(
+                "render: solved the cameras again instead of using the stored solution".into(),
+            );
+        } else if !expected {
+            self.notes.push(
+                if reused {
+                    "render uses the stored solution again: `accept` the case to require it"
+                } else {
+                    "render solves the cameras again, as accepted"
+                }
+                .into(),
+            );
+        }
+    }
+
     /// Notes known failures of `stage` whose check passes again.
     fn note_xpass(&mut self, c: &Value, stage: &str) {
         for (k, v) in c["known_failures"].as_object().into_iter().flatten() {
@@ -599,10 +619,7 @@ fn run_case(
         let (secs, log) = export(exe, &dir.join(s(c, "project")), &png, &out.join("cache"))?;
         r.render_s = Some(secs);
         let _ = fs::remove_dir_all(out.join("cache"));
-        if !log.contains("using persisted project camera solution") {
-            r.notes
-                .push("render re-solved the camera solution (stored solution not reused)".into());
-        }
+        r.check_solution_reuse(golden, solution_reused(&log));
         let got = image::open(&png).with_context(|| format!("decode {}", png.display()))?;
         let golden_png = dir.join(s(golden, "file"));
         if sha256_file(&golden_png)? != s(golden, "sha256") {
@@ -622,6 +639,11 @@ fn run_case(
         )?);
     }
     Ok(r)
+}
+
+/// Whether an export (its log) used the camera solution of the project.
+fn solution_reused(log: &str) -> bool {
+    log.contains("using persisted project camera solution")
 }
 
 fn gate(gates: &Value, k: &str, default: f64) -> f64 {
@@ -1282,7 +1304,7 @@ fn accept(corpus: &Path, exe: &Path, m: &mut Manifest, id: &str, render_only: bo
     };
     fs::rename(&new_golden, &golden)?;
     fs::rename(&new_project, &project_path)?;
-    let reused = log.contains("using persisted project camera solution");
+    let reused = solution_reused(&log);
     let (w, h) = image::image_dimensions(&golden)?;
     let reproj = project["camera_solution"]["mean_reprojection_error_px"].as_f64();
     let commit = Command::new("git")
@@ -1601,6 +1623,22 @@ mod known_failure_tests {
         r.at_most(&case, "align_max_tilt_deg", 0.1, 0.2, "tilt");
         r.note_xpass(&case, "align");
         assert!(r.failures.is_empty() && r.notes[0].starts_with("XPASS align_max_tilt_deg"));
+    }
+
+    #[test]
+    fn a_new_solve_at_render_fails_unless_accepted() {
+        let check = |golden: Value, reused| {
+            let mut r = CaseResult::default();
+            r.check_solution_reuse(&golden, reused);
+            (r.failures.len(), r.notes.len())
+        };
+        let reuses = json!({ "camera_solution_reused_at_render": true });
+        let solves = json!({ "camera_solution_reused_at_render": false });
+        assert_eq!(check(reuses.clone(), true), (0, 0));
+        assert_eq!(check(reuses, false), (1, 0));
+        assert_eq!(check(json!({}), false), (1, 0));
+        assert_eq!(check(solves.clone(), false), (0, 1));
+        assert_eq!(check(solves, true), (0, 1));
     }
 
     #[test]

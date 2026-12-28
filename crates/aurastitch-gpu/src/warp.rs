@@ -1842,15 +1842,17 @@ mod p3_allocation_fallback_tests {
                     },
                     ..Default::default()
                 })
-                .await?;
+                .await
+                .map_err(|e| anyhow::anyhow!("request_device failed: {e}"))?;
             Ok((device, queue))
         });
-        let Ok((device, queue)) = result else {
-            // No adapter on this host: the test self-skips (recorded, not a
-            // silent pass — the CI gpu job gates execution where adapters
-            // exist).
-            eprintln!("P3 allocation test: no wgpu adapter; skipping");
-            return;
+        let (device, queue) = match result {
+            Ok(gpu) => gpu,
+            Err(e) if crate::render_kernels::is_adapter_absent(&e) => {
+                eprintln!("P3 allocation test: no wgpu adapter; skipping");
+                return;
+            }
+            Err(e) => panic!("P3 allocation test: {e:#}"),
         };
         let sampler = WarpSampler::new(device.clone(), queue).expect("pipeline under tiny limits");
 

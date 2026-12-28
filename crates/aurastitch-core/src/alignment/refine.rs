@@ -338,11 +338,6 @@ fn huber(e: f64, delta: f64) -> (f64, f64) {
     }
 }
 
-/// Cost charged for a transfer that does not project (behind the camera or
-/// outside the lens domain): a fixed large residual, so the cost stays
-/// comparable between iterations.
-const INVALID_RESIDUAL_PX: f64 = 200.0;
-
 struct Problem<'a> {
     sizes: &'a [(u32, u32)],
     obs: &'a [Observation],
@@ -421,10 +416,15 @@ impl Problem<'_> {
         out
     }
 
+    /// A transfer that does not project (behind the camera or outside the lens
+    /// domain) counts as in [`mean_error`]: it must cost more than any outlier,
+    /// or folding one away would look like progress.
     fn cost(&self, residuals: &[Option<[f64; 2]>], intr: Intrinsics) -> f64 {
         let mut c = 0.0;
         for r in residuals {
-            let e = r.map_or(INVALID_RESIDUAL_PX, |r| (r[0] * r[0] + r[1] * r[1]).sqrt());
+            let e = r.map_or(crate::ba::INVALID_REPROJECTION_ERROR_PX, |r| {
+                (r[0] * r[0] + r[1] * r[1]).sqrt()
+            });
             c += huber(e, self.cfg.huber_px).1;
         }
         c + self.prior_cost(intr)
@@ -850,5 +850,27 @@ mod tests {
         assert!((solve(0.0) - 1.0).abs() < 1e-6);
         assert!(solve(1e-4) > 1.049);
         assert!((solve(10.0) - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn folding_an_outlier_away_costs_more_than_keeping_it() {
+        let intr = Intrinsics {
+            f: 1000.0,
+            k1: 0.0,
+            k2: 0.0,
+        };
+        let problem = Problem {
+            sizes: &[],
+            obs: &[],
+            root: 0,
+            cfg: RefineConfig::default(),
+            rot_index: Vec::new(),
+            n_rot: 0,
+            n_intr: 3,
+            rc2: 1.0,
+            ln_f0: intr.f.ln(),
+        };
+        let outlier = problem.cost(&[Some([0.0, 5000.0])], intr);
+        assert!(problem.cost(&[None], intr) > outlier);
     }
 }

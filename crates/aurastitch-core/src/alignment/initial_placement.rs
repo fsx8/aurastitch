@@ -5,9 +5,10 @@
 
 use crate::alignment::matching::ControlPointMatch;
 use crate::alignment::metadata_placement::{
-    apply_auto_level, apply_priors_to_cameras, auto_level_plan, AutoLevelPlan,
-    MetadataPlacementConfig,
+    apply_auto_level, apply_priors_to_cameras, auto_level_plan, connected_components,
+    AutoLevelPlan, MetadataPlacementConfig,
 };
+use crate::alignment::pairs::ImagePair;
 use crate::types::{CameraPose, Observation, ObservationsV1};
 use nalgebra::Matrix3;
 use serde::{Deserialize, Serialize};
@@ -647,7 +648,9 @@ impl InitialPlacement {
     /// Robustness pass for degenerate far-pair observations: score every
     /// observation against the given (boundary) solution and drop gross
     /// outliers (> 20x the median residual). Returns None when nothing is
-    /// dropped (the common, healthy case).
+    /// dropped (the common, healthy case), and when the rest no longer connects
+    /// images that were connected: the solve would put those at the identity
+    /// and leave them out of the error it reports.
     fn drop_inconsistent_observations(
         observations: &ObservationsV1,
         solution: &crate::types::BundleResultV1,
@@ -682,6 +685,18 @@ impl InitialPlacement {
             .filter(|(_, r)| **r <= threshold)
             .map(|(o, _)| o.clone())
             .collect();
+        let components = |obs: &ObservationsV1| {
+            let pairs = obs
+                .observations
+                .iter()
+                .map(|o| ImagePair::new(o.image_i, o.image_j))
+                .collect();
+            connected_components(obs.image_sizes.len() as u32, &pairs).len()
+        };
+        if components(&cleaned) > components(observations) {
+            tracing::info!("robust BA rescue: skipped, dropping outliers would strand an image");
+            return None;
+        }
         tracing::info!(
             "robust BA rescue: dropped {}/{} outlier observations (median {:.2}px, threshold {:.2}px)",
             residuals.len() - kept,
@@ -971,6 +986,21 @@ mod tests {
         let cleaned = InitialPlacement::drop_inconsistent_observations(&obs, &boundary, hi)
             .expect("rescue must drop the false 0-2 observations");
         assert_eq!(cleaned.observations.len(), 60);
+
+        // With the false pair as image 2's only connection, dropping it would
+        // leave that image at the identity without a word.
+        let mut stranded = obs.clone();
+        stranded
+            .observations
+            .retain(|o| (o.image_i, o.image_j) != (1, 2));
+        let mut near = cleaned.clone();
+        for cam in &mut near.initial_cameras {
+            cam.focal_length_px = f * 1.01;
+        }
+        let near = crate::ba::solve_observations_v1(&near, Default::default()).unwrap();
+        assert!(
+            InitialPlacement::drop_inconsistent_observations(&stranded, &near, f * 1.01).is_none()
+        );
 
         // The cleaned set solves to a small error at the healthy focal, and
         // the contaminated set cannot match it at any focal.

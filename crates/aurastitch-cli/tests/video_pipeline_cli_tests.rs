@@ -375,6 +375,7 @@ fn video_encode_runs_if_ffmpeg_is_available() {
         .output()
         .is_ok_and(|o| o.status.success());
     if !ok {
+        eprintln!("skipping: ffmpeg is not installed");
         return;
     }
 

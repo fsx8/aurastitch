@@ -2181,7 +2181,7 @@ pub mod tests {
         let res = gpu_blend_apply_validity_soft_mask_matches_cpu();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }
@@ -2342,7 +2342,7 @@ pub mod tests {
         let res = gpu_blend_prepared_short_validity_set_clips_per_image();
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            if msg.contains("no wgpu adapter available") || msg.contains("request_device failed") {
+            if crate::render_kernels::is_adapter_absent(&e) {
                 eprintln!("skipping gpu test: {msg}");
                 return;
             }

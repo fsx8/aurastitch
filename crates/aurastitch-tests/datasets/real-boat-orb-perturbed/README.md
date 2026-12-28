@@ -26,7 +26,7 @@ quality-lab pipeline with a materially perturbed pure-Rust ORB
 
 Gates (see `quality_lab.json`):
 
-- alignment success, BA convergence, and mean reprojection <= 4 px
+- alignment success, BA convergence, and mean reprojection <= 2.2 px
   (measured 1.34 px);
 - `ssim_reference`: the rendered panorama must reach mean tiled SSIM >= 0.75
   against the canonical `real-boat` baseline, compared at 1/8 downscale over
@@ -37,4 +37,4 @@ Gates (see `quality_lab.json`):
   at the standard 0.99 floor guards this variant against drift.
 
 Runs in the default build (pure-Rust ORB) and is wired into the every-push
-`real-photo-gates` CI job.
+`datasets` CI job.

@@ -238,9 +238,9 @@ pub fn redact_hook_bundle_bytes(name: &str, bytes: &[u8], redact_paths: bool) ->
 }
 
 /// Redacted `project.json` variant for shared support bundles
-/// (`support-bundle --redact-paths`): image/mask/seam-constraint asset
-/// references collapse to basenames and the export-embedding GPS fix is
-/// dropped (O5: source filenames and `metadata.gps` are the
+/// (`support-bundle --redact-paths`): image, mask, patch layer, lens profile
+/// and seam-constraint references collapse to basenames and the
+/// export-embedding GPS fix is dropped (O5: source filenames and `metadata.gps` are the
 /// user-identifying payload). The rest of the project stays verbatim —
 /// cameras, control points and settings are what make a bundle reproducible.
 pub fn redacted_project_bytes(
@@ -254,9 +254,40 @@ pub fn redacted_project_bytes(
     let mut pr = project.clone();
     for img in &mut pr.images {
         img.image.path = basename_only(&img.image.path);
+        // Notes about unreadable metadata name the file, in the text as well.
+        for issue in [&mut img.exif, &mut img.source_metadata]
+            .into_iter()
+            .flatten()
+            .flat_map(|summary| &mut summary.issues)
+        {
+            let name = basename_only(Path::new(&issue.path));
+            let name = name.to_string_lossy();
+            issue.message = issue.message.replace(&issue.path, &name);
+            issue.path = name.into_owned();
+        }
     }
     for mr in pr.masks.values_mut() {
         mr.path = basename_only(&mr.path);
+    }
+    for patch in &mut pr.patches {
+        if let aurastitch_core::patch::PatchSource::ExternalLayer {
+            rgb_path,
+            alpha_path,
+            ..
+        } = &mut patch.source
+        {
+            *rgb_path = basename_only(rgb_path);
+            *alpha_path = alpha_path.as_deref().map(basename_only);
+        }
+    }
+    for profile in &mut pr.lens_profiles {
+        use aurastitch_project::lens_profiles::LensProfileSourceV1 as Source;
+        match &mut profile.source {
+            Source::Manual => {}
+            Source::OpenCv { path } | Source::AuraExchange { path } => {
+                *path = path.as_deref().map(basename_only);
+            }
+        }
     }
     if let Some(sc) = pr.seam_constraints.as_mut() {
         sc.layer.path = basename_only(&sc.layer.path);
@@ -451,6 +482,56 @@ mod tests {
                 .starts_with("seam_constraints_"),
             "sidecar ref basenamed: {redacted}"
         );
+    }
+
+    #[test]
+    fn redacted_project_basenames_patch_layers_and_lens_profiles() {
+        let mut project: aurastitch_project::AuraProjectV1 =
+            serde_json::from_value(serde_json::json!({
+                "version": 1,
+                "images": [{"id": 0, "image": {"path": "a.jpg"}, "exif": {
+                    "has_exif": true,
+                    "issues": [{
+                        "path": "/Users/alex/private/a.jpg",
+                        "field": "orientation",
+                        "source": "xmp",
+                        "message": "/Users/alex/private/a.jpg: malformed orientation",
+                    }],
+                }}],
+                "patches": [{
+                    "id": "p1",
+                    "name": "Layer",
+                    "enabled": true,
+                    "region": {"x": 0, "y": 0, "width": 4, "height": 4},
+                    "source": {
+                        "type": "external_layer",
+                        "rgb_path": "/Users/alex/private/sky.tif",
+                        "alpha_path": "/Users/alex/private/sky_alpha.png",
+                    },
+                }],
+            }))
+            .unwrap();
+        let group = aurastitch_core::lens::grouping::infer_lens_groups(
+            &[(40, 30)],
+            &[None],
+            &Default::default(),
+        )
+        .0
+        .remove(0);
+        let profile = serde_json::from_value(serde_json::json!({
+            "version": 1,
+            "id": "l1",
+            "name": "Lens",
+            "kind": group.kind,
+            "params": group.params,
+            "source": {"type": "open_cv", "path": "/Users/alex/private/calib.json"},
+        }));
+        project.lens_profiles.push(profile.unwrap());
+        let text = String::from_utf8(redacted_project_bytes(&project).unwrap()).unwrap();
+        assert!(!text.contains("alex"), "{text}");
+        for name in ["sky.tif", "sky_alpha.png", "calib.json"] {
+            assert!(text.contains(name), "{name} is kept: {text}");
+        }
     }
 
     /// The OCIO config reference is usually an absolute path under the user's

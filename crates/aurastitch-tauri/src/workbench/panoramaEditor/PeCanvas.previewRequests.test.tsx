@@ -91,6 +91,17 @@ describe("PE preview request ownership", () => {
     expect(p.onSettleFrameSettled).toHaveBeenCalledTimes(1);
     view.unmount();
   });
+  it("does not render again when only the solved gains and seam change", async () => {
+    mocks.fetch.mockResolvedValue({ url: "blob:a", width: 1, height: 1 });
+    const p = props();
+    const view = render(<PeCanvas {...p} />);
+    await tick();
+    view.rerender(<PeCanvas {...p} extras={{ gains: { "0": [2, 2, 2] }, seam: null }} />);
+    await tick();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
   it("revokes a late frame after unmount without notifying the session", async () => {
     const first = deferred();
     mocks.fetch.mockReturnValue(first.promise);

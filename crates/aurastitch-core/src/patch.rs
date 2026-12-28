@@ -258,10 +258,11 @@ pub fn load_external_layer_image(
         if ext != "tif" && ext != "tiff" && ext != "dng" {
             return Ok(None);
         }
-        let mut dec = match tiff::decoder::Decoder::new(std::fs::File::open(path)?) {
-            Ok(d) => d,
-            Err(_) => return Ok(None),
-        };
+        let mut dec =
+            match tiff::decoder::Decoder::new(crate::input_guard::open_regular_file(path)?) {
+                Ok(d) => d,
+                Err(_) => return Ok(None),
+            };
         let (w, h) = dec.dimensions()?;
         if w == 0 || h == 0 {
             anyhow::bail!("external layer image has invalid dimensions: {}x{}", w, h);

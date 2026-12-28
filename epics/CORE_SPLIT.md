@@ -7,7 +7,7 @@ slice can ship alone and leaves the workspace green.
 
 ## Why
 
-`crates/aurastitch-core` is 132k of the workspace's ~321k lines in one
+`crates/aurastitch-core` has about 129k lines of `src/` in one
 crate. Measured on Apple M1 (2026-12-11, warm incremental): a one-line
 body edit in core rechecks dependents of the CLI in 7.3s vs 2.3s for a
 CLI-local edit, and core test/clippy units are the largest single-crate
@@ -21,37 +21,48 @@ Note the limits: warm `cargo check -p aurastitch-core --lib` is already
 remaining structural costs (dependent rechecks, clippy/test link units,
 cold-build parallelism), not check latency.
 
-## Coupling audit (2026-12-11, `crate::` reference counts)
+## Coupling audit (2026-12-27)
 
-Top-level modules, LOC / outbound refs to other core modules / inbound:
+Lines of `src/` per top-level module: alignment 18.0k, export 14.1k,
+final_render_quality 11.2k, photometric 9.0k, seam 8.2k, render 7.6k, ba 7.1k,
+blend 6.7k, raw 6.3k, color 4.2k, deghost 3.8k, hdr 2.8k, exif 2.5k,
+panorama 2.4k, lens 2.3k, input 2.3k, fill 2.2k, observations 1.7k.
 
-- alignment 16499 / 83 / 10 — export 14092 / 135 / 12 — final_render_quality
-  10051 / 390 / 14 — photometric 8509 / 115 / 35 — seam 8341 / 92 / 30 —
-  blend 7012 / 20 / 89 — render 5817 / 85 / 144 — ba 5456 / 126 / 42 —
-  color 4222 / 5 / 275 — raw 4123 / 20 / 25 — deghost 3516 / 69 / 8 —
-  hdr 2787 / 13 / 51 — exif 2494 / 2 / 111 — panorama 2319 / 31 / 173 —
-  lens 2302 / 3 / 209 — fill 2229 / 10 / 59 — input 2136 / 96 / 41 —
-  observations 1738 / 20 / 15 — types 333 / 11 / 109 — error 52 / 0 / 0
-  (inbound counted via `crate::Error` missed the scan; `Error` is in fact
-  referenced workspace-wide).
+Dependencies below are those of non-test code. Read `use crate::{…}` groups and
+the root re-exports (`crate::Error`, `crate::Projection`) when checking them; a
+search for `crate::<module>::` alone misses both.
 
-No large module is a clean leaf. The blockers are foundation types:
-
-- `error::Error` (self-contained except `image::ImageError`) is the return
-  type of lens/exif/color-adjacent APIs (`lens/defish.rs`,
-  `lens/fisheye.rs`, `exif.rs`).
-- `types::Projection` is used by `color/local_contrast.rs`.
-- `lens/model.rs` embeds `photometric::vignetting::VignettingParams` and
-  `color::ChromaticAberrationParams` — lens <-> color/photometric cycle.
-- `color/ca/{estimate,model}.rs` use `lens::LensParams`;
-  `color/ca/estimate.rs` uses `seam::cost::sample_bilinear_f32`;
-  `color/local_contrast.rs` uses `blend::{box_blur_weights,
-  bright_handoff::local_extrema}` and `panorama::EditorState`.
-- `exif.rs` uses `raw::RawProcessor::is_raw_extension`,
-  `input::is_heif_extension`, and returns `input` analysis types.
-- `ba/straightening.rs` uses
-  `alignment::metadata_placement::apply_world_rotation` while `alignment` uses
-  `ba`. Move that function to a lower module before extracting either.
+- No dependency on other core modules: `error` (only `image::ImageError`),
+  `input_guard`, `dither`, `euler`. The tests of the last three call into
+  `input`, `color` and `panorama`; those tests stay in core or move to an
+  integration test.
+- `input_guard` is used across core, among others by `exif.rs`, `color/icc.rs`
+  and `color/ocio.rs`, so it has to move with the foundations.
+- `types`: the leaf enums and structs are free, but `StitchParams` names
+  `control_points`, `photometric`, `hdr`, `raw`; `CameraPose` names
+  `lens::LensParams` and `color::ChromaticAberrationParams`; `BundleResultV2`
+  names `lens::LensGroup`. These are struct fields, not conversions.
+- `control_points` uses `error` and `types` (`CameraPose`, and
+  `BundleResultV1` which holds it), so it can only follow `lens`.
+- `control_point_table` uses `observations`, which uses `ba`, `alignment`,
+  `lens`, `metrics` and `control_points`.
+- `flow` uses `panorama`, `localwarp`, `render`, `photometric` and `types`.
+- `exif` uses `raw::RawProcessor::is_raw_extension`,
+  `input::is_heif_extension`, `input_guard` and `error`.
+- `lens` uses `exif::ExifSummary` (`grouping.rs`), and `lens/model.rs` embeds
+  `photometric::vignetting::VignettingParams` and
+  `color::ChromaticAberrationParams`: a lens <-> color/photometric cycle.
+- `color` uses `lens`, `seam::cost::sample_bilinear_f32` (`ca/estimate.rs`),
+  `blend::{box_blur_weights, bright_handoff::local_extrema}`,
+  `panorama::EditorState` and `Projection` (`local_contrast.rs`).
+  `local_contrast` and `icc::apply_input_profile` are `pub(crate)` and called
+  from modules that stay in core, so both would have to become `pub`.
+- `render` and `seam` use each other: `render` takes `SeamMap` and samplers from
+  `seam::cost`; `seam` takes `MaskImage`, `warp_grid` and `bearing_from_pixel`
+  from `render`.
+- `ba` and `alignment` use each other: `ba/straightening.rs` takes
+  `apply_world_rotation`, `rotation_leveling_up_to_world_up` and
+  `AUTO_LEVEL_MIN_TILT_DEG` from `alignment::metadata_placement`.
 
 ## Staged slices (in dependency order)
 
@@ -60,26 +71,26 @@ aurastitch_<name> as <name>;`) so `crate::<name>::…` and
 `aurastitch_core::<name>::…` paths keep working unchanged downstream;
 no logic changes; no pixel-affecting changes.
 
-1. **Foundations** — extract `error` + the leaf types of `types`
-   (`Projection`, `FeatureDetector`, …) into `aurastitch-foundation`
-   (deps: serde, thiserror, image only for `ImageError`). Break the
-   `types` -> photometric/hdr/lens/raw/color edges first by moving those
-   conversion impls to the owning modules in core.
-2. **Utility leaves** — `dither` (547 LOC, outbound: color only),
-   `euler`, `flow`, `control_points`/`control_point_table` after slice 1.
-3. **exif** — after slice 1; move/duplicate the two extension predicates
+1. **Foundations** — extract `error`, `input_guard` and the leaf types of
+   `types` (`Projection`, `FeatureDetector`, …) into `aurastitch-foundation`
+   (deps: serde, thiserror, image). `StitchParams`, `CameraPose` and the result
+   types that hold lenses stay in `aurastitch_core::types`, which re-exports the
+   leaf types.
+2. **Utility leaves** — `dither` and `euler`. Nothing else qualifies yet.
+3. **exif** — after slice 1; move the two extension predicates
    (`is_raw_extension`, `is_heif_extension`) into foundation or exif.
 4. **lens** — after slices 1+3; move `VignettingParams` and
-   `ChromaticAberrationParams` to foundation (or lens) to break the
-   lens <-> color/photometric cycle. `bearing_from_pixel_yup` and
-   `bearing_to_pixel_yup` need to become public.
+   `ChromaticAberrationParams` to foundation (or lens) to break the cycle.
+   `bearing_from_pixel_yup` and `bearing_to_pixel_yup` need to become public.
+   `CameraPose` and `control_points` can follow.
 5. **color** — after slice 4; relocate `sample_bilinear_f32`, box-blur
-   weights/local extrema, and the `EditorState` use (view-transform
-   params should take plain values, not the editor struct).
+   weights/local extrema, and the `EditorState` use (view-transform params
+   should take plain values, not the editor struct).
 6. **Giants last** — `alignment`, `export`, `final_render_quality`,
-   `photometric`, `seam`, `blend`, `render`, `ba`: split only along the
-   seams the earlier slices expose; expect internal interface crates
-   (e.g. a render-primitives crate) rather than one move per module.
+   `photometric`, `seam`, `blend`, `render`, `ba`, and with them `flow`,
+   `observations` and `control_point_table`. Break the two cycles first: what
+   `seam` and `render` share goes into a render-primitives crate, and the three
+   leveling items move below both `ba` and `alignment`.
 
 ## Per-slice gates
 
