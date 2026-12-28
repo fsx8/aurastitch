@@ -60,6 +60,7 @@ fn base_project(_project_dir: &std::path::Path) -> AuraProjectV1 {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             ProjectImageV1 {
                 id: 1,
@@ -86,6 +87,7 @@ fn base_project(_project_dir: &std::path::Path) -> AuraProjectV1 {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),

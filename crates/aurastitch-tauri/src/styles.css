@@ -8,15 +8,15 @@
 /* ---------------------------------------------------------------------------
    DaisyUI theme for the surfaces that are not built from the workbench
    widgets. It uses the workbench colors (src/workbench/theme.css), so both
-   read as one app: neutral grey layers, the chosen accent, soft corners.
+   read as one app: neutral grey layers, one blue accent, soft corners.
    Status hues (success/warning/error) carry workflow readiness only; info is
-   grey, because blue may be the accent.
+   grey, because blue is the accent.
 
    Token roles (both themes):
    - base-100      window background
    - base-200      panel surface: cards, inspector sections, tables
    - base-300      elevated/inset: hover pills, wells, active rows
-   - primary       the chosen accent, in the step that reads as text
+   - primary       the accent, in the step that reads as text
    --------------------------------------------------------------------------- */
 @plugin "daisyui/theme" {
   name: "dark";
@@ -82,24 +82,6 @@
   --border: 1px;
   --depth: 0;
   --noise: 0;
-}
-
-/* A state never looks like the accent (see "Accents" in theme.css). */
-html[data-accent="pink"] {
-  --color-error: oklch(70% 0.17 42);
-  --color-error-content: oklch(89% 0.03 42);
-}
-html[data-theme="light"][data-accent="pink"] {
-  --color-error: oklch(50% 0.15 42);
-  --color-error-content: oklch(96% 0.01 42);
-}
-html[data-accent="orange"] {
-  --color-warning: oklch(86% 0.15 104);
-  --color-warning-content: oklch(90% 0.06 104);
-}
-html[data-theme="light"][data-accent="orange"] {
-  --color-warning: oklch(52% 0.11 104);
-  --color-warning-content: oklch(25% 0.03 104);
 }
 
 @theme {

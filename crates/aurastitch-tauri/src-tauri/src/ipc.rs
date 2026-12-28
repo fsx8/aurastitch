@@ -588,9 +588,21 @@ pub const POLICIES: &[CommandPolicy] = &[
         risk: CommandRisk::FilesystemMutation,
         requires_user_path: true,
     },
+    CommandPolicy {
+        command: "editor_reframe",
+        capability: CommandCapability::ProjectEdit,
+        risk: CommandRisk::ProjectMutation,
+        requires_user_path: false,
+    },
     // ---- Jobs / batch ----
     CommandPolicy {
         command: "job_start_align",
+        capability: CommandCapability::ExportCreate,
+        risk: CommandRisk::ProjectMutation,
+        requires_user_path: false,
+    },
+    CommandPolicy {
+        command: "job_start_closer_search",
         capability: CommandCapability::ExportCreate,
         risk: CommandRisk::ProjectMutation,
         requires_user_path: false,
@@ -945,6 +957,7 @@ pub const SAFE_NO_POLICY_COMMANDS: &[&str] = &[
     "cp_list",
     "cp_add",
     "cp_delete",
+    "cp_delete_many",
     "cp_delete_all",
     "cp_delete_worst",
     "cp_cleanup_non_adjacent",
@@ -956,6 +969,8 @@ pub const SAFE_NO_POLICY_COMMANDS: &[&str] = &[
     "project_apply_hdr_exposure_dropper",
     "mask_get_overlay",
     "seam_constraint_get_overlay",
+    "seam_spot_candidates",
+    "project_defaults",
     "mask_suggest_semantic_plugin_ids",
     "mask_suggest_deghost_exclude_get_overlay",
     "mask_suggest_semantic_get_overlay",

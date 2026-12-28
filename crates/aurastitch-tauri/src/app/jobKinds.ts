@@ -8,6 +8,7 @@
 export const JOB_KINDS = {
   alignImages: "align_images",
   optimize: "optimize",
+  closerSearch: "closer_search",
   createPanorama: "create_panorama",
   snapshotExport: "snapshot_export",
   exportBottomFace: "export_bottom_face",
@@ -23,7 +24,11 @@ export const JOB_KINDS = {
  * the updated project state (`solution_stale` clears, the PE/dock/panel
  * refetch) exactly as it does for an align job.
  */
-export const ALIGN_JOB_KINDS: string[] = [JOB_KINDS.alignImages, JOB_KINDS.optimize];
+export const ALIGN_JOB_KINDS: string[] = [
+  JOB_KINDS.alignImages,
+  JOB_KINDS.optimize,
+  JOB_KINDS.closerSearch,
+];
 
 /** Job kinds that produce a rendered output. */
 export const RENDER_JOB_KINDS: string[] = [

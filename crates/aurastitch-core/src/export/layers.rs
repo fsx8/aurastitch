@@ -397,6 +397,7 @@ mod tests {
             seam: crate::final_render_quality::SeamEnable::Off,
             seam_mode: crate::final_render_quality::SeamMode::Simple,
             seam_align: false,
+            seam_level: false,
             seam_params: crate::seam::SeamParams::default(),
             priorities: None,
             blend_priorities: None,

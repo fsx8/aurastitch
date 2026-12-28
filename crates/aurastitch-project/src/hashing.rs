@@ -206,11 +206,7 @@ pub fn refresh_image_hash_identities(
             Err(_) => {
                 // Source missing/unreadable: drop the recorded identity so
                 // nothing downstream can treat the stale digest as current.
-                summary.invalidated += 1;
-                summary.invalidated_paths.push(abs.clone());
-                info.image.content_hash = None;
-                info.image.hash_mtime = None;
-                info.image.hash_size = None;
+                drop_identity(info, &abs, &mut summary);
                 continue;
             }
         };
@@ -220,11 +216,7 @@ pub fn refresh_image_hash_identities(
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| image_mtime_key(&d));
         let Some(mtime) = mtime else {
-            summary.invalidated += 1;
-            summary.invalidated_paths.push(abs.clone());
-            info.image.content_hash = None;
-            info.image.hash_mtime = None;
-            info.image.hash_size = None;
+            drop_identity(info, &abs, &mut summary);
             continue;
         };
         let size = stat.len();
@@ -252,15 +244,29 @@ pub fn refresh_image_hash_identities(
                 // Could not verify the current bytes (e.g. permissions,
                 // EISDIR, transient I/O): safe failure — drop the digest
                 // instead of silently reusing it as if current.
-                summary.invalidated += 1;
-                summary.invalidated_paths.push(abs.clone());
-                info.image.content_hash = None;
-                info.image.hash_mtime = None;
-                info.image.hash_size = None;
+                drop_identity(info, &abs, &mut summary);
             }
         }
     }
     summary
+}
+
+/// The bytes of an included source could not be verified. The digest of a
+/// photo that is left out stays: nothing reads its pixels, and losing it would
+/// make the positions of all the others look old.
+fn drop_identity(
+    info: &mut crate::ProjectImageV1,
+    path: &Path,
+    summary: &mut ImageHashRefreshSummaryV1,
+) {
+    if !info.enabled {
+        return;
+    }
+    summary.invalidated += 1;
+    summary.invalidated_paths.push(path.to_path_buf());
+    info.image.content_hash = None;
+    info.image.hash_mtime = None;
+    info.image.hash_size = None;
 }
 
 /// True when [`ImageRef`]'s recorded identity was produced by a hash

@@ -7,7 +7,7 @@ import { ShortcutsDialog } from "../components/ShortcutsDialog";
 import { useI18n, useTr } from "../i18n";
 import { fileName } from "../lib/tabShared";
 import { appSetWindowTitle, hasDesktopRuntime } from "../runtime";
-import { useAppAccent, useAppTheme } from "../theme";
+import { useAppTheme } from "../theme";
 import type { UiMode } from "../uiMode";
 import { JobProgressDialog } from "../workbench/dialogs/JobProgressDialog";
 import { PreferencesDialog } from "../workbench/dialogs/PreferencesDialog";
@@ -124,7 +124,6 @@ export function AppShell({ launchContext = null }: AppShellProps) {
 
   // Unset follows the system.
   useAppTheme(effectivePreferences.theme, state !== null);
-  useAppAccent(effectivePreferences.accent, state !== null);
 
   const tabStorageKey = `aurastitch.tab.${projectKey}`;
   const uiMode = effectivePreferences.ui_mode;

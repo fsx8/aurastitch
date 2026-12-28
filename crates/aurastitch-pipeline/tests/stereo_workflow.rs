@@ -46,6 +46,7 @@ fn proj_img(id: u32, path: &str) -> aurastitch_project::ProjectImageV1 {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }
 

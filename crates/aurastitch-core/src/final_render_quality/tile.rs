@@ -381,6 +381,7 @@ fn compose_tile(
         auto_feather,
         auto_end,
         highlight_offsets,
+        seam_level,
         blender,
         ..
     } = *ctx;
@@ -431,6 +432,11 @@ fn compose_tile(
     }
     if !highlight_offsets.is_empty() {
         capture_highlight_boost(image_tiles_rgb, validity_tiles, highlight_offsets);
+    }
+    if let Some(level) = seam_level {
+        for (i, tile) in image_tiles_rgb.iter_mut().enumerate() {
+            level.apply(i, (chunk.work_x0, work_y0, work_w), tile);
+        }
     }
     crate::blend::soften_low_texture_seams(
         image_tiles_rgb,

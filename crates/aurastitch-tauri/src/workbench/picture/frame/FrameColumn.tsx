@@ -28,6 +28,9 @@ export function FrameColumn(props: {
   idle: StageIdle;
   /** The photos have no places yet. */
   disabled: boolean;
+  /** Their places belong to the project as it is. */
+  current: boolean;
+  onAutomatic: (what: "horizon" | "all") => void;
 }) {
   const tr = useTr();
   const { engine, framing, disabled } = props;
@@ -35,7 +38,8 @@ export function FrameColumn(props: {
   const projection = normalizeProjectionId(editor.projection);
   const compression = COMPRESSION[projection];
   const rotation = [editor.global_yaw_deg, editor.global_pitch_deg, editor.global_roll_deg];
-  const level = rotation.every((angle) => Math.abs(angle) < 0.05);
+  // Turning to the side leaves the horizon level.
+  const level = Math.abs(rotation[1]) < 0.05 && Math.abs(rotation[2]) < 0.05;
 
   const turnSlider = (axis: 0 | 1 | 2, label: string, reach: number, limit: number) => (
     <LiveSlider
@@ -101,11 +105,8 @@ export function FrameColumn(props: {
             <button
               type="button"
               className="pw-link"
-              disabled={disabled}
-              onClick={() => {
-                engine?.setLive({ rotation: [0, 0, 0] });
-                if (engine) void engine.commitLive(() => framing.turn(0, 0, 0));
-              }}
+              disabled={disabled || !props.current}
+              onClick={() => props.onAutomatic("horizon")}
             >
               {tr("Back to level")}
             </button>
@@ -116,6 +117,16 @@ export function FrameColumn(props: {
         {turnSlider(0, tr("Turn"), 60, 180)}
       </section>
       <CropSection {...props} />
+      <section className="pw-sec">
+        <button
+          type="button"
+          className="pw-link"
+          disabled={disabled || !props.current}
+          onClick={() => props.onAutomatic("all")}
+        >
+          {tr("Back to automatic")}
+        </button>
+      </section>
     </>
   );
 }

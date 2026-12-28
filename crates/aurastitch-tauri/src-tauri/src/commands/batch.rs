@@ -1203,6 +1203,7 @@ pub(crate) fn build_project_from_template(
             bracket_id,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         });
     }
 
@@ -1769,6 +1770,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             });
         }
         let identity = || aurastitch_core::types::CameraPose {

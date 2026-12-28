@@ -78,6 +78,7 @@ fn params(
         seam,
         seam_mode: SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: SeamParams::default(),
         priorities: Some(vec![0, 0]),
         blend_priorities,

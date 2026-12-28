@@ -24,39 +24,3 @@ test("theme follows the system and honors a stored preference across reload", as
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
-
-test("the accent applies at once, by keyboard too, and Cancel takes it back", async ({ page }) => {
-  await boot(page, "lens_settings");
-  const accent = () => page.locator("html");
-  await expect(accent()).toHaveAttribute("data-accent", "blue");
-  await page.locator(".pt-menubar").getByRole("button", { name: "Tools", exact: true }).click();
-  await page.getByRole("button", { name: /^Preferences/ }).click();
-  const choice = page.getByRole("radiogroup", { name: "Accent color" });
-  await expect(choice.getByRole("radio", { name: "Blue" })).toBeChecked();
-
-  await choice.getByRole("radio", { name: "Blue" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(choice.getByRole("radio", { name: "Pink" })).toBeFocused();
-  await expect(choice.getByRole("radio", { name: "Pink" })).toBeChecked();
-  await expect(accent()).toHaveAttribute("data-accent", "pink");
-
-  await page.getByTestId("preferences-dialog").getByRole("button", { name: "Cancel" }).click();
-  await expect(accent()).toHaveAttribute("data-accent", "blue");
-});
-
-test("the accent of the last start is there before the preferences are read", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("aurastitch.accent", "orange");
-    const seen: Array<string | null> = [];
-    (window as unknown as { seenAccents: typeof seen }).seenAccents = seen;
-    new MutationObserver(() => seen.push(document.documentElement.dataset.accent ?? null)).observe(
-      document,
-      { attributes: true, subtree: true, attributeFilter: ["data-accent"] },
-    );
-  });
-  await boot(page, "lens_settings");
-  const seen = await page.evaluate(
-    () => (window as unknown as { seenAccents: Array<string | null> }).seenAccents,
-  );
-  expect(seen[0]).toBe("orange");
-});

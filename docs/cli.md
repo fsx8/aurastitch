@@ -100,6 +100,7 @@ The most important options of the `quality` profile:
 --seam-mincut-band N            # default: 8 (move each seam to where both photos agree; 0 = off)
 --seam-precision P              # default: -1 = solve at half resolution (0 = full; must be <= 0)
 --seam-align off|on             # default: on (bend neighbouring photos toward each other where near and far objects leave a step)
+--seam-level off|on             # default: on (even out brightness and colour differences between neighbouring photos along the seams)
 --seam-init greedy|watershed    # default: greedy
 
 # Moving objects

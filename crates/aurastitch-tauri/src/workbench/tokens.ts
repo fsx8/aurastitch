@@ -78,9 +78,9 @@ const SURFACES_LIGHT: PtSurfaceTokens = {
   pictureDrop: "#eeeeee",
 };
 
-/** The accents, with the status color that one of them moves. */
+/** The accent, by theme. */
 export const PT_ACCENTS: Record<
-  "blue" | "pink" | "orange",
+  "blue",
   Record<"dark" | "light", PtAccentTokens & Partial<PtSurfaceTokens>>
 > = {
   blue: {
@@ -105,58 +105,6 @@ export const PT_ACCENTS: Record<
       link: "#0f5d8a",
       pictureMark: "#1c7fb6",
       picturePrimaryHover: "#135f8b",
-    },
-  },
-  pink: {
-    dark: {
-      accentActiveIcon: "#c93865",
-      selection: "#c93865",
-      onAccent: "#ffffff",
-      selectionSoft: "#52293a",
-      focusRing: "#ee7d9c",
-      activeMark: "#f5a0b8",
-      link: "#f5a0b8",
-      pictureMark: "#e5557f",
-      picturePrimaryHover: "#d03f6c",
-      danger: "#ff7f57",
-    },
-    light: {
-      accentActiveIcon: "#c42e5d",
-      selection: "#c42e5d",
-      onAccent: "#ffffff",
-      selectionSoft: "#fadbe4",
-      focusRing: "#c42e5d",
-      activeMark: "#a5234c",
-      link: "#a5234c",
-      pictureMark: "#d63f6d",
-      picturePrimaryHover: "#a5234c",
-      danger: "#ad3a00",
-    },
-  },
-  orange: {
-    dark: {
-      accentActiveIcon: "#f99656",
-      selection: "#f99656",
-      onAccent: "#241204",
-      selectionSoft: "#523522",
-      focusRing: "#f99656",
-      activeMark: "#fbb083",
-      link: "#fbb083",
-      pictureMark: "#f99656",
-      picturePrimaryHover: "#ffa970",
-      warn: "#ead94c",
-    },
-    light: {
-      accentActiveIcon: "#f99656",
-      selection: "#f99656",
-      onAccent: "#241204",
-      selectionSoft: "#fde1cf",
-      focusRing: "#c25a12",
-      activeMark: "#8f3f08",
-      link: "#8f3f08",
-      pictureMark: "#cf6217",
-      picturePrimaryHover: "#f08440",
-      warn: "#746600",
     },
   },
 };

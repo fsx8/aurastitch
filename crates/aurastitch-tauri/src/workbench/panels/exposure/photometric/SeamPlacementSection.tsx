@@ -41,6 +41,18 @@ export function SeamPlacementSection({ draft, setDraft }: SeamPlacementSectionPr
         />
         <span className="label-text text-base-content/70 text-xs">Align photos along seams</span>
       </label>
+      <label className="label mb-3 cursor-pointer justify-start gap-3">
+        <input
+          type="checkbox"
+          className="checkbox checkbox-sm"
+          checked={draft.seam_level === true}
+          disabled={draft.seam === "off"}
+          onChange={(e) => setDraft({ ...draft, seam_level: e.target.checked })}
+        />
+        <span className="label-text text-base-content/70 text-xs">
+          Even out brightness along seams
+        </span>
+      </label>
       <label className="form-control mb-3">
         <span className="label-text text-base-content/70 text-xs">Motion deghosting</span>
         <select

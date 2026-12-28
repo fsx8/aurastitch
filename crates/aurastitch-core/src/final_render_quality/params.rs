@@ -76,6 +76,10 @@ pub struct QualityRenderParams {
     /// objects leave a step (`render::seam_align`). `false` renders exactly
     /// as before the option existed.
     pub seam_align: bool,
+    /// Take up brightness and color differences between the frames of a seam
+    /// with smooth gains (`render::seam_level`). `false` renders exactly as
+    /// before the option existed.
+    pub seam_level: bool,
     pub seam_params: crate::seam::SeamParams,
     pub priorities: Option<Vec<i32>>,
 

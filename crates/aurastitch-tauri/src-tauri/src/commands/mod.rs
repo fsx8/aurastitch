@@ -38,6 +38,7 @@ pub(crate) mod project_properties;
 pub(crate) mod recipes;
 pub(crate) mod response_curve;
 pub(crate) mod seam_constraints;
+pub(crate) mod seam_spots;
 pub(crate) mod settings;
 pub(crate) mod tutorial;
 

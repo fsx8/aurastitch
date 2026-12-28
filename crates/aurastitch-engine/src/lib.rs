@@ -1361,6 +1361,7 @@ pub fn run_project_with_progress_and_cancel(
             seam: seam_enable,
             seam_mode,
             seam_align: artifacts.project.photometric.seam_align,
+            seam_level: artifacts.project.photometric.seam_level,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: artifacts.project.photometric.seam_priority_weight,
                 smoothness_weight: artifacts.project.photometric.seam_smoothness_weight,
@@ -2028,6 +2029,7 @@ mod tests {
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile: None,
+                    unplaced: None,
                 },
                 aurastitch_project::ProjectImageV1 {
                     id: 1,
@@ -2054,6 +2056,7 @@ mod tests {
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile: None,
+                    unplaced: None,
                 },
             ],
             lens_groups: Vec::new(),
@@ -2161,6 +2164,7 @@ mod tests {
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile: None,
+                    unplaced: None,
                 },
                 aurastitch_project::ProjectImageV1 {
                     id: 1,
@@ -2187,6 +2191,7 @@ mod tests {
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile: None,
+                    unplaced: None,
                 },
             ],
             lens_groups: Vec::new(),

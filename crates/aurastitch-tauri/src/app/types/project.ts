@@ -72,7 +72,11 @@ export type ProjectImageV1 = {
   bracket_id?: string | null;
   exposure_value?: number | null;
   exposure_gain_rgb?: [number, number, number] | null;
+  /** Why the alignment left this photo out; cleared by including or leaving it out. */
+  unplaced?: UnplacedReason | null;
 };
+
+export type UnplacedReason = "no_overlap" | "few_points" | "blurred";
 
 /**
  * Solved per-image pose (Rust `CameraPose`): row-major rotation matrix plus

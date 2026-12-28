@@ -42,6 +42,7 @@ fn column_after_moving_the_camera(t: f64) -> f64 {
         seam: SeamEnable::Off,
         seam_mode: SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: Default::default(),
         priorities: None,
         blend_priorities: None,

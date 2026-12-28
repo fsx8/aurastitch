@@ -72,6 +72,33 @@ export function viewpointModeOf(
   return optimize?.viewpoint_modes?.[String(imageId)] ?? "optimize";
 }
 
+/** What a project without optimizer settings uses. */
+export const DEFAULT_OPTIMIZE: ProjectOptimizeV1 = {
+  lens_grouping: "exif",
+  focal_bin_mm: 0,
+  optimize_poses: true,
+  fixed_images: [],
+  optimize_lens: true,
+  optimize_distortion: true,
+  optimize_principal_point: false,
+  optimize_shift: true,
+  optimize_viewpoint: false,
+  viewpoint_plane_axis: "z",
+  robust_loss: "huber",
+  self_calib: "off",
+  self_calib_iters: 5,
+  optimize_rolling_shutter: false,
+  rolling_shutter_default: null,
+  vignetting: "off",
+  vignetting_terms: 2,
+  vignetting_lambda: 0.5,
+  ca: "off",
+  ca_model: "scale",
+  excluded_images: null,
+  level_second_pass: false,
+  viewpoint_modes: null,
+};
+
 export function OptimizerPanel() {
   const tr = useTr();
   const projectState = useAppStore((store) => store.projectState);
@@ -96,31 +123,7 @@ export function OptimizerPanel() {
 
   const project = projectState?.project ?? null;
   const images = project?.images ?? [];
-  const optimize: ProjectOptimizeV1 = project?.optimize ?? {
-    lens_grouping: "exif",
-    focal_bin_mm: 0,
-    optimize_poses: true,
-    fixed_images: [],
-    optimize_lens: true,
-    optimize_distortion: true,
-    optimize_principal_point: false,
-    optimize_shift: true,
-    optimize_viewpoint: false,
-    viewpoint_plane_axis: "z",
-    robust_loss: "huber",
-    self_calib: "off",
-    self_calib_iters: 5,
-    optimize_rolling_shutter: false,
-    rolling_shutter_default: null,
-    vignetting: "off",
-    vignetting_terms: 2,
-    vignetting_lambda: 0.5,
-    ca: "off",
-    ca_model: "scale",
-    excluded_images: null,
-    level_second_pass: false,
-    viewpoint_modes: null,
-  };
+  const optimize: ProjectOptimizeV1 = project?.optimize ?? DEFAULT_OPTIMIZE;
   const anchor = anchorOf(project?.optimize ?? null);
   const excluded = new Set(project?.optimize?.excluded_images ?? []);
 

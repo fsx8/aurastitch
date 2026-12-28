@@ -3,6 +3,7 @@
 //! Provides robust matching between image pairs with geometric
 //! verification using RANSAC to reject outliers.
 
+use super::watch::Watch;
 use crate::alignment::features::{
     Descriptor, DetectionResult, DeterministicRng, KeypointDescriptor,
 };
@@ -540,6 +541,16 @@ impl RobustMatcher {
         detections: &[DetectionResult],
         pairs: &[ImagePair],
     ) -> crate::alignment::Result<Vec<MatchResult>> {
+        self.match_batch_watched(detections, pairs, &Watch::default())
+    }
+
+    pub(crate) fn match_batch_watched(
+        &self,
+        detections: &[DetectionResult],
+        pairs: &[ImagePair],
+        watch: &Watch,
+    ) -> crate::alignment::Result<Vec<MatchResult>> {
+        let counter = watch.start("match", pairs.len());
         // Pairs are independent (each RANSAC seeds its own RNG): match them
         // in parallel and collect in pair order.
         use rayon::prelude::*;
@@ -548,7 +559,10 @@ impl RobustMatcher {
             .map(|pair| {
                 let img_i = &detections[pair.i as usize];
                 let img_j = &detections[pair.j as usize];
-                self.match_pair(img_i, img_j, *pair)
+                watch.check()?;
+                let matched = self.match_pair(img_i, img_j, *pair)?;
+                counter.one_done();
+                Ok(matched)
             })
             .collect()
     }

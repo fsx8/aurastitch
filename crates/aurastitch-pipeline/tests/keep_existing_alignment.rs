@@ -78,6 +78,7 @@ fn keep_existing_fixed_prefix_seeds_initial_cameras_from_prefix_ba() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             aurastitch_project::ProjectImageV1 {
                 id: 1,
@@ -104,6 +105,7 @@ fn keep_existing_fixed_prefix_seeds_initial_cameras_from_prefix_ba() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),
@@ -197,6 +199,7 @@ fn keep_existing_fixed_prefix_seeds_initial_cameras_from_prefix_ba() {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     });
     // Lock the existing prefix [0,1] ("keep existing").
     base.optimize.as_mut().unwrap().fixed_images = vec![0, 1];

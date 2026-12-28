@@ -27,6 +27,12 @@ pub(crate) fn project_get(
     session_response(&state)
 }
 
+/// The project a new session starts with: what "back to default" goes back to.
+#[tauri::command]
+pub(crate) fn project_defaults() -> aurastitch_project::AuraProjectV1 {
+    blank_project()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) fn project_new(
     state: tauri::State<'_, AppState>,
@@ -246,6 +252,7 @@ fn apply_prepared_images_to_project(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: item.embedded_lens_profile,
+            unplaced: None,
         });
     }
     let new_ids: Vec<u32> = (start_id..project.images.len() as u32).collect();

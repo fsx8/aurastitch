@@ -84,38 +84,40 @@ fn cp_entries(project: &aurastitch_project::AuraProjectV1) -> Option<Vec<CpListE
     }
 }
 
-/// Per-image pixel dimensions for the residual solve (header reads only).
-fn image_sizes_for_project(
+type PosedImage = ((u32, u32), aurastitch_core::types::CameraPose);
+
+/// Size and pose of every image, in project order. `None` for a photo that is
+/// left out and has no position or no readable file: its points get no
+/// distance. The whole result is `None` when an included photo cannot be read,
+/// because the distances would be wrong for the no-lens branch.
+fn posed_images(
     project: &aurastitch_project::AuraProjectV1,
     project_dir: &Path,
-) -> Option<Vec<(u32, u32)>> {
-    let mut sizes = Vec::with_capacity(project.images.len());
-    for img in &project.images {
-        let path = if img.image.path.is_absolute() {
-            img.image.path.clone()
-        } else {
-            project_dir.join(&img.image.path)
-        };
-        let dim = aurastitch_core::input::load_image_dimensions(&path).ok()?;
-        sizes.push(dim);
-    }
-    Some(sizes)
+    solution: &aurastitch_core::observations::schema::ProjectCameraSolutionV1,
+) -> Option<Vec<Option<PosedImage>>> {
+    project
+        .images
+        .iter()
+        .map(|img| {
+            let posed =
+                aurastitch_core::input::load_image_dimensions(&project_dir.join(&img.image.path))
+                    .ok()
+                    .zip(solution.poses.get(&img.id).cloned());
+            (posed.is_some() || !img.enabled).then_some(posed)
+        })
+        .collect()
 }
 
 /// Whether the stored camera solution is usable for per-CP distances: it
-/// exists and carries one pose per project image (the same coverage rule the
+/// exists and carries one pose per included image (the same coverage rule the
 /// residual solve applies). Independent of whether any control points exist —
 /// an aligned project with zero CPs must not read "align first".
 fn solution_covers_images(
     project: &aurastitch_project::AuraProjectV1,
     solution: &aurastitch_core::observations::schema::ProjectCameraSolutionV1,
 ) -> bool {
-    project.images.len() >= 2
-        && solution.poses.len() == project.images.len()
-        && project
-            .images
-            .iter()
-            .all(|img| solution.poses.contains_key(&img.id))
+    let mut included = project.images.iter().filter(|img| img.enabled);
+    included.clone().count() >= 2 && included.all(|img| solution.poses.contains_key(&img.id))
 }
 
 /// Compute one residual per control point (in `project.control_points` order)
@@ -132,30 +134,43 @@ fn compute_cp_residuals(
     let Some(solution) = project.camera_solution.as_ref() else {
         return Ok(entries);
     };
-    // The residual solve needs one camera per image, exactly like the render
-    // path's own diagnostics call.
     if !solution_covers_images(project, solution) {
         return Ok(entries);
     }
-    let Some(image_sizes) = image_sizes_for_project(project, project_dir) else {
-        // Dimensions unavailable (missing/moved file): distances would be
-        // wrong for the no-lens branch, so degrade to em-dash instead.
+    let Some(posed) = posed_images(project, project_dir, solution) else {
         return Ok(entries);
     };
+    let Some(aurastitch_core::control_points::ControlPoints::V1(cps)) =
+        project.control_points.as_ref()
+    else {
+        return Ok(entries);
+    };
+    let mut cps = cps.clone();
+    let has_pose = |i: u32| posed.get(i as usize).is_some_and(Option::is_some);
+    cps.points
+        .retain(|p| has_pose(p.image_i) && has_pose(p.image_j));
 
-    let initial_cameras: Vec<aurastitch_core::types::CameraPose> = project
-        .images
-        .iter()
-        .map(|img| solution.poses[&img.id].clone())
-        .collect();
+    // The solver wants a camera for every image; one without a pose has no
+    // points left and only keeps the place.
+    let (image_sizes, initial_cameras): (Vec<_>, Vec<_>) = posed
+        .into_iter()
+        .map(|posed| {
+            posed.unwrap_or_else(|| {
+                let unused = aurastitch_core::types::CameraPose {
+                    rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                    focal_length_px: 1.0,
+                    lens: None,
+                    ca: None,
+                    translation: None,
+                };
+                ((1, 1), unused)
+            })
+        })
+        .unzip();
     let cameras = initial_cameras.clone();
 
-    let cps = match project.control_points.as_ref() {
-        Some(cps) => cps,
-        None => return Ok(entries),
-    };
     let candidates = aurastitch_core::observations::build_manual_tracks_from_control_points(
-        cps,
+        &aurastitch_core::control_points::ControlPoints::V1(cps),
         aurastitch_core::observations::BuildTracksOptions::default(),
     );
     let graph = aurastitch_core::observations::build_observations_graph(
@@ -375,6 +390,49 @@ fn delete_cp_by_index(state: &AppState, cp_index: usize) -> Result<ProjectStateR
         session.dirty = true;
         Ok(())
     })
+}
+
+/// Delete several control points by list index, as one undo step.
+#[tauri::command(rename_all = "snake_case")]
+pub(crate) fn cp_delete_many(
+    state: tauri::State<'_, AppState>,
+    indices: Vec<usize>,
+) -> Result<ProjectStateResponse, String> {
+    let indices: std::collections::BTreeSet<usize> = indices.into_iter().collect();
+    if indices.is_empty() {
+        return crate::services::session::session_response(&state);
+    }
+    with_session_edit_response(&state, |session| {
+        delete_points(&mut session.project.control_points, &indices)?;
+        session.dirty = true;
+        Ok(())
+    })
+}
+
+fn delete_points(
+    points: &mut Option<aurastitch_core::control_points::ControlPoints>,
+    indices: &std::collections::BTreeSet<usize>,
+) -> Result<(), String> {
+    match points.as_mut() {
+        Some(aurastitch_core::control_points::ControlPoints::V1(v1)) => {
+            if indices.last().is_some_and(|&last| last >= v1.points.len()) {
+                return Err("control point index out of range".to_string());
+            }
+            let mut index = 0;
+            v1.points.retain(|_| {
+                index += 1;
+                !indices.contains(&(index - 1))
+            });
+        }
+        Some(aurastitch_core::control_points::ControlPoints::V2(_)) => {
+            return Err(
+                "cp_delete_many supports the pair (V1) control-point representation".to_string(),
+            );
+        }
+        None => return Err("project has no control points".to_string()),
+    }
+    normalize_empty_points(points);
+    Ok(())
 }
 
 /// Delete every control point (Control Points menu ▸ Delete All).
@@ -703,6 +761,7 @@ mod tests {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         });
         project.images.push(aurastitch_project::ProjectImageV1 {
             id: 1,
@@ -737,6 +796,36 @@ mod tests {
             },
         ));
         project
+    }
+
+    #[test]
+    fn several_points_go_at_once_or_none() {
+        use aurastitch_core::control_points::ControlPoints;
+        let points = |ids: &[&str]| -> Option<ControlPoints> {
+            let points: Vec<_> = ids
+                .iter()
+                .map(|id| {
+                    serde_json::json!({
+                        "id": id, "image_i": 0, "image_j": 1,
+                        "point_i": [1.0, 2.0], "point_j": [3.0, 4.0], "weight": 1.0,
+                    })
+                })
+                .collect();
+            let json = serde_json::json!({ "version": 1, "points": points });
+            Some(serde_json::from_value(json).unwrap())
+        };
+        let left = |points: &Option<ControlPoints>| match points {
+            Some(ControlPoints::V1(v1)) => v1.points.iter().filter_map(|p| p.id.clone()).collect(),
+            _ => Vec::new(),
+        };
+        let mut cps = points(&["a", "b", "c", "d"]);
+        assert!(delete_points(&mut cps, &[1, 4].into()).is_err());
+        assert_eq!(left(&cps), ["a", "b", "c", "d"]);
+        delete_points(&mut cps, &[0, 2].into()).unwrap();
+        assert_eq!(left(&cps), ["b", "d"]);
+        delete_points(&mut cps, &[0, 1].into()).unwrap();
+        assert!(cps.is_none());
+        assert!(delete_points(&mut cps, &[0].into()).is_err());
     }
 
     #[test]

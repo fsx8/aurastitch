@@ -15,6 +15,7 @@ import {
   StarIcon,
   SunIcon,
 } from "../icons";
+import { usePictureState } from "../picture/pictureState";
 import { PtButton } from "../widgets/PtButton";
 import { PtDropdown } from "../widgets/PtDropdown";
 import { fileNameOf, PtPreviewThumb } from "./PtPreviewThumb";
@@ -370,8 +371,9 @@ export function ControlPointsPanel() {
   const project = projectState?.project ?? null;
   const images = project?.images ?? [];
 
-  const [imageA, setImageA] = React.useState<number | null>(null);
-  const [imageB, setImageB] = React.useState<number | null>(null);
+  const [asked] = React.useState(() => usePictureState.getState().pair);
+  const [imageA, setImageA] = React.useState<number | null>(asked?.[0] ?? null);
+  const [imageB, setImageB] = React.useState<number | null>(asked?.[1] ?? null);
   const imagesKey = images.map((img) => img.id).join(",");
   React.useEffect(() => {
     if (images.length >= 2) {

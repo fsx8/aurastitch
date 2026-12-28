@@ -36,6 +36,7 @@ fn write_minimal_project(dir: &std::path::Path) -> std::path::PathBuf {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             aurastitch_project::ProjectImageV1 {
                 id: 1,
@@ -62,6 +63,7 @@ fn write_minimal_project(dir: &std::path::Path) -> std::path::PathBuf {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),

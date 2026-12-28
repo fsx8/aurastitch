@@ -1480,6 +1480,7 @@ pub(crate) fn run_final_render_stages(
         seam: seam_enable,
         seam_mode,
         seam_align: project_adjusted.photometric.seam_align,
+        seam_level: project_adjusted.photometric.seam_level,
         seam_params: aurastitch_core::seam::SeamParams {
             priority_weight: project_adjusted.photometric.seam_priority_weight,
             smoothness_weight: project_adjusted.photometric.seam_smoothness_weight,

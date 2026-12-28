@@ -1,11 +1,7 @@
 /** What the project says about its photos: placed, out of date, left out. */
 
-import type { AuraProjectV1, ProjectStateResponse } from "../../../app/types";
-
-/** Why a photo found no place (backend codes). */
-export type UnplacedReason = "no_overlap" | "few_points" | "blurred";
-
-type Photo = AuraProjectV1["images"][number] & { unplaced?: UnplacedReason | null };
+import type { ProjectStateResponse } from "../../../app/types";
+import type { UnplacedReason } from "../../../app/types/project";
 
 export type AlignmentStatus = {
   photos: number;
@@ -33,7 +29,7 @@ const EMPTY: AlignmentStatus = {
 export function alignmentStatus(state: ProjectStateResponse | null): AlignmentStatus {
   const project = state?.project;
   if (!project) return EMPTY;
-  const photos = project.images as Photo[];
+  const photos = project.images;
   const poses = project.camera_solution?.poses ?? {};
   const included = photos.filter((photo) => photo.enabled);
   const placed = included.filter((photo) => poses[String(photo.id)] !== undefined).length;

@@ -31,6 +31,7 @@ aurastitch-roundtrip = { path = "../../aurastitch-roundtrip" }
 base64 = "0.22"
 directories-next = "2"
 image.workspace = true
+nalgebra.workspace = true
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true

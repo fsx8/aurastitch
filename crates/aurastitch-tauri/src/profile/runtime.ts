@@ -207,6 +207,16 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
           };
         case "project_get":
           return clone(data.state);
+        case "project_defaults":
+          return {
+            ...clone(data.state.project),
+            images: [],
+            lens_groups: [],
+            masks: {},
+            control_points: null,
+            camera_solution: null,
+            seam_constraints: null,
+          };
         case "project_save": {
           const path = args.path == null ? null : String(args.path);
           data.state = {
@@ -881,6 +891,7 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
                   // run-report warnings).
                   suggest_planar_mosaic: planarSuggestSeed,
                   mean_reprojection_error_px: planarSuggestSeed ? 6.27 : 1.2,
+                  unplaced: [],
                 });
           data.jobDetails[synthetic.id] = {
             job: synthetic,

@@ -1,5 +1,6 @@
-//! Alignment of the frames along the seams (`QualityRenderParams::seam_align`)
-//! through the whole quality render: a near post that two frames show in
+//! Alignment and leveling of the frames along the seams
+//! (`QualityRenderParams::seam_align`, `seam_level`) through the whole quality
+//! render: a near post that two frames show in
 //! different places comes out in one piece, and nothing else depends on how
 //! the render was split up.
 
@@ -69,6 +70,7 @@ fn params(tile_size: u32, threads: usize, seam_align: bool) -> QualityRenderPara
         seam: SeamEnable::On,
         seam_mode: SeamMode::GraphCut,
         seam_align,
+        seam_level: false,
         seam_params: Default::default(),
         priorities: None,
         blend_priorities: None,
@@ -224,4 +226,50 @@ fn it_stands_down_where_frames_are_mixed_or_there_is_no_seam() {
     };
     without(|p| p.exposure_fusion = true);
     without(|p| p.seam = SeamEnable::Off);
+}
+
+/// Two plain skies with a gradient, the second one brighter by `step` levels.
+fn render_skies(step: u8, params: &QualityRenderParams) -> RgbaImage {
+    let sky = |step: u8| {
+        DynamicImage::ImageRgba8(RgbaImage::from_fn(W, H, |_, y| {
+            let v = 120 + (y / 20) as u8 + step;
+            Rgba([v - 60, v, v + 40, 255])
+        }))
+    };
+    let mut out = InMemoryTiledOutput::default();
+    render_quality_to_output(
+        &[sky(0), sky(step)],
+        &cameras(),
+        &editor(),
+        &BTreeMap::new(),
+        params,
+        &mut out,
+        None,
+        Some(&seam()),
+        None,
+    )
+    .unwrap();
+    out.into_image_rgba8().unwrap()
+}
+
+#[test]
+fn a_step_in_the_sky_is_spread_out_whatever_the_tiles() {
+    let with = |tile_size, threads, seam_level| {
+        let params = QualityRenderParams {
+            seam_level,
+            ..params(tile_size, threads, false)
+        };
+        render_skies(8, &params)
+    };
+    let (before, after) = (with(256, 1, false), with(256, 1, true));
+    // The gradient alone takes three levels over the 60 rows.
+    let change = |image: &RgbaImage| {
+        i32::from(image.get_pixel(500, SEAM + 30)[1])
+            - i32::from(image.get_pixel(500, SEAM - 30)[1])
+    };
+    assert!(change(&before) >= 10, "{}", change(&before));
+    assert!(change(&after) <= 5, "{}", change(&after));
+    for (tile_size, threads) in [(64, 1), (200, 4), (1024, 4)] {
+        assert!(with(tile_size, threads, true) == after, "{tile_size}");
+    }
 }

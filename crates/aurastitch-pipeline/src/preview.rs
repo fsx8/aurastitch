@@ -361,6 +361,32 @@ impl Pipeline {
         project: &aurastitch_project::AuraProjectV1,
         ba_backend: aurastitch_core::ba_backend::BaBackend,
         cancel: Option<&AtomicBool>,
+        on_progress: PreviewProgressCallback<'_>,
+        render_viewport: Option<aurastitch_preview::Viewport>,
+        on_render_preview_roi: PreviewImageCallback<'_>,
+    ) -> anyhow::Result<PreviewResult> {
+        self.stitch_preview_of_loaded(
+            project_path,
+            project,
+            None,
+            ba_backend,
+            cancel,
+            on_progress,
+            render_viewport,
+            on_render_preview_roi,
+        )
+    }
+
+    /// [`Pipeline::stitch_preview_with_job`] with photos that
+    /// [`Pipeline::match_new_photos`] has already decoded.
+    #[allow(clippy::too_many_arguments)]
+    pub fn stitch_preview_of_loaded(
+        &mut self,
+        project_path: &Path,
+        project: &aurastitch_project::AuraProjectV1,
+        loaded: Option<LoadedInputs>,
+        ba_backend: aurastitch_core::ba_backend::BaBackend,
+        cancel: Option<&AtomicBool>,
         mut on_progress: PreviewProgressCallback<'_>,
         render_viewport: Option<aurastitch_preview::Viewport>,
         on_render_preview_roi: PreviewImageCallback<'_>,
@@ -405,8 +431,22 @@ impl Pipeline {
         check_cancel(cancel)?;
         progress(&mut on_progress, "load_images", stage_done, total_stages);
         let t = Instant::now();
-        let (mut images, masks, bracket_groups, project_hash_refreshed, sensor_clipping) = self
-            .load_and_merge_images(&project_dir, project)
+        let (mut images, masks, bracket_groups, project_hash_refreshed, sensor_clipping) =
+            match loaded {
+                Some(loaded) => loaded.for_project(self, &project_dir, project),
+                None if cancel.is_some()
+                    && project.photometric.hdr_workflow
+                        == aurastitch_core::hdr::HdrWorkflow::None =>
+                {
+                    self.load_images_until_cancelled(
+                        &project_dir,
+                        project,
+                        &|| check_cancel(cancel).is_err(),
+                        &mut |_, _| {},
+                    )
+                }
+                None => self.load_and_merge_images(&project_dir, project),
+            }
             .map_err(|e| wrap_stage_error("load_images", e))?;
         let project_remapped =
             self.remap_project_for_brackets(&project_hash_refreshed, &bracket_groups);
@@ -1488,6 +1528,7 @@ impl Pipeline {
             seam: seam_enable,
             seam_mode,
             seam_align: project.photometric.seam_align,
+            seam_level: project.photometric.seam_level,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: project.photometric.seam_priority_weight,
                 smoothness_weight: project.photometric.seam_smoothness_weight,
@@ -2307,6 +2348,7 @@ impl Pipeline {
             seam: seam_enable,
             seam_mode,
             seam_align: artifacts.project.photometric.seam_align,
+            seam_level: artifacts.project.photometric.seam_level,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: artifacts.project.photometric.seam_priority_weight,
                 smoothness_weight: artifacts.project.photometric.seam_smoothness_weight,

@@ -876,6 +876,7 @@ impl Pipeline {
                 seam: seam_enable,
                 seam_mode,
                 seam_align: p.photometric.seam_align,
+                seam_level: p.photometric.seam_level,
                 seam_params: aurastitch_core::seam::SeamParams {
                     priority_weight: p.photometric.seam_priority_weight,
                     smoothness_weight: p.photometric.seam_smoothness_weight,

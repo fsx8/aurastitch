@@ -107,6 +107,8 @@ export type PhotometricSettingsV1 = {
   seam_mincut_band?: number;
   /** Bend neighbouring frames toward each other along seams with a step; absent = off. */
   seam_align?: boolean;
+  /** Take up brightness and color differences along seams; absent = off. */
+  seam_level?: boolean;
   /** Log2 scale of the finest seam solve. */
   seam_precision?: number;
   /** Blend weight softening radius in px (0 = off); matches --feather-radius. */
@@ -415,4 +417,18 @@ export type ControlPointAssistantReportV1 = {
   total_pairs_considered: number;
   missing_pairs_cap: number;
   missing_pairs: MissingPairV1[];
+};
+
+/** What `editor_auto_crop` keeps: everything covered, or no empty edges. */
+export type EditorCropFit = "all" | "clean";
+
+/** What `editor_reframe` sets back to the automatic framing. */
+export type EditorFramePart = "projection" | "horizon" | "crop";
+
+/** Sidecar of `seam_spot_candidates`, which `appPreviewImages` fetches: the
+ * photos that show the spot, best first, with one of its `urls` each, and the
+ * one the seams use there (null when the seams are not solved). */
+export type SeamSpotCandidates = {
+  current: number | null;
+  image_ids: number[];
 };

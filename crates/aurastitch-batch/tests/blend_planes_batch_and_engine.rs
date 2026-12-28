@@ -51,6 +51,7 @@ fn write_two_exposure_project(project_dir: &Path, blend_planes: bool, with_patch
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     };
 
     let mut project = aurastitch_project::fixture_project(vec![

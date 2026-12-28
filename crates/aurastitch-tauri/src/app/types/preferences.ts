@@ -1,7 +1,6 @@
 import type { UiMode } from "../../uiMode";
 
 export type ThemePref = "dark" | "light" | "system";
-export type AccentPref = "blue" | "pink" | "orange";
 
 export type PreferencesV1 = {
   version: number;
@@ -11,8 +10,6 @@ export type PreferencesV1 = {
   picture_window: boolean;
   /** UI theme; null until picked, which follows the system. */
   theme: ThemePref | null;
-  /** Accent color; null until picked, which is blue. */
-  accent: AccentPref | null;
   /** Acknowledged "do not show again" warnings keyed by warning id. */
   warning_acknowledgements: Record<string, string>;
   /** Close/leave the Batch Stitcher after "Save and

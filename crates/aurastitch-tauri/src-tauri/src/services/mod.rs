@@ -6,6 +6,7 @@
 pub(crate) mod batch_list;
 pub(crate) mod diag;
 pub(crate) mod dirs;
+pub(crate) mod framing;
 pub(crate) mod fs;
 pub(crate) mod hooks;
 pub(crate) mod launch;

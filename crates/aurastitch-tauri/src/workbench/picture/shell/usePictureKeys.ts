@@ -1,19 +1,22 @@
 import React from "react";
 import { shouldIgnoreGlobalShortcut } from "../../../shortcuts/keys";
-import type { PeEngine } from "../../renderer/PeEngine";
 import { usePictureState } from "../pictureState";
 import { MODES } from "../registry";
+import type { StageView } from "../stage/stageView";
 
 /** Keys of the Picture window. They run before the commands of the app, whose
  * digits belong to the Detail Viewer; everything else goes on to them. */
 export function usePictureKeys(args: {
-  engine: PeEngine | null;
+  /** What the keys zoom and move. */
+  view: StageView | null;
   /** There are photos to work on. */
   open: boolean;
   busy: boolean;
   onExport: () => void;
   onCancel: () => void;
   onDeselect: () => boolean;
+  /** Removes the selected photos; false when there are none to remove. */
+  onRemove: () => boolean;
 }) {
   const latest = React.useRef(args);
   React.useEffect(() => {
@@ -22,17 +25,17 @@ export function usePictureKeys(args: {
 
   React.useEffect(() => {
     const zoom = (factor: number) => {
-      const { engine } = latest.current;
-      const canvas = engine?.canvasElement;
-      if (engine && canvas) {
-        engine.zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, factor);
+      const { view } = latest.current;
+      const canvas = view?.canvasElement;
+      if (view && canvas) {
+        view.zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, factor);
       }
     };
     const hold = (held: boolean) => {
-      const { engine } = latest.current;
-      if (!engine || engine.panHeld === held) return;
-      engine.panHeld = held;
-      const host = engine.canvasElement?.parentElement;
+      const { view } = latest.current;
+      if (!view || view.panHeld === held) return;
+      view.panHeld = held;
+      const host = view.canvasElement?.parentElement;
       if (host) host.dataset.cursor = held ? "pan" : "";
     };
 
@@ -49,16 +52,26 @@ export function usePictureKeys(args: {
       if (event.key === "Escape") {
         if (busy) latest.current.onCancel();
         else if (picture.group) picture.closeGroup();
+        else if (picture.allPhotos) picture.setAllPhotos(false);
         else if (!latest.current.onDeselect()) handled = false;
       } else if (chord && event.key.toLowerCase() === "e" && !event.shiftKey) {
         if (!busy) latest.current.onExport();
       } else if (chord && (event.key === "=" || event.key === "+")) zoom(1.25);
       else if (chord && event.key === "-") zoom(0.8);
-      else if (chord && event.key === "0") latest.current.engine?.resetView();
+      else if (chord && event.key === "0") latest.current.view?.resetView();
       else if (chord || event.altKey) handled = false;
       else if (/^[1-5]$/.test(event.key)) {
         if (!busy) picture.setMode(MODES[Number(event.key) - 1].id);
-      } else if (event.key === " " && !target?.closest("button, a, input, select, [role=option]")) {
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        // The strip removes the photo that has the focus.
+        const inStrip = target?.closest(".pw-strip");
+        handled = !inStrip && !busy && latest.current.onRemove();
+      } else if (
+        event.key === " " &&
+        // The cursor of a mode has the focus after every click, too.
+        (!target?.closest("button, a, input, select, [role=option]") ||
+          target.matches('[data-by="pointer"] > .pw-ring'))
+      ) {
         hold(true);
       } else handled = false;
       if (!handled) return;

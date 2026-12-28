@@ -290,6 +290,13 @@ Project camera solutions:
   solution and skip bundle adjustment; edited control points or image
   content, self-calibration, fixed-image keep-existing, rigs, viewpoint
   correction, and stereo all re-solve as before.
+- A solution covers the included photos only (ADR-0063). Test it with
+  `camera_solution_is_current` on the whole project: a project cut down to its
+  included photos has other positions and another hash. Saved projects must stay
+  aligned: `tests/saved_projects_stay_aligned.rs` in `aurastitch-project`.
+- The desktop stores matched points as `auto_<n>` (ADR-0064), and stored points
+  switch automatic matching off, so an align job matches new photos itself. A
+  photo that did not connect is excluded and carries `unplaced`.
 - Without lens groups the inputs hash also covers lens model, focal length and
   field of view, because the solve infers the groups from them. The geometry of
   a RAW image's embedded lens profile counts too; `raw_preprocess` does not,
@@ -424,6 +431,7 @@ Blend and seams:
 - Seam max-flow (`seam/graphcut.rs`): the returned cut is the unique minimal minimum cut, so any solver change that keeps the flow maximal keeps the pixels; `bk_cut_equals_edmonds_karp_cut_exactly` checks BK against Edmonds-Karp cut-for-cut. The per-pixel seam loops (greedy init, full-resolution repair) use the render's warp grid only for the covers/does-not-cover decision (`seam_band_grid`); costs still use the exact projection.
 - Seam min-cut pairs run in waves of label-disjoint pairs (`mincut_pair_waves`): a pair's refine must read and write only its own two labels (`refine_label_pair_changes`). Anything that makes a pair read other labels breaks that exactness — run pairs sequentially if you need it.
 - Seam alignment (`photometric.seam_align` / `--seam-align`, `render/seam_align.rs`, ADR-0061): on for new projects, absent = off and byte-identical. The bend may depend only on canvas, labels and frames, never on tiles. Measure the exposure offset on aligned windows only, or the shifts come out 1-2 px wrong. Keep the check beside the seam: without it unrelated texture gets bent. It stands down with exposure fusion, local warp and parallax planes; the GPU warp falls back to the CPU. Layer exports are not bent.
+- Seam leveling (`photometric.seam_level` / `--seam-level`, `render/seam_level.rs`, ADR-0065): on for new projects, absent = off and byte-identical. One smooth gain field per frame and channel takes up what gain and vignetting leave at a seam in smooth places. It is applied to the warped tiles right before the blend (GPU and CPU) and, like the bends, may depend only on canvas, labels and frames. Measure sky steps with `docs/review/tools/sky_steps.py`.
 - Graph-cut seam refinement: `SeamParams.mincut_band` / `photometric.seam_mincut_band` / `--seam-mincut-band` (library default 0 = off, new projects 8; ADR-0057). It runs after seam cleanup on cells of 16, 8 and 1 solve pixels; a cell with a pin is pinned. An edge costs `lambda` per pixel of seam plus `PairDisagreement`: take the absolute value before averaging, or objects seen in one frame become free. Edges to same-pair pixels outside the band must stay in the terminals, or the seam jumps to the rim. `tests/seam_mincut.rs` holds scenes with a known best seam.
 - Seam solve precision : `SeamParams.precision_log2` (`<= 0`; exposed as `photometric.seam_precision` / `--seam-precision`, default 0 = full resolution, byte-identical). A negative value solves the whole seam (greedy init, 2-pass final ICM, cleanup/majority, min-cut) at `full/2^(-p)` with the `levels` pyramid extending coarser from that floor, then nearest-upscales the label map to full resolution; hard constraint pins keep their full-resolution contract (re-enforced on the upscaled map). Our costs are already scale-normalized — no threshold compensation is applied (rationale in the `SeamParams::precision_log2` doc comment).
 - Opt-in watershed seam init: `SeamParams.init: SeamInit` (`greedy` default = the historical per-pixel argmin, byte-identical; `watershed` = deterministic marker-based watershed over the same per-pixel data cost, seeds = local minima with a fixed 5x5 window-prominence filter + constraint pins, flood = cost-ordered priority queue with row-major tie-breaks, unreached pixels fall back to greedy). Exposed as `photometric.seam_init` / `--seam-init`.

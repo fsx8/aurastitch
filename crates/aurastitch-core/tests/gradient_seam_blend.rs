@@ -85,6 +85,7 @@ fn quality_params(editor: &EditorState, blend: BlendMode) -> QualityRenderParams
         seam: SeamEnable::On,
         seam_mode: SeamMode::GraphCut,
         seam_align: false,
+        seam_level: false,
         seam_params: Default::default(),
         priorities: Some(vec![0, 0]),
         blend_priorities: None,

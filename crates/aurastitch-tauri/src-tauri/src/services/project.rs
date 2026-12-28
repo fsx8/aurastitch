@@ -265,6 +265,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             })
             .collect();
         aurastitch_project::refresh_project_metadata_placement(&mut project, None, true);

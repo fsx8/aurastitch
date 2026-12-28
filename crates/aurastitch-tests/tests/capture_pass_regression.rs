@@ -189,6 +189,7 @@ fn exposure_mismatched_silhouette_stays_visible_at_the_seam() -> anyhow::Result<
             seam: SeamEnable::On,
             seam_mode: SeamMode::GraphCut,
             seam_align: false,
+            seam_level: false,
             seam_params: Default::default(),
             priorities: None,
             blend_priorities: None,

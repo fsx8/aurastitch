@@ -1,7 +1,7 @@
 // Command handlers of the browser mock that change its state.
 
 import type { ProjectStateResponse } from "../app/types";
-import type { ProjectOptimizeV1 } from "../app/types/editor";
+import type { EditorFramePart, ProjectOptimizeV1 } from "../app/types/editor";
 import type { ControlPointV1 } from "../app/types/project";
 import {
   rotationMatrixFromYawPitchRollDeg,
@@ -24,6 +24,25 @@ import {
 } from "./mockImages";
 import { createSyntheticJob, mockCpErrorPx, mockCpList } from "./mockResponses";
 import type { BatchListDetail, BatchListJob, MockMaskDab, MutableProfileData } from "./types";
+
+/** An automatic crop: a margin around the canvas, larger for clean edges. */
+function mockCrop(state: ProjectStateResponse, args: Record<string, unknown>) {
+  const { output_width: baseW, output_height: baseH } = state.project.editor;
+  const margin = args.fit === "clean" ? 0.1 : 0.05;
+  let width = baseW * (1 - 2 * margin);
+  let height = baseH * (1 - 2 * margin);
+  const aspect = args.aspect as [number, number] | null | undefined;
+  if (aspect) {
+    const [a, b] = aspect;
+    [width, height] = [Math.min(width, (height * a) / b), Math.min(height, (width * b) / a)];
+  }
+  return {
+    x: Math.round((baseW - width) / 2),
+    y: Math.round((baseH - height) / 2),
+    width: Math.round(width),
+    height: Math.round(height),
+  };
+}
 
 function reorderImagesByIds(images: ProjectStateResponse["project"]["images"], newOrder: number[]) {
   const byId = new Map(images.map((image) => [image.id, image]));
@@ -75,6 +94,15 @@ export function handleSeamConstraintMutation(
         },
       });
       return clone(data.state);
+    }
+    case "seam_spot_candidates": {
+      const ids = data.state.project.images.filter((image) => image.enabled).map(({ id }) => id);
+      const imageIds = ids.slice(0, 3);
+      return {
+        current: imageIds[0] ?? null,
+        image_ids: imageIds,
+        pngs_base64: imageIds.map((id) => createMockThumbPngBase64(id, true)),
+      };
     }
     case "seam_constraint_clear":
       data.state = markDirty({
@@ -139,7 +167,7 @@ export function handleProjectMutation(
             ...state.project,
             images: state.project.images.map((image) =>
               image.id === Number(args.image_id)
-                ? { ...image, enabled: Boolean(args.enabled) }
+                ? { ...image, enabled: Boolean(args.enabled), unplaced: null }
                 : image,
             ),
           },
@@ -154,7 +182,7 @@ export function handleProjectMutation(
           project: {
             ...state.project,
             images: state.project.images.map((image) =>
-              ids.has(image.id) ? { ...image, enabled } : image,
+              ids.has(image.id) ? { ...image, enabled, unplaced: null } : image,
             ),
           },
         }),
@@ -255,6 +283,7 @@ export function handleProjectMutation(
               if (!photoIds.includes(image.id)) return image;
               const next = { ...image };
               if (args.exposure_value != null) next.exposure_value = Number(args.exposure_value);
+              if (args.exposure_automatic) next.exposure_gain_rgb = null;
               if (args.exposure_offset_stops != null) {
                 const gain = 2 ** Number(args.exposure_offset_stops);
                 next.exposure_gain_rgb = [gain, gain, gain];
@@ -462,6 +491,25 @@ export function handleProjectMutation(
         });
       });
     }
+    case "cp_delete_many": {
+      const doomed = new Set(args.indices as number[]);
+      const cps = data.state.project.control_points;
+      const points = cps && cps.version === 1 ? cps.points : [];
+      if ([...doomed].some((index) => index < 0 || index >= points.length)) {
+        throw new Error("control point index out of range");
+      }
+      const kept = points.filter((_, index) => !doomed.has(index));
+      return updateProjectState(data, (state) =>
+        markDirty({
+          ...state,
+          solution_stale: true,
+          project: {
+            ...state.project,
+            control_points: kept.length > 0 ? { version: 1, points: kept } : null,
+          },
+        }),
+      );
+    }
     case "cp_delete_all":
       return updateProjectState(data, (state) =>
         markDirty({
@@ -570,6 +618,39 @@ export function handleProjectMutation(
           },
         ],
         result_json: JSON.stringify(PROFILE_JOB_RESULT),
+      };
+      return synthetic.id;
+    }
+    case "job_start_closer_search": {
+      // The mock finds enough points for every photo but a blurred one.
+      const imageId = Number(args.image_id);
+      const photo = data.state.project.images.find((image) => image.id === imageId);
+      if (!photo) throw new Error(`image_id out of range: ${imageId}`);
+      const connected = photo.unplaced !== "blurred";
+      if (connected) {
+        updateProjectState(data, (state) =>
+          markDirty({
+            ...state,
+            project: {
+              ...state.project,
+              images: state.project.images.map((image) =>
+                image.id === imageId ? { ...image, enabled: true, unplaced: null } : image,
+              ),
+            },
+          }),
+        );
+      }
+      const synthetic = createSyntheticJob("closer_search", data.jobs);
+      data.jobs = [synthetic, ...data.jobs];
+      data.jobDetails[synthetic.id] = {
+        job: synthetic,
+        logs: [],
+        result_json: JSON.stringify({
+          connected,
+          points: connected ? 42 : 0,
+          best_pair: connected ? Math.max(0, imageId - 1) : null,
+          mean_reprojection_error_px: connected ? 1.2 : null,
+        }),
       };
       return synthetic.id;
     }
@@ -743,6 +824,28 @@ export function handleEditorMutation(
           },
         }),
       );
+    case "editor_auto_crop":
+      return updateProjectState(data, (state) =>
+        markDirty({
+          ...state,
+          project: {
+            ...state.project,
+            editor: { ...state.project.editor, crop_rect: mockCrop(state, args) },
+          },
+        }),
+      );
+    case "editor_reframe":
+      return updateProjectState(data, (state) => {
+        const parts = args.parts as EditorFramePart[];
+        const editor = { ...state.project.editor };
+        if (parts.includes("horizon")) {
+          editor.global_pitch_deg = 0;
+          editor.global_roll_deg = 0;
+        }
+        if (parts.includes("projection")) editor.global_yaw_deg = 0;
+        if (parts.includes("crop")) editor.crop_rect = mockCrop(state, {});
+        return markDirty({ ...state, project: { ...state.project, editor } });
+      });
     case "editor_reset_crop":
       // Mirror the backend: clears editor.crop_rect and returns the full
       // project state (a missing handler made the panel apply `null` and

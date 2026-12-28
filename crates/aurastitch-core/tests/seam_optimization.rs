@@ -240,6 +240,7 @@ fn quality_render_honors_zero_overlap_mode() {
         seam: SeamEnable::Off,
         seam_mode: SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: SeamParams::default(),
         priorities: None,
         blend_priorities: None,

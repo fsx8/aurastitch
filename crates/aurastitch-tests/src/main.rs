@@ -859,6 +859,7 @@ fn build_sequence_frame_project(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         })
         .collect();
 
@@ -2562,6 +2563,7 @@ fn run_dataset_final_quality(args: &Args, ds: &datasets::DatasetPaths) -> anyhow
             other => anyhow::bail!("unknown dataset seam mode {other}"),
         },
         seam_align: false,
+        seam_level: false,
         seam_params: aurastitch_core::seam::SeamParams {
             mincut_band: cfg.seam_mincut_band,
             precision_log2: cfg.seam_precision,

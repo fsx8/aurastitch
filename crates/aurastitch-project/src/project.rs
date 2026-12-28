@@ -103,6 +103,23 @@ pub struct ProjectImageV1 {
     /// Embedded lens correction profile if detected.
     #[serde(default)]
     pub embedded_lens_profile: Option<aurastitch_core::raw::EmbeddedLensProfile>,
+    /// Why the alignment could not connect this image, which it left out
+    /// (`enabled = false`). The next alignment tries it again; including or
+    /// leaving it out by hand clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unplaced: Option<UnplacedReasonV1>,
+}
+
+/// See [`ProjectImageV1::unplaced`].
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UnplacedReasonV1 {
+    /// Nothing in it was found in another image.
+    NoOverlap,
+    /// It shares some points with another image, but too few to trust.
+    FewPoints,
+    /// It is too blurred to find points in.
+    Blurred,
 }
 
 fn default_image_enabled() -> bool {

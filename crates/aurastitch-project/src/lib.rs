@@ -49,7 +49,9 @@ pub use camera_db::{
     CameraIdentityAliasV1, CameraMetadataOverrideV1, CameraSensorDbEntryV1, CameraSensorDbV1,
 };
 pub use camera_solution::{
-    build_camera_solution, build_camera_solution_with_placement, camera_solution_inputs_hash,
+    build_camera_solution, build_camera_solution_with_placement,
+    camera_solution_covers_exactly_the_included, camera_solution_inputs_hash,
+    camera_solution_is_current,
 };
 pub use control_point_assistant::{ControlPointAssistantSettingsV1, ExclusionRectV1};
 pub use editor_ui::{
@@ -84,7 +86,7 @@ pub use output_settings::{
 };
 pub use paths::{project_rel_path, rebase_project_asset_paths};
 pub use photometric::PhotometricSettingsV1;
-pub use project::{AuraProjectV1, ImageRef, MaskRefV1, ProjectImageV1};
+pub use project::{AuraProjectV1, ImageRef, MaskRefV1, ProjectImageV1, UnplacedReasonV1};
 pub use rig::{ProjectRigV1, RigInstanceV1, RigSlotV1, RigTemplateSlotV1, RigTemplateV1};
 pub use seam_constraints::{
     compute_seam_constraint_hash, load_seam_constraints_field, read_seam_constraint_asset_png,

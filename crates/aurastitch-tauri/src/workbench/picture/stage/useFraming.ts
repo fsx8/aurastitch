@@ -6,7 +6,7 @@ import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
 import type { Scene } from "../../renderer/core/Scene";
 import { projectionWireValue } from "../../renderer/interop";
 import type { ProjectionId } from "../../renderer/math/projections";
-import type { CropRect, PeEngine } from "../../renderer/PeEngine";
+import type { CropRect, PeEngine, PhotoPose } from "../../renderer/PeEngine";
 import { type CropFit, usePictureState } from "../pictureState";
 import { cleanCrop } from "./cleanCrop";
 import { shapeCrop } from "./cropDrag";
@@ -21,6 +21,8 @@ type Command = [command: string, args: Record<string, unknown>];
 export type Framing = {
   turn: (yaw: number, pitch: number, roll: number) => Promise<void>;
   crop: (rect: CropRect | null) => Promise<void>;
+  /** New places for photos; the crop keeps its choice in the same step. */
+  photos: (poses: PhotoPose[]) => Promise<void>;
   setFit: (fit: CropFit) => void;
   setShape: (shape: number | null) => void;
   setProjection: (projection: ProjectionId) => void;
@@ -161,20 +163,31 @@ export function useFraming(engine: PeEngine | null, commits: EditorCommits): Fra
       }
       return [...steps, cropCommand(crop)];
     };
+    /** The crop that keeps the choice true for what the stage shows now. */
+    const follow = (): Command[] => {
+      const fit = currentFit(engine);
+      const crop =
+        engine && fit !== "free"
+          ? cropFor(engine.scene, fit, usePictureState.getState().cropShape)
+          : null;
+      if (!crop) return [];
+      remember(fit, crop);
+      return [cropCommand(crop)];
+    };
     return {
+      photos: async (poses) => {
+        const moves = poses.map(({ id, angles: [yaw, pitch, roll] }): Command => [
+          "project_set_image_pose",
+          { image_id: id, yaw_deg: yaw, pitch_deg: pitch, roll_deg: roll },
+        ]);
+        await commits.batch([...moves, ...follow()]);
+      },
       turn: async (yaw, pitch, roll) => {
-        const fit = currentFit(engine);
         const rotate: Command = [
           "editor_set_rotation",
           { yaw_deg: yaw, pitch_deg: pitch, roll_deg: roll },
         ];
-        // The scene already shows the new turn.
-        const crop =
-          engine && fit !== "free"
-            ? cropFor(engine.scene, fit, usePictureState.getState().cropShape)
-            : null;
-        if (crop) remember(fit, crop);
-        await commits.batch(crop ? [rotate, cropCommand(crop)] : [rotate]);
+        await commits.batch([rotate, ...follow()]);
       },
       crop: async (rect) => {
         if (rect) remember("free", rect);

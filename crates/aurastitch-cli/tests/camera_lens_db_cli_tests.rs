@@ -70,6 +70,7 @@ fn project_image(
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }
 

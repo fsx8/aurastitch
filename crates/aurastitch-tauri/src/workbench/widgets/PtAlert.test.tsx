@@ -107,7 +107,6 @@ describe("useWarningAck", () => {
         language: "en",
         ui_mode: "advanced",
         theme: null,
-        accent: null,
         warning_acknowledgements: acks,
       },
     } as unknown as ProjectStateResponse;

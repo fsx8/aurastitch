@@ -161,6 +161,7 @@ fn make_project(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         }],
         lens_groups: vec![aurastitch_core::lens::LensGroup {
             id: "lg-main".to_string(),
@@ -355,6 +356,7 @@ fn lens_db_group_auto_match_rejects_mixed_variant_queries() {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     });
 
     let outcome = project

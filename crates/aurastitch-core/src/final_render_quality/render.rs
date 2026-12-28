@@ -12,7 +12,8 @@ use crate::types::CameraPose;
 use crate::Error;
 
 use super::context::{
-    estimate_seam_align, is_plain_view, PreparedSources, RenderInputs, TileLoopCtx, TileProgress,
+    is_plain_view, plain_seam, warp_frames, PreparedSources, RenderInputs, TileLoopCtx,
+    TileProgress,
 };
 use super::detail_pass::DetailComposite;
 use super::diagnostics::QualityRenderDiagnostics;
@@ -243,9 +244,16 @@ pub(super) fn render_quality_to_output_inner(
 
     let legacy_view = is_plain_view(editor);
     let has_localwarp = inputs.has_localwarp();
-    let seam_align = (hole_area_recorder.is_none())
-        .then(|| estimate_seam_align(&inputs, &prepared, &rot_inv, legacy_view))
-        .flatten();
+    let seam_frames = plain_seam(&inputs)
+        .filter(|_| hole_area_recorder.is_none())
+        .map(|seam| {
+            let frames = warp_frames(&inputs, &prepared, &rot_inv, legacy_view);
+            (seam, frames)
+        });
+    let seam_align = seam_frames
+        .as_ref()
+        .filter(|_| params.seam_align)
+        .and_then(|(seam, frames)| crate::render::seam_align::SeamAlign::estimate(seam, n, frames));
     let gpu_supported = decide_gpu_warp(
         &inputs,
         matches!(output, QualityOutput::RgbF32(_)),
@@ -278,6 +286,20 @@ pub(super) fn render_quality_to_output_inner(
     } else {
         Vec::new()
     };
+    // Where capture passes get offsets of their own, the plates differ from the
+    // frames as they are compared here.
+    let seam_level = seam_frames
+        .as_ref()
+        .filter(|_| params.seam_level && !gradient_post && highlight_offsets.is_empty())
+        .and_then(|(seam, frames)| {
+            crate::render::seam_level::SeamLevel::estimate(
+                seam,
+                n,
+                blend_plan.expanded_halo,
+                frames.canvas_wraps(n, out_w, out_h),
+                frames,
+            )
+        });
     // A wide low-texture/handoff halo makes the default tiles mostly halo
     // (VV-015: 448 px around 1024 px tiles, 3.5x overdraw). Such renders take
     // wider tiles, with fewer workers in flight (`render_workers_for`) and
@@ -404,6 +426,7 @@ pub(super) fn render_quality_to_output_inner(
         auto_feather,
         auto_end,
         highlight_offsets: &highlight_offsets,
+        seam_level: seam_level.as_ref(),
         raw_detail_radius,
         detail_store: detail_store.as_ref(),
         legacy_view,

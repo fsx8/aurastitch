@@ -64,6 +64,18 @@ it("switches the alignment along seams, which needs seams", () => {
   expect(align).toBeDisabled();
 });
 
+it("switches the leveling along seams, which needs seams", () => {
+  const setDraft = vi.fn();
+  const settings = { ...TONEMAP_DRAFT, seam: "on", seam_mode: "graphcut", seam_level: true };
+  const { rerender } = render(<SeamPlacementSection draft={settings} setDraft={setDraft} />);
+  const level = screen.getByLabelText("Even out brightness along seams");
+  expect(level).toBeChecked();
+  fireEvent.click(level);
+  expect(setDraft).toHaveBeenLastCalledWith({ ...settings, seam_level: false });
+  rerender(<SeamPlacementSection draft={{ ...settings, seam: "off" }} setDraft={setDraft} />);
+  expect(level).toBeDisabled();
+});
+
 function SectionHarness(props: {
   draft: PhotometricSettingsV1;
   onDraft: (d: PhotometricSettingsV1) => void;

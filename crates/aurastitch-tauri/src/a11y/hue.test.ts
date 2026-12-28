@@ -74,13 +74,13 @@ describe("no violet", () => {
   });
 });
 
-describe("accents", () => {
-  it("are the same in theme.css and tokens.ts", () => {
+describe("accent", () => {
+  it("is the same in theme.css and tokens.ts", () => {
     const css = files["src/workbench/theme.css"];
     for (const [theme, t] of Object.entries(PT_THEMES)) {
-      const [scheme, accent] = theme.split(" ");
-      const selector = `${scheme === "light" ? 'html[data-theme="light"]' : "\nhtml"}[data-accent="${accent}"] {`;
-      const start = css.indexOf(selector);
+      const start = css.indexOf(
+        `${theme.startsWith("light") ? 'html[data-theme="light"]' : ":root"} {\n  --pt-accent`,
+      );
       expect(start, theme).toBeGreaterThan(0);
       const block = css.slice(start, css.indexOf("}", start));
       const names: Array<[string, string]> = [

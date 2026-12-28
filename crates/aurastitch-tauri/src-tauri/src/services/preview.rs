@@ -231,6 +231,7 @@ pub(crate) fn render_extras_keys(
     photo.seam = defaults.seam;
     photo.seam_mode = defaults.seam_mode;
     photo.seam_align = defaults.seam_align;
+    photo.seam_level = defaults.seam_level;
     photo.seam_priority_weight = defaults.seam_priority_weight;
     photo.seam_smoothness_weight = defaults.seam_smoothness_weight;
     photo.seam_mincut_band = defaults.seam_mincut_band;
@@ -242,6 +243,23 @@ pub(crate) fn render_extras_keys(
         gains: digest(&p),
         seam,
     }
+}
+
+/// The ids of the included photos, in the order a render numbers them.
+pub(crate) fn included_image_ids(project: &aurastitch_project::AuraProjectV1) -> Vec<u32> {
+    let included = project.images.iter().filter(|img| img.enabled);
+    included.map(|img| img.id).collect()
+}
+
+/// A seam map's labels as image ids; labels that name no photo stay.
+fn labels_by_id(labels: &[u16], image_ids: &[u32]) -> Vec<u16> {
+    labels
+        .iter()
+        .map(|&label| {
+            let id = image_ids.get(usize::from(label)).copied();
+            id.and_then(|id| u16::try_from(id).ok()).unwrap_or(label)
+        })
+        .collect()
 }
 
 /// Where the session project lives, or would live before its first save.
@@ -560,7 +578,16 @@ pub(crate) async fn editor_render_preview_inner(
     // Cheap session/settings snapshot on the async worker; the heavy render +
     // overlay + encode core runs on spawn_blocking. Shared-state handles
     // are cloned Arcs so the closure stays 'static.
-    let (project_path, mut project, extras_keys, prefs, cache_dir, gpu_enabled, gpu_device_id) = {
+    let (
+        project_path,
+        mut project,
+        image_ids,
+        extras_keys,
+        prefs,
+        cache_dir,
+        gpu_enabled,
+        gpu_device_id,
+    ) = {
         let settings = state
             .settings
             .lock()
@@ -585,6 +612,7 @@ pub(crate) async fn editor_render_preview_inner(
                 session.project.clone(),
                 session.editor_preview_mode,
             )),
+            included_image_ids(&session.project),
             extras_keys,
             settings.preferences.clone(),
             cache_dir,
@@ -699,6 +727,7 @@ pub(crate) async fn editor_render_preview_inner(
             gpu_diagnostics,
             render_extras,
             extras_keys,
+            image_ids,
             project_path,
             project,
             prefs,
@@ -723,6 +752,7 @@ fn editor_render_preview_blocking(
     gpu_diagnostics: crate::services::pipeline::GpuDiagnosticsSlot,
     render_extras: Arc<Mutex<Option<crate::RenderExtrasSnapshot>>>,
     extras_keys: RenderExtrasKeys,
+    image_ids: Vec<u32>,
     project_path: PathBuf,
     project: aurastitch_project::AuraProjectV1,
     prefs: crate::settings::PreferencesV1,
@@ -753,23 +783,14 @@ fn editor_render_preview_blocking(
 
     // Read exposure: publish the solved per-image gains and the
     // SeamMap label map from this run for the live PE renderer. Read-only
-    // snapshot; failure to publish never fails the preview. Gains are keyed
-    // by image id (like `camera_solution.poses`); the enabled-only project
-    // view maps positions back through `project.images`.
+    // snapshot; failure to publish never fails the preview. The render knows
+    // the included photos by position; the session knows them by id.
     {
-        let mut gains = std::collections::BTreeMap::new();
-        for (position, img) in project.images.iter().enumerate() {
-            if let Some(gain) = res.exposure.gains.get(position) {
-                gains.insert(
-                    img.id.to_string(),
-                    [
-                        gain.gain_rgb[0] as f64,
-                        gain.gain_rgb[1] as f64,
-                        gain.gain_rgb[2] as f64,
-                    ],
-                );
-            }
-        }
+        let gains = image_ids
+            .iter()
+            .zip(&res.exposure.gains)
+            .map(|(id, gain)| (id.to_string(), gain.gain_rgb.map(f64::from)))
+            .collect();
         let seam = res.seam.as_ref().map(|seam| match seam {
             aurastitch_core::seam::SeamMap::LabelMap {
                 width,
@@ -778,7 +799,7 @@ fn editor_render_preview_blocking(
             } => crate::SeamLabelMapSnapshot {
                 width: *width,
                 height: *height,
-                labels: labels.clone(),
+                labels: labels_by_id(labels, &image_ids),
             },
         });
         if let Ok(mut extras) = render_extras.lock() {
@@ -1202,6 +1223,7 @@ mod tests {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         });
         let base_key = compute_artifacts_cache_key(&project_path, &p);
         // UI-only churn must not change the key.
@@ -1521,6 +1543,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             });
         }
         project.editor.output_width = 64;
@@ -1635,6 +1658,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             });
         }
         project.editor.output_width = 64;

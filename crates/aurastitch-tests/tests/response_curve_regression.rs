@@ -32,6 +32,7 @@ fn project_image(id: u32, rel: &str) -> ProjectImageV1 {
         bracket_id: Some("bracket-0".to_string()),
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }
 

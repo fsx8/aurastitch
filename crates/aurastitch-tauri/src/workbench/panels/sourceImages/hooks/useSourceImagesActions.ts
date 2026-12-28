@@ -127,7 +127,7 @@ export function useSourceImagesActions(args: {
           label: args.tr("Kelvin offset"),
           type: "number",
           initialValue: "250",
-          description: args.tr("Positive warms, negative cools."),
+          description: args.tr("Positive cools, negative warms."),
           validate: (value) => {
             const next = Number(value);
             return Number.isFinite(next) ? null : args.tr("Enter a number");

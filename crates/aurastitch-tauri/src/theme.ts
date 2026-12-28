@@ -1,5 +1,4 @@
 import React from "react";
-import type { AccentPref } from "./app/types/preferences";
 import { appSetWindowTheme } from "./runtime";
 
 export type AppTheme = "light" | "dark";
@@ -58,40 +57,8 @@ export function resolveAppThemePreference(
  * yet. In the app the window already has the chosen theme then, so the system
  * scheme of the page is the right answer. */
 export function applyStartTheme(): void {
-  applyAccent(storedAccent());
   const preference = resolveAppThemePreference(null);
   applyTheme(preference === "system" ? preferredTheme() : preference);
-}
-
-const ACCENT_KEY = "aurastitch.accent";
-
-/** The accent of the last start, for the time before the preferences are read. */
-function storedAccent(): AccentPref {
-  try {
-    const stored = localStorage.getItem(ACCENT_KEY);
-    if (stored === "pink" || stored === "orange") return stored;
-  } catch {
-    // ignore storage failures
-  }
-  return "blue";
-}
-
-function applyAccent(accent: AccentPref) {
-  document.documentElement.setAttribute("data-accent", accent);
-}
-
-/** `known`: the preferences are read. */
-export function useAppAccent(preferred: AccentPref | null, known: boolean) {
-  React.useEffect(() => {
-    if (!known) return;
-    const accent = preferred ?? "blue";
-    applyAccent(accent);
-    try {
-      localStorage.setItem(ACCENT_KEY, accent);
-    } catch {
-      // ignore storage failures
-    }
-  }, [preferred, known]);
 }
 
 /** `known`: the preferences are read, so the native window (title bar, menus)

@@ -26,6 +26,7 @@ fn project_image(id: u32, rel: &str) -> ProjectImageV1 {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }
 

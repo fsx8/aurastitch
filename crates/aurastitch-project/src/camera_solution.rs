@@ -35,6 +35,37 @@ pub fn camera_solution_inputs_hash(project: &AuraProjectV1) -> String {
     camera_solution_inputs_hash_impl(project, InputsHashRevision::Current)
 }
 
+/// Whether the stored solution still holds for the photos that are included
+/// (ADR-0063). It may know more photos than that: leaving one out keeps the
+/// positions of the others. A photo without a pose, or any edited input of the
+/// solve, makes it old. The fingerprint is always that of the whole project,
+/// so including and leaving out photos does not touch it.
+pub fn camera_solution_is_current(project: &AuraProjectV1) -> bool {
+    let Some(solution) = project.camera_solution.as_ref() else {
+        return false;
+    };
+    let ids: std::collections::BTreeSet<u32> = project.images.iter().map(|i| i.id).collect();
+    // Version 2 = solver world is y-up (ADR-0011).
+    solution.version == 2
+        && solution.poses.keys().all(|id| ids.contains(id))
+        && project
+            .images
+            .iter()
+            .filter(|i| i.enabled)
+            .all(|i| solution.poses.contains_key(&i.id))
+        && solution.inputs_hash == camera_solution_inputs_hash(project)
+}
+
+/// Whether the stored solution was solved from exactly the included photos.
+pub fn camera_solution_covers_exactly_the_included(project: &AuraProjectV1) -> bool {
+    project.camera_solution.as_ref().is_some_and(|solution| {
+        project
+            .images
+            .iter()
+            .all(|i| i.enabled == solution.poses.contains_key(&i.id))
+    })
+}
+
 /// What the fingerprint covered when a stored solution was written. The
 /// older forms exist to recognize solutions that were fresh under them.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -261,9 +292,9 @@ fn geometry_optimize_bytes(optimize: Option<&ProjectOptimizeV1>) -> Vec<u8> {
     }
 }
 
-/// Build a camera solution for `project` from solved poses (one per image, in
-/// `project.images` order). Returns `None` when the pose count does not match
-/// the image count — the caller should simply skip persisting then.
+/// Build a camera solution for `project` from solved poses: one per included
+/// photo, in `project.images` order. Returns `None` when the pose count does
+/// not match — the caller should simply skip persisting then.
 pub fn build_camera_solution(
     project: &AuraProjectV1,
     cameras: &[aurastitch_core::types::CameraPose],
@@ -283,12 +314,11 @@ pub fn build_camera_solution_with_placement(
     mean_reprojection_error_px: f64,
     placement: Option<aurastitch_core::alignment::metadata_placement::MetadataPlacementSummary>,
 ) -> Option<aurastitch_core::observations::schema::ProjectCameraSolutionV1> {
-    if cameras.len() != project.images.len() || project.images.is_empty() {
+    let included = || project.images.iter().filter(|i| i.enabled);
+    if cameras.len() != included().count() || cameras.is_empty() {
         return None;
     }
-    let poses = project
-        .images
-        .iter()
+    let poses = included()
         .zip(cameras.iter())
         .map(|(img, cam)| (img.id, cam.clone()))
         .collect::<std::collections::BTreeMap<_, _>>();

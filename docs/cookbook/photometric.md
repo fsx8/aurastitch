@@ -24,6 +24,7 @@ An explicit reference keeps the selected gain limits.
   - `--seam-mincut-band <N>` (project `photometric.seam_mincut_band`; new projects use 8, 0 = off): graph-cut seam refinement after seam cleanup. It moves each seam to where the two sources agree, around objects that only one of them shows. `N` is the reach in solve pixels; two coarse passes before it count `N` in cells of 16 and 8 pixels, so 8 reaches about 200 solve pixels to either side.
   - `--seam-precision <P>` (project `photometric.seam_precision`, default 0 = full resolution): negative log2 downscale of the whole seam solve. Every solve stage runs at `full/2^(-P)` (with the multi-resolution pyramid extending coarser from that floor) and the label map is upscaled back to full resolution, so this is a quality/speed lever, not an output-size change. Must be ≤ 0.
   - `--seam-align off|on` (project `photometric.seam_align`; on for new projects, absent = off): where near and far objects share an overlap, only one of them can line up, and a seam across the other shows a step. This compares the two frames along each finished seam and bends both toward each other by half of the step, fading out within about 4 % of a frame's long side. Seams without a step, and places where nothing matches (moving objects, plain sky), stay as they are. It has no effect with exposure fusion, a local warp or per-pixel parallax planes, and layer exports are not bent.
+  - `--seam-level off|on` (project `photometric.seam_level`; on for new projects, absent = off): one gain per photo cannot line up the skies of photos whose tone or light differs, which leaves a soft step. This solves one smooth gain per photo and colour channel over a coarse grid: at the seam it takes up the difference, away from it it fades out over about a fifth of a frame's long side. Smooth places such as sky decide; textured places, clipped white and places where the photos show different things have little or no say. It works with the multiband and feather blends and a seam, and has no effect with exposure fusion, a local warp, per-pixel parallax planes, the gradient blend or bracketed capture passes. Layer exports are not evened out.
   - `--seam-init greedy|watershed` (project `photometric.seam_init`, default `greedy`): initial labeling of the optimum seam solver. `watershed` seeds a deterministic marker-based watershed (markers = local cost minima with a fixed 5x5 window-prominence filter, plus constraint pins) over the same per-pixel data cost and grows basins with a cost-ordered priority queue instead of taking the cheapest image per pixel. Both feed the same ICM/cleanup/min-cut pipeline.
 
 These are flags of `aurastitch-cli` without a subcommand (the `stitch` command takes only the exposure-fusion ones); they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
@@ -35,8 +36,9 @@ and painted seam constraints still govern which source may contribute. Existing 
 their saved setting. Use **Off** to disable the analysis or **Per-pixel** to use the earlier
 deghosting controls. The command line equivalent is `aurastitch-cli --seam on --seam-mode graphcut --deghost auto`, without a subcommand.
 
-**Align photos along seams** in the same place switches `photometric.seam_align`. It needs a seam
-finder and is on for new projects.
+**Align photos along seams** and **Even out brightness along seams** in the same place switch
+`photometric.seam_align` and `photometric.seam_level`. Both need a seam finder and are on for new
+projects.
 
 ## White balance
 

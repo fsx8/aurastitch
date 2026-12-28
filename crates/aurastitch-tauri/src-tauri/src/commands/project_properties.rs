@@ -16,6 +16,19 @@ use crate::services::session::{
 };
 use crate::AppState;
 
+/// Include photos or leave them out. Either answers the question an unplaced
+/// photo asks, so its reason goes.
+fn include_images(
+    project: &mut aurastitch_project::AuraProjectV1,
+    ids: &std::collections::BTreeSet<u32>,
+    enabled: bool,
+) {
+    for image in project.images.iter_mut().filter(|i| ids.contains(&i.id)) {
+        image.enabled = enabled;
+        image.unplaced = None;
+    }
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) fn project_set_image_enabled(
     state: tauri::State<'_, AppState>,
@@ -23,10 +36,10 @@ pub(crate) fn project_set_image_enabled(
     enabled: bool,
 ) -> Result<ProjectStateResponse, String> {
     with_session_edit_response(&state, |session| {
-        let Some(img) = session.project.images.get_mut(image_id as usize) else {
+        if image_id as usize >= session.project.images.len() {
             return Err(format!("image_id out of range: {image_id}"));
-        };
-        img.enabled = enabled;
+        }
+        include_images(&mut session.project, &[image_id].into(), enabled);
         session.dirty = true;
         Ok(())
     })
@@ -83,11 +96,7 @@ pub(crate) fn project_set_images_enabled(
 ) -> Result<ProjectStateResponse, String> {
     let ids: std::collections::BTreeSet<u32> = image_ids.into_iter().collect();
     with_session_edit_response(&state, |session| {
-        for img in &mut session.project.images {
-            if ids.contains(&img.id) {
-                img.enabled = enabled;
-            }
-        }
+        include_images(&mut session.project, &ids, enabled);
         session.dirty = true;
         Ok(())
     })
@@ -328,11 +337,27 @@ pub(crate) fn set_image_photometric_in_project(
     Ok(())
 }
 
+/// Gives the exposure of the photos back to the automatic matching.
+fn clear_exposure_offset_in_project(
+    project: &mut aurastitch_project::AuraProjectV1,
+    image_ids: &[u32],
+) -> Result<(), String> {
+    for &image_id in image_ids {
+        let img = project
+            .images
+            .get_mut(image_id as usize)
+            .ok_or_else(|| format!("image_id out of range: {image_id}"))?;
+        img.exposure_gain_rgb = None;
+    }
+    Ok(())
+}
+
 /// Single per-image photometric edit command backing the Image Parameters
 /// columns: exposure offset, EV, white-balance offsets, the
 /// camera-curve assignment, and the Blend Priority. `None` arguments leave the
 /// field unchanged; `response_curve_mode` "auto" clears the per-image override
 /// (falls back to the global camera curve), "linear"/"explicit" assign it.
+/// `exposure_automatic` takes a stored exposure offset away.
 #[allow(clippy::too_many_arguments)] // one nullable argument per editable column
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) fn project_set_image_photometric(
@@ -345,6 +370,7 @@ pub(crate) fn project_set_image_photometric(
     response_curve_mode: Option<String>,
     response_curve_asset_id: Option<String>,
     blend_priority: Option<u32>,
+    exposure_automatic: Option<bool>,
 ) -> Result<ProjectStateResponse, String> {
     let response_curve = match response_curve_mode.as_deref() {
         None => None,
@@ -354,6 +380,9 @@ pub(crate) fn project_set_image_photometric(
         )?),
     };
     with_session_edit_response(&state, |session| {
+        if exposure_automatic == Some(true) {
+            clear_exposure_offset_in_project(&mut session.project, &image_ids)?;
+        }
         set_image_photometric_in_project(
             &mut session.project,
             &image_ids,
@@ -1423,6 +1452,7 @@ mod tests {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         }
     }
 
@@ -1452,6 +1482,22 @@ mod tests {
             .collect();
         aurastitch_project::build_camera_solution(project, &cameras, "test:solver", sentinel_error)
             .expect("solution builds for matching counts")
+    }
+
+    #[test]
+    fn including_or_leaving_out_answers_an_unplaced_photo() {
+        for enabled in [true, false] {
+            let mut project = blank_project();
+            project.images = (0..3).map(|i| mk_image(i, "a.jpg".into())).collect();
+            for image in &mut project.images[1..] {
+                image.enabled = false;
+                image.unplaced = Some(aurastitch_project::UnplacedReasonV1::FewPoints);
+            }
+            include_images(&mut project, &[1].into(), enabled);
+            assert_eq!(project.images[1].enabled, enabled);
+            assert_eq!(project.images[1].unplaced, None);
+            assert!(!project.images[2].enabled && project.images[2].unplaced.is_some());
+        }
     }
 
     #[test]
@@ -1613,6 +1659,11 @@ mod tests {
             // "auto" cleared the per-image override (global camera curve).
             assert!(!project.image_response_curves.contains_key(&id));
         }
+
+        clear_exposure_offset_in_project(&mut project, &[1]).unwrap();
+        assert_eq!(project.images[0].exposure_gain_rgb, Some([2.0, 2.0, 2.0]));
+        assert_eq!(project.images[1].exposure_gain_rgb, None);
+        assert!(clear_exposure_offset_in_project(&mut project, &[9]).is_err());
     }
 
     #[test]

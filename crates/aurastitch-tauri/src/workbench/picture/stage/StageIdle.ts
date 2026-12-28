@@ -7,6 +7,7 @@ const REST_MS = 220;
 
 export class StageIdle {
   private listeners = new Set<(engine: PeEngine) => void>();
+  private followers = new Set<(engine: PeEngine) => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private seen = "";
   private reported = "";
@@ -19,9 +20,18 @@ export class StageIdle {
     return () => this.listeners.delete(listener);
   }
 
+  /** Runs `place` with every drawn frame, so that what lies over the picture
+   * moves with it. */
+  follow(place: (engine: PeEngine) => void): () => void {
+    this.followers.add(place);
+    if (this.engine) place(this.engine);
+    return () => this.followers.delete(place);
+  }
+
   /** Call after every drawn frame. */
   drawn(engine: PeEngine): void {
     this.engine = engine;
+    for (const place of this.followers) place(engine);
     const { scene } = engine;
     const { view } = scene;
     const now = [
@@ -62,7 +72,8 @@ export class StageIdle {
       this.timer = setTimeout(this.rest, REST_MS);
       return;
     }
-    if (this.seen === this.reported) return;
+    // Also when a change was undone before the rest: listeners keep what they
+    // were told in between.
     this.reported = this.seen;
     for (const listener of this.listeners) listener(engine);
   };

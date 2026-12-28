@@ -5,6 +5,7 @@
 //! the ORB/AKAZE/SIFT grid detectors are deterministic synthetic fixtures
 //! for unit tests (AGENTS.md: do not simplify the mocks away).
 
+use super::watch::Watch;
 use crate::alignment::quality::{compute_image_quality_metrics, ImageQualityMetrics};
 use image::{DynamicImage, GenericImageView};
 use serde::{Deserialize, Serialize};
@@ -326,7 +327,7 @@ const EVEN_GRID_CELLS: f32 = 16.0;
 /// Keypoint budget floor of a [`KeypointSelection::SpatiallyEven`] pass. An
 /// even spread gives the overlap a smaller share than the strongest corners
 /// would; at the default 2000 some real sets fall apart that 4000 connects.
-const EVEN_MIN_KEYPOINTS: u32 = 4000;
+pub(super) const EVEN_MIN_KEYPOINTS: u32 = 4000;
 
 /// Keep `keep` items spread evenly over a `size` frame: the strongest item of
 /// every grid cell, then every cell's second strongest, and so on. `key`
@@ -408,7 +409,7 @@ impl FeatureExtractor {
         image_idx: u32,
         exclusion: Option<ControlPointExclusionInput<'_>>,
     ) -> crate::alignment::Result<DetectionResult> {
-        self.detect_scaled(image, image_idx, exclusion, None)
+        self.detect_scaled(image, image_idx, exclusion, None, &Watch::default())
     }
 
     fn detect_scaled(
@@ -417,6 +418,7 @@ impl FeatureExtractor {
         image_idx: u32,
         exclusion: Option<ControlPointExclusionInput<'_>>,
         scaled_cache: Option<&ScaledImage>,
+        watch: &Watch,
     ) -> crate::alignment::Result<DetectionResult> {
         let start = std::time::Instant::now();
         let (orig_w, orig_h) = image.dimensions();
@@ -439,6 +441,8 @@ impl FeatureExtractor {
             image
         };
 
+        watch.check()?;
+
         // Convert to grayscale
         let gray = if self.normalize_contrast {
             recovery_luma(scaled)
@@ -454,6 +458,7 @@ impl FeatureExtractor {
         let mut pyramid_scales = Vec::new();
 
         for level in 0..self.config.pyramid_levels {
+            watch.check()?;
             let level_scale = self.config.scale_factor.powi(level as i32);
             let level_w = (scaled_w as f32 / level_scale).max(32.0) as u32;
             let level_h = (scaled_h as f32 / level_scale).max(32.0) as u32;
@@ -545,7 +550,7 @@ impl FeatureExtractor {
         images: &[DynamicImage],
         exclusions: Option<&std::collections::BTreeMap<u32, ControlPointExclusionInput<'_>>>,
     ) -> crate::alignment::Result<Vec<DetectionResult>> {
-        self.detect_batch_scaled(images, exclusions, None)
+        self.detect_batch_scaled(images, exclusions, None, &Watch::default())
     }
 
     /// `scaled` keeps the detection-size images for a later pass over the same
@@ -555,14 +560,20 @@ impl FeatureExtractor {
         images: &[DynamicImage],
         exclusions: Option<&std::collections::BTreeMap<u32, ControlPointExclusionInput<'_>>>,
         scaled: Option<&[ScaledImage]>,
+        watch: &Watch,
     ) -> crate::alignment::Result<Vec<DetectionResult>> {
+        let counter = watch.start("detect", images.len());
         // Images are independent: detect them in parallel and collect in
         // input order (the output does not depend on the thread count).
         use rayon::prelude::*;
         let detect = |(idx, img): (usize, &DynamicImage)| {
             let image_idx = idx as u32;
             let excl = exclusions.and_then(|m| m.get(&image_idx).copied());
-            self.detect_scaled(img, image_idx, excl, scaled.map(|s| &s[idx]))
+            watch.check()?;
+            let detected =
+                self.detect_scaled(img, image_idx, excl, scaled.map(|s| &s[idx]), watch)?;
+            counter.one_done();
+            Ok(detected)
         };
         if self.config.threads == 1 {
             images.iter().enumerate().map(detect).collect()
@@ -1063,7 +1074,7 @@ mod tests {
         ] {
             let fresh = extractor.detect(&image, 0, None).unwrap();
             let reused = extractor
-                .detect_scaled(&image, 0, None, Some(&kept))
+                .detect_scaled(&image, 0, None, Some(&kept), &Watch::default())
                 .unwrap();
             assert!(fresh.count() > 20);
             assert_eq!(fresh.count(), reused.count());

@@ -5,9 +5,10 @@ use crate::AuraProjectV1;
 /// Enabled-only projection of `project`: drops images with
 /// `enabled == false`, renumbers the remaining ids contiguously from 0, and
 /// remaps every id-keyed structure via
-/// [`remap_project_image_indices_inplace`] (which also drops the stored
-/// camera solution — the id layout changed). Projects with no disabled
-/// images come back as a plain clone.
+/// [`remap_project_image_indices_inplace`]. A current camera solution comes
+/// along with the poses of the remaining images, stamped for the smaller
+/// project (ADR-0063); an old one is dropped. Projects with no disabled images
+/// come back as a plain clone.
 ///
 /// Every consumer of a project that feeds a render/solve must go through
 /// this: the desktop already normalizes before handing projects to the
@@ -32,6 +33,16 @@ pub fn project_enabled_only(project: &AuraProjectV1) -> (AuraProjectV1, BTreeMap
     let mut out = project.clone();
     out.images = images;
     remap_project_image_indices_inplace(&mut out, &old_to_new);
+    if crate::camera_solution_is_current(project) {
+        if let Some(mut solution) = project.camera_solution.clone() {
+            solution.poses = std::mem::take(&mut solution.poses)
+                .into_iter()
+                .filter_map(|(id, pose)| Some((*old_to_new.get(&id)?, pose)))
+                .collect();
+            solution.inputs_hash = crate::camera_solution_inputs_hash(&out);
+            out.camera_solution = Some(solution);
+        }
+    }
     (out, old_to_new)
 }
 
@@ -248,6 +259,12 @@ pub fn remap_project_image_indices_inplace(
         if rig.instances.is_empty() {
             // Keep the rig definition even if instances are empty.
         }
+    }
+
+    // Painted seam pins name images by position. The sidecar stays as it is;
+    // reading it translates the pins.
+    if let Some(sc) = project.seam_constraints.as_mut() {
+        sc.remap_images(old_to_new);
     }
 
     // A stored camera solution is keyed and posed for the OLD id layout.

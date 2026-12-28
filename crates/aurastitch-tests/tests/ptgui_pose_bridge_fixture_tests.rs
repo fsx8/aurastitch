@@ -60,6 +60,7 @@ fn boat_project(project_dir: &std::path::Path) -> aurastitch_project::AuraProjec
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         })
         .collect();
     aurastitch_project::fixture_project(images)

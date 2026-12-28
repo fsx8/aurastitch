@@ -11,6 +11,7 @@ use crate::ipc;
 use crate::jobs;
 use crate::paths;
 use crate::services::dirs::{resolved_cache_dir, resolved_scratch_dir};
+use crate::services::framing::SolvedSet;
 use crate::services::fs::{compute_sha256_hex, next_free_numbered_path};
 use crate::services::hooks::engine_hook_settings_from_preferences;
 use crate::services::preview::persist_preview_png;
@@ -43,19 +44,69 @@ fn output_metadata_from_project(
     out
 }
 
-/// Persist the preview solve into the session project so the UI sees the
-/// alignment result (Refine/Export workspaces unlock, Save persists it) and
-/// later renders honor the stored solution instead of re-solving. Mirrors
-/// what the CLI `align` command writes into its output project
-/// (`camera_solution` + materialized content hashes + the ADR-0004 align
-/// framing). Skipped for dual-fisheye imports (inputs are split/renumbered),
-/// planar/mosaic projects (no panorama solve happens), and projects with
-/// disabled frames (the preview solve is keyed on the re-indexed
-/// enabled-only set). Returns `Ok(framing_applied)`.
+/// Get the job's copy of the project ready for a solve: match the photos that
+/// have no points yet, keep the points in it, and drop a solution that was
+/// made from other photos than the included ones, so that they are solved
+/// again. Returns the decoded photos for the solve and those it left out.
+fn match_before_solve(
+    pipeline: &mut aurastitch_pipeline::Pipeline,
+    project_path: &Path,
+    edited: &mut aurastitch_project::AuraProjectV1,
+    watch: &aurastitch_core::alignment::Watch,
+) -> anyhow::Result<aurastitch_pipeline::MatchedPhotos> {
+    let matched = if aurastitch_pipeline::keeps_matched_points(edited) {
+        pipeline.match_new_photos(project_path, edited, watch)?
+    } else {
+        aurastitch_pipeline::MatchedPhotos::default()
+    };
+    if !aurastitch_project::camera_solution_covers_exactly_the_included(edited) {
+        edited.camera_solution = None;
+    }
+    Ok(matched)
+}
+
+/// The solve's progress, in the second half of the bar after a matching.
+fn solve_progress(ctx: &jobs::JobContext, matched: bool) -> impl FnMut(&'static str, f32) + '_ {
+    let from = if matched { jobs::MATCHING_SHARE } else { 0.0 };
+    move |stage, p| ctx.progress(stage, from + (1.0 - from) * p)
+}
+
+/// Say in the job's log which photos were left out.
+fn log_unplaced(
+    ctx: &jobs::JobContext,
+    project: &aurastitch_project::AuraProjectV1,
+    unplaced: &[aurastitch_pipeline::UnplacedPhoto],
+) {
+    for photo in unplaced {
+        let name = project
+            .images
+            .iter()
+            .find(|i| i.id == photo.image_id)
+            .and_then(|i| i.image.path.file_name())
+            .unwrap_or_default()
+            .to_string_lossy();
+        ctx.log_warn(&format!(
+            "align: {name} does not connect and is left out ({:?}, {} shared points)",
+            photo.reason, photo.points
+        ));
+    }
+}
+
+/// Persist a solve into the session project so the UI sees the alignment
+/// result (Refine/Export workspaces unlock, Save persists it) and later
+/// renders honor the stored solution instead of re-solving. `edited` is the
+/// project the job started from (`expected_project`) with the points it
+/// matched; `res` holds one camera per included photo. Mirrors what the CLI
+/// `align` command writes into its output project (points, `camera_solution`,
+/// materialized content hashes, the ADR-0004 align framing), as one undo
+/// step. Skipped for dual-fisheye imports (inputs are split/renumbered) and
+/// planar/mosaic projects (no panorama solve happens). Returns
+/// `Ok(framing_applied)`.
 fn persist_align_solution_to_session(
     session: &Arc<Mutex<crate::SessionState>>,
     project_path: &Path,
     expected_project: &aurastitch_project::AuraProjectV1,
+    mut edited: aurastitch_project::AuraProjectV1,
     res: &aurastitch_pipeline::PreviewResult,
     dual_fisheye: bool,
 ) -> Result<bool, &'static str> {
@@ -77,17 +128,12 @@ fn persist_align_solution_to_session(
     {
         return Err("project changed while alignment was running; result was not applied");
     }
-    let before_project = session_guard.project.clone();
-    let before_dirty = session_guard.dirty;
-    let project = &mut session_guard.project;
+    let project = &mut edited;
     if project.stitch_mode != aurastitch_core::types::StitchMode::Panorama {
         return Err("project is not in panorama mode");
     }
-    if res.cameras.len() != project.images.len() {
+    if res.cameras.len() != project.images.iter().filter(|img| img.enabled).count() {
         return Err("pose count does not match enabled frame count");
-    }
-    if !project.images.iter().all(|img| img.enabled) {
-        return Err("project has disabled frames");
     }
     // Content hashes must be materialized before the solution's inputs hash
     // is computed, otherwise the render pipeline's own hash refresh would
@@ -132,56 +178,105 @@ fn persist_align_solution_to_session(
     ) {
         project.camera_solution = Some(solution);
         let framing_applied = apply_align_framing_to_session(project, &res.cameras, project_dir);
-        session_guard.undo.push_undo(crate::undo::UndoEntry {
-            project: before_project,
-            dirty: before_dirty,
+        let session = &mut *session_guard;
+        session.undo.push_undo(crate::undo::UndoEntry {
+            project: std::mem::replace(&mut session.project, edited),
+            dirty: std::mem::replace(&mut session.dirty, true),
         });
-        session_guard.undo.clear_redo();
-        session_guard.dirty = true;
+        session.undo.clear_redo();
         Ok(framing_applied)
     } else {
         Err("build_camera_solution rejected the solve (empty/counts)")
     }
 }
 
-/// Commit the excluded source and its verified control points as one undo
-/// step, after the enabled-only preview has passed the normal solver gate.
-fn persist_isolated_alignment(
-    session: &Arc<Mutex<crate::SessionState>>,
-    project_path: &Path,
-    expected: &aurastitch_project::AuraProjectV1,
-    edited: aurastitch_project::AuraProjectV1,
-    preview: &aurastitch_pipeline::PreviewResult,
-) -> anyhow::Result<()> {
-    let mut session = session
+const NO_CLOSER_SEARCH: &str =
+    "This project does not support the closer search. Set points by hand.";
+
+/// What a job needs to solve the session project and store the result in it.
+struct SolveInputs {
+    project_path: PathBuf,
+    /// The project when the job started.
+    project: aurastitch_project::AuraProjectV1,
+    gpu_enabled: bool,
+    gpu_device_id: Option<String>,
+    cache_dir: PathBuf,
+    session: Arc<Mutex<crate::SessionState>>,
+    gpu_diagnostics: crate::services::pipeline::GpuDiagnosticsSlot,
+}
+
+fn solve_inputs(state: &AppState) -> Result<SolveInputs, String> {
+    let settings = state
+        .settings
         .lock()
-        .map_err(|_| anyhow::anyhow!("session lock poisoned"))?;
-    if session
-        .project_path
-        .as_deref()
-        .is_some_and(|p| p != project_path)
-        || serde_json::to_value(&session.project)? != serde_json::to_value(expected)?
-    {
-        anyhow::bail!("project changed while alignment was running; result was not applied");
-    }
-    if !preview
-        .mean_reprojection_error_px
-        .is_some_and(|error| error < 10.0)
-        || preview.cameras.len() != edited.images.iter().filter(|im| im.enabled).count()
-    {
-        anyhow::bail!("the enabled-only alignment did not pass the reprojection gate");
-    }
-    let mut edited = edited;
-    let project_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
-    apply_align_framing_to_session(&mut edited, &preview.cameras, project_dir);
-    let old = std::mem::replace(&mut session.project, edited);
-    let old_dirty = std::mem::replace(&mut session.dirty, true);
-    session.undo.push_undo(crate::undo::UndoEntry {
-        project: old,
-        dirty: old_dirty,
+        .map_err(|_| "settings lock poisoned".to_string())?;
+    let session = state
+        .session
+        .lock()
+        .map_err(|_| "session lock poisoned".to_string())?;
+    let project_path = session.project_path.clone().unwrap_or_else(|| {
+        paths::config_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join("unsaved.project.json")
     });
-    session.undo.clear_redo();
-    Ok(())
+    let (gpu_enabled, gpu_device_id) = settings.preferences.resolved_gpu_runtime();
+    Ok(SolveInputs {
+        project_path,
+        project: session.project.clone(),
+        gpu_enabled,
+        gpu_device_id,
+        cache_dir: resolved_cache_dir(&settings.preferences),
+        session: Arc::clone(&state.session),
+        gpu_diagnostics: state.gpu_diagnostics.clone(),
+    })
+}
+
+impl SolveInputs {
+    fn set_up(&self, pipeline: &mut aurastitch_pipeline::Pipeline) {
+        if pipeline.cache_dir() != self.cache_dir.as_path() {
+            *pipeline = aurastitch_pipeline::Pipeline::new(self.cache_dir.clone());
+        }
+        pipeline.set_gpu_enabled(self.gpu_enabled);
+        pipeline.set_gpu_device_id(self.gpu_device_id.clone());
+    }
+
+    /// Solve `edited` and store it in the session. The second value tells
+    /// whether that worked, and whether the framing was set.
+    fn solve(
+        &self,
+        ctx: &jobs::JobContext,
+        pipeline: &mut aurastitch_pipeline::Pipeline,
+        edited: aurastitch_project::AuraProjectV1,
+        loaded: Option<aurastitch_pipeline::LoadedInputs>,
+    ) -> anyhow::Result<(
+        aurastitch_pipeline::PreviewResult,
+        Result<bool, &'static str>,
+    )> {
+        let mut progress = solve_progress(ctx, loaded.is_some());
+        let res = pipeline.stitch_preview_of_loaded(
+            &self.project_path,
+            &project_enabled_only(&edited),
+            loaded,
+            aurastitch_core::ba_backend::BaBackend::InProcess,
+            Some(ctx.cancel.as_ref()),
+            Some(&mut progress),
+            None,
+            None,
+        )?;
+        crate::services::pipeline::record_gpu_render_diagnostics(
+            &self.gpu_diagnostics,
+            &res.run_report,
+        );
+        let applied = persist_align_solution_to_session(
+            &self.session,
+            &self.project_path,
+            &self.project,
+            edited,
+            &res,
+            false,
+        );
+        Ok((res, applied))
+    }
 }
 
 /// The default editor canvas a fresh session project starts on
@@ -217,17 +312,10 @@ fn apply_align_framing_to_session(
     if !at_defaults || cameras.is_empty() {
         return false;
     }
-    let mut image_sizes = Vec::with_capacity(project.images.len());
-    for img in project.images.iter().filter(|im| im.enabled) {
-        match aurastitch_core::input::load_image_dimensions(&project_dir.join(&img.image.path)) {
-            Ok(dims) => image_sizes.push(dims),
-            Err(_) => return false, // cannot frame without every source size
-        }
-    }
-    if image_sizes.len() != cameras.len() {
-        return false;
-    }
-    let Some(opt) = aurastitch_core::panorama::compute_optimal_output(cameras, &image_sizes) else {
+    // Cannot frame without every source size.
+    let Some(opt) = SolvedSet::new(project, cameras.to_vec(), project_dir)
+        .and_then(|solved| solved.optimal_output())
+    else {
         return false;
     };
     opt.apply_to(&mut project.editor);
@@ -459,6 +547,7 @@ pub(crate) fn job_start_align(
     window: tauri::Window,
     dual_fisheye: bool,
     fisheye_model: Option<String>,
+    fresh: Option<bool>,
 ) -> Result<String, String> {
     ipc::authorize_in_window(
         "job_start_align",
@@ -505,7 +594,16 @@ pub(crate) fn job_start_align(
         ctx.log_info("align: starting preview pipeline");
 
         let expected_project = project.clone();
-        let mut project = project_enabled_only(&project);
+        let mut edited = project;
+        if fresh.unwrap_or(false) {
+            // Start again: only what somebody placed by hand stays.
+            aurastitch_pipeline::forget_auto_points(&mut edited);
+            edited.camera_solution = None;
+        }
+        if !dual_fisheye && aurastitch_pipeline::keeps_matched_points(&edited) {
+            aurastitch_pipeline::include_unplaced(&mut edited);
+        }
+        let mut project = project_enabled_only(&edited);
         if dual_fisheye {
             if project.images.is_empty() {
                 ctx.log_error("align: enable one valid dual-fisheye source before alignment");
@@ -618,6 +716,7 @@ pub(crate) fn job_start_align(
                         bracket_id: None,
                         exposure_value: None,
                         embedded_lens_profile: None,
+                        unplaced: None,
                     }
                 };
 
@@ -724,94 +823,34 @@ pub(crate) fn job_start_align(
                 project.masks = new_masks;
             }
 
-            let mut progress_cb = |stage: &'static str, p: f32| {
-                ctx.progress(stage, p);
-            };
-            let first_preview = guard.stitch_preview_with_job(
+            let mut matched = aurastitch_pipeline::MatchedPhotos::default();
+            if !dual_fisheye {
+                matched = match_before_solve(&mut guard, &project_path, &mut edited, &ctx.watch_matching())?;
+                project = project_enabled_only(&edited);
+                apply_preview_preset(&mut project, &prefs.preview_preset);
+                log_unplaced(&ctx, &edited, &matched.unplaced);
+            }
+
+            let mut progress_cb = solve_progress(&ctx, matched.loaded.is_some());
+            let res = guard.stitch_preview_of_loaded(
                 &project_path,
                 &project,
+                matched.loaded,
                 aurastitch_core::ba_backend::BaBackend::InProcess,
                 Some(ctx.cancel.as_ref()),
                 Some(&mut progress_cb),
                 None,
                 None,
-            );
-            let mut isolated_edit = None;
-            let res = match first_preview {
-                Ok(preview) => preview,
-                Err(error) => {
-                    let recovery = error.chain().find_map(|cause| {
-                        cause.downcast_ref::<aurastitch_pipeline::IsolatedSourceAlignment>()
-                    });
-                    let Some(recovery) = recovery.filter(|_| {
-                        !dual_fisheye
-                            && expected_project.stitch_mode == aurastitch_core::types::StitchMode::Panorama
-                            && expected_project.rig.is_none()
-                            && expected_project.stereo.is_none()
-                            && expected_project.camera_solution.is_none()
-                            && expected_project.control_points.is_none()
-                            && expected_project.images.iter().all(|im| {
-                                im.enabled && !im.viewpoint_correction && im.bracket_id.is_none()
-                            })
-                    }) else {
-                        return Err(error);
-                    };
-                    if ctx.is_canceled() {
-                        anyhow::bail!("cancelled");
-                    }
-                    let mut edited = expected_project.clone();
-                    let Some(source) = edited.images.get_mut(recovery.omitted_index as usize) else {
-                        return Err(error);
-                    };
-                    let source_name = source.image.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                    source.enabled = false;
-                    let points = recovery.control_points.iter().enumerate().map(|(idx, cp)| {
-                        aurastitch_core::control_points::ControlPoint {
-                            id: Some(format!("auto_{idx}")),
-                            image_i: edited.images[cp.image_i as usize].id,
-                            image_j: edited.images[cp.image_j as usize].id,
-                            point_i: [cp.x_i as f64, cp.y_i as f64],
-                            point_j: [cp.x_j as f64, cp.y_j as f64],
-                            enabled: Some(true),
-                            weight: Some(1.0),
-                        }
-                    }).collect();
-                    edited.control_points = Some(aurastitch_core::control_points::ControlPoints::V1(
-                        aurastitch_core::control_points::ControlPointsV1 { version: 1, points },
-                    ));
-                    ctx.log_info(&format!("align: verifying a connected sweep without isolated image {source_name}"));
-                    let mut candidate = project_enabled_only(&edited);
-                    apply_preview_preset(&mut candidate, &prefs.preview_preset);
-                    let preview = guard.stitch_preview_with_job(
-                        &project_path,
-                        &candidate,
-                        aurastitch_core::ba_backend::BaBackend::InProcess,
-                        Some(ctx.cancel.as_ref()),
-                        Some(&mut progress_cb),
-                        None,
-                        None,
-                    )?;
-                    if ctx.is_canceled() {
-                        anyhow::bail!("cancelled");
-                    }
-                    isolated_edit = Some((edited, source_name, recovery.omitted_index + 1));
-                    preview
-                }
-            };
+            )?;
+            if ctx.is_canceled() {
+                anyhow::bail!("cancelled");
+            }
             crate::services::pipeline::record_gpu_render_diagnostics(&gpu_diagnostics, &res.run_report);
 
             let preview_path = persist_preview_png(&PreviewPathState::default(), &res.preview_png)
                 .map_err(|e| anyhow::anyhow!(e))?;
-            if let Some((edited, source_name, position)) = isolated_edit {
-                if ctx.is_canceled() {
-                    anyhow::bail!("cancelled");
-                }
-                persist_isolated_alignment(&session, &project_path, &expected_project, edited, &res)?;
-                ctx.log_warn(&format!(
-                    "align: excluded isolated blurry source {source_name} (image {position}). It remains in Source Images and can be re-enabled."
-                ));
-            } else {
-                match persist_align_solution_to_session(&session, &project_path, &expected_project, &res, dual_fisheye) {
+            let mut unplaced = matched.unplaced;
+            match persist_align_solution_to_session(&session, &project_path, &expected_project, edited, &res, dual_fisheye) {
                 Ok(true) => {
                     let (w, h) = {
                         let s = session.lock().unwrap_or_else(|p| p.into_inner());
@@ -820,7 +859,10 @@ pub(crate) fn job_start_align(
                     ctx.log_info(&format!("align: solution persisted to session project (framing applied: {w}x{h})"));
                 }
                 Ok(false) => ctx.log_info("align: solution persisted to session project"),
-                Err(reason) => ctx.log_info(&format!("align: solution not persisted ({reason})")),
+                Err(reason) => {
+                    // Nothing was left out of the project either.
+                    unplaced.clear();
+                    ctx.log_info(&format!("align: solution not persisted ({reason})"));
                 }
             }
 
@@ -833,6 +875,7 @@ pub(crate) fn job_start_align(
                 // banner copy.
                 "suggest_planar_mosaic": suggest_planar_mosaic_from_run_report(&project, &res.run_report),
                 "mean_reprojection_error_px": res.mean_reprojection_error_px,
+                "unplaced": unplaced,
             });
             Ok(Some(out.to_string()))
         } else {
@@ -856,36 +899,9 @@ pub(crate) fn optimizer_run(
         ipc::CommandCapability::ExportCreate,
         window.label(),
     )?;
-    let (project_path, project, gpu_enabled, gpu_device_id, cache_dir) = {
-        let settings = state
-            .settings
-            .lock()
-            .map_err(|_| "settings lock poisoned".to_string())?;
-        let session = state
-            .session
-            .lock()
-            .map_err(|_| "session lock poisoned".to_string())?;
-        let proj_path = session.project_path.clone().unwrap_or_else(|| {
-            paths::config_dir()
-                .unwrap_or_else(|_| PathBuf::from("."))
-                .join("unsaved.project.json")
-        });
-        let (gpu_enabled, gpu_device_id) = settings.preferences.resolved_gpu_runtime();
-        (
-            proj_path,
-            session.project.clone(),
-            gpu_enabled,
-            gpu_device_id,
-            resolved_cache_dir(&settings.preferences),
-        )
-    };
+    let inputs = solve_inputs(&state)?;
 
     let pipeline = state.pipeline.clone();
-    let gpu_diagnostics = state.gpu_diagnostics.clone();
-    // Shared with the job thread so the optimized solve is persisted into the
-    // session project when the preview completes (the align job's stage,
-    // reused verbatim — thin wrapper).
-    let session = Arc::clone(&state.session);
     let initialize = initialize.unwrap_or(false);
 
     let job_id = state.jobs.start_job(app.clone(), "optimize", move |ctx| {
@@ -894,15 +910,21 @@ pub(crate) fn optimizer_run(
         }
         ctx.log_info("optimize: starting bundle adjustment from stored control points");
 
-        let expected_project = project.clone();
-        let mut project = project_enabled_only(&project);
+        let SolveInputs {
+            project_path,
+            project: expected_project,
+            gpu_enabled,
+            ..
+        } = &inputs;
+        let mut edited = expected_project.clone();
+        let project = project_enabled_only(&edited);
         if project.images.len() < 2 {
             ctx.log_error("optimize: need at least 2 enabled images");
             anyhow::bail!("need at least 2 enabled images");
         }
         if project.control_points.is_none() {
             ctx.log_info(
-                "optimize: project has no stored control points; the solve will auto-detect",
+                "optimize: project has no stored control points; matching the photos first",
             );
         }
         if initialize {
@@ -910,15 +932,15 @@ pub(crate) fn optimizer_run(
             // starts from default poses instead of the previous result. The
             // session copy keeps the old solution until the new solve
             // persists, so a failed run changes nothing.
-            project.camera_solution = None;
+            edited.camera_solution = None;
             ctx.log_info("optimize: initialize requested; stored solution reset for this solve");
         }
 
         let pre = aurastitch_pipeline::preflight::run_preflight(
             aurastitch_pipeline::preflight::PreflightOperation::RenderPreview,
-            &project_path,
+            project_path,
             &project,
-            gpu_enabled,
+            *gpu_enabled,
         );
         for issue in &pre.issues {
             match issue.severity {
@@ -954,41 +976,27 @@ pub(crate) fn optimizer_run(
         }
 
         if let Ok(mut guard) = pipeline.lock() {
-            if guard.cache_dir() != cache_dir.as_path() {
-                *guard = aurastitch_pipeline::Pipeline::new(cache_dir.clone());
-            }
-            guard.set_gpu_enabled(gpu_enabled);
-            guard.set_gpu_device_id(gpu_device_id.clone());
+            inputs.set_up(&mut guard);
 
-            let mut progress_cb = |stage: &'static str, p: f32| {
-                ctx.progress(stage, p);
-            };
+            let mut matched = aurastitch_pipeline::MatchedPhotos::default();
+            if edited.control_points.is_none() {
+                matched = match_before_solve(
+                    &mut guard,
+                    project_path,
+                    &mut edited,
+                    &ctx.watch_matching(),
+                )?;
+                log_unplaced(&ctx, &edited, &matched.unplaced);
+            } else if !aurastitch_project::camera_solution_covers_exactly_the_included(&edited) {
+                edited.camera_solution = None;
+            }
             // Honors `project.optimize` (incl. the `excluded_images`
             // merge into the BA fixed set); stored CPs drive the solve
             // without re-detection. With a fresh stored solution and no
             // re-solve triggers this reuses it — an already-optimal project
             // re-persists unchanged: it converges at once.
-            let res = guard.stitch_preview_with_job(
-                &project_path,
-                &project,
-                aurastitch_core::ba_backend::BaBackend::InProcess,
-                Some(ctx.cancel.as_ref()),
-                Some(&mut progress_cb),
-                None,
-                None,
-            )?;
-            crate::services::pipeline::record_gpu_render_diagnostics(
-                &gpu_diagnostics,
-                &res.run_report,
-            );
-
-            match persist_align_solution_to_session(
-                &session,
-                &project_path,
-                &expected_project,
-                &res,
-                false,
-            ) {
+            let (res, applied) = inputs.solve(&ctx, &mut guard, edited, matched.loaded)?;
+            match applied {
                 Ok(framing_applied) => ctx.log_info(&format!(
                     "optimize: solution persisted (mean reprojection {:.3}px{})",
                     res.mean_reprojection_error_px.unwrap_or(f64::NAN),
@@ -1015,6 +1023,66 @@ pub(crate) fn optimizer_run(
         }
     });
 
+    Ok(job_id)
+}
+
+/// Search more closely for a photo that did not connect. When it connects, it
+/// is included, solved with the others and stored as one undo step; otherwise
+/// the project stays as it is. The result has `connected`, the number of
+/// `points` found and the photo they are shared with (`best_pair`).
+#[tauri::command(rename_all = "snake_case")]
+pub(crate) fn job_start_closer_search(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    window: tauri::Window,
+    image_id: u32,
+) -> Result<String, String> {
+    ipc::authorize_in_window(
+        "job_start_closer_search",
+        ipc::CommandCapability::ExportCreate,
+        window.label(),
+    )?;
+    let inputs = solve_inputs(&state)?;
+    if !inputs.project.images.iter().any(|i| i.id == image_id) {
+        return Err(format!("image_id out of range: {image_id}"));
+    }
+    if !aurastitch_pipeline::keeps_matched_points(&inputs.project) {
+        return Err(NO_CLOSER_SEARCH.to_string());
+    }
+    let pipeline = state.pipeline.clone();
+    let job_id = state.jobs.start_job(app, "closer_search", move |ctx| {
+        let mut guard = pipeline
+            .lock()
+            .map_err(|_| anyhow::anyhow!("pipeline lock poisoned"))?;
+        inputs.set_up(&mut guard);
+        let mut edited = inputs.project.clone();
+        let found = guard.search_closer(
+            &inputs.project_path,
+            &mut edited,
+            image_id,
+            &ctx.watch_matching(),
+        )?;
+        ctx.log_info(&format!(
+            "closer search: photo {image_id} shares {} points, connected: {}",
+            found.points, found.connected
+        ));
+        let mut error_px = None;
+        if found.connected {
+            edited.camera_solution = None;
+            let (res, applied) = inputs.solve(&ctx, &mut guard, edited, found.loaded)?;
+            applied.map_err(|reason| anyhow::anyhow!(reason))?;
+            error_px = res.mean_reprojection_error_px;
+        }
+        Ok(Some(
+            serde_json::json!({
+                "connected": found.connected,
+                "points": found.points,
+                "best_pair": found.best_pair,
+                "mean_reprojection_error_px": error_px,
+            })
+            .to_string(),
+        ))
+    });
     Ok(job_id)
 }
 
@@ -2069,6 +2137,7 @@ mod align_framing_tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             })
             .collect();
         let mut project = aurastitch_project::samples::fixture_project(images);
@@ -2103,6 +2172,7 @@ mod align_framing_tests {
             &session,
             &tmp.path().join("project.json"),
             &expected_project,
+            expected_project.clone(),
             &res,
             false,
         )
@@ -2150,6 +2220,7 @@ mod align_framing_tests {
             &session,
             &tmp.path().join("project.json"),
             &expected_project,
+            expected_project.clone(),
             &res,
             false,
         )
@@ -2182,6 +2253,7 @@ mod align_framing_tests {
             &session,
             &tmp.path().join("project.json"),
             &expected,
+            expected.clone(),
             &res,
             false,
         )
@@ -2206,6 +2278,7 @@ mod align_framing_tests {
             &session,
             &tmp.path().join("project.json"),
             &expected_project,
+            expected_project.clone(),
             &res,
             false,
         )
@@ -2229,6 +2302,64 @@ mod align_framing_tests {
             "user canvas preserved"
         );
         assert!(s.project.editor.crop_rect.is_none(), "no crop injected");
+    }
+
+    /// With a photo left out the solve has one camera less; its points and the
+    /// positions are one undo step.
+    #[test]
+    fn align_persists_with_a_photo_left_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let session = session_with_two_images(tmp.path(), DEFAULT_EDITOR_OUTPUT);
+        let expected = {
+            let mut s = session.lock().unwrap();
+            let mut third = s.project.images[1].clone();
+            third.id = 2;
+            s.project.images.push(third);
+            s.project.images[1].enabled = false;
+            s.project.clone()
+        };
+        let mut edited = expected.clone();
+        edited.control_points = Some(aurastitch_core::control_points::ControlPoints::V1(
+            aurastitch_core::control_points::ControlPointsV1 {
+                version: 1,
+                points: vec![aurastitch_core::control_points::ControlPoint {
+                    id: Some("auto_0".into()),
+                    image_i: 0,
+                    image_j: 2,
+                    point_i: [600.0, 200.0],
+                    point_j: [30.0, 200.0],
+                    enabled: Some(true),
+                    weight: Some(1.0),
+                }],
+            },
+        ));
+        let res = preview_result(vec![
+            camera_at_yaw(-20.0, 1600.0),
+            camera_at_yaw(20.0, 1600.0),
+        ]);
+        persist_align_solution_to_session(
+            &session,
+            &tmp.path().join("project.json"),
+            &expected,
+            edited,
+            &res,
+            false,
+        )
+        .unwrap();
+        let mut s = session.lock().unwrap();
+        let poses = &s.project.camera_solution.as_ref().unwrap().poses;
+        assert_eq!(poses.keys().copied().collect::<Vec<_>>(), [0, 2]);
+        assert!(s.project.control_points.is_some());
+        assert!(!crate::services::session::solution_stale_flag(&s.project));
+        let crate::SessionState { undo, project, .. } = &mut *s;
+        assert_eq!(undo.undo_len(), 1);
+        let now = crate::undo::UndoEntry {
+            project: project.clone(),
+            dirty: true,
+        };
+        let before = undo.undo(now).expect("one step");
+        assert!(before.project.control_points.is_none());
+        assert!(before.project.camera_solution.is_none());
     }
 
     /// The structured PlanarMosaic suggestion mirrors the pipeline's poor

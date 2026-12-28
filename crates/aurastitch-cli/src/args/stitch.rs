@@ -286,6 +286,11 @@ pub(crate) struct StitchArgs {
     #[arg(long, default_value = "on")]
     pub(crate) seam_align: String,
 
+    /// Take up brightness and color differences between neighbouring frames
+    /// along the seams with gains that fade out slowly: off|on (default: on).
+    #[arg(long, default_value = "on")]
+    pub(crate) seam_level: String,
+
     /// Initial labeling of the optimum seam solver: greedy|watershed (default:
     /// greedy; watershed = marker-based watershed).
     #[arg(long, default_value = "greedy")]

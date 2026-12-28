@@ -1837,6 +1837,7 @@ fn camera_solution_reuse_rejects_lens_model_mismatch() {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     };
     let fisheye_group = || LensGroup {
         id: "lg0".to_string(),

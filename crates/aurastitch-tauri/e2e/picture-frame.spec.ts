@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { bootPicture, modKey } from "./harness";
+import { bootPicture, countCommits, modKey } from "./harness";
 
 const cropSize = async (page: Page): Promise<number[]> => {
   const text = await page.locator(".pw-sec h2 small").last().innerText();
@@ -39,22 +39,7 @@ test("Escape stops the alignment and leaves the photos as they were", async ({ p
 });
 
 test("the crop follows the pointer, exactly and without React", async ({ page }) => {
-  await page.addInitScript(() => {
-    const counter = window as unknown as Record<string, unknown>;
-    counter.commits = 0;
-    counter.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
-      renderers: new Map(),
-      supportsFiber: true,
-      inject: () => 1,
-      onCommitFiberRoot: () => {
-        counter.commits = Number(counter.commits) + 1;
-      },
-      onPostCommitFiberRoot: () => {},
-      onCommitFiberUnmount: () => {},
-      checkDCE: () => {},
-    };
-  });
-  const commits = () => page.evaluate(() => (window as unknown as { commits: number }).commits);
+  const commits = await countCommits(page);
   await bootPicture(page);
   expect(await commits()).toBeGreaterThan(0);
   const before = await box(page);
@@ -110,6 +95,23 @@ test("a slider turns the picture and the clean crop follows", async ({ page }) =
   await expect.poll(() => cropSize(page)).toEqual(size);
 });
 
+test("back to automatic takes every change of the framing back at once", async ({ page }) => {
+  await bootPicture(page);
+  const size = await cropSize(page);
+  const rotate = page.getByRole("slider", { name: "Rotate" });
+  await rotate.focus();
+  for (let step = 0; step < 20; step += 1) await page.keyboard.press("ArrowRight");
+  await page.getByRole("radio", { name: "Everything" }).click();
+  await expect.poll(() => cropSize(page)).not.toEqual(size);
+  const turned = await cropSize(page);
+  await page.getByRole("button", { name: "Back to automatic" }).click();
+  await expect.poll(() => cropSize(page)).toEqual(size);
+  await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked();
+  await expect(page.getByText("Levelled")).toBeVisible();
+  await page.keyboard.press(`${modKey}+z`);
+  await expect.poll(() => cropSize(page)).toEqual(turned);
+});
+
 test("a photo that is left out moves the clean crop in the same step", async ({ page }) => {
   await bootPicture(page);
   const size = await cropSize(page);
@@ -126,7 +128,7 @@ test("everything works from the keyboard, and focus comes back", async ({ page }
   await bootPicture(page);
   await page.keyboard.press("2");
   await expect(page.getByRole("radio", { name: "Photos", exact: true })).toBeChecked();
-  await expect(page.getByRole("heading", { name: "Source Images" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Photos", exact: true })).toBeVisible();
   await page.keyboard.press("1");
 
   const blending = page.getByRole("button", { name: "Blending" });

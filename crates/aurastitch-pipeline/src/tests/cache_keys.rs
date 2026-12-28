@@ -99,10 +99,10 @@ fn round3_compatibility_tokens_are_advanced() {
     // Advanced again by ADR-0041 (automatic vignetting on developed inputs)
     // and ADR-0054 (area-averaged exposure sampling), and when clipped white
     // stopped following gains below one.
-    assert_eq!(RENDER_PREVIEW_V1, "render:preview-v58");
+    assert_eq!(RENDER_PREVIEW_V1, "render:preview-v59");
     assert_eq!(
         RENDER_TILE_COMPATIBILITY,
-        "render-tiles:alpha-fill-deghost-v79"
+        "render-tiles:alpha-fill-deghost-v80"
     );
 }
 
@@ -293,6 +293,7 @@ fn observations_cache_key_depends_on_image_content_when_hash_missing() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             aurastitch_project::ProjectImageV1 {
                 id: 1,
@@ -321,6 +322,7 @@ fn observations_cache_key_depends_on_image_content_when_hash_missing() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),
@@ -618,6 +620,7 @@ fn seam_key_changes_with_constraint_edits() {
             width: Some(32),
             height: Some(16),
         },
+        image_map: None,
     };
     project.seam_constraints = Some(sc.clone());
     let k_a = key_for_seam(

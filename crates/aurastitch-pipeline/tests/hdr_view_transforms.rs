@@ -62,6 +62,7 @@ fn tonemap_affects_sdr_preview_but_not_hdr_exports() {
                 bracket_id: Some("b1".to_string()),
                 exposure_value: Some(0.25),
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             ProjectImageV1 {
                 id: 1,
@@ -88,6 +89,7 @@ fn tonemap_affects_sdr_preview_but_not_hdr_exports() {
                 bracket_id: Some("b1".to_string()),
                 exposure_value: Some(1.0),
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             ProjectImageV1 {
                 id: 2,
@@ -114,6 +116,7 @@ fn tonemap_affects_sdr_preview_but_not_hdr_exports() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),

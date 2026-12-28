@@ -25,6 +25,7 @@ import {
   type CropRect,
   type PeSettledState,
   type PeTool,
+  type PhotoPose,
   type StageFraming,
 } from "../renderer/PeEngine";
 import { PeOverlayRenderer, type OverlayData } from "../renderer/PeOverlays";
@@ -77,6 +78,10 @@ export type PeCanvasProps = {
   ) => Promise<void> | void;
   onCropCommit: (rect: CropRect | null) => Promise<void> | void;
   onRectHfovCommit: (hfovDeg: number) => void;
+  /** Photos tool: a click on a photo, or beside all of them. */
+  onPhotoPick?: (id: number | null, add: boolean) => void;
+  /** Photos tool: photos were dragged to new places. */
+  onPhotosMoved?: (poses: PhotoPose[]) => Promise<void> | void;
   /** Color sampler pick (output uv; the sampler tool's click). */
   onSamplePick?: (u: number, v: number) => void;
   /** Seam-tool paint state (ADR-0032): present only while the guard
@@ -101,6 +106,8 @@ export type PeCanvasProps = {
   onCapability?: (mode: "webgl2" | "compat", reason?: string) => void;
   /** Test seam: the engine instance for instrumentation. */
   engineRef?: (engine: PeEngine | null) => void;
+  /** Lies over the picture. The canvas gets every event it does not stop. */
+  children?: React.ReactNode;
 };
 
 export function PeCanvas(props: PeCanvasProps) {
@@ -432,6 +439,8 @@ export function PeCanvas(props: PeCanvasProps) {
       onGlobalRotationCommit: (y, p, r) => propsRef.current.onGlobalRotationCommit(y, p, r),
       onCropCommit: (rect) => propsRef.current.onCropCommit(rect),
       onRectHfovCommit: (hfov) => propsRef.current.onRectHfovCommit(hfov),
+      onPhotoPick: (id, add) => propsRef.current.onPhotoPick?.(id, add),
+      onPhotosMoved: (poses) => propsRef.current.onPhotosMoved?.(poses),
       onSamplePick: (u, v) => propsRef.current.onSamplePick?.(u, v),
       onSeamStrokeCommit: (stroke) => propsRef.current.onSeamStrokeCommit?.(stroke),
       onSettledChange: (settled) => {
@@ -657,7 +666,7 @@ export function PeCanvas(props: PeCanvasProps) {
       button: event.button,
       x: local.x,
       y: local.y,
-      shift: event.shiftKey,
+      shift: event.shiftKey || (propsRef.current.tool === "photos" && addsToSelection(event)),
       tool: propsRef.current.tool,
       cropEditable: propsRef.current.cropEditable,
       seam: propsRef.current.seamTool ?? undefined,
@@ -669,11 +678,11 @@ export function PeCanvas(props: PeCanvasProps) {
     const local = toLocal(event);
     engine.onPointerMove(local.x, local.y);
     if (propsRef.current.framing) {
-      event.currentTarget.dataset.cursor = engine.cursorAt(
-        local.x,
-        local.y,
-        propsRef.current.tool === "frame",
-      );
+      const { tool } = propsRef.current;
+      if (tool === "photos" && !engine.busy) {
+        engine.hoverPhoto(engine.photoAt(local.x, local.y)?.id ?? null);
+      }
+      event.currentTarget.dataset.cursor = engine.cursorAt(local.x, local.y, tool);
     }
   };
   const onPointerUp = () => {
@@ -702,6 +711,7 @@ export function PeCanvas(props: PeCanvasProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={() => engineRef.current?.hoverPhoto(null)}
       onDoubleClick={onDoubleClick}
       onWheel={onWheel}
       onContextMenu={(event) => event.preventDefault()}
@@ -719,6 +729,9 @@ export function PeCanvas(props: PeCanvasProps) {
         data-testid="pe-processed-frame"
       />
       <svg ref={svgRef} className="pe-overlay-svg" aria-hidden="true" />
+      {props.children}
     </div>
   );
 }
+
+const addsToSelection = (event: React.PointerEvent) => event.metaKey || event.ctrlKey;

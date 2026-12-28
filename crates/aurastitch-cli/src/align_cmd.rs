@@ -415,6 +415,7 @@ pub(crate) fn run_align(
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile,
+                unplaced: None,
             }
         })
         .collect();
@@ -1225,6 +1226,7 @@ pub(crate) fn run_project_add_images(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         });
     }
 

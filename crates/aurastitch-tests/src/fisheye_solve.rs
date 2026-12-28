@@ -176,6 +176,7 @@ pub fn run_fisheye_solve_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyho
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         })
         .collect();
     let mut group = aurastitch_core::lens::LensGroup {

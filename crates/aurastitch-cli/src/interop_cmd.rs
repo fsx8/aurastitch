@@ -311,6 +311,7 @@ pub(crate) fn cmd_import_pto(cmd: Command) -> anyhow::Result<()> {
                             bracket_id: None,
                             exposure_value: None,
                             embedded_lens_profile: None,
+                            unplaced: None,
                         }
                     })
                     .collect();

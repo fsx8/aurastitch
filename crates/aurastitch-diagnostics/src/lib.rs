@@ -579,6 +579,9 @@ fn diagnose_alignment_error(
         aurastitch_core::alignment::AlignmentError::DualFisheye(_) => {
             DiagnosticInfo::new(ErrorCode::AlignDualFisheye, e.to_string())
         }
+        aurastitch_core::alignment::AlignmentError::Cancelled => {
+            DiagnosticInfo::new(ErrorCode::Cancelled, e.to_string())
+        }
         aurastitch_core::alignment::AlignmentError::Io(_) => {
             DiagnosticInfo::new(ErrorCode::IoRead, e.to_string())
         }

@@ -51,6 +51,7 @@ fn write_failed_align_project(project_dir: &Path) -> PathBuf {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         },
         aurastitch_project::ProjectImageV1 {
             id: 1,
@@ -77,6 +78,7 @@ fn write_failed_align_project(project_dir: &Path) -> PathBuf {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         },
     ];
     project.control_points = None;

@@ -48,6 +48,8 @@ pub(super) struct TileLoopCtx<'a> {
     pub(super) auto_feather: u16,
     pub(super) auto_end: u32,
     pub(super) highlight_offsets: &'a [f32],
+    /// Smooth gains that bring the frames together at the seams.
+    pub(super) seam_level: Option<&'a crate::render::seam_level::SeamLevel>,
     pub(super) raw_detail_radius: u32,
     pub(super) detail_store: Option<&'a DetailComposite>,
     pub(super) legacy_view: bool,
@@ -195,20 +197,18 @@ pub(super) fn is_plain_view(editor: &crate::panorama::EditorState) -> bool {
         && editor.projection != Projection::Rectilinear
 }
 
-/// The bends that bring the frames of a seam together, where the settings ask
-/// for them and nothing else moves the frames.
-pub(super) fn estimate_seam_align(
-    inputs: &RenderInputs<'_>,
-    prepared: &PreparedSources<'_>,
-    rot_inv: &nalgebra::Matrix3<f64>,
+/// The frames as the warp shows them on the canvas.
+pub(super) fn warp_frames<'a>(
+    inputs: &RenderInputs<'a>,
+    prepared: &'a PreparedSources<'a>,
+    rot_inv: &'a nalgebra::Matrix3<f64>,
     legacy_view: bool,
-) -> Option<crate::render::seam_align::SeamAlign> {
+) -> crate::render::seam_align::WarpFrames<'a> {
     let RenderInputs {
         cameras,
         editor,
         masks,
         params,
-        seam,
         vignetting,
         ..
     } = *inputs;
@@ -221,48 +221,51 @@ pub(super) fn estimate_seam_align(
         ..
     } = prepared;
     let n = rots.len();
-    let (out_w, out_h) = editor.output_size();
+    crate::render::seam_align::WarpFrames {
+        editor,
+        legacy_view: legacy_view.then(|| editor.output_size()),
+        rot_inv,
+        rots,
+        cameras,
+        dims,
+        plane_axis: default_axis.as_str(),
+        sources,
+        input_decode: params.color_policy.input_decode,
+        gains: (0..n)
+            .map(|i| SampleGain::new(gains, i, sources[i].clips_at_white()))
+            .collect(),
+        vignetting: (0..n)
+            .map(|i| {
+                let params = vignetting?.vignetting_for_image(i)?;
+                Some((
+                    params,
+                    crate::photometric::vignetting::RadiusNorm::new(
+                        &cameras[i],
+                        dims[i].0,
+                        dims[i].1,
+                    ),
+                ))
+            })
+            .collect(),
+        masks,
+    }
+}
+
+/// The seam map, where frames may be changed along its seams: the settings ask
+/// for a seam of this canvas and nothing else moves or mixes the frames.
+pub(super) fn plain_seam<'a>(inputs: &RenderInputs<'a>) -> Option<&'a SeamMap> {
+    let RenderInputs {
+        editor,
+        params,
+        seam,
+        ..
+    } = *inputs;
     seam.filter(|seam| {
-        params.seam_align
-            && seam.dimensions() == (out_w, out_h)
+        seam.dimensions() == editor.output_size()
             && effective_seam_enabled(params.zero_overlap, params.blend, params.seam)
                 == SeamEnable::On
             && !params.exposure_fusion
             && !inputs.has_localwarp()
             && inputs.parallax().is_none()
-    })
-    .and_then(|seam| {
-        crate::render::seam_align::SeamAlign::estimate(
-            seam,
-            n,
-            &crate::render::seam_align::WarpFrames {
-                editor,
-                legacy_view: legacy_view.then_some((out_w, out_h)),
-                rot_inv,
-                rots,
-                cameras,
-                dims,
-                plane_axis: default_axis.as_str(),
-                sources,
-                input_decode: params.color_policy.input_decode,
-                gains: (0..n)
-                    .map(|i| SampleGain::new(gains, i, sources[i].clips_at_white()))
-                    .collect(),
-                vignetting: (0..n)
-                    .map(|i| {
-                        let params = vignetting?.vignetting_for_image(i)?;
-                        Some((
-                            params,
-                            crate::photometric::vignetting::RadiusNorm::new(
-                                &cameras[i],
-                                dims[i].0,
-                                dims[i].1,
-                            ),
-                        ))
-                    })
-                    .collect(),
-                masks,
-            },
-        )
     })
 }

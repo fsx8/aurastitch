@@ -32,8 +32,8 @@ shortest way is to click that place. The mode only decides what a click means.
 | Frame (start) | whole canvas, outside of the crop dimmed | nothing | crop edge or corner: resize; inside: move crop; outside: turn the view (yaw, pitch) | Projection, Horizon, Crop |
 | Photos | outlines and numbers | select photo; Shift/Cmd adds | selected photo: move its pose; empty: pan | selected photo: pose, exposure, white balance, include, lens group |
 | Points | photos as nodes, lines between connected pairs, coloured by error | line: open the pair; point: select | pair view: move a point | worst pairs, points of the pair, "Remove bad points and align again" |
-| Seams | seam lines over the blended picture | a spot: list of photos that cover it, click one to use it there | brush: paint ownership | seam placement, spot size, own marks, "Remove all" |
-| Masks | mask tint | nothing | paint on the selected photo | exclude/keep brush, size, hardness, fill, copy, load, save |
+| Seams | seam lines over the blended picture | a spot: list of photos that cover it, click one to use it there | paints a larger spot, then the same list | seam placement, spot size, own marks, "Remove all" |
+| Masks | the selected photo, flat, with its mask; a switch shows the panorama | paints one dab | paint on the photo | hide/keep/erase, size, hardness, fill, copy, load, save |
 
 **Column.** The four rows at the bottom open a deeper group in place of the
 mode column; Esc or the back arrow returns. Export does the same. Every group
@@ -60,8 +60,9 @@ Undo during alignment cancels it and then undoes.
   itself in no other case. Further drops within 500 ms join the same run; a
   later drop cancels the run and starts again with all photos. Opening a
   project never aligns.
-- *After a change that makes the solution old* (points, poses, lens, include
-  or leave out) the status line says "Positions are out of date" with "Align
+- *After a change that makes the solution old* (points, poses, lens, or
+  including a photo that has no position; leaving a photo out and taking it
+  back keep the positions) the status line says "Positions are out of date" with "Align
   again". Nothing is blocked, except that Export aligns first and says so.
 - *Preview:* the live renderer answers at once. An engine frame follows 400 ms
   after the last change. Never while a gesture is running.
@@ -158,20 +159,20 @@ Every new command is registered in `app_runtime.rs`, classified in
 
 | Need | Where | Contract |
 |---|---|---|
-| Keep matched points | `pipeline/src/alignment_stage.rs`, `lib.rs` (`PreviewResult`), `src-tauri/src/commands/jobs.rs` | align stores them as V1 points with ids `auto_<n>` (as the command line does) before `build_camera_solution_with_placement`, because they are part of its hash |
+| Keep matched points | `pipeline/src/alignment_stage.rs`, `lib.rs` (`PreviewResult`), `src-tauri/src/commands/jobs.rs` | align and Optimize store them as V1 points with ids `auto_<n>` (as the command line does) before `build_camera_solution_with_placement`, because they are part of its hash |
 | Align with points present | `commands/jobs.rs`, new `pipeline/src/auto_align.rs` | stored points switch automatic matching off (`compute_observations_graph_inner`), so the job itself must match: pairs with a new photo get new points, pairs of already placed photos keep theirs, so removed points do not return. `job_start_align {fresh: true}` drops all `auto_<n>` points first; other ids are never dropped |
-| Excluded photos | `project/src/index_remap.rs`, `camera_solution.rs`, `src-tauri/src/services/session.rs`, `commands/jobs.rs` | a solution covers the included photos. `project_enabled_only` checks freshness on the full project, then remaps the poses and stamps the hash for the smaller one. With all photos included the hash must not change |
-| Photos that do not connect | `project/src/project.rs` (`ProjectImageV1`), `core/src/alignment/pipeline.rs`, `commands/jobs.rs` | place the largest connected group (at least two photos, mean error under 10 px; on a tie the one with the first photo). The others get `enabled = false` and the new optional field `unplaced: "no_overlap" \| "few_points" \| "blurred"`. This extends `verified_isolated_source`. The job succeeds and its result has `unplaced: [{image_id, reason, best_pair, points}]`. The card reads the project, so it survives saving and undo |
-| Leave it out / take it back | `commands/project_properties.rs` | `project_set_images_enabled` clears `unplaced` |
-| Search more closely | `core/src/alignment/closer_search.rs`, `pipeline/`, `commands/jobs.rs` | `job_start_closer_search {image_id}`: detect that photo and its possible neighbours with twice the keypoints, spread evenly (`KeypointSelection::SpatiallyEven`), match against all placed photos, normal acceptance gates, then solve. Result: `connected: bool`, points found. Never loosens a gate |
-| Clean-edge crop | `core/src/panorama.rs` | `clean_crop_rect_from_rgba8_alpha(rgba, w, h, aspect) -> Option<CropRect>`: largest rectangle without a transparent pixel, linear in the pixels (histogram method); with an aspect, the largest of that shape. `editor_auto_crop {fit: "all" \| "clean", aspect: [w, h] \| null}`; no arguments = as today. Round inwards when scaling up |
-| Frame again automatically | `commands/editor.rs` | `editor_reframe {parts: ["projection", "horizon", "crop"]}` applies `compute_optimal_output` from the stored solution; `apply_align_framing_to_session` shares the code |
-| Which photos cover a spot | `commands/seam_constraints.rs` | `seam_spot_candidates {x, y, radius}` in base pixels: photo ids, best first, with a 160 px crop each; `current` = owner in the seam map |
+| Excluded photos | `project/src/index_remap.rs`, `camera_solution.rs`, `src-tauri/src/services/session.rs`, `commands/jobs.rs` | a solution covers the included photos. `project_enabled_only` checks freshness on the full project, then remaps the poses and stamps the hash for the smaller one. With all photos included the hash must not change. (Built so that it never changes: ADR-0063) |
+| Photos that do not connect | `project/src/project.rs` (`ProjectImageV1`), `core/src/alignment/pipeline.rs`, `commands/jobs.rs` | place the largest connected group (at least two photos, mean error under 10 px; on a tie the one with the first photo). The others get `enabled = false` and the new optional field `unplaced: "no_overlap" \| "few_points" \| "blurred"`. This replaces `verified_isolated_source`. Each later align tries them again (`Leave it out` ends that); when none connect, the job fails and changes nothing. The job succeeds and its result has `unplaced: [{image_id, reason, best_pair, points}]`. The card reads the project, so it survives saving and undo |
+| Leave it out / take it back | `commands/project_properties.rs` | `project_set_images_enabled` and `project_set_image_enabled` clear `unplaced` |
+| Search more closely | `core/src/alignment/closer_search.rs`, `pipeline/`, `commands/jobs.rs` | `job_start_closer_search {image_id}`: detect that photo and its possible neighbours with twice the keypoints, spread evenly (`KeypointSelection::SpatiallyEven`), match against all placed photos, normal acceptance gates, then solve; without a match the normal steps once more against every photo (more keypoints also give more look-alikes). Job kind `closer_search`; result `{connected, points, best_pair, mean_reprojection_error_px}`. Not connected: the project stays as it is. Never loosens a gate |
+| Clean-edge crop | `core/src/panorama.rs` | `clean_crop_rect_from_rgba8_alpha(rgba, w, h, aspect) -> Option<CropRect>`: largest rectangle without a transparent pixel, linear in the pixels (histogram method); with an aspect, the largest of that shape. `editor_auto_crop {fit: "all" \| "clean", aspect: [w, h] \| null}`; no arguments = as today. "all" with a shape: the smallest of that shape around everything, inside the canvas. Rounded inwards when scaling up; nothing clean = an error, project unchanged |
+| Frame again automatically | `commands/editor.rs` | `editor_reframe {parts: ["projection", "horizon", "crop"]}` applies `compute_optimal_output` from the stored solution; `apply_align_framing_to_session` shares the code (`src-tauri/src/services/framing.rs`). One undo step; without a current solution an error. "projection" = projection, canvas and direction; "horizon" = pitch and roll (0 in a projection the automatic one would not choose); "crop" = the automatic crop, or in a view of the user what the photos cover there. When the view changes, an existing crop follows |
+| Which photos cover a spot | `commands/seam_spots.rs` | `seam_spot_candidates {x, y, radius}` in base pixels, fetched with `appPreviewImages`: `{current, image_ids, urls}`, best first, at most 8, with a 160 px crop each (transparent where the photo ends). A photo counts from half of the spot on. `current` = owner in the seam map, null while no solved seams belong to the project as it is. Without a current solution an error |
 | Use another photo at a spot | none | one dab through `seam_constraint_apply_stroke` |
-| Large canvases | `commands/seam_constraints.rs` | strokes fail above 64 megapixels of base canvas, which automatic framing can exceed, and an empty raster is allocated at base size. Author the raster at no more than 16 megapixels; loading already scales it. Existing larger rasters keep their size |
-| Remove several points | `commands/control_points.rs` | `cp_delete_many {indices}`, one undo step |
+| Large canvases | `commands/seam_constraints.rs` | strokes fail above 64 megapixels of base canvas, which automatic framing can exceed, and an empty raster is allocated at base size. Author the raster at no more than 16 megapixels; loading already scales it. Existing larger rasters keep their size. Strokes stay in canvas pixels; the brush limit of 512 px counts on the raster, so it is larger on a large canvas. `seam_constraint_get_overlay` reports the size of the base canvas, over which its picture is stretched |
+| Remove several points | `commands/control_points.rs` | `cp_delete_many {indices}`, one undo step; all indices from the same list, one out of range removes nothing |
 | Defaults to go back to | `commands/project_lifecycle.rs` | `project_defaults`: the blank project a new session starts with |
-| Cancel and progress in matching | `core/src/alignment/pipeline.rs`, `pipeline/src/auto_align.rs` | a cancel flag and a callback `(step, done, total)` checked per photo and per pair; job message `detect 3/6`, translated in the frontend |
+| Cancel and progress in matching | `core/src/alignment/pipeline.rs`, `pipeline/src/auto_align.rs` | a cancel flag and a callback `(step, done, total)` checked per photo and per pair; job message `load 2/6`, `detect 3/6`, `match 4/15`; `picture/status/alignSteps.ts` puts them into words, `backendErrorText` in `src/app/jobTexts.ts` translates errors |
 
 Not planned: dragging a loose photo to a rough place and matching from there.
 "Set points myself" covers it; add it if closer search fails often.
@@ -269,8 +270,9 @@ parameters), `src/refactorGuardrails.test.ts`.
 - The first alignment crops to clean edges in the undo step of its framing. A
   choice of projection and the crop it brings are one undo step. "Clean edges"
   stays true when photos are left out, taken back or aligned again.
-- Seams shows the old Panorama Editor until slice 5; Colour and Blending both
-  show the old Exposure panel.
+- Colour and Blending both show the old Exposure panel. What is left of the
+  Panorama Editor (layers, notes, colour sampler, grid, parallax planes) comes
+  back with slices 6 and 7; until then it is in the old window.
 - Done: with the switch on, drop six photos, see the panorama, change
   projection, horizon and crop, export. With it off, nothing has changed.
 - Tests: unit tests of `viewport.ts` (fit, round trip of points, crop on a
@@ -285,7 +287,8 @@ Files: only the Rust files of the table in section 2, plus `ipc.rs`,
 `src/app/types/`. Not `settings.rs`.
 - Commits: points and excluded photos; unplaced photos; closer search;
   cancel and progress; clean crop and reframe; seams and `cp_delete_many`.
-  When slice 1 is in: wire "Clean edges" and "Back to automatic" in `frame/`.
+  "Back to level" and "Back to automatic" in `frame/` use `editor_reframe`; the
+  crop that follows is the one of slice 1, in the same undo step.
 - Done: align, save, open and preview do no second solve (check the solver
   log), also with one photo excluded; `cp_list` returns the points.
 - Tests: Rust tests for each contract; a project written before this change
@@ -303,6 +306,15 @@ photos".
   a set with one loose photo shows the card and all three ways out work.
 - Tests: the two panels' existing tests, ported; card for each reason; e2e
   with a mock project that has a loose photo.
+- Built differently from the first plan: the exposure of a photo is its final
+  brightness and replaces the matched one, so there is "Back to automatic"
+  (`exposure_automatic` of `project_set_image_photometric`). A higher kelvin
+  offset makes a photo cooler; Warmth counts the other way. The closer search
+  does not lock the window (`status/closerSearch.ts`). In Frame and Photos the
+  picture leaves room at the right for loose photos, so that none covers a
+  handle of the crop.
+- Left for slice 6: the response curve of a single photo has no place in this
+  window until "Lens and camera" gets it.
 
 **4. Points**
 Files: `picture/points/`. The pair panes move out of `ControlPointsPanel.tsx`
@@ -315,9 +327,18 @@ into `points/PairView.tsx`; the old panel imports them until slice 7.
 **5. Seams and Masks**
 Files: `picture/seams/`, `picture/masks/`, `stage/keyboardCursor.ts`.
 - Uses `evaluateSeamToolGuard`; when seams are off or simple, one button turns
-  on the optimum seams instead of an error. The chooser shows the crops from
-  `seam_spot_candidates`; after a choice the spot shows the new photo at once
-  (live overlay), the engine frame follows.
+  on the optimum seams instead of an error. The chooser draws its pictures
+  from the photos on the graphics card, at once, with the rule of
+  `seam_spot_candidates` (`seams/spot.ts`). The command itself is only asked
+  where those are too coarse for a small spot, or without WebGL. After a choice
+  the spot shows the new photo at once (live overlay), the engine frame
+  follows.
+- A mask belongs to one photo and reaches beyond what the panorama uses of it,
+  so it is painted on the flat photo, not on the panorama. The strokes on
+  screen use the arithmetic of the backend; the stored mask is only read when
+  something else has changed it. Choosing nothing in the strip is not possible
+  in Masks.
+- "Fill" fills an outline that was painted before, not similar colors.
 - Done: a person is swapped in three clicks and undone in one; the same with
   the keyboard only. Tests: ported `PeSeam.interactions`, `mask-brush`,
   `mask-load-save`; guard cases; keyboard e2e.
@@ -374,8 +395,7 @@ Files: `picture/folder/`, `src-tauri/src/commands/batch_builder.rs`,
 
 - **Tokens:** only `--pt-*` from `src/workbench/theme.css`, mirrored in
   `tokens.ts`. The greys are already neutral; keep them. One accent, only
-  for selection, focus, links and the Export button: blue, pink or orange, the
-  three photos of the logo, set in the preferences (blue when unset). Each has
+  for selection, focus, links and the Export button: the blue of the logo, with
   its steps for dark and light in `theme.css`, text on it is `--pt-on-accent`.
   No violet anywhere; `src/a11y/hue.test.ts` checks it. Remove what still tints
   or bypasses the tokens: `--pt-selection-soft` as a fill behind text or large

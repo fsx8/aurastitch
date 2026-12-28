@@ -23,6 +23,8 @@ use crate::alignment::report::{
     AlignmentDiagnostic, AlignmentReport, AlignmentStatus, AlignmentSummary, DiagnosticCategory,
     DiagnosticGenerator, DiagnosticLevel, ImageStats, PairStats, ReportMetadata, TimingStats,
 };
+use crate::alignment::stored_points::StoredPoints;
+use crate::alignment::watch::Watch;
 use crate::alignment::{
     build_missing_pair_report, ControlPointAssistantConfig, MatchingSensitivityPreset,
 };
@@ -99,7 +101,7 @@ pub struct AlignmentPipelineConfig {
 }
 
 /// Mean reprojection error below which an alignment reports success.
-const ALIGNMENT_SUCCESS_MAX_ERROR_PX: f64 = 10.0;
+pub(crate) const ALIGNMENT_SUCCESS_MAX_ERROR_PX: f64 = 10.0;
 
 /// The expansion predicts positions from the first solution; beyond this
 /// mean error the predictions are too far off for a restricted search.
@@ -115,7 +117,52 @@ fn all_image_pairs(num_images: u32) -> Vec<ImagePair> {
         .collect()
 }
 
-fn is_linear_float(image: &DynamicImage) -> bool {
+/// A connected set after the solve.
+pub(crate) struct PlacedSet {
+    pub(crate) placement: InitialPlacementResult,
+    pub(crate) match_results: Vec<MatchResult>,
+    pub(crate) graph: MatchGraph,
+    pub(crate) control_points: Vec<ControlPointMatch>,
+    matching_ms: f64,
+    optimization_ms: f64,
+}
+
+/// The points of all accepted pairs, and the stored ones.
+fn collect_control_points(
+    results: &[MatchResult],
+    detections: &[DetectionResult],
+    stored: &StoredPoints,
+) -> Vec<ControlPointMatch> {
+    results
+        .iter()
+        .filter(|r| r.is_valid())
+        .flat_map(|r| {
+            r.to_control_points(
+                &detections[r.pair.i as usize],
+                &detections[r.pair.j as usize],
+            )
+        })
+        .chain(stored.points.iter().copied())
+        .collect()
+}
+
+/// The pairs that count as connected: matched and accepted, or joined by
+/// points the project already had.
+pub(super) fn linked_pairs(results: &[MatchResult], stored: &StoredPoints) -> Vec<ImagePair> {
+    let mut pairs: Vec<ImagePair> = results
+        .iter()
+        .filter(|r| r.is_valid())
+        .map(|r| r.pair)
+        .collect();
+    for pair in stored.links() {
+        if !pairs.contains(&pair) {
+            pairs.push(pair);
+        }
+    }
+    pairs
+}
+
+pub(super) fn is_linear_float(image: &DynamicImage) -> bool {
     matches!(
         image,
         DynamicImage::ImageRgb32F(_) | DynamicImage::ImageRgba32F(_)
@@ -212,76 +259,33 @@ pub struct AlignmentResult {
     pub graph: MatchGraph,
 }
 
-/// Verified result for a sweep with one isolated source. Control points
-/// retain the indices of the original input list.
-#[derive(Debug)]
-pub struct IsolatedSourceRecovery {
-    pub omitted_index: u32,
-    pub control_points: Vec<ControlPointMatch>,
-}
-
 /// Main alignment pipeline.
 pub struct AlignmentPipeline {
     config: AlignmentPipelineConfig,
+    watch: Watch,
 }
 
 impl AlignmentPipeline {
     /// Create a new alignment pipeline.
     pub fn new(config: AlignmentPipelineConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            watch: Watch::default(),
+        }
     }
 
-    /// Offer a recovery only when there is exactly one isolated low-quality
-    /// source and the whole remaining graph passes the normal pose gate.
-    /// Dropping a frame is an authoring action owned by the caller.
-    pub fn verified_isolated_source(
-        &self,
-        result: &AlignmentResult,
-    ) -> Option<IsolatedSourceRecovery> {
-        if result.success || result.detections.len() < 5 {
-            return None;
-        }
-        let groups = result.graph.components();
-        if groups.len() != 2 {
-            return None;
-        }
-        let omitted_index = groups.iter().find(|g| g.len() == 1)?[0];
-        if !result.detections[omitted_index as usize]
-            .quality
-            .likely_blur
-        {
-            return None;
-        }
-        let sizes: Vec<_> = result
-            .detections
-            .iter()
-            .filter(|d| d.image_idx != omitted_index)
-            .map(|d| d.dimensions)
-            .collect();
-        let control_points: Vec<_> = result
-            .match_results
-            .iter()
-            .filter(|r| r.is_valid())
-            .flat_map(|r| {
-                r.to_control_points(
-                    &result.detections[r.pair.i as usize],
-                    &result.detections[r.pair.j as usize],
-                )
-            })
-            .collect();
-        let remapped: Vec<_> = control_points
-            .iter()
-            .map(|cp| ControlPointMatch {
-                image_i: cp.image_i - u32::from(cp.image_i > omitted_index),
-                image_j: cp.image_j - u32::from(cp.image_j > omitted_index),
-                ..*cp
-            })
-            .collect();
-        let (placement, _) = self.optimize_poses(&sizes, &remapped, None).ok()?;
-        (placement.mean_reprojection_error < 10.0).then_some(IsolatedSourceRecovery {
-            omitted_index,
-            control_points,
-        })
+    /// Let `watch` cancel this alignment and follow it.
+    pub fn watched(mut self, watch: Watch) -> Self {
+        self.watch = watch;
+        self
+    }
+
+    pub(super) fn watch(&self) -> &Watch {
+        &self.watch
+    }
+
+    pub(super) fn config(&self) -> &AlignmentPipelineConfig {
+        &self.config
     }
 
     /// Run alignment on a set of images.
@@ -290,7 +294,14 @@ impl AlignmentPipeline {
         images: &[DynamicImage],
         _image_paths: Option<&[PathBuf]>,
     ) -> crate::alignment::Result<AlignmentResult> {
-        self.align_images_with_aux(images, _image_paths, None, None, None)
+        self.align_images_with_aux(
+            images,
+            _image_paths,
+            None,
+            None,
+            None,
+            &StoredPoints::default(),
+        )
     }
 
     pub fn align_images_with_metadata(
@@ -299,7 +310,14 @@ impl AlignmentPipeline {
         image_paths: Option<&[PathBuf]>,
         metadata_priors: Option<Vec<MetadataPlacementPrior>>,
     ) -> crate::alignment::Result<AlignmentResult> {
-        self.align_images_with_aux(images, image_paths, None, None, metadata_priors)
+        self.align_images_with_aux(
+            images,
+            image_paths,
+            None,
+            None,
+            metadata_priors,
+            &StoredPoints::default(),
+        )
     }
 
     pub fn align_images_with_masks(
@@ -309,7 +327,27 @@ impl AlignmentPipeline {
         masks: Option<&BTreeMap<u32, crate::render::MaskImage>>,
         exclusion_rects: Option<&BTreeMap<u32, Vec<ExclusionRect>>>,
     ) -> crate::alignment::Result<AlignmentResult> {
-        self.align_images_with_aux(images, image_paths, masks, exclusion_rects, None)
+        self.align_images_with_aux(
+            images,
+            image_paths,
+            masks,
+            exclusion_rects,
+            None,
+            &StoredPoints::default(),
+        )
+    }
+
+    /// Align a set that already carries matched points: pairs of two known
+    /// images keep theirs, the others are matched. `control_points` of the
+    /// result holds only the points that are new.
+    pub fn align_images_with_stored_points(
+        &self,
+        images: &[DynamicImage],
+        stored: &StoredPoints,
+    ) -> crate::alignment::Result<AlignmentResult> {
+        let mut result = self.align_images_with_aux(images, None, None, None, None, stored)?;
+        result.control_points = stored.only_new(result.control_points);
+        Ok(result)
     }
 
     fn align_images_with_aux(
@@ -319,6 +357,7 @@ impl AlignmentPipeline {
         masks: Option<&BTreeMap<u32, crate::render::MaskImage>>,
         exclusion_rects: Option<&BTreeMap<u32, Vec<ExclusionRect>>>,
         metadata_priors: Option<Vec<MetadataPlacementPrior>>,
+        stored: &StoredPoints,
     ) -> crate::alignment::Result<AlignmentResult> {
         let start_time = std::time::Instant::now();
 
@@ -355,33 +394,18 @@ impl AlignmentPipeline {
             &self.config.pair_config,
             metadata_cfg.as_ref(),
         )?;
+        let graph = stored.restrict(&graph);
+        let keep_known = |mut pairs: Vec<ImagePair>| {
+            pairs.retain(|&p| stored.wants(p));
+            pairs
+        };
 
         // Stage 3: Robust matching
         let (mut match_results, mut matching_time) = self.match_pairs(&detections, &graph)?;
 
         let mut candidate_pairs: Vec<ImagePair> = graph.pairs.clone();
-        let mut graph = graph.verified_subgraph(
-            match_results
-                .iter()
-                .filter(|r| r.is_valid())
-                .map(|r| r.pair)
-                .collect(),
-        );
+        let mut graph = graph.verified_subgraph(linked_pairs(&match_results, stored));
 
-        let collect_control_points =
-            |results: &[MatchResult], detections: &[DetectionResult]| -> Vec<ControlPointMatch> {
-                results
-                    .iter()
-                    .filter(|r| r.is_valid())
-                    .flat_map(|r| {
-                        let img_i = &detections[r.pair.i as usize];
-                        let img_j = &detections[r.pair.j as usize];
-                        r.to_control_points(img_i, img_j)
-                    })
-                    .collect()
-            };
-
-        // Collect all control points from successful matches
         let mut recovered_bridge_pairs = 0u32;
 
         // Geometry-guided bridge recovery (multi-row captures): only runs
@@ -394,16 +418,11 @@ impl AlignmentPipeline {
                 &match_results,
                 &graph,
                 &image_sizes,
+                stored,
             ) {
                 recovered_bridge_pairs = recovered;
                 match_results = recovered_results;
-                graph = graph.verified_subgraph(
-                    match_results
-                        .iter()
-                        .filter(|r| r.is_valid())
-                        .map(|r| r.pair)
-                        .collect(),
-                );
+                graph = graph.verified_subgraph(linked_pairs(&match_results, stored));
             }
         }
 
@@ -419,7 +438,7 @@ impl AlignmentPipeline {
             let pairs: Vec<ImagePair> = if metadata_cfg.is_some() {
                 candidate_pairs.clone()
             } else {
-                all_image_pairs(graph.num_images)
+                keep_known(all_image_pairs(graph.num_images))
             };
             let (retry, elapsed, _) = self.detect_features(
                 images,
@@ -436,6 +455,7 @@ impl AlignmentPipeline {
                 &mut detections,
                 &mut match_results,
                 &mut graph,
+                stored,
             )?;
             matching_time += elapsed;
             if recovered > 0 {
@@ -456,8 +476,13 @@ impl AlignmentPipeline {
                 .all(|im| matches!(im, DynamicImage::ImageRgb32F(_)))
         {
             let start = std::time::Instant::now();
-            let recovered =
-                self.try_patch_recovery(images, &mut detections, &mut match_results, &mut graph);
+            let recovered = self.try_patch_recovery(
+                images,
+                &mut detections,
+                &mut match_results,
+                &mut graph,
+                stored,
+            );
             matching_time += start.elapsed().as_secs_f64() * 1000.0;
             if recovered > 0 {
                 tracing::info!("patch recovery verified {recovered} cross-component pair(s)");
@@ -476,7 +501,7 @@ impl AlignmentPipeline {
                 if metadata_cfg.is_some() || images.len() > MAX_ALL_PAIRS_IMAGES {
                     candidate_pairs.clone()
                 } else {
-                    all_image_pairs(graph.num_images)
+                    keep_known(all_image_pairs(graph.num_images))
                 };
             let linear = images.iter().any(is_linear_float);
             let (retry, elapsed, _) = self.detect_features(
@@ -494,6 +519,7 @@ impl AlignmentPipeline {
                 &mut detections,
                 &mut match_results,
                 &mut graph,
+                stored,
             )?;
             matching_time += elapsed;
             if recovered > 0 {
@@ -502,13 +528,14 @@ impl AlignmentPipeline {
             candidate_pairs = pairs;
         }
         drop(scaled);
+        self.watch.check()?;
         let assistant_report = build_missing_pair_report(
             &detections,
             &match_results,
             &candidate_pairs,
             self.config.assistant.missing_pairs_cap,
         );
-        let mut control_points = collect_control_points(&match_results, &detections);
+        let control_points = collect_control_points(&match_results, &detections, stored);
 
         // Check if we have enough control points
         if control_points.is_empty() || !graph.stats.is_connected {
@@ -548,71 +575,21 @@ impl AlignmentPipeline {
         }
 
         // Stage 4: Initial placement + optimization
-        let (mut placement_result, mut optimization_time) =
-            self.optimize_poses(&image_sizes, &control_points, metadata_cfg.as_ref())?;
-        if self.config.pair_expansion
-            && self.config.dual_fisheye_params.is_none()
-            && images.len() >= 3
-            && placement_result.mean_reprojection_error < EXPANSION_MAX_SEED_ERROR_PX
-        {
-            let start = std::time::Instant::now();
-            let verified: std::collections::BTreeSet<ImagePair> = match_results
-                .iter()
-                .filter(|r| r.is_valid())
-                .map(|r| r.pair)
-                .collect();
-            let added = super::expand::expand_pairs(
-                &self.matcher(),
-                &detections,
-                &placement_result.cameras,
-                &verified,
-                super::expand::ExpansionConfig::default(),
-            );
-            matching_time += start.elapsed().as_secs_f64() * 1000.0;
-            if !added.is_empty() {
-                let added_pairs: std::collections::BTreeSet<ImagePair> =
-                    added.iter().map(|r| r.pair).collect();
-                let mut expanded_results = match_results.clone();
-                expanded_results.retain(|r| !added_pairs.contains(&r.pair));
-                expanded_results.extend(added);
-                expanded_results.sort_by_key(|r| (r.pair.i, r.pair.j));
-                let expanded_points = collect_control_points(&expanded_results, &detections);
-                let (resolved, elapsed) =
-                    self.optimize_poses(&image_sizes, &expanded_points, metadata_cfg.as_ref())?;
-                optimization_time += elapsed;
-                // Handheld parallax makes the added pairs disagree more than
-                // the sequence neighbours, so the mean error rises (VV-012
-                // 5.1 -> 8.0 px).
-                // Never let that push a passing solve across the success gate.
-                if resolved.mean_reprojection_error < ALIGNMENT_SUCCESS_MAX_ERROR_PX
-                    || placement_result.mean_reprojection_error >= ALIGNMENT_SUCCESS_MAX_ERROR_PX
-                {
-                    tracing::info!(
-                        "pair expansion verified {} additional pair(s): {:.3}px -> {:.3}px",
-                        added_pairs.len(),
-                        placement_result.mean_reprojection_error,
-                        resolved.mean_reprojection_error
-                    );
-                    match_results = expanded_results;
-                    graph = graph.verified_subgraph(
-                        match_results
-                            .iter()
-                            .filter(|r| r.is_valid())
-                            .map(|r| r.pair)
-                            .collect(),
-                    );
-                    control_points = expanded_points;
-                    placement_result = resolved;
-                } else {
-                    tracing::info!(
-                        "pair expansion discarded: {} added pair(s) would raise the error {:.3}px -> {:.3}px past the success gate",
-                        added_pairs.len(),
-                        placement_result.mean_reprojection_error,
-                        resolved.mean_reprojection_error
-                    );
-                }
-            }
-        }
+        let PlacedSet {
+            placement: mut placement_result,
+            match_results,
+            graph,
+            control_points,
+            matching_ms,
+            optimization_ms: optimization_time,
+        } = self.place_connected(
+            &detections,
+            match_results,
+            graph,
+            metadata_cfg.as_ref(),
+            stored,
+        )?;
+        matching_time += matching_ms;
         // A partial prior can seed placement but cannot define gravity. Complete
         // or contradictory gravity metadata always takes precedence.
         let metadata_allows_fallback = matches!(
@@ -732,6 +709,95 @@ impl AlignmentPipeline {
         })
     }
 
+    /// Solve a connected set, and once more with the pairs the first solution
+    /// predicts to overlap.
+    pub(crate) fn place_connected(
+        &self,
+        detections: &[DetectionResult],
+        mut match_results: Vec<MatchResult>,
+        mut graph: MatchGraph,
+        metadata: Option<&MetadataPlacementConfig>,
+        stored: &StoredPoints,
+    ) -> crate::alignment::Result<PlacedSet> {
+        let image_sizes: Vec<(u32, u32)> = detections.iter().map(|d| d.dimensions).collect();
+        let mut control_points = collect_control_points(&match_results, detections, stored);
+        let mut matching_time = 0.0;
+        let (mut placement_result, mut optimization_time) =
+            self.optimize_poses(&image_sizes, &control_points, metadata)?;
+        if self.config.pair_expansion
+            && self.config.dual_fisheye_params.is_none()
+            && detections.len() >= 3
+            && placement_result.mean_reprojection_error < EXPANSION_MAX_SEED_ERROR_PX
+        {
+            let start = std::time::Instant::now();
+            let verified: std::collections::BTreeSet<ImagePair> = match_results
+                .iter()
+                .filter(|r| r.is_valid())
+                .map(|r| r.pair)
+                .chain(
+                    all_image_pairs(graph.num_images)
+                        .into_iter()
+                        .filter(|&p| !stored.wants(p)),
+                )
+                .collect();
+            let added = super::expand::expand_pairs(
+                &self.matcher(),
+                detections,
+                &placement_result.cameras,
+                &verified,
+                super::expand::ExpansionConfig::default(),
+                &self.watch,
+            );
+            self.watch.check()?;
+            matching_time += start.elapsed().as_secs_f64() * 1000.0;
+            if !added.is_empty() {
+                let added_pairs: std::collections::BTreeSet<ImagePair> =
+                    added.iter().map(|r| r.pair).collect();
+                let mut expanded_results = match_results.clone();
+                expanded_results.retain(|r| !added_pairs.contains(&r.pair));
+                expanded_results.extend(added);
+                expanded_results.sort_by_key(|r| (r.pair.i, r.pair.j));
+                let expanded_points = collect_control_points(&expanded_results, detections, stored);
+                let (resolved, elapsed) =
+                    self.optimize_poses(&image_sizes, &expanded_points, metadata)?;
+                optimization_time += elapsed;
+                // Handheld parallax makes the added pairs disagree more than
+                // the sequence neighbours, so the mean error rises (VV-012
+                // 5.1 -> 8.0 px).
+                // Never let that push a passing solve across the success gate.
+                if resolved.mean_reprojection_error < ALIGNMENT_SUCCESS_MAX_ERROR_PX
+                    || placement_result.mean_reprojection_error >= ALIGNMENT_SUCCESS_MAX_ERROR_PX
+                {
+                    tracing::info!(
+                        "pair expansion verified {} additional pair(s): {:.3}px -> {:.3}px",
+                        added_pairs.len(),
+                        placement_result.mean_reprojection_error,
+                        resolved.mean_reprojection_error
+                    );
+                    match_results = expanded_results;
+                    graph = graph.verified_subgraph(linked_pairs(&match_results, stored));
+                    control_points = expanded_points;
+                    placement_result = resolved;
+                } else {
+                    tracing::info!(
+                        "pair expansion discarded: {} added pair(s) would raise the error {:.3}px -> {:.3}px past the success gate",
+                        added_pairs.len(),
+                        placement_result.mean_reprojection_error,
+                        resolved.mean_reprojection_error
+                    );
+                }
+            }
+        }
+        Ok(PlacedSet {
+            placement: placement_result,
+            match_results,
+            graph,
+            control_points,
+            matching_ms: matching_time,
+            optimization_ms: optimization_time,
+        })
+    }
+
     /// Run alignment on image paths (loads images automatically).
     pub fn align_paths(&self, paths: &[PathBuf]) -> crate::alignment::Result<AlignmentResult> {
         self.align_paths_with_raw_preprocess(paths, None)
@@ -761,7 +827,14 @@ impl AlignmentPipeline {
             }
         }
 
-        self.align_images_with_aux(&images, Some(paths), None, None, Some(metadata_priors))
+        self.align_images_with_aux(
+            &images,
+            Some(paths),
+            None,
+            None,
+            Some(metadata_priors),
+            &StoredPoints::default(),
+        )
     }
 
     /// Handle dual-fisheye images.
@@ -806,7 +879,7 @@ impl AlignmentPipeline {
     }
 
     // Stage 1: Feature detection
-    fn detect_features(
+    pub(super) fn detect_features(
         &self,
         images: &[DynamicImage],
         masks: Option<&BTreeMap<u32, crate::render::MaskImage>>,
@@ -874,6 +947,7 @@ impl AlignmentPipeline {
             images,
             Some(&excl_map),
             (!scaled.is_empty()).then_some(scaled),
+            &self.watch,
         )?;
 
         let elapsed = start.elapsed().as_secs_f64() * 1000.0;
@@ -904,14 +978,16 @@ impl AlignmentPipeline {
         RobustMatcher::new(ransac_cfg)
     }
 
-    fn match_pairs(
+    pub(super) fn match_pairs(
         &self,
         detections: &[DetectionResult],
         graph: &MatchGraph,
     ) -> crate::alignment::Result<(Vec<MatchResult>, f64)> {
         let start = std::time::Instant::now();
 
-        let results = self.matcher().match_batch(detections, &graph.pairs)?;
+        let results = self
+            .matcher()
+            .match_batch_watched(detections, &graph.pairs, &self.watch)?;
 
         let elapsed = start.elapsed().as_secs_f64() * 1000.0;
 
@@ -929,6 +1005,7 @@ impl AlignmentPipeline {
         detections: &mut [DetectionResult],
         match_results: &mut Vec<MatchResult>,
         graph: &mut MatchGraph,
+        stored: &StoredPoints,
     ) -> crate::alignment::Result<(usize, f64)> {
         // `merge_recovery_matches` never replaces a verified pair, so
         // matching those again would only be discarded.
@@ -947,13 +1024,7 @@ impl AlignmentPipeline {
         let (results, elapsed) = self.match_pairs(&retry, &pairs_graph)?;
         let recovered = merge_recovery_matches(detections, match_results, retry, results);
         if recovered > 0 {
-            *graph = graph.verified_subgraph(
-                match_results
-                    .iter()
-                    .filter(|r| r.is_valid())
-                    .map(|r| r.pair)
-                    .collect(),
-            );
+            *graph = graph.verified_subgraph(linked_pairs(match_results, stored));
         }
         Ok((recovered, elapsed))
     }
@@ -982,6 +1053,7 @@ impl AlignmentPipeline {
         match_results: &[MatchResult],
         verified: &MatchGraph,
         image_sizes: &[(u32, u32)],
+        stored: &StoredPoints,
     ) -> Option<(Vec<MatchResult>, u32)> {
         // 1. Components of the verified graph (accepted edges only).
         let mut component = vec![u32::MAX; verified.num_images as usize];
@@ -1024,6 +1096,9 @@ impl AlignmentPipeline {
                     let img_j = &detections[r.pair.j as usize];
                     r.to_control_points(img_i, img_j)
                 })
+                .chain(stored.points.iter().copied().filter(|p| {
+                    component[p.image_i as usize] == label && component[p.image_j as usize] == label
+                }))
                 .collect();
             if cps.is_empty() {
                 continue;
@@ -1080,6 +1155,9 @@ impl AlignmentPipeline {
             .par_iter()
             .map(|&pair| {
                 let (img_i, img_j) = (&detections[pair.i as usize], &detections[pair.j as usize]);
+                if self.watch.is_cancelled() {
+                    return None;
+                }
                 if img_i.keypoints.is_empty() || img_j.keypoints.is_empty() {
                     return None;
                 }
@@ -1158,6 +1236,7 @@ impl AlignmentPipeline {
         detections: &mut [DetectionResult],
         results: &mut Vec<MatchResult>,
         graph: &mut MatchGraph,
+        stored: &StoredPoints,
     ) -> u32 {
         let groups = graph.components();
         let paired: Vec<_> = groups.iter().filter(|g| g.len() > 1).collect();
@@ -1184,12 +1263,16 @@ impl AlignmentPipeline {
                         &detections[r.pair.i as usize],
                         &detections[r.pair.j as usize],
                     )
-                    .into_iter()
-                    .map(|mut point| {
-                        point.image_i = remap[&point.image_i];
-                        point.image_j = remap[&point.image_j];
-                        point
-                    })
+                })
+                .chain(
+                    stored.points.iter().copied().filter(|p| {
+                        remap.contains_key(&p.image_i) && remap.contains_key(&p.image_j)
+                    }),
+                )
+                .map(|mut point| {
+                    point.image_i = remap[&point.image_i];
+                    point.image_j = remap[&point.image_j];
+                    point
                 })
                 .collect();
             let placement = InitialPlacement::new(self.config.placement_config);
@@ -1214,6 +1297,7 @@ impl AlignmentPipeline {
                     .filter_map(move |(j, group_j)| Some((i, j, (*group_i)?, (*group_j)?)))
             })
             .filter(|&(i, j, a, b)| a != b && images[i].width() != 0 && images[j].width() != 0)
+            .filter(|&(i, j, _, _)| stored.wants(ImagePair::new(i as u32, j as u32)))
             .collect();
         let mut needed = vec![false; images.len()];
         for &(i, j, _, _) in &candidates {
@@ -1231,7 +1315,9 @@ impl AlignmentPipeline {
                 return None;
             };
             let start = std::time::Instant::now();
-            let ties = patch_ties(left, right, focals[a], focals[b], needed);
+            let ties = patch_ties(left, right, focals[a], focals[b], &|| {
+                !self.watch.is_cancelled() && needed()
+            });
             tracing::debug!(
                 i,
                 j,
@@ -1335,6 +1421,7 @@ impl AlignmentPipeline {
         control_points: &[ControlPointMatch],
         metadata: Option<&MetadataPlacementConfig>,
     ) -> crate::alignment::Result<(InitialPlacementResult, f64)> {
+        self.watch.check()?;
         let start = std::time::Instant::now();
 
         let placement = InitialPlacement::new(self.config.placement_config);

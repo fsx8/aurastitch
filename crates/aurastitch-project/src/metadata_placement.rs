@@ -324,6 +324,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             crate::ProjectImageV1 {
                 id: 1,
@@ -370,6 +371,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             crate::ProjectImageV1 {
                 id: 2,
@@ -416,6 +418,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ];
         project

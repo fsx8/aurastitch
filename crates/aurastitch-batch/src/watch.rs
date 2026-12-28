@@ -387,6 +387,7 @@ fn build_project_for_job(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         });
     }
 

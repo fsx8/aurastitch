@@ -558,6 +558,11 @@ fn project_edits_reach_the_stages_that_read_them() {
                 RENDER_SETTING,
             ),
             (
+                "seam leveling",
+                |p| p.photometric.seam_level ^= true,
+                RENDER_SETTING,
+            ),
+            (
                 "exposure fusion algorithm",
                 |p| {
                     p.photometric.exposure_fusion_algorithm =

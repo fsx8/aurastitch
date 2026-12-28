@@ -2921,7 +2921,9 @@ seam after Jia and Tang, "Image Stitching Using Structure Deformation", TPAMI
 2008) and bends both frames by half of it, fading out over 4 % of a frame's
 long side. A stretch keeps its bend only if it also helps beside the seam,
 where the search did not look; places there that a frame does not cover do not
-count, and half of them must be covered. On for new projects; absent = off, with the same
+count, and half of them must be covered. Toward an end of the seam where a
+shift lines nothing up it fades out: carried on to there, it bent a straight
+wall in VV-017. On for new projects; absent = off, with the same
 bytes and cache keys as before.
 
 **Measured** on the 20 corpus sets with seams: places where an edge breaks at a
@@ -2954,3 +2956,98 @@ and the IJG terms of `jpeg-encoder` only ask for a credit.
 **Consequences.** The exported web viewer carries a licence notice and a link to
 the source, because every page made with it passes its code on. The engine's
 daemon needs nothing in the code: section 13 binds those who change the program.
+
+## ADR-0063 — A solution covers the included photos (2026-12-27)
+
+**Context.** A stored camera solution had to have a pose for every photo, and
+`project_enabled_only` dropped it as soon as one photo was left out. Each
+preview and export of such a project solved it again.
+
+**Decision.** A solution is current when every included photo has a pose, no
+pose names an unknown photo, and the inputs hash matches
+(`camera_solution_is_current`). The hash is computed over the whole project as
+before and does not contain `enabled`, so no saved project changes its hash.
+`project_enabled_only` checks the whole project, then gives the smaller one the
+poses under their new ids and its own hash. Leaving out a placed photo and
+taking it back therefore keeps the positions; including a photo without a pose
+makes them old. Align and Optimize solve again when the stored poses are not
+exactly those of the included photos.
+
+Two things follow the ids along: painted seams get an id map
+(`SeamConstraintsV1::image_map`), and the digest of a left-out photo survives a
+missing file.
+
+**Protected by** projects saved before the change
+(`saved_projects_stay_aligned.rs`, `keep_matched_points.rs`): same hash, same
+poses, same framing, no solve.
+
+**Rejected.** Hashing only the included photos: every saved project with a
+left-out photo would have needed a new `InputsHashRevision`, and leaving one
+out would have made the solution old.
+
+## ADR-0064 — The desktop keeps matched points (2026-12-27)
+
+**Context.** The desktop's align job stored cameras but not the points they
+came from. Nothing could show or edit them, and each preview with a cold cache
+matched all photos again.
+
+**Decision.** The job matches by itself (`auto_align.rs`) and stores the points
+as `auto_<n>`, as `align` does on the command line; the solve then runs on the
+project's points. A photo counts as matched before when it has an automatic
+point, or a pose in a project with points. A pair of two such photos is not
+matched again, in the first pass, the recovery passes or the expansion, so a
+removed point does not return. `fresh` drops the `auto_<n>` points and nothing
+else.
+
+Renders without points still match by themselves, and rigs, stereo, sequences,
+merged brackets and dual-fisheye imports keep their own path.
+
+**Measured** on `real-boat`: the error from the stored points is within 0.2 px
+of the one the automatic solve reports.
+
+## ADR-0065 — Brightness and color are evened out along the seams (2026-12-28)
+
+**Context.** Clear skies showed steps or soft bands between photos. The frames
+differ there by 5 to 10 levels (mean) after gain and vignetting. Fitting the
+gains again, or a free radial falloff, takes away less than a tenth of it, up to
+a fifth in one set (VV-037). In developed photos the sky differs one way and the
+ground the other: the tone differs per photo, and one gain and one radial curve
+cannot follow it.
+
+**Decision.** After the seams are final, `render/seam_level.rs` solves for one
+smooth gain field per frame and color channel on cells of 32 units (1/4000 of a
+frame's long side each). At a seam the fields of both frames take up the
+difference between them, away from it they fade out over about 800 units.
+Smooth cells decide. Textured cells hold 15 times less, clipped cells and cells
+that differ too much (moving things) have no say, and white stays white. The
+fields depend on canvas, labels and frames only, so tiles do not matter. On for
+new projects (`photometric.seam_level`); absent = off, with the same bytes and
+cache keys as before.
+
+**Measured** with `docs/review/tools/sky_steps.py` (step left between boxes on
+both sides of a seam in smooth places, slope taken off, 8-bit levels):
+
+| Set | brightness, median (90 %) | red minus blue, median (90 %) |
+|---|---|---|
+| Boat | 4.0 (12.3) -> 1.4 (2.1) | 0.9 (4.4) -> 1.0 (2.4) |
+| VV-013 | 4.0 (4.5) -> 0.5 (0.7) | 5.0 (5.6) -> 0.2 (0.6) |
+| VV-006 | 1.5 (6.5) -> 0.3 (0.9) | 4.3 (7.0) -> 0.5 (1.4) |
+| Brava | 1.8 (3.3) -> 0.6 (1.4) | 5.3 (8.4) -> 0.6 (1.4) |
+| VV-012 | 1.3 (3.1) -> 0.7 (3.3) | 9.8 (20.2) -> 2.1 (10.6) |
+| VV-024 | 2.0 (2.7) -> 0.1 (0.4) | 0.9 (2.9) -> 0.5 (1.6) |
+| VV-035 | 4.4 (9.3) -> 1.1 (3.6) | 4.4 (8.6) -> 1.1 (4.7) |
+| Waves-RockyCove-01 | 5.0 (7.6) -> 0.2 (0.5) | 3.8 (7.8) -> 0.3 (1.0) |
+
+The same measure away from the seams, the sky's own variation, has medians of 0.2
+to 1.7 levels.
+
+The corpus sets were compared by eye: none got worse. About
+3 % more CPU time.
+
+**Rejected.** Holding the difference at the seam more firmly (about three times: the
+same picture). A wider blend: it also mixes what does not line up.
+
+**Known limits.** It stands down with exposure fusion, local warp, parallax
+planes, the gradient blend and capture passes with highlight offsets of their
+own (ADR-0046). Clouds that moved between the shots still show a soft border.
+Layer exports are not evened out.

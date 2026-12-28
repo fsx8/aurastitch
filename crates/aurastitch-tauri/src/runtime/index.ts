@@ -319,6 +319,12 @@ function mockPreviewDataUrls(raw: unknown): { urls: string[]; meta: PreviewFrame
       delete meta[field];
     }
   }
+  const list = meta.pngs_base64;
+  if (Array.isArray(list)) {
+    urls.push(...list.map((png) => `data:image/png;base64,${String(png)}`));
+    delete meta.pngs_base64;
+    return { urls, meta };
+  }
   if (urls.length === 0) {
     throw new Error("mock preview response carries no PNG payload");
   }

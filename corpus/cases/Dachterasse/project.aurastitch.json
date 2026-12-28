@@ -56651,6 +56651,7 @@
     "saturation_threshold": 0.999,
     "seam": "on",
     "seam_align": true,
+    "seam_level": true,
     "seam_init": "greedy",
     "seam_levels": 1,
     "seam_mincut_band": 8,

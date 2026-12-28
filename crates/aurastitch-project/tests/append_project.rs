@@ -35,6 +35,7 @@ fn minimal_project_with_images(paths: &[&str]) -> aurastitch_project::AuraProjec
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             })
             .collect(),
         lens_groups: Vec::new(),

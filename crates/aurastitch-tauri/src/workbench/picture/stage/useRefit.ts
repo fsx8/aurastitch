@@ -1,9 +1,12 @@
 /** Keeps the choice "Clean edges" or "Everything" true when the photos change:
- * after an alignment, and after a photo is left out or used again. The new crop
- * belongs to that change and is undone with it. */
+ * after an alignment, after a photo is left out or used again, and after going
+ * back to the automatic framing. The new crop belongs to that change and is
+ * undone with it. */
 
 import React from "react";
 import { useAppStoreApi } from "../../../app/store";
+import type { EditorFramePart } from "../../../app/types/editor";
+import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
 import type { PeEngine } from "../../renderer/PeEngine";
 import { type CropFit, usePictureState } from "../pictureState";
 import type { StageIdle } from "./StageIdle";
@@ -21,13 +24,20 @@ export function useRefit(args: {
   engine: PeEngine | null;
   idle: StageIdle;
   framing: Framing;
+  commits: EditorCommits;
   /** The photos have places. */
   placed: boolean;
 }): {
   /** Call before a command that changes which photos are in the panorama. */
   expect: () => void;
+  /** Call before a job that gives the photos new places. */
+  expectAlign: () => void;
+  /** The expected change did not come. */
+  forget: () => void;
+  /** Back to the level of an alignment, or to all of its framing. */
+  automatic: (what: "horizon" | "all") => void;
 } {
-  const { engine, idle, framing, placed } = args;
+  const { engine, idle, framing, commits, placed } = args;
   const store = useAppStoreApi();
   const pending = React.useRef<Pending | null>(null);
   const now = React.useRef({ engine, placed });
@@ -36,10 +46,10 @@ export function useRefit(args: {
   }, [engine, placed]);
 
   const expect = React.useCallback(
-    (canvas = false) => {
+    (canvas = false, wanted?: CropFit) => {
       const before = store.getState().projectState?.undo;
       const first = !now.current.placed;
-      const fit = first ? "clean" : currentFit(now.current.engine);
+      const fit = wanted ?? (first ? "clean" : currentFit(now.current.engine));
       pending.current =
         before && fit !== "free"
           ? {
@@ -80,5 +90,36 @@ export function useRefit(args: {
     [idle, framing, store],
   );
 
-  return { expect: React.useCallback(() => expect(), [expect]) };
+  const automatic = React.useCallback(
+    (what: "horizon" | "all") => {
+      const all: EditorFramePart[] = ["projection", "horizon", "crop"];
+      const reframe: Parameters<EditorCommits["batch"]>[0][number] = [
+        "editor_reframe",
+        { parts: what === "all" ? all : ["horizon"] },
+      ];
+      const crop = now.current.engine?.cropOrCanvas;
+      if (what === "all") {
+        usePictureState.getState().setCropShape(null);
+        expect(false, "clean");
+      } else if (crop && currentFit(now.current.engine) === "free") {
+        // A crop drawn by hand stays where it is, as with the sliders.
+        const { x, y, width, height } = crop;
+        void commits.batch([reframe, ["editor_set_crop_rect", { x, y, width, height }]]);
+        return;
+      } else expect();
+      void commits.batch([reframe]).then((done) => {
+        if (!done) pending.current = null;
+      });
+    },
+    [commits, expect],
+  );
+
+  return {
+    expect: React.useCallback(() => expect(), [expect]),
+    expectAlign: React.useCallback(() => expect(true), [expect]),
+    forget: React.useCallback(() => {
+      pending.current = null;
+    }, []),
+    automatic,
+  };
 }

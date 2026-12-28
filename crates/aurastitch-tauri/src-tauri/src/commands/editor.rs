@@ -3,7 +3,7 @@
 //! droppers, planar canvas fitting, and the editor/detail preview renders.
 
 use image::GenericImageView as _;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -11,6 +11,7 @@ use crate::ipc;
 use crate::paths;
 use crate::services::diag::diag_string;
 use crate::services::dirs::resolved_cache_dir;
+use crate::services::framing::{FramePart, SolvedSet};
 use crate::services::preview::{
     detail_view_render_blocking, detail_view_render_inner, editor_render_preview_inner,
 };
@@ -665,10 +666,112 @@ fn resized_output(
     (width, height, scaled)
 }
 
+/// What an automatic crop keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CropFit {
+    /// Everything the photos cover.
+    All,
+    /// The largest part without empty edges.
+    Clean,
+}
+
+pub(crate) const NO_CLEAN_CROP: &str = "No area without empty edges was found.";
+
+/// The crop on the base canvas, measured on the alpha of a preview.
+fn fitted_crop(
+    rgba: &[u8],
+    preview: (u32, u32),
+    base: (u32, u32),
+    fit: CropFit,
+    aspect: Option<[f64; 2]>,
+) -> Result<Option<aurastitch_core::panorama::CropRect>, String> {
+    use aurastitch_core::panorama as pano;
+    let (w, h) = preview;
+    Ok(match fit {
+        CropFit::All => pano::auto_crop_rect_from_rgba8_alpha(rgba, w, h, 1)
+            .and_then(|r| pano::scale_crop_rect(r, w, h, base.0, base.1))
+            .map(|r| match aspect {
+                Some(aspect) => pano::shape_around(r, aspect, base.0, base.1),
+                None => r,
+            }),
+        CropFit::Clean => {
+            // The shape on this canvas, whose pixels a preview can squeeze.
+            let on_preview = aspect.map(|[a, b]| {
+                let squeeze = |to: u32, from: u32| f64::from(to) / f64::from(from.max(1));
+                [a * squeeze(w, base.0), b * squeeze(h, base.1)]
+            });
+            let clean = pano::clean_crop_rect_from_rgba8_alpha(rgba, w, h, on_preview)
+                .and_then(|r| pano::scale_crop_rect_inwards(r, preview, base))
+                .ok_or(NO_CLEAN_CROP)?;
+            Some(match aspect {
+                Some(aspect) => pano::shape_inside(clean, aspect),
+                None => clean,
+            })
+        }
+    })
+}
+
+pub(crate) const ALIGN_FIRST: &str = "Align the photos first.";
+const PROJECT_CHANGED: &str = "The project changed in the meantime. Please try again.";
+
+/// Set parts of the framing back to what an alignment would choose, from the
+/// stored positions: one undo step.
+#[tauri::command(rename_all = "snake_case")]
+pub(crate) async fn editor_reframe(
+    state: tauri::State<'_, AppState>,
+    window: tauri::Window,
+    parts: Vec<FramePart>,
+) -> Result<ProjectStateResponse, String> {
+    ipc::authorize_in_window(
+        "editor_reframe",
+        ipc::CommandCapability::ProjectEdit,
+        window.label(),
+    )?;
+    let (project, project_dir) = {
+        let session = state
+            .session
+            .lock()
+            .map_err(|_| "session lock poisoned".to_string())?;
+        let dir = session.project_path.as_deref().and_then(Path::parent);
+        (
+            session.project.clone(),
+            dir.unwrap_or(Path::new(".")).to_path_buf(),
+        )
+    };
+    let json = |editor: &aurastitch_core::panorama::EditorState| {
+        serde_json::to_value(editor).map_err(|e| e.to_string())
+    };
+    let before = json(&project.editor)?;
+    let editor = tauri::async_runtime::spawn_blocking(move || {
+        let mut editor = project.editor.clone();
+        SolvedSet::stored(&project, &project_dir)
+            .and_then(|solved| solved.reframe(&mut editor, &parts))
+            .map(|()| editor)
+            .ok_or(ALIGN_FIRST)
+    })
+    .await
+    .map_err(|e| format!("reframe task failed: {e}"))??;
+    with_session_edit_response(&state, |session| {
+        if json(&session.project.editor)? != before {
+            return Err(PROJECT_CHANGED.to_string());
+        }
+        session.project.editor = editor;
+        session.dirty = true;
+        Ok(())
+    })
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) async fn editor_auto_crop(
     state: tauri::State<'_, AppState>,
+    fit: Option<CropFit>,
+    aspect: Option<[f64; 2]>,
 ) -> Result<ProjectStateResponse, String> {
+    let fit = fit.unwrap_or(CropFit::All);
+    if aspect.is_some_and(|a| !a.iter().all(|v| v.is_finite() && (0.001..=1e6).contains(v))) {
+        return Err("aspect must be two positive numbers".to_string());
+    }
     let (
         project_path,
         mut project,
@@ -740,11 +843,7 @@ pub(crate) async fn editor_auto_crop(
         let img = image::load_from_memory(&res.preview_png).map_err(|e| e.to_string())?;
         let rgba = img.to_rgba8();
         let (w, h) = rgba.dimensions();
-        let bbox = aurastitch_core::panorama::auto_crop_rect_from_rgba8_alpha(&rgba, w, h, 1);
-        // Map crop rect from the preview-scaled base coordinates back to the stored project base size.
-        Ok::<_, String>(bbox.and_then(|r| {
-            aurastitch_core::panorama::scale_crop_rect(r, w, h, orig_base_w, orig_base_h)
-        }))
+        fitted_crop(&rgba, (w, h), (orig_base_w, orig_base_h), fit, aspect)
     })
     .await
     .map_err(|e| format!("auto-crop task failed: {e}"))??;
@@ -1398,6 +1497,37 @@ pub(crate) async fn sample_pixel_color(
 mod tests {
     use super::*;
     use crate::services::session::blank_project;
+
+    #[test]
+    fn an_automatic_crop_fits_everything_or_only_the_clean_part() {
+        // Covered: columns 2..18 of 20, but the top row only from 10 on.
+        let (w, h) = (20u32, 10u32);
+        let mut rgba = vec![0u8; (w * h * 4) as usize];
+        for y in 0..h {
+            for x in if y == 0 { 10..18 } else { 2..18 } {
+                rgba[((y * w + x) * 4 + 3) as usize] = 255;
+            }
+        }
+        let crop = |fit, aspect| fitted_crop(&rgba, (w, h), (200, 100), fit, aspect);
+        let all = crop(CropFit::All, None).unwrap().unwrap();
+        assert_eq!((all.x, all.y, all.width, all.height), (20, 0, 160, 100));
+        let clean = crop(CropFit::Clean, None).unwrap().unwrap();
+        // Row 1 on, a preview pixel inside the covered part.
+        assert_eq!((clean.x, clean.width), (30, 140));
+        assert_eq!((clean.y, clean.height), (20, 80));
+        let square = crop(CropFit::Clean, Some([1.0, 1.0])).unwrap().unwrap();
+        assert_eq!(square.width, square.height);
+        assert!(square.x >= clean.x && square.x + square.width <= clean.x + clean.width);
+        let empty = vec![0u8; rgba.len()];
+        assert_eq!(
+            fitted_crop(&empty, (w, h), (200, 100), CropFit::Clean, None),
+            Err(NO_CLEAN_CROP.to_string())
+        );
+        assert_eq!(
+            fitted_crop(&empty, (w, h), (200, 100), CropFit::All, None),
+            Ok(None)
+        );
+    }
 
     #[test]
     fn cropped_output_resize_keeps_requested_dimensions_and_base_limit() {

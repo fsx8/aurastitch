@@ -166,6 +166,194 @@ pub fn auto_crop_rect_from_rgba8_alpha(
     })
 }
 
+/// Alpha from which a pixel counts as covered for a clean crop: the blend can
+/// leave a covered pixel a step or two below opaque.
+const CLEAN_ALPHA: u8 = 250;
+
+/// The largest rectangle without a transparent pixel, or with `aspect` (width
+/// to height) the largest of that shape. Linear in the number of pixels: every
+/// rectangle that cannot grow ends at some row as a bar of the histogram of
+/// covered columns, and a rectangle of a given shape lies inside one of those.
+pub fn clean_crop_rect_from_rgba8_alpha(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    aspect: Option<[f64; 2]>,
+) -> Option<CropRect> {
+    let expected = (width as usize)
+        .checked_mul(height as usize)?
+        .checked_mul(4)?;
+    if expected == 0 || rgba.len() != expected {
+        return None;
+    }
+    let score = |w: u32, h: u32| {
+        let (w, h) = (f64::from(w), f64::from(h));
+        let fitting = aspect.map_or(0.0, |[a, b]| (w * b).min(h * a));
+        (fitting, w * h)
+    };
+    let mut best: Option<((f64, f64), CropRect)> = None;
+    let mut heights = vec![0u32; width as usize];
+    // Bars that can still grow to the right: first column and height.
+    let mut open: Vec<(u32, u32)> = Vec::new();
+    for (y, row) in (0..height).zip(rgba.chunks_exact(width as usize * 4)) {
+        for (bar, pixel) in heights.iter_mut().zip(row.as_chunks::<4>().0) {
+            *bar = if pixel[3] >= CLEAN_ALPHA { *bar + 1 } else { 0 };
+        }
+        open.clear();
+        for x in 0..=width {
+            let bar = heights.get(x as usize).copied().unwrap_or(0);
+            let mut start = x;
+            while let Some(&(from, h)) = open.last().filter(|(_, h)| *h >= bar) {
+                open.pop();
+                start = from;
+                let found = score(x - from, h);
+                if h > 0 && best.is_none_or(|(s, _)| found > s) {
+                    let rect = CropRect {
+                        x: from,
+                        y: y + 1 - h,
+                        width: x - from,
+                        height: h,
+                    };
+                    best = Some((found, rect));
+                }
+            }
+            open.push((start, bar));
+        }
+    }
+    let (_, rect) = best?;
+    Some(match aspect {
+        Some(aspect) => shape_inside(rect, aspect),
+        None => rect,
+    })
+}
+
+/// The largest rectangle of the shape `aspect` in the middle of `rect`.
+pub fn shape_inside(rect: CropRect, [a, b]: [f64; 2]) -> CropRect {
+    let (w, h) = (f64::from(rect.width), f64::from(rect.height));
+    // The small addend keeps an exact fit from rounding down.
+    let width = ((h * a / b + 1e-6).floor().min(w) as u32).max(1);
+    let height = ((w * b / a + 1e-6).floor().min(h) as u32).max(1);
+    CropRect {
+        x: rect.x + (rect.width - width) / 2,
+        y: rect.y + (rect.height - height) / 2,
+        width,
+        height,
+    }
+}
+
+/// The smallest rectangle of the shape `aspect` around `rect`, moved into the
+/// canvas; the largest of that shape there when it does not fit.
+pub fn shape_around(rect: CropRect, [a, b]: [f64; 2], base_w: u32, base_h: u32) -> CropRect {
+    let (w, h) = (f64::from(rect.width), f64::from(rect.height));
+    let width = (h * a / b).ceil().max(w);
+    let height = (w * b / a).ceil().max(h);
+    if width > f64::from(base_w) || height > f64::from(base_h) {
+        let canvas = CropRect {
+            x: 0,
+            y: 0,
+            width: base_w,
+            height: base_h,
+        };
+        let shape = shape_inside(canvas, [a, b]);
+        return centred_on(rect, shape.width, shape.height, base_w, base_h);
+    }
+    centred_on(rect, width as u32, height as u32, base_w, base_h)
+}
+
+fn centred_on(rect: CropRect, width: u32, height: u32, base_w: u32, base_h: u32) -> CropRect {
+    let place = |from: u32, length: u32, new: u32, base: u32| {
+        (i64::from(from) + (i64::from(length) - i64::from(new)) / 2).clamp(0, i64::from(base - new))
+            as u32
+    };
+    CropRect {
+        x: place(rect.x, rect.width, width, base_w),
+        y: place(rect.y, rect.height, height, base_h),
+        width,
+        height,
+    }
+}
+
+/// [`scale_crop_rect`] for a clean crop: rounded inwards, and one source pixel
+/// smaller at each side that is not the canvas edge when scaling up, because a
+/// covered pixel says nothing about the finer ones up to its rim.
+pub fn scale_crop_rect_inwards(
+    rect: CropRect,
+    from: (u32, u32),
+    to: (u32, u32),
+) -> Option<CropRect> {
+    let axis = |start: u32, length: u32, from: u32, to: u32| {
+        let scale = f64::from(to) / f64::from(from.max(1));
+        let inset = if scale > 1.0 { scale } else { 0.0 };
+        let end = start + length;
+        let low = if start == 0 {
+            0.0
+        } else {
+            (f64::from(start) * scale + inset).ceil()
+        };
+        let high = if end >= from {
+            f64::from(to)
+        } else {
+            (f64::from(end) * scale - inset).floor()
+        };
+        (high > low).then_some((low as u32, (high - low) as u32))
+    };
+    let (x, width) = axis(rect.x, rect.width, from.0, to.0)?;
+    let (y, height) = axis(rect.y, rect.height, from.1, to.1)?;
+    Some(CropRect {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+
+/// The part of the base canvas the cameras cover in the present view of
+/// `editor`, for a view that was not framed automatically.
+pub fn covered_crop(
+    editor: &EditorState,
+    cameras: &[crate::types::CameraPose],
+    image_sizes: &[(u32, u32)],
+) -> Option<CropRect> {
+    use crate::render as warp;
+    let mut whole = editor.clone();
+    whole.crop_rect = None;
+    let (base_w, base_h) = whole.base_size();
+    let view = rotation_matrix_from_yaw_pitch_roll_deg(
+        whole.global_yaw_deg,
+        whole.global_pitch_deg,
+        whole.global_roll_deg,
+    )
+    .transpose();
+    let rotations: Vec<_> = cameras.iter().map(warp::camera_rotation_matrix).collect();
+    // Finer than a preview, and a photo is hundreds of cells wide.
+    let step = (base_w.max(base_h) / 1024).max(1);
+    let mut found: Option<[u32; 4]> = None;
+    for y in (0..base_h).step_by(step as usize) {
+        for x in (0..base_w).step_by(step as usize) {
+            let ray = warp::world_direction_for_output_with_editor(&whole, &view, x, y);
+            let seen = (cameras.iter().zip(&rotations).zip(image_sizes)).any(
+                |((camera, rotation), &(w, h))| {
+                    warp::project_world_dir_to_pixel(rotation, camera, w, h, ray, "z").is_some()
+                },
+            );
+            if seen {
+                let [x0, y0, x1, y1] = found.get_or_insert([x, y, x, y]);
+                (*x0, *x1) = ((*x0).min(x), (*x1).max(x));
+                *y1 = y;
+                *y0 = (*y0).min(y);
+            }
+        }
+    }
+    let [x0, y0, x1, y1] = found?;
+    let (x, y) = ((x0 + 1).saturating_sub(step), (y0 + 1).saturating_sub(step));
+    Some(CropRect {
+        x,
+        y,
+        width: (x1 + step).min(base_w) - x,
+        height: (y1 + step).min(base_h) - y,
+    })
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EditorState {
     /// Global rotation applied AFTER BA, before final render.
@@ -2224,6 +2412,115 @@ mod tests {
         assert_eq!(s.y, 10);
         assert_eq!(s.width, 40);
         assert_eq!(s.height, 20);
+    }
+
+    /// The largest clean rectangle by trying all of them.
+    fn clean_by_force(rgba: &[u8], w: u32, h: u32, aspect: Option<[f64; 2]>) -> f64 {
+        let covered = |x: u32, y: u32| rgba[((y * w + x) * 4 + 3) as usize] >= CLEAN_ALPHA;
+        let mut best = 0.0f64;
+        for y0 in 0..h {
+            for x0 in 0..w {
+                for y1 in y0..h {
+                    for x1 in x0..w {
+                        if (y0..=y1).all(|y| (x0..=x1).all(|x| covered(x, y))) {
+                            let (rw, rh) = (f64::from(x1 - x0 + 1), f64::from(y1 - y0 + 1));
+                            best = best.max(aspect.map_or(rw * rh, |[a, b]| (rw * b).min(rh * a)));
+                        }
+                    }
+                }
+            }
+        }
+        best
+    }
+
+    #[test]
+    fn a_clean_crop_is_the_largest_rectangle_without_a_hole() {
+        let (w, h) = (13u32, 9u32);
+        let mut state = 5u32;
+        for _ in 0..40 {
+            let rgba: Vec<u8> = (0..w * h)
+                .flat_map(|_| {
+                    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    [9, 9, 9, if state >> 24 < 40 { 0 } else { 255 }]
+                })
+                .collect();
+            for aspect in [None, Some([3.0, 2.0]), Some([1.0, 2.0])] {
+                let r = clean_crop_rect_from_rgba8_alpha(&rgba, w, h, aspect).unwrap();
+                for y in r.y..r.y + r.height {
+                    for x in r.x..r.x + r.width {
+                        assert_eq!(rgba[((y * w + x) * 4 + 3) as usize], 255);
+                    }
+                }
+                let best = clean_by_force(&rgba, w, h, aspect);
+                match aspect {
+                    None => assert_eq!(f64::from(r.width * r.height), best),
+                    // Whole pixels only.
+                    Some([a, b]) => {
+                        assert!(f64::from(r.width + 1) * b > best);
+                        assert!(f64::from(r.height + 1) * a > best);
+                    }
+                }
+            }
+        }
+        assert!(clean_crop_rect_from_rgba8_alpha(&[0; 16], 2, 2, None).is_none());
+    }
+
+    #[test]
+    fn a_clean_crop_scales_up_inwards() {
+        let rect = CropRect {
+            x: 0,
+            y: 3,
+            width: 10,
+            height: 4,
+        };
+        let scaled = scale_crop_rect_inwards(rect, (10, 10), (45, 45)).unwrap();
+        // The full width stays; above and below lose a pixel and the rounding.
+        assert_eq!((scaled.x, scaled.width), (0, 45));
+        assert_eq!((scaled.y, scaled.y + scaled.height), (18, 27));
+        assert_eq!(
+            scale_crop_rect_inwards(rect, (10, 10), (10, 10)),
+            Some(rect)
+        );
+    }
+
+    #[test]
+    fn a_shape_fits_inside_and_around() {
+        let rect = CropRect {
+            x: 10,
+            y: 10,
+            width: 60,
+            height: 20,
+        };
+        let inside = shape_inside(rect, [1.0, 1.0]);
+        assert_eq!((inside.x, inside.width, inside.height), (30, 20, 20));
+        let around = shape_around(rect, [1.0, 1.0], 100, 100);
+        assert_eq!((around.y, around.width, around.height), (0, 60, 60));
+        let capped = shape_around(rect, [1.0, 1.0], 100, 40);
+        assert_eq!((capped.width, capped.height), (40, 40));
+        assert_eq!(capped.x, 20);
+    }
+
+    #[test]
+    fn the_covered_crop_agrees_with_the_automatic_one() {
+        let camera = |yaw: f64| crate::types::CameraPose {
+            rotation: crate::euler::rotation_matrix_from_yaw_pitch_roll_deg(yaw, 0.0, 0.0),
+            focal_length_px: 1000.0,
+            lens: None,
+            ca: None,
+            translation: None,
+        };
+        let cameras = [camera(-20.0), camera(20.0)];
+        let sizes = [(1200, 800); 2];
+        let frame = compute_optimal_output(&cameras, &sizes).unwrap();
+        let mut editor = EditorState::default();
+        frame.apply_to(&mut editor);
+        let covered = covered_crop(&editor, &cameras, &sizes).unwrap();
+        // The automatic one trims thin corners, so it lies inside.
+        let slack = editor.output_width / 1024 + 2;
+        assert!(covered.x <= frame.crop.x + slack && covered.y <= frame.crop.y + slack);
+        assert!(covered.width + 2 * slack >= frame.crop.width);
+        assert!(covered.width <= frame.crop.width * 11 / 10);
+        assert!(covered.height <= frame.crop.height * 13 / 10);
     }
 
     #[test]

@@ -464,6 +464,7 @@ fn seam_off_pins_warning_rides_the_run_report_warnings_channel() {
             width: None,
             height: None,
         },
+        image_map: None,
     });
 
     let empty: Vec<image::DynamicImage> = Vec::new();

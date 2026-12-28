@@ -115,6 +115,7 @@ fn build_project(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         })
         .collect();
 

@@ -220,6 +220,7 @@ impl AuraProjectV1 {
                     bracket_id,
                     exposure_value,
                     embedded_lens_profile: None,
+                    unplaced: None,
                 }
             })
             .collect();

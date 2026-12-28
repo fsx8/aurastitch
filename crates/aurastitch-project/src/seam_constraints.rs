@@ -1,6 +1,7 @@
 //! Painted seam constraints (ADR-0032): schema, PNG sidecar and the pin field the
 //! seam solver reads.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
@@ -50,6 +51,23 @@ pub struct SeamConstraintsV1 {
     pub canvas_height: u32,
     /// Sidecar asset under `assets/`, project-relative.
     pub layer: SeamConstraintLayerRefV1,
+    /// Which image each pin in the sidecar means now, for a project whose
+    /// images were renumbered since it was painted. Pins of images that are
+    /// missing here are free. Absent: the pins hold as they are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_map: Option<BTreeMap<u32, u32>>,
+}
+
+impl SeamConstraintsV1 {
+    pub(crate) fn remap_images(&mut self, old_to_new: &BTreeMap<u32, u32>) {
+        self.image_map = Some(match self.image_map.take() {
+            Some(map) => map
+                .into_iter()
+                .filter_map(|(painted, now)| Some((painted, *old_to_new.get(&now)?)))
+                .collect(),
+            None => old_to_new.clone(),
+        });
+    }
 }
 
 /// Canonical content hash of a seam-constraint raster (mirrors
@@ -113,11 +131,13 @@ pub fn write_seam_constraint_asset_png(
             width: Some(raster.canvas_width),
             height: Some(raster.canvas_height),
         },
+        image_map: None,
     })
 }
 
 /// Decode a seam-constraint sidecar back into its authored canvas raster,
-/// verifying declared dimensions and content hash. Deterministic: the decoded
+/// verifying declared dimensions and content hash, with the pins naming the
+/// images by their present position. Deterministic: the decoded
 /// values depend only on the file bytes and the reference metadata.
 pub fn read_seam_constraint_asset_png(
     project_dir: &Path,
@@ -174,6 +194,14 @@ pub fn read_seam_constraint_asset_png(
             "seam constraint layer {} content hash mismatch: file {hash} expected {expected}",
             constraints.layer.path.display()
         );
+    }
+    if let Some(map) = &constraints.image_map {
+        for pin in pins.iter_mut().filter(|pin| **pin > 0) {
+            *pin = map
+                .get(&u32::from(*pin - 1))
+                .and_then(|now| u16::try_from(now + 1).ok())
+                .unwrap_or(0);
+        }
     }
     Ok(SeamConstraintRasterV1 {
         canvas_width: fw,

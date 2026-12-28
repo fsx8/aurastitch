@@ -71,6 +71,7 @@ pub struct JobManager {
     inner: Arc<JobManagerInner>,
 }
 
+#[derive(Clone)]
 pub struct JobContext {
     pub id: String,
     pub cancel: Arc<AtomicBool>,
@@ -365,6 +366,18 @@ impl JobManager {
     }
 }
 
+/// Where the solve starts on the progress bar when photos were matched.
+pub const MATCHING_SHARE: f32 = 0.5;
+
+fn matching_progress(step: &str, done: usize, total: usize) -> f32 {
+    let (from, to) = match step {
+        "load" => (0.0, 0.15),
+        "detect" => (0.15, 0.35),
+        _ => (0.35, MATCHING_SHARE),
+    };
+    from + (to - from) * done as f32 / total.max(1) as f32
+}
+
 impl JobContext {
     pub fn is_canceled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
@@ -373,6 +386,22 @@ impl JobContext {
     pub fn progress(&self, stage: &str, progress: f32) {
         self.manager
             .set_progress(&self.app, &self.id, stage, progress);
+    }
+
+    /// Follows the matching: its steps as "detect 3/6" in the first half of
+    /// the progress bar, and the job's cancel flag.
+    pub fn watch_matching(&self) -> aurastitch_core::alignment::Watch {
+        let ctx = self.clone();
+        let reached = Mutex::new(0.0f32);
+        aurastitch_core::alignment::Watch {
+            cancel: Some(self.cancel.clone()),
+            progress: Some(Arc::new(move |step, done, total| {
+                let mut reached = reached.lock().unwrap_or_else(|p| p.into_inner());
+                // Recovery steps detect and match again; the bar never goes back.
+                *reached = reached.max(matching_progress(step, done, total));
+                ctx.progress(&format!("{step} {done}/{total}"), *reached);
+            })),
+        }
     }
 
     pub fn log_info(&self, message: &str) {
@@ -394,5 +423,24 @@ impl JobContext {
             return;
         };
         self.manager.log(&self.app, uuid, "error", message);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{matching_progress, MATCHING_SHARE};
+
+    #[test]
+    fn the_matching_fills_its_share_of_the_bar_in_order() {
+        assert_eq!(matching_progress("load", 0, 6), 0.0);
+        let mut last = 0.0;
+        for step in ["load", "detect", "match"] {
+            for done in 0..=6 {
+                let now = matching_progress(step, done, 6);
+                assert!(now >= last);
+                last = now;
+            }
+        }
+        assert_eq!(last, MATCHING_SHARE);
     }
 }

@@ -72,6 +72,7 @@ impl Project {
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile,
+                    unplaced: None,
                 }
             })
             .collect();

@@ -5,15 +5,22 @@
  * - `view=` a mode (`frame`, `photos`, `points`, `seams`, `masks`) or a group
  *   (`export`, `colour`, …);
  * - `language=es|fr|…`;
- * - `photos=` how many photos there are (default 6).
+ * - `photos=` how many photos there are (default 6);
+ * - `people=1` puts a person into every photo, always at another place (also in
+ *   the views `seams` and `masks`); `seams=off` starts without seams; `wait=`
+ *   milliseconds that sharp pictures of a spot take;
+ * - `loose=` which photos do not connect in `problem` (default `4`), and
+ *   `reason=no_overlap|blurred`. The closer search finds no match for blurred
+ *   ones. With `fail=1` no alignment works.
  *
  * The photos are painted from one imaginary landscape with real camera poses,
  * so they fit together like photos do, and the engine frame comes from the same
  * landscape through the same projection as the live picture.
  */
 
+import { BACKEND_TEXTS } from "../app/jobTexts";
 import type { JobSummary, ProjectStateResponse } from "../app/types";
-import type { CameraPoseV1 } from "../app/types/project";
+import type { CameraPoseV1, UnplacedReason } from "../app/types/project";
 import { rotationMatrixFromYawPitchRollDeg } from "../workbench/math/euler";
 import { usePictureState } from "../workbench/picture/pictureState";
 import { rememberPicture } from "../workbench/picture/recentPictures";
@@ -33,6 +40,7 @@ import {
   worldDirForBaseOutput,
 } from "../workbench/renderer/math/projections";
 import { clone } from "./fixtures";
+import { createPictureEdits, walker } from "./pictureEdits";
 import type { MutableProfileData } from "./types";
 
 const PHOTO = { width: 6000, height: 4000 };
@@ -68,6 +76,10 @@ function poseOf(index: number, count: number): CameraPoseV1 {
 export function createPictureScenario(params: URLSearchParams, data: MutableProfileData) {
   const scene = params.get("scene") ?? "finished";
   const count = Math.min(180, Math.max(1, Number(params.get("photos") ?? 6)));
+  const people = params.has("people") || /^(seams|masks)$/.test(params.get("view") ?? "");
+  const loose = scene === "problem" ? (params.get("loose") ?? "4").split(",").map(Number) : [];
+  const reason = (params.get("reason") ?? "few_points") as UnplacedReason;
+  const searches = new Map<string, { id: number; until: number }>();
   const previews = new Map<string, string>();
   const past: ProjectStateResponse[] = [];
   const future: ProjectStateResponse[] = [];
@@ -80,6 +92,24 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
     exposure_gain_rgb: null,
   });
   const allPhotos = Array.from({ length: count }, (_, index) => photo(index));
+  /** Matches between neighbours; a loose photo has none. */
+  const points = {
+    version: 1,
+    points: allPhotos.flatMap(({ id }) =>
+      [id + 1, id + Math.ceil(count / 2)]
+        .filter((other) => other < count && !loose.includes(id + 1) && !loose.includes(other + 1))
+        .flatMap((other) =>
+          Array.from({ length: 24 + ((id * 7 + other * 5) % 19) }, (_, n) => ({
+            id: `auto_${id}_${other}_${n}`,
+            image_i: id,
+            image_j: other,
+            point_i: [3300 + ((n * 977) % 2500), 300 + ((n * 613) % 3300)],
+            point_j: [200 + ((n * 977) % 2500), 300 + ((n * 613) % 3300)],
+            enabled: true,
+          })),
+        ),
+    ),
+  };
   data.state = {
     ...data.state,
     project_path: scene === "finished" || scene === "problem" ? "/profile/Quiet coast.json" : null,
@@ -97,6 +127,20 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
       ...data.state.project,
       images: scene === "start" ? [] : allPhotos,
       camera_solution: null,
+      control_point_assistant: {
+        exclude_from_mask_red: false,
+        mask_red_threshold: 128,
+        exclusion_rects: {},
+        missing_pairs_cap: 200,
+        sensitivity_preset: "default",
+        generator_plugin: null,
+      },
+      photometric: {
+        ...data.state.project.photometric,
+        wb_kelvin: 0,
+        seam: params.get("seams") === "off" ? "off" : "on",
+      },
+      control_points: clone(points) as never,
       metadata_placement: { ...data.state.project.metadata_placement!, images: {} },
     },
   };
@@ -106,9 +150,10 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
   /** What a finished alignment leaves in the project. */
   const align = () => {
     const { project } = data.state;
-    const left = scene === "problem" ? 3 : -1;
     const images = project.images.map((entry) =>
-      entry.id === left ? { ...entry, enabled: false, unplaced: "few_points" } : entry,
+      loose.includes(indexOf(entry.image.path) + 1) && (entry.enabled || entry.unplaced)
+        ? { ...entry, enabled: false, unplaced: reason }
+        : entry,
     );
     const poses = Object.fromEntries(
       images
@@ -145,6 +190,26 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
     };
   }
 
+  /** The closer search found the place of a loose photo. */
+  const connect = (id: number) => {
+    const { project, undo } = data.state;
+    const images = project.images.map((entry) =>
+      entry.id === id ? { ...entry, enabled: true, unplaced: null } : entry,
+    );
+    const place = poseOf(indexOf(images[id].image.path), images.length);
+    const solution = project.camera_solution!;
+    data.state = {
+      ...data.state,
+      dirty: true,
+      undo: { ...undo, undo_len: undo.undo_len + 1 },
+      project: {
+        ...project,
+        images,
+        camera_solution: { ...solution, poses: { ...solution.poses, [String(id)]: place } },
+      },
+    };
+  };
+
   const startAlign = (): string => {
     const job: JobSummary = {
       id: `coast-${Date.now()}-${data.jobs.length}`,
@@ -163,6 +228,9 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
       if (job.kind !== "align_images" || job.status !== "running") return job;
       const past = (Date.now() - Date.parse(job.started_at ?? "")) / ALIGN_MS;
       const progress = scene === "aligning" ? Math.min(0.5, past) : Math.min(1, past);
+      if (progress >= 1 && params.has("fail")) {
+        return { ...job, status: "failed", message: `AS-ALIGN: ${BACKEND_TEXTS[0]}` };
+      }
       if (progress >= 1) {
         align();
         return { ...job, status: "succeeded", progress: 1, message: "done" };
@@ -189,6 +257,15 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
     return clone(data.state);
   };
 
+  const edits = createPictureEdits({
+    data,
+    sceneOf,
+    directionOf,
+    paint: (width, height, direction, photo) =>
+      pngOf(paint(width, height, 0, direction, people ? { photo, count } : null)),
+    delay: Number(params.get("wait") ?? 0),
+  });
+
   const own = (cmd: string, args: Args): unknown => {
     switch (cmd) {
       case "load_image_preview_by_id": {
@@ -197,7 +274,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         const { path } = entry.image;
         let png = previews.get(path);
         if (!png) {
-          png = paintPhoto(indexOf(path), count);
+          png = paintPhoto(indexOf(path), count, people);
           previews.set(path, png);
         }
         return {
@@ -209,11 +286,56 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         };
       }
       case "editor_get_render_extras":
-        return { gains: null, seam: null };
+        return { gains: null, seam: edits.seamMap(data.state.project) };
       case "editor_render_preview":
-        return paintResult(data.state);
+        return paintResult(data.state.project, count, people ? edits.photoAt : null);
       case "job_start_align":
         return startAlign();
+      case "cp_list": {
+        const wanted = [args.image_i, args.image_j].filter((id) => id != null).map(Number);
+        const list = data.state.project.control_points?.points ?? [];
+        return {
+          solution_available: data.state.project.camera_solution !== null,
+          points: list.flatMap((point, index) =>
+            "image_i" in point && wanted.every((id) => id === point.image_i || id === point.image_j)
+              ? [
+                  {
+                    ...clone(point),
+                    index,
+                    weight: point.weight ?? 1,
+                    kind: "normal",
+                    error_px: 0.6 + ((index * 37) % 23) / 10,
+                  },
+                ]
+              : [],
+          ),
+        };
+      }
+      case "image_dimensions":
+        return PHOTO;
+      case "job_start_closer_search": {
+        const id = `closer-${Date.now()}`;
+        searches.set(id, { id: Number(args.image_id), until: Date.now() + ALIGN_MS });
+        return id;
+      }
+      case "job_cancel":
+        return searches.delete(String(args.job_id)) ? true : undefined;
+      case "job_get": {
+        const id = String(args.job_id);
+        if (!id.startsWith("closer-")) return undefined;
+        const search = searches.get(id);
+        const running = search && Date.now() < search.until;
+        const connected = reason !== "blurred";
+        if (search && !running) {
+          searches.delete(id);
+          if (connected) connect(search.id);
+        }
+        return {
+          job: { id, status: !search ? "canceled" : running ? "running" : "succeeded" },
+          logs: [],
+          result_json: JSON.stringify({ connected, points: connected ? 42 : 5, best_pair: 2 }),
+        };
+      }
       case "jobs_list":
         advanceJobs();
         return clone(data.jobs);
@@ -241,7 +363,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         return state();
       }
       default:
-        return undefined;
+        return edits.run(cmd, args);
     }
   };
   /** The project as the app sees it, with the counts of the real history. */
@@ -394,12 +516,16 @@ function landscape(dir: Vec3, kind: number, out: Uint8ClampedArray, at: number):
   out[at + 3] = 255;
 }
 
-/** Paints every pixel from the direction it looks in. */
+type People = { photo: (x: number, y: number) => number; count: number };
+
+/** Paints every pixel from the direction it looks in. Without a direction it
+ * stays empty. */
 function paint(
   width: number,
   height: number,
   kind: number,
-  direction: (x: number, y: number) => Vec3,
+  direction: (x: number, y: number) => Vec3 | null,
+  people: People | null = null,
 ): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -409,7 +535,15 @@ function paint(
   const image = context.createImageData(width, height);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      landscape(direction(x + 0.5, y + 0.5), kind, image.data, (y * width + x) * 4);
+      const dir = direction(x + 0.5, y + 0.5);
+      if (!dir) continue;
+      const at = (y * width + x) * 4;
+      landscape(dir, kind, image.data, at);
+      const photo = people?.photo(x + 0.5, y + 0.5) ?? -1;
+      if (!people || photo < 0 || photo >= people.count) continue;
+      const r = poseOf(photo, people.count).rotation;
+      const person = walker(dir, [r[0][2], r[1][2], r[2][2]], photo);
+      if (person) image.data.set(person, at);
     }
   }
   context.putImageData(image, 0, 0);
@@ -418,49 +552,55 @@ function paint(
 
 const pngOf = (canvas: HTMLCanvasElement) => canvas.toDataURL("image/png").split(",")[1] ?? "";
 
-function paintPhoto(index: number, count: number): string {
+function paintPhoto(index: number, count: number, people: boolean): string {
   const r = poseOf(index, count).rotation;
   const focal = (FOCAL * PREVIEW.width) / PHOTO.width;
   return pngOf(
-    paint(PREVIEW.width, PREVIEW.height, 0, (px, py) => {
-      const x = (px - PREVIEW.width / 2) / focal;
-      const y = -(py - PREVIEW.height / 2) / focal;
-      return [
-        r[0][0] * x + r[0][1] * y + r[0][2],
-        r[1][0] * x + r[1][1] * y + r[1][2],
-        r[2][0] * x + r[2][1] * y + r[2][2],
-      ];
-    }),
+    paint(
+      PREVIEW.width,
+      PREVIEW.height,
+      0,
+      (px, py) => {
+        const x = (px - PREVIEW.width / 2) / focal;
+        const y = -(py - PREVIEW.height / 2) / focal;
+        return [
+          r[0][0] * x + r[0][1] * y + r[0][2],
+          r[1][0] * x + r[1][1] * y + r[1][2],
+          r[2][0] * x + r[2][1] * y + r[2][2],
+        ];
+      },
+      people ? { photo: () => index, count } : null,
+    ),
   );
 }
 
-/** What the engine would render: the crop of the panorama. */
-function paintResult(state: ProjectStateResponse) {
-  const { editor } = state.project;
-  const crop = editor.crop_rect ?? {
-    x: 0,
-    y: 0,
-    width: editor.output_width,
-    height: editor.output_height,
-  };
-  const scale = 1100 / Math.max(crop.width, crop.height);
-  const width = Math.max(1, Math.round(crop.width * scale));
-  const height = Math.max(1, Math.round(crop.height * scale));
+function sceneOf(project: ProjectStateResponse["project"]): Scene {
+  const scene = new Scene();
+  applyProjectToScene(scene, project, null, null);
+  for (const image of scene.images) {
+    image.imgW = PHOTO.width;
+    image.imgH = PHOTO.height;
+  }
+  return scene;
+}
+
+/** The direction that a pixel of the base canvas shows. */
+function directionOf(project: ProjectStateResponse["project"]): (x: number, y: number) => Vec3 {
+  const { editor } = project;
   const g = rotationMatrixFromYawPitchRollDeg(
     editor.global_yaw_deg,
     editor.global_pitch_deg,
     editor.global_roll_deg,
   );
-  const scene = new Scene();
-  applyProjectToScene(scene, state.project, null, null);
-  const canvas = paint(width, height, 0, (px, py) => {
+  const { settings } = sceneOf(project).view;
+  return (x, y) => {
     const ray = worldDirForBaseOutput(
       normalizeProjectionId(editor.projection) as ProjectionId,
-      scene.view.settings as ProjectionSettings,
+      settings as ProjectionSettings,
       editor.output_width,
       editor.output_height,
-      crop.x + px / scale - 0.5,
-      crop.y + py / scale - 0.5,
+      x,
+      y,
       editor.rectilinear_hfov_deg ?? 90,
       0,
       0,
@@ -470,7 +610,34 @@ function paintResult(state: ProjectStateResponse) {
       g[0][1] * ray[0] + g[1][1] * ray[1] + g[2][1] * ray[2],
       g[0][2] * ray[0] + g[1][2] * ray[1] + g[2][2] * ray[2],
     ];
-  });
+  };
+}
+
+/** What the engine would render: the crop of the panorama. */
+function paintResult(
+  project: ProjectStateResponse["project"],
+  count: number,
+  photoAt: ((project: ProjectStateResponse["project"]) => (x: number, y: number) => number) | null,
+) {
+  const { editor } = project;
+  const crop = editor.crop_rect ?? {
+    x: 0,
+    y: 0,
+    width: editor.output_width,
+    height: editor.output_height,
+  };
+  const scale = 1100 / Math.max(crop.width, crop.height);
+  const width = Math.max(1, Math.round(crop.width * scale));
+  const height = Math.max(1, Math.round(crop.height * scale));
+  const direction = directionOf(project);
+  const photo = photoAt?.(project);
+  const canvas = paint(
+    width,
+    height,
+    0,
+    (px, py) => direction(crop.x + px / scale - 0.5, crop.y + py / scale - 0.5),
+    photo ? { photo: (px, py) => photo(crop.x + px / scale, crop.y + py / scale), count } : null,
+  );
   return { png_base64: pngOf(canvas), width, height, warnings: [] };
 }
 

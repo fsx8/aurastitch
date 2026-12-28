@@ -4,7 +4,7 @@
 
 import React from "react";
 import type { AddPhotosPolicy } from "../../../app/addPhotosPolicy";
-import { isAlignJobKind } from "../../../app/jobKinds";
+import { isAlignJobKind, JOB_KINDS } from "../../../app/jobKinds";
 import type { StaleGatePurpose } from "../../../app/StaleSolutionGate";
 import { useAppStore, useAppStoreApi } from "../../../app/store";
 import type { JobSummary, ProjectStateResponse } from "../../../app/types";
@@ -65,7 +65,12 @@ export function usePictureShell(args: {
 
   React.useEffect(() => {
     if (!on) return;
-    for (const job of jobs) if (isAlignJobKind(job.kind)) runRef.current?.jobChanged(job);
+    for (const job of jobs) {
+      // A closer search leaves the window as it is, see `closerSearch.ts`.
+      if (isAlignJobKind(job.kind) && job.kind !== JOB_KINDS.closerSearch) {
+        runRef.current?.jobChanged(job);
+      }
+    }
   }, [on, jobs]);
 
   // Events bring the news; the poll covers a missed one.

@@ -1290,6 +1290,7 @@ mod fisheye_fixture_tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             })
             .collect();
         let mut project = aurastitch_project::fixture_project(images);

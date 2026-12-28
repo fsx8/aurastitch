@@ -51,7 +51,35 @@ export async function bootPicture(page: Page, query = ""): Promise<void> {
   await page.goto(`${MOCK_URL}/?mode=browser-mock&window=picture&${query}`);
   await expect(page.getByTestId("picture-window")).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
   if (/scene=(start|loose|aligning)/.test(query)) return;
+  if (/view=(photos|points)/.test(query)) {
+    await expect(page.locator(".pw-status")).toContainText("connected", {
+      timeout: BOOT_TIMEOUT_MS,
+    });
+    return;
+  }
+  // The settings of the crop are only there in Frame.
+  if (/view=(?!frame)/.test(query)) return;
   await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked({
     timeout: BOOT_TIMEOUT_MS,
   });
+}
+
+/** Counts the updates of React from now on. Call it before the page opens. */
+export async function countCommits(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const counter = window as unknown as Record<string, unknown>;
+    counter.commits = 0;
+    counter.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      renderers: new Map(),
+      supportsFiber: true,
+      inject: () => 1,
+      onCommitFiberRoot: () => {
+        counter.commits = Number(counter.commits) + 1;
+      },
+      onPostCommitFiberRoot: () => {},
+      onCommitFiberUnmount: () => {},
+      checkDCE: () => {},
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { commits: number }).commits);
 }

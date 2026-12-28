@@ -15,6 +15,7 @@ export function CropFrame(props: {
   engine: PeEngine | null;
   /** Handles and a see-through surrounding; otherwise only the crop shows. */
   editable: boolean;
+  dimmed?: boolean;
   onCommit: (crop: CropRect) => Promise<void>;
   handleRef: React.RefObject<CropFrameHandle | null>;
 }) {
@@ -86,7 +87,12 @@ export function CropFrame(props: {
   ];
 
   return (
-    <div ref={rootRef} className="pw-crop" data-editable={editable ? "" : undefined}>
+    <div
+      ref={rootRef}
+      className="pw-crop"
+      data-editable={editable ? "" : undefined}
+      data-dimmed={props.dimmed ? "" : undefined}
+    >
       <i className="pw-dim pw-dim-t" />
       <i className="pw-dim pw-dim-l" />
       <i className="pw-dim pw-dim-r" />

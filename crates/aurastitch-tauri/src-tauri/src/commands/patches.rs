@@ -347,6 +347,7 @@ pub(crate) async fn project_patch_get_mask_preview(
                 _ => aurastitch_core::final_render_quality::SeamMode::Simple,
             },
             seam_align: artifacts.project.photometric.seam_align,
+            seam_level: artifacts.project.photometric.seam_level,
             seam_params: aurastitch_core::seam::SeamParams {
                 priority_weight: artifacts.project.photometric.seam_priority_weight,
                 smoothness_weight: artifacts.project.photometric.seam_smoothness_weight,

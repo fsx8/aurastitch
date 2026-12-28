@@ -36,12 +36,14 @@ pub mod sequence;
 pub mod support_bundle;
 
 mod alignment_stage;
+mod auto_align;
 mod cache_keys;
 mod final_render;
 mod inputs;
 mod photometric_stage;
 mod preview;
 pub use alignment_stage::*;
+pub use auto_align::*;
 use cache_keys::*;
 use final_render::*;
 pub use inputs::*;
@@ -98,7 +100,7 @@ const LOCALWARP_MESH_V1: &str = "localwarp:mesh-v3";
 const RAW_COLOR_DECODE_VERSION: &str = "raw-color-v8";
 const RASTER_COLOR_DECODE_VERSION: &str = "raster-icc-v1";
 /// Compatibility token for resumable tiles, including the capture highlight correction.
-pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v79";
+pub const RENDER_TILE_COMPATIBILITY: &str = "render-tiles:alpha-fill-deghost-v80";
 const FLOW_BLOCK_V1: &str = "flow:block-v2";
 // The version also enters seam keys. v3 samples bias in the seam solver's grid.
 const DEGHOST_V1: &str = "deghost:v4";
@@ -108,7 +110,7 @@ const DEGHOST_AUTO_V1: &str = "deghost:coherent-v7";
 const DEGHOST_AUTO_PASSES_V1: &str = "deghost:capture-passes-v17";
 const DEGHOST_RECTILINEAR_PASSES: &str = "deghost:rectilinear-capture-passes-v12";
 const DEGHOST_ROTATED_CYLINDER: &str = "deghost:upright-cylinder-v7";
-const RENDER_PREVIEW_V1: &str = "render:preview-v58";
+const RENDER_PREVIEW_V1: &str = "render:preview-v59";
 // v6: area-averaged correspondences, joint per-image offsets, two-clamp
 // validation, developed inputs fitted automatically (ADR-0041). v7: three
 // frames suffice; over-cap curves are scaled to one stop, not dropped.
@@ -939,27 +941,8 @@ enum InPipelineAutoAlign {
     /// The attempt ran and did not produce a connected verified solve.
     /// `detail` explains why (pipeline error, no verified pairs, or a
     /// disconnected verified graph) for the render gate's diagnostics.
-    Failed {
-        detail: String,
-        recovery: Option<aurastitch_core::alignment::IsolatedSourceRecovery>,
-    },
+    Failed { detail: String },
 }
-
-/// A connected, verified subset is available. Rendering still requires all
-/// enabled inputs to connect. The desktop Align job can author the explicit
-/// exclusion and retry before it commits a project change.
-#[derive(Debug)]
-pub struct IsolatedSourceAlignment {
-    pub omitted_index: u32,
-    pub control_points: Vec<aurastitch_core::alignment::matching::ControlPointMatch>,
-    detail: String,
-}
-impl std::fmt::Display for IsolatedSourceAlignment {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.detail)
-    }
-}
-impl std::error::Error for IsolatedSourceAlignment {}
 
 #[cfg(test)]
 mod tests;

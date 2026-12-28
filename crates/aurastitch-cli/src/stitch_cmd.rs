@@ -354,6 +354,9 @@ pub(crate) fn apply_stitch_overrides_to_project(
     if !project_loaded || args.seam_align != defaults.seam_align {
         project.photometric.seam_align = args.seam_align == "on";
     }
+    if !project_loaded || args.seam_level != defaults.seam_level {
+        project.photometric.seam_level = args.seam_level == "on";
+    }
     override_field!(project.photometric.blend, blend);
     override_field!(project.photometric.multiband_levels, multiband_levels, move);
     override_field!(project.photometric.feather_radius, feather_radius, move);
@@ -965,6 +968,7 @@ pub(crate) fn build_project_from_stitch_args(
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile,
+                    unplaced: None,
                 }
             })
             .collect();
@@ -1059,6 +1063,7 @@ pub(crate) fn build_project_from_stitch_args(
                     bracket_id: None,
                     exposure_value: None,
                     embedded_lens_profile,
+                    unplaced: None,
                 }
             })
             .collect();
@@ -1205,6 +1210,12 @@ pub(crate) fn run_stitch(mut args: StitchArgs, metrics_on: bool) -> anyhow::Resu
         anyhow::bail!(
             "unsupported --seam-align {} (supported: off, on)",
             args.seam_align
+        );
+    }
+    if args.seam_level != "on" && args.seam_level != "off" {
+        anyhow::bail!(
+            "unsupported --seam-level {} (supported: off, on)",
+            args.seam_level
         );
     }
     if args.seam_precision > 0 {
@@ -2158,6 +2169,7 @@ mod stitch_override_tests {
         assert_eq!(project.photometric.mesh_nx, Some(33));
         // Absent in the project: off, although new stitches switch it on.
         assert!(!project.photometric.seam_align);
+        assert!(!project.photometric.seam_level);
         assert_eq!(project.editor.global_yaw_deg, 12.5);
         assert_eq!(project.editor.global_pitch_deg, -3.0);
         assert_eq!(

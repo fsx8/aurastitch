@@ -23,7 +23,7 @@ use rayon::prelude::*;
 
 use crate::seam::SeamMap;
 
-const UNITS_PER_FRAME: f64 = 4000.0;
+pub(super) const UNITS_PER_FRAME: f64 = 4000.0;
 /// Distance between matching positions along a seam.
 const STEP: f64 = 16.0;
 /// Distance from the seam at which the bend has faded to nothing.
@@ -51,6 +51,13 @@ const MAX_LEFT: f64 = 0.9;
 const MIN_THIN_GAIN: f64 = 0.08;
 const MIN_THIN_BEST: f64 = 0.03;
 const MAX_THIN_LEFT: f64 = 0.7;
+/// Difference up to which a window can be plain surface with noise. It says
+/// nothing about the shift and follows what is next to it. More than that left
+/// after the shift counts against it, at this price.
+const PLAIN: f64 = 0.03;
+const LEFT_PRICE: f64 = 0.25;
+/// Loss at a plain point that is only noise.
+const NOISE: f64 = 0.003;
 /// Distance from the seam, in units, of the windows that check a shift: just
 /// past everything the search looked at, so a chance match does not fit there.
 const BESIDE: f64 = 19.0;
@@ -800,6 +807,7 @@ impl Look<'_> {
             let end = (start..len).find(|&k| shift[k] == [0.0; 2]).unwrap_or(len);
             let (mut old, mut new, mut top, mut best) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
             let (mut old_beside, mut new_beside, mut seen_beside) = (0.0f64, 0.0f64, 0);
+            let mut votes = Vec::with_capacity(end - start);
             for (k, d) in shift.iter().enumerate().take(end).skip(start) {
                 top = top.max(d[0].hypot(d[1]));
                 let d = d.map(|v| v.round() as i32);
@@ -807,6 +815,7 @@ impl Look<'_> {
                 old += before;
                 new += after;
                 best = best.max(before - after);
+                votes.push(before - after + NOISE - LEFT_PRICE * (after - PLAIN).max(0.0));
                 for beside in [-BESIDE, BESIDE] {
                     let (before, blind_before) = compare(k, [0, 0], beside);
                     let (after, blind_after) = compare(k, d, beside);
@@ -829,16 +838,42 @@ impl Look<'_> {
                 && new <= MAX_LEFT * old
                 && seen_beside >= end - start
                 && new_beside <= MAX_LEFT * old_beside;
+            if keep {
+                release_ends(&mut shift[start..end], &votes);
+            }
+            let scale = if keep { self.unit } else { 0.0 };
             for d in &mut shift[start..end] {
-                *d = if keep {
-                    [d[0] * self.unit, d[1] * self.unit]
-                } else {
-                    [0.0; 2]
-                };
+                *d = d.map(|v| v * scale);
             }
             start = end;
         }
         shift
+    }
+}
+
+/// Lets the shift of a stretch fade out toward an end where it lines nothing
+/// up (negative `votes`). The path carries a shift on to there because letting
+/// go has a price, and that would bend what is straight beside the seam.
+fn release_ends(shift: &mut [Vec2], votes: &[f64]) {
+    // The run of points with the highest sum of votes.
+    let (mut from, mut sum, mut top, mut run) = (0, 0.0, 0.0, 0..votes.len());
+    for (k, vote) in votes.iter().enumerate() {
+        sum += vote;
+        if sum > top {
+            (top, run) = (sum, from..k + 1);
+        } else if sum < 0.0 {
+            (from, sum) = (k + 1, 0.0);
+        }
+    }
+    // Each frame moves half, so its bend changes by at most `MAX_STRAIN`.
+    let step = 2.0 * MAX_STRAIN * STEP;
+    for (k, d) in shift.iter_mut().enumerate() {
+        let past = run.start.saturating_sub(k) + (k + 1).saturating_sub(run.end);
+        let length = d[0].hypot(d[1]);
+        if past > 0 && length > 0.0 {
+            let s = (1.0 - step * past as f64 / length).max(0.0);
+            *d = [d[0] * s, d[1] * s];
+        }
     }
 }
 
@@ -1198,6 +1233,25 @@ impl WarpFrames<'_> {
 }
 
 impl WarpFrames<'_> {
+    /// Whether a frame goes on at the left edge of the canvas where it leaves
+    /// the right one (a full turn).
+    pub(crate) fn canvas_wraps(&self, n: usize, width: u32, height: u32) -> bool {
+        let last = f64::from(width) - 1.0;
+        (0..n).any(|i| {
+            (0..16).any(|k| {
+                let y = (f64::from(k) + 0.5) / 16.0 * f64::from(height);
+                let at = |x: f64| self.project(i, x, y);
+                match (at(0.0), at(1.0), at(last)) {
+                    (Some(a), Some(b), Some(c)) => {
+                        let step = (a.0 - b.0).hypot(a.1 - b.1);
+                        (a.0 - c.0).hypot(a.1 - c.1) < 2.0 * step
+                    }
+                    _ => false,
+                }
+            })
+        })
+    }
+
     /// The frame at source position `(sx, sy)`.
     fn read(&self, i: usize, (sx, sy): (f64, f64)) -> Option<[f32; 3]> {
         if let Some(mask) = self.masks.get(&(i as u32)) {
@@ -1445,6 +1499,31 @@ mod tests {
         let align = SeamAlign::estimate(&seam, 2, &Scene(bar(4.0, 800.0))).expect("a step");
         let (a, b) = (bend_at(&align, 0, 607, 400), bend_at(&align, 1, 607, 400));
         assert!((a[0] - b[0] + 10.0).abs() < 2.0, "{a:?} {b:?}");
+    }
+
+    /// The ground is off by 16 px. At the end of the seam something moved in
+    /// front of a wall, whose top edge both frames show in the same place.
+    #[test]
+    fn a_straight_edge_past_the_last_match_stays_straight() {
+        let seam = labels(|_, y| u16::from(y >= 400));
+        let align = SeamAlign::estimate(
+            &seam,
+            2,
+            &Scene(|i, x, y| {
+                let ground = 0.05 + 0.5 * texture(x, y - [0.0, 16.0][i], 14.0, 3);
+                let moved = 0.3 + 0.3 * texture(x, y, 12.0, 20 + i as u32);
+                let wall = if y < 350.0 { 0.1 } else { 0.5 };
+                let front = if y < 380.0 { wall } else { moved };
+                Some([if x < 1060.0 { ground } else { front }; 3])
+            }),
+        )
+        .expect("the ground is off");
+        let (a, b) = (bend_at(&align, 0, 900, 400), bend_at(&align, 1, 900, 400));
+        assert!((a[1] - b[1] + 16.0).abs() < 1.5, "{a:?} {b:?}");
+        for x in (1130..1200).step_by(10) {
+            let d = bend_at(&align, 0, x, 350);
+            assert!(d[1].abs() < 1.0, "{x}: {d:?}");
+        }
     }
 
     #[test]

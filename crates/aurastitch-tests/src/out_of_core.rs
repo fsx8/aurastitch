@@ -160,6 +160,7 @@ pub fn run_out_of_core_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyhow:
         seam,
         seam_mode: aurastitch_core::final_render_quality::SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: aurastitch_core::seam::SeamParams::default(),
         priorities: None,
         blend_priorities: None,

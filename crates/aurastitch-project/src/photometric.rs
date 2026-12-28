@@ -41,6 +41,12 @@ pub struct PhotometricSettingsV1 {
     /// projects switch it on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub seam_align: bool,
+    /// Take up brightness and color differences between the two frames of a
+    /// seam with gains that fade out slowly
+    /// (`aurastitch_core::render::seam_level`). Default `false` = absent =
+    /// older projects render as before; new projects switch it on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub seam_level: bool,
     /// Initial labeling for the optimum seam solver: `"greedy"` (default,
     /// per-pixel argmin) or `"watershed"` (opt-in segmented-watershed init over
     /// the same per-pixel data cost, see `aurastitch_core::seam::watershed`).
@@ -411,6 +417,7 @@ impl PhotometricSettingsV1 {
             seam_precision: -1,
             seam_mincut_band: 8,
             seam_align: true,
+            seam_level: true,
             deghost: "auto".to_string(),
             ..Self::default()
         }
@@ -431,6 +438,7 @@ impl Default for PhotometricSettingsV1 {
             seam_mincut_band: 0,
             seam_precision: 0,
             seam_align: false,
+            seam_level: false,
             seam_init: aurastitch_core::seam::SeamInit::Greedy,
             blend: default_blend(),
             multiband_levels: None,

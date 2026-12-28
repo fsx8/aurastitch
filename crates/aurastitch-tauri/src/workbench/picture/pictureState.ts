@@ -23,12 +23,19 @@ export type PictureState = {
   cropFit: { fit: CropFit; crop: CropRect } | null;
   /** Width / height the crop keeps; null for any. */
   cropShape: number | null;
+  /** Photos: the table of all photos lies over the stage. */
+  allPhotos: boolean;
+  /** The pair that Points shows first. */
+  pair: [number, number] | null;
   setMode: (mode: PictureMode) => void;
   openGroup: (group: PictureGroup, legacyTab?: string) => void;
   closeGroup: () => void;
   setLegacyTab: (tab: string) => void;
   setCropFit: (value: PictureState["cropFit"]) => void;
   setCropShape: (shape: number | null) => void;
+  setAllPhotos: (open: boolean) => void;
+  /** Opens Points with these two photos. */
+  openPair: (pair: [number, number]) => void;
 };
 
 export const usePictureState = create<PictureState>((set) => ({
@@ -38,7 +45,11 @@ export const usePictureState = create<PictureState>((set) => ({
   run: IDLE_RUN,
   cropFit: null,
   cropShape: null,
-  setMode: (mode) => set({ mode, group: null, legacyTab: null }),
+  allPhotos: false,
+  pair: null,
+  setMode: (mode) => set({ mode, group: null, legacyTab: null, allPhotos: false }),
+  setAllPhotos: (allPhotos) => set({ allPhotos }),
+  openPair: (pair) => set({ pair, mode: "points", group: null, legacyTab: null }),
   openGroup: (group, legacyTab) => set({ group, legacyTab: legacyTab ?? null }),
   closeGroup: () => set({ group: null, legacyTab: null }),
   setLegacyTab: (legacyTab) => set({ legacyTab }),

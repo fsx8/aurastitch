@@ -513,7 +513,6 @@ function createLargeProjectState(): ProjectStateResponse {
       ui_mode: "advanced",
       picture_window: false,
       theme: null,
-      accent: null,
       warning_acknowledgements: {},
       close_batch_stitcher_when_done: null,
       gpu_default: "if_available",

@@ -93,6 +93,7 @@ fn base_params(tile_size: u32, ow: u32, oh: u32, hole_fill: HoleFillParams) -> Q
         seam: SeamEnable::On,
         seam_mode: SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: Default::default(),
         priorities: None,
         blend_priorities: None,

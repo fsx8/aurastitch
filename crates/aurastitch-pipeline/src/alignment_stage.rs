@@ -1607,7 +1607,6 @@ impl Pipeline {
         // not connect every image) is gated below instead of silently
         // rendering an identity stack.
         let mut auto_align_failure_detail: Option<String> = None;
-        let mut isolated_source_recovery = None;
         if candidates.tracks.is_empty() {
             // One-shot rig projects persist ZERO control points (ring CPs are
             // corroboration only, ADR-0032), so their export/preview always
@@ -1642,9 +1641,8 @@ impl Pipeline {
                         auto_align_failure_detail =
                             Some("fewer than two images; no automatic alignment attempted".into());
                     }
-                    InPipelineAutoAlign::Failed { detail, recovery } => {
+                    InPipelineAutoAlign::Failed { detail } => {
                         auto_align_failure_detail = Some(detail);
-                        isolated_source_recovery = recovery;
                     }
                 }
             }
@@ -1657,21 +1655,12 @@ impl Pipeline {
         // funnel through this function — so a failed alignment can no longer
         // silently become an identity panorama (every image stacked at the
         // identity rotation).
-        if let Err(error) = check_failed_auto_align_render(
+        check_failed_auto_align_render(
             project,
             images.len(),
             &candidates.tracks,
             auto_align_failure_detail.as_deref(),
-        ) {
-            if let Some(recovery) = isolated_source_recovery {
-                return Err(anyhow::Error::new(IsolatedSourceAlignment {
-                    omitted_index: recovery.omitted_index,
-                    control_points: recovery.control_points,
-                    detail: error.to_string(),
-                }));
-            }
-            return Err(error);
-        }
+        )?;
         if let Some(detail) = auto_align_failure_detail {
             tracing::warn!(
                 "compute_observations_graph: no usable alignment for {} image(s) ({detail}); \
@@ -1716,7 +1705,6 @@ impl Pipeline {
                 tracing::warn!("in-pipeline auto-alignment failed: {e}");
                 return InPipelineAutoAlign::Failed {
                     detail: format!("alignment pipeline error: {e}"),
-                    recovery: None,
                 };
             }
         };
@@ -1756,8 +1744,7 @@ impl Pipeline {
                 detail.push_str(&format!("; diagnostics: {}", diag_messages.join("; ")));
             }
             tracing::warn!("in-pipeline auto-alignment failed: {detail}");
-            let recovery = pipeline.verified_isolated_source(&result);
-            return InPipelineAutoAlign::Failed { detail, recovery };
+            return InPipelineAutoAlign::Failed { detail };
         }
         let cps: Vec<ControlPoint> = result
             .control_points
@@ -1804,7 +1791,6 @@ impl Pipeline {
         Some((built, cameras)).map_or(
             InPipelineAutoAlign::Failed {
                 detail: "auto-alignment produced no track set".to_string(),
-                recovery: None,
             },
             |(tracks, cameras)| InPipelineAutoAlign::Solved { tracks, cameras },
         )

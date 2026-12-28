@@ -7,8 +7,8 @@ import { useI18n, useTr } from "../../../i18n";
 import { PeCanvas } from "../../panoramaEditor/PeCanvas";
 import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
 import { useRenderExtras } from "../../panoramaEditor/useRenderExtras";
-import { borderToWorld, worldToStage } from "../../renderer/core/Renderer";
 import type { PeEngine, StageFraming } from "../../renderer/PeEngine";
+import { outlineOf, PhotoMarks, type PhotoMarksHandle } from "../photos/PhotoMarks";
 import { loadPhotoThumb } from "../strip/usePhotoThumb";
 import { CropFrame, type CropFrameHandle } from "./CropFrame";
 import type { StageIdle } from "./StageIdle";
@@ -33,20 +33,27 @@ export function PictureStage(props: {
   framing: StageFraming;
   /** Frame: the crop has handles and the picture turns under the pointer. */
   editable: boolean;
+  /** Photos: outlines and numbers, and photos can be selected and moved. */
+  photosTool?: { onPick: (id: number | null, add: boolean) => void } | null;
   /** Hides everything outside the crop (Export). */
   cropOnly: boolean;
+  /** The crop has no handles, but its surroundings are dark as in Frame. */
+  dimmed?: boolean;
   /** The photos have valid places, so the engine may render the result. */
   placed: boolean;
   selected: ReadonlySet<number>;
   commits: EditorCommits;
   framingActions: Framing;
   idle: StageIdle;
+  /** What a mode puts over the picture. */
+  children?: React.ReactNode;
 }) {
   const tr = useTr();
   const { locale } = useI18n();
-  const { commits, framingActions, idle, onEngine, selected } = props;
+  const { commits, framingActions, idle, onEngine, photosTool, selected } = props;
   const extras = useRenderExtras(props.projectState);
   const cropRef = React.useRef<CropFrameHandle | null>(null);
+  const marksRef = React.useRef<PhotoMarksHandle | null>(null);
   const outlineRef = React.useRef<SVGPathElement | null>(null);
   const zoomRef = React.useRef<HTMLButtonElement | null>(null);
   const zoomShown = React.useRef("");
@@ -54,6 +61,7 @@ export function PictureStage(props: {
   const drawn = React.useCallback(
     (engine: PeEngine) => {
       cropRef.current?.place(engine);
+      marksRef.current?.place(engine);
       outlineRef.current?.setAttribute("d", outlineOf(engine, selected));
       const { zoom, panU, panV } = engine.viewModel;
       const moved = zoom > 1.001 || Math.abs(panU) > 1e-4 || Math.abs(panV) > 1e-4;
@@ -75,7 +83,7 @@ export function PictureStage(props: {
 
   // A new selection has to be drawn even when nothing else changes.
   React.useEffect(() => {
-    props.engine?.renderer?.requestFrame();
+    props.engine?.selectPhotos(selected);
   }, [props.engine, selected]);
 
   React.useEffect(() => () => idle.stop(), [idle]);
@@ -109,7 +117,7 @@ export function PictureStage(props: {
         displayMode="blended"
         exposureScale={1}
         hiddenImageIds={null}
-        tool={props.editable ? "frame" : "look"}
+        tool={props.editable ? "frame" : photosTool ? "photos" : "look"}
         overlay={OVERLAY}
         cropEditable={false}
         framing={props.framing}
@@ -117,19 +125,34 @@ export function PictureStage(props: {
         onStageDraw={drawn}
         engineRef={onEngine}
         onPoseCommit={() => {}}
+        onPhotoPick={photosTool?.onPick}
+        onPhotosMoved={framingActions.photos}
         onGlobalRotationCommit={framingActions.turn}
         onCropCommit={framingActions.crop}
         onRectHfovCommit={(hfov) => void commits.rectHfov(hfov)}
-      />
+      >
+        {props.children}
+      </PeCanvas>
       <CropFrame
         engine={props.engine}
         editable={props.editable}
+        dimmed={props.dimmed}
         onCommit={framingActions.crop}
         handleRef={cropRef}
       />
-      <svg className="pw-outline" aria-hidden="true">
-        <path ref={outlineRef} />
-      </svg>
+      {photosTool ? (
+        <PhotoMarks
+          photos={images}
+          selected={selected}
+          engine={engine}
+          onPick={photosTool.onPick}
+          handleRef={marksRef}
+        />
+      ) : (
+        <svg className="pw-outline" aria-hidden="true">
+          <path ref={outlineRef} />
+        </svg>
+      )}
       <button
         ref={zoomRef}
         type="button"
@@ -142,39 +165,4 @@ export function PictureStage(props: {
       </button>
     </div>
   );
-}
-
-/** The border of the selected photos as an SVG path in stage pixels. */
-function outlineOf(engine: PeEngine, selected: ReadonlySet<number>): string {
-  const canvas = engine.canvasElement;
-  if (!canvas || selected.size === 0) return "";
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  const steps = 12;
-  let path = "";
-  for (const photo of engine.scene.drawable()) {
-    if (!selected.has(photo.id)) continue;
-    let last: number | null = null;
-    for (let i = 0; i <= steps * 4; i += 1) {
-      const t = (i % steps) / steps;
-      const side = Math.floor(i / steps) % 4;
-      const [fx, fy] = [
-        [t, 0],
-        [1, t],
-        [1 - t, 1],
-        [0, 1 - t],
-      ][side];
-      const world = borderToWorld(photo, fx, fy);
-      const at = world && worldToStage(engine.scene, engine.viewModel, world);
-      if (!at) {
-        last = null;
-        continue;
-      }
-      // A jump across the canvas is the seam behind the viewer, not a border.
-      const joined = last !== null && Math.abs(at[0] - last) < engine.viewModel.scaleU / 2;
-      path += `${joined ? "L" : "M"}${(at[0] * w).toFixed(1)} ${(at[1] * h).toFixed(1)}`;
-      last = at[0];
-    }
-  }
-  return path;
 }

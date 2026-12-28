@@ -1119,6 +1119,7 @@ fn project_from_alignment(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         })
         .collect();
     let points = matches

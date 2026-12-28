@@ -3,8 +3,7 @@
 
    The look: neutral grey chrome, one accent, soft corners. Backgrounds, borders
    and text carry no tint; the accent is only for selection, focus, links and
-   active marks. The user picks it: blue, pink or orange, the colors of the three
-   photos in the logo. The frame (menu bar,
+   active marks. It is a blue of the logo. The frame (menu bar,
    toolbar, sidebar) is the darkest layer, the work area sits one step above it
    and fields one step above that.
 
@@ -83,15 +82,12 @@ html[data-theme="light"] {
   --pw-dash: #9a9a9a;
 }
 
-/* ----- Accents -------------------------------------------------------------
+/* ----- Accent --------------------------------------------------------------
    `--pw-mark` is the color of the logo itself, or as close to it as 3:1 on the
    surface allows. The fills, texts and rings are steps of the same hue that
-   reach their contrast; orange fills carry dark text.
-   Pink moves the red of errors towards orange, and orange moves the warning
-   color to yellow, so that a state never looks like the accent. */
+   reach their contrast. */
 
-:root,
-html[data-accent="blue"] {
+:root {
   --pt-accent-active-icon: #1a75a9;
   --pt-selection: #1a75a9;
   --pt-on-accent: #ffffff;
@@ -102,8 +98,7 @@ html[data-accent="blue"] {
   --pw-mark: #2390cc;
   --pw-primary-hover: #1f7cb1;
 }
-html[data-theme="light"]:not([data-accent]),
-html[data-theme="light"][data-accent="blue"] {
+html[data-theme="light"] {
   --pt-accent-active-icon: #1a75a9;
   --pt-selection: #1a75a9;
   --pt-on-accent: #ffffff;
@@ -113,56 +108,6 @@ html[data-theme="light"][data-accent="blue"] {
   --pt-link: #0f5d8a;
   --pw-mark: #1c7fb6;
   --pw-primary-hover: #135f8b;
-}
-
-html[data-accent="pink"] {
-  --pt-accent-active-icon: #c93865;
-  --pt-selection: #c93865;
-  --pt-on-accent: #ffffff;
-  --pt-selection-soft: #52293a;
-  --pt-focus-ring: #ee7d9c;
-  --pt-active-mark: #f5a0b8;
-  --pt-link: #f5a0b8;
-  --pw-mark: #e5557f;
-  --pw-primary-hover: #d03f6c;
-  --pt-danger: #ff7f57;
-}
-html[data-theme="light"][data-accent="pink"] {
-  --pt-accent-active-icon: #c42e5d;
-  --pt-selection: #c42e5d;
-  --pt-on-accent: #ffffff;
-  --pt-selection-soft: #fadbe4;
-  --pt-focus-ring: #c42e5d;
-  --pt-active-mark: #a5234c;
-  --pt-link: #a5234c;
-  --pw-mark: #d63f6d;
-  --pw-primary-hover: #a5234c;
-  --pt-danger: #ad3a00;
-}
-
-html[data-accent="orange"] {
-  --pt-accent-active-icon: #f99656;
-  --pt-selection: #f99656;
-  --pt-on-accent: #241204;
-  --pt-selection-soft: #523522;
-  --pt-focus-ring: #f99656;
-  --pt-active-mark: #fbb083;
-  --pt-link: #fbb083;
-  --pw-mark: #f99656;
-  --pw-primary-hover: #ffa970;
-  --pt-warn: #ead94c;
-}
-html[data-theme="light"][data-accent="orange"] {
-  --pt-accent-active-icon: #f99656;
-  --pt-selection: #f99656;
-  --pt-on-accent: #241204;
-  --pt-selection-soft: #fde1cf;
-  --pt-focus-ring: #c25a12;
-  --pt-active-mark: #8f3f08;
-  --pt-link: #8f3f08;
-  --pw-mark: #cf6217;
-  --pw-primary-hover: #f08440;
-  --pt-warn: #746600;
 }
 
 :root {
@@ -3432,61 +3377,6 @@ td.pt-ip-cell .pt-ip-cell-text:not(.pt-ip-cell-disabled) {
 .pt-prefs-label {
   color: var(--pt-fg);
   white-space: nowrap;
-}
-
-.pt-accents {
-  display: flex;
-  gap: 4px;
-}
-
-.pt-accent {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 26px;
-  padding: 0 9px 0 5px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pt-fg);
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-}
-
-.pt-accent:hover {
-  background: color-mix(in srgb, var(--pt-fg) 8%, transparent);
-}
-
-.pt-accent[aria-checked="true"] {
-  border-color: var(--pt-bg-field-border);
-  background: var(--pt-bg-field);
-}
-
-.pt-accent:focus-visible {
-  outline: 2px solid var(--pt-focus-ring);
-  outline-offset: 1px;
-}
-
-.pt-accent-swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #2390cc;
-}
-
-.pt-accent-swatch[data-swatch="pink"] {
-  background: #e5557f;
-}
-
-.pt-accent-swatch[data-swatch="orange"] {
-  background: #f99656;
-}
-
-.pt-accent[aria-checked="true"] .pt-accent-swatch {
-  box-shadow:
-    0 0 0 2px var(--pt-bg-field),
-    0 0 0 3.5px var(--pt-fg);
 }
 
 .pt-prefs-note {

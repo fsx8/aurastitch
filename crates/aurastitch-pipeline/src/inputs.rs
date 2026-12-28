@@ -31,6 +31,21 @@ pub fn load_images_and_masks(
     BTreeMap<u32, MaskImage>,
     SensorClippingMaps,
 )> {
+    load_images_and_masks_watched(project_dir, project, &|| Ok(()), &|| {})
+}
+
+/// `before` runs before each photo and can stop the rest; `after` when one is
+/// decoded.
+fn load_images_and_masks_watched(
+    project_dir: &Path,
+    project: &aurastitch_project::AuraProjectV1,
+    before: &(dyn Fn() -> anyhow::Result<()> + Sync),
+    after: &(dyn Fn() + Sync),
+) -> anyhow::Result<(
+    Vec<image::DynamicImage>,
+    BTreeMap<u32, MaskImage>,
+    SensorClippingMaps,
+)> {
     // Decode inputs on the rayon pool, in project order (2026-12-03
     // render-speed work): each decode is a pure per-file operation, so the
     // collected Vec is byte-identical to the historical sequential loop;
@@ -43,9 +58,10 @@ pub fn load_images_and_masks(
         .par_iter()
         .enumerate()
         .map(|(index, img)| {
+            before()?;
             let p = resolve_project_path(project_dir, &img.image.path);
 
-            if aurastitch_core::raw::RawProcessor::is_raw(&p) {
+            let decoded = if aurastitch_core::raw::RawProcessor::is_raw(&p) {
                 let (image, clipping) =
                     aurastitch_core::raw::RawProcessor::process_to_f32_with_sensor_clipping(
                         &p,
@@ -53,7 +69,7 @@ pub fn load_images_and_masks(
                         img.embedded_lens_profile.as_ref(),
                         project.photometric.saturation_threshold.max(0.0),
                     )?;
-                Ok::<_, anyhow::Error>((image, Some(std::sync::Arc::new(clipping))))
+                (image, Some(std::sync::Arc::new(clipping)))
             } else {
                 let image =
                     if image_decode_version(project, index) == Some(RASTER_COLOR_DECODE_VERSION) {
@@ -61,8 +77,10 @@ pub fn load_images_and_masks(
                     } else {
                         aurastitch_core::input::load_image(&p)?
                     };
-                Ok((image, None))
-            }
+                (image, None)
+            };
+            after();
+            Ok::<_, anyhow::Error>(decoded)
         })
         .collect();
     let mut images = Vec::with_capacity(project.images.len());
@@ -98,6 +116,38 @@ pub fn load_images_and_masks(
     }
 
     Ok((images, masks, sensor_clipping))
+}
+
+/// Hash the photos that have no digest yet, as newly added ones do. Without
+/// one, every cache key would hash the decoded pixels instead: seconds for a
+/// few RAW files.
+fn record_missing_hashes(
+    project_dir: &Path,
+    project: &mut aurastitch_project::AuraProjectV1,
+    before: &(dyn Fn() -> anyhow::Result<()> + Sync),
+) -> anyhow::Result<()> {
+    use rayon::prelude::*;
+    project
+        .images
+        .par_iter_mut()
+        .map(|i| &mut i.image)
+        .filter(|image| image.content_hash.is_none())
+        .try_for_each(|image| {
+            before()?;
+            let path = resolve_project_path(project_dir, &image.path);
+            let stat = std::fs::metadata(&path).ok();
+            let mtime = stat
+                .as_ref()
+                .and_then(|s| s.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|t| aurastitch_project::image_mtime_key(&t));
+            // A file that cannot be read fails in the decode, which names it.
+            if let (Some(stat), Ok(hash)) = (stat, aurastitch_project::compute_image_hash_v2(&path))
+            {
+                aurastitch_project::record_image_hash_v2(image, hash, mtime, Some(stat.len()));
+            }
+            Ok(())
+        })
 }
 
 pub(crate) fn resolve_project_path(project_dir: &Path, p: &Path) -> PathBuf {
@@ -313,6 +363,63 @@ impl Pipeline {
         // Sort by the first image index in each group to maintain order
         result.sort_by_key(|g| g[0]);
         result
+    }
+
+    /// [`Self::load_and_merge_images`] for a project without merged brackets,
+    /// which returns at once when `cancelled` says so. A RAW decode takes up
+    /// to two seconds and cannot be interrupted, so it runs on a thread of its
+    /// own: what is under way then is finished there and dropped.
+    pub(crate) fn load_images_until_cancelled(
+        &self,
+        project_dir: &Path,
+        project: &aurastitch_project::AuraProjectV1,
+        cancelled: &dyn Fn() -> bool,
+        progress: &mut dyn FnMut(usize, usize),
+    ) -> anyhow::Result<LoadedImagesAndMasks> {
+        use std::sync::mpsc;
+        let total = project.images.len();
+        let groups = (0..total).map(|i| vec![i]).collect();
+        let stop = std::sync::Arc::new(AtomicBool::new(false));
+        let (send, receive) = mpsc::channel();
+        let (dir, project, stopped) = (project_dir.to_path_buf(), project.clone(), stop.clone());
+        std::thread::spawn(move || {
+            let loaded = (|| {
+                let before = || {
+                    if stopped.load(Ordering::Relaxed) {
+                        return Err(anyhow::Error::new(aurastitch_core::Error::Cancelled));
+                    }
+                    Ok(())
+                };
+                let after = || drop(send.send(None));
+                let mut project = Self::refresh_stale_image_hashes(&dir, &project);
+                record_missing_hashes(&dir, &mut project, &before)?;
+                let (images, masks, clipping) =
+                    load_images_and_masks_watched(&dir, &project, &before, &after)?;
+                Self::verify_loaded_images_match_recorded_identity(&dir, &project)?;
+                Ok((images, masks, groups, project, clipping))
+            })();
+            // Nobody listens any more after a cancel.
+            let _ = send.send(Some(loaded));
+        });
+        let mut done = 0;
+        progress(done, total);
+        loop {
+            if cancelled() {
+                stop.store(true, Ordering::Relaxed);
+                return Err(anyhow::Error::new(aurastitch_core::Error::Cancelled));
+            }
+            match receive.recv_timeout(std::time::Duration::from_millis(20)) {
+                Ok(Some(loaded)) => return loaded,
+                Ok(None) => {
+                    done += 1;
+                    progress(done, total);
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    anyhow::bail!("reading the photos stopped unexpectedly")
+                }
+            }
+        }
     }
 
     pub(crate) fn load_and_merge_images(

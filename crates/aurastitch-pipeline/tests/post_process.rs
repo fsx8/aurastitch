@@ -202,5 +202,6 @@ fn project_image(
         bracket_id: bracket_id.map(str::to_string),
         exposure_value,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }

@@ -288,27 +288,13 @@ pub(crate) fn session_response_handles(
     })
 }
 
-/// Stale-solution warning: a stored solution is stale when it no longer
-/// covers every image, or its recorded alignment-inputs fingerprint no longer
-/// matches the project (edited control points, changed image content, lens
-/// data, etc.). No stored solution = nothing to be stale relative to.
+/// Stale-solution warning: a stored solution is stale when it does not hold
+/// for the included photos any more: one of them has no position, or the
+/// recorded alignment-inputs fingerprint no longer matches the project (edited
+/// control points, changed image content, lens data, etc.). No stored
+/// solution = nothing to be stale relative to.
 pub(crate) fn solution_stale_flag(project: &aurastitch_project::AuraProjectV1) -> bool {
-    let Some(solution) = project.camera_solution.as_ref() else {
-        return false;
-    };
-    // v2 = solver world y-up (ADR-0011); v1 solutions are stale by definition.
-    if solution.version != 2 {
-        return true;
-    }
-    if solution.poses.len() != project.images.len()
-        || !project
-            .images
-            .iter()
-            .all(|img| solution.poses.contains_key(&img.id))
-    {
-        return true;
-    }
-    aurastitch_project::camera_solution_inputs_hash(project) != solution.inputs_hash
+    project.camera_solution.is_some() && !aurastitch_project::camera_solution_is_current(project)
 }
 pub(crate) fn record_recent_path(
     settings: &mut settings::UserSettingsV1,
@@ -404,6 +390,7 @@ mod tests {
         assert_eq!(project.photometric.seam_precision, -1);
         assert_eq!(project.photometric.seam_mincut_band, 8);
         assert!(project.photometric.seam_align);
+        assert!(project.photometric.seam_level);
         assert_eq!(project.photometric.deghost, "auto");
     }
     use crate::undo;
@@ -536,6 +523,7 @@ mod tests {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         }
     }
 
@@ -613,7 +601,7 @@ mod tests {
             "CP edit must mark the solution stale"
         );
 
-        // A solution that no longer covers every image is stale outright.
+        // A solution that no longer covers every included image is stale.
         let mut short = blank_project();
         short.images.push(image(0));
         short.images.push(image(1));
@@ -632,5 +620,9 @@ mod tests {
             solution_stale_flag(&short),
             "pose coverage gap must mark the solution stale"
         );
+
+        // Left out, the photo without a position does not matter.
+        short.images[2].enabled = false;
+        assert!(!solution_stale_flag(&short));
     }
 }

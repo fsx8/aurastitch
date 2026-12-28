@@ -56,6 +56,7 @@ fn make_project() -> AuraProjectV1 {
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         }],
         lens_groups: vec![aurastitch_core::lens::LensGroup {
             id: "lg-main".to_string(),

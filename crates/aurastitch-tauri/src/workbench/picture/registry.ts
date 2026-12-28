@@ -25,6 +25,8 @@ export type ModeEntry = {
   icon: Icon;
   /** Old panels in the column's place; empty when the mode has its own. */
   panels: UiModeTabId[];
+  /** Old panels whose content the mode has taken over. */
+  replaces?: UiModeTabId[];
 };
 
 export type GroupEntry = {
@@ -40,12 +42,12 @@ export const MODES: readonly ModeEntry[] = [
     id: "photos",
     title: k("Photos"),
     icon: PhotosIcon,
-    panels: ["source_images", "image_parameters"],
+    panels: [],
+    replaces: ["source_images", "image_parameters"],
   },
   { id: "points", title: k("Points"), icon: PointsIcon, panels: ["control_points"] },
-  // Seams still shows the whole Panorama Editor, which has the seam brush.
   { id: "seams", title: k("Seams"), icon: SeamsIcon, panels: [] },
-  { id: "masks", title: k("Masks"), icon: MasksIcon, panels: ["mask"] },
+  { id: "masks", title: k("Masks"), icon: MasksIcon, panels: [] },
 ];
 
 export const GROUPS: Record<PictureGroup, GroupEntry> = {
@@ -72,15 +74,18 @@ export const GROUPS: Record<PictureGroup, GroupEntry> = {
   },
 };
 
-/** The rows under the settings of Frame. */
+/** The rows under the settings of Frame, and under those of Seams and Masks. */
 export const FRAME_GROUPS: readonly PictureGroup[] = ["colour", "blending", "alignment", "lens"];
+export const BLEND_GROUPS: readonly PictureGroup[] = ["blending"];
 
 export type Place = { kind: "mode"; id: PictureMode } | { kind: "group"; id: PictureGroup };
 
 /** Where the content of an old panel is found in this window. */
 export function placeForTab(tab: UiModeTabId): Place {
+  if (tab === "mask") return { kind: "mode", id: "masks" };
   for (const mode of MODES) {
-    if (mode.panels.includes(tab)) return { kind: "mode", id: mode.id };
+    if (mode.panels.includes(tab) || mode.replaces?.includes(tab))
+      return { kind: "mode", id: mode.id };
   }
   for (const group of Object.values(GROUPS)) {
     if (group.panels.includes(tab)) return { kind: "group", id: group.id };

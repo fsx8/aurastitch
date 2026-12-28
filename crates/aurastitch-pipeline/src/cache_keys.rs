@@ -837,6 +837,8 @@ pub(crate) fn key_for_seam(
         canvas_width: u32,
         canvas_height: u32,
         content_hash: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        image_map: Option<&'a BTreeMap<u32, u32>>,
     }
     let mut mask_hashes = Vec::new();
     for (id, m) in masks {
@@ -895,6 +897,7 @@ pub(crate) fn key_for_seam(
                     canvas_width: sc.canvas_width,
                     canvas_height: sc.canvas_height,
                     content_hash,
+                    image_map: sc.image_map.as_ref(),
                 },
             })?
         }

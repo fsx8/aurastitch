@@ -86,6 +86,7 @@ fn semantic_masks_cache_key_includes_plugin_signature() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             aurastitch_project::ProjectImageV1 {
                 id: 1,
@@ -114,6 +115,7 @@ fn semantic_masks_cache_key_includes_plugin_signature() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),

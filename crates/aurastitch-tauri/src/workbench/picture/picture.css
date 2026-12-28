@@ -293,15 +293,6 @@ html[data-theme="light"] .pw-seg > button[aria-checked="true"] {
   overflow: hidden;
   background: var(--pt-canvas-bg);
 }
-.pw-editor {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-.pw-editor > * {
-  flex: 1;
-  min-width: 0;
-}
 
 .pw-notice {
   display: flex;
@@ -721,7 +712,7 @@ html[data-theme="light"] .pw-thumb[data-bad] > .pw-badge {
   background: var(--pt-canvas-bg);
   opacity: 0;
 }
-.pw-crop[data-editable] > .pw-dim {
+.pw-crop:is([data-editable], [data-dimmed]) > .pw-dim {
   opacity: 0.74;
 }
 [data-croponly] .pw-dim {

@@ -131,6 +131,7 @@ fn tiny_image(id: u32, path: &str) -> ProjectImageV1 {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     }
 }
 
@@ -162,6 +163,7 @@ fn rebasing_project_references_preserves_original_assets() {
             width: None,
             height: None,
         },
+        image_map: None,
     });
     project.color_management.ocio_config = Some("assets/color.ocio".into());
     project.patches.push(aurastitch_core::patch::Patch::new(
@@ -443,6 +445,7 @@ fn project_save_is_deterministic() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             ProjectImageV1 {
                 id: 1,
@@ -469,6 +472,7 @@ fn project_save_is_deterministic() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),
@@ -1156,6 +1160,7 @@ fn validate_rejects_noncontiguous_ids_and_unknown_masks() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             ProjectImageV1 {
                 id: 6,
@@ -1182,6 +1187,7 @@ fn validate_rejects_noncontiguous_ids_and_unknown_masks() {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),
@@ -3099,12 +3105,12 @@ fn new_capture_uses_source_white_balance_and_old_json_keeps_its_default() {
     );
     assert_eq!((fresh.seam_precision, fresh.seam_mincut_band), (-1, 8));
     assert!(fresh.seam_align && round_trip.seam_align);
+    assert!(fresh.seam_level && round_trip.seam_level);
     // An older project says nothing about it and keeps its picture, and
     // its settings (which are cache keys) read as before.
-    assert!(!legacy.seam_align);
-    assert!(!serde_json::to_string(&legacy)
-        .unwrap()
-        .contains("seam_align"));
+    assert!(!legacy.seam_align && !legacy.seam_level);
+    let written = serde_json::to_string(&legacy).unwrap();
+    assert!(!written.contains("\"seam_align\"") && !written.contains("\"seam_level\""));
     assert_eq!(
         (legacy.seam.as_str(), legacy.deghost.as_str()),
         ("off", "off")
@@ -3567,6 +3573,7 @@ fn load_seam_constraints_missing_sidecar_is_clean_recovery() {
             width: Some(4),
             height: Some(2),
         },
+        image_map: None,
     });
     let field = load_seam_constraints_field(dir.path(), &project, 4, 2).unwrap();
     assert!(

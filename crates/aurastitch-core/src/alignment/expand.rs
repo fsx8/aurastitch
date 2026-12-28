@@ -18,6 +18,7 @@ use super::features::DetectionResult;
 use super::matching::{MatchResult, RobustMatcher};
 use super::pairs::ImagePair;
 use super::recovery::{guided_rematch, RecoveryConfig};
+use super::watch::Watch;
 use crate::types::CameraPose;
 use nalgebra::{Matrix3, Vector3};
 
@@ -96,6 +97,7 @@ pub(crate) fn expand_pairs(
     cameras: &[CameraPose],
     verified: &std::collections::BTreeSet<ImagePair>,
     cfg: ExpansionConfig,
+    watch: &Watch,
 ) -> Vec<MatchResult> {
     let n = detections.len().min(cameras.len());
     let sizes: Vec<(u32, u32)> = detections.iter().map(|d| d.dimensions).collect();
@@ -113,9 +115,11 @@ pub(crate) fn expand_pairs(
         }
     }
     use rayon::prelude::*;
+    let counter = watch.start("match", candidates.len());
     candidates
         .par_iter()
         .filter_map(|&pair| {
+            watch.check().ok()?;
             let (i, j) = (pair.i as usize, pair.j as usize);
             let rel = rotation(&cameras[j]).transpose() * rotation(&cameras[i]);
             let r = [
@@ -130,7 +134,7 @@ pub(crate) fn expand_pairs(
                 guided_ratio_threshold: cfg.ratio_threshold,
                 ..RecoveryConfig::default()
             };
-            guided_rematch(
+            let matched = guided_rematch(
                 matcher,
                 &detections[i],
                 &detections[j],
@@ -141,7 +145,9 @@ pub(crate) fn expand_pairs(
                 pair,
             )
             .ok()
-            .filter(MatchResult::is_valid)
+            .filter(MatchResult::is_valid);
+            counter.one_done();
+            matched
         })
         .collect()
 }

@@ -12,8 +12,8 @@ import { contrastRatio } from "./contrast";
 // --pt-active-mark and put this text on it.
 const ON_PRIMARY = { dark: "#1f1f1f", light: "#fafafa" };
 
-// Mirrors src/workbench/theme.css through src/workbench/tokens.ts, for every
-// accent in both themes. The rules are noted in theme.css and are never
+// Mirrors src/workbench/theme.css through src/workbench/tokens.ts, for both
+// themes. The rules are noted in theme.css and are never
 // weakened here.
 
 const DARK = PT_THEMES["dark blue"];

@@ -69,6 +69,7 @@ pub(crate) fn minimal_project(tmp: &Path) -> aurastitch_project::AuraProjectV1 {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
             aurastitch_project::ProjectImageV1 {
                 id: 1,
@@ -97,6 +98,7 @@ pub(crate) fn minimal_project(tmp: &Path) -> aurastitch_project::AuraProjectV1 {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             },
         ],
         lens_groups: Vec::new(),
@@ -189,6 +191,7 @@ fn two_image_project_with_cps() -> aurastitch_project::AuraProjectV1 {
         bracket_id: None,
         exposure_value: None,
         embedded_lens_profile: None,
+        unplaced: None,
     };
     let mut project = aurastitch_project::AuraProjectV1 {
         version: 1,

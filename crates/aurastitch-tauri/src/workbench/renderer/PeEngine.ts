@@ -37,6 +37,7 @@ import {
   applyLivePoseDelta,
   applyProjectToScene,
   imageSizeRegistry,
+  whiteLevel,
   type RenderExtras,
 } from "./interop";
 import { projectWorldDirToPixel } from "./math/lens";
@@ -73,6 +74,10 @@ export type PeEngineCallbacks = {
   /** Seam-tool stroke commit (ADR-0032): ONE callback per pointer
    * stroke (drag) — stroke-level undo coalescing happens backend-side. */
   onSeamStrokeCommit?: (stroke: SeamStroke) => void;
+  /** Photos tool: a click on the photo `id`, or beside all photos. */
+  onPhotoPick?: (id: number | null, add: boolean) => void;
+  /** Photos tool: the photos have new places, in one step. */
+  onPhotosMoved?: (poses: PhotoPose[]) => Promise<void> | void;
   /** Settled values for React (zoom label, drag state, mode). */
   onSettledChange: (settled: PeSettledState) => void;
   /** Settle path: fetch one engine frame at the matching view. */
@@ -107,7 +112,14 @@ type Gesture =
   | { kind: "centerTriangle"; grabWorld: Vec3 }
   | { kind: "rollTool"; lastX: number }
   | { kind: "turn"; grabWorld: Vec3 }
+  /** Photos: pressed, not moved yet. */
+  | { kind: "press"; at: [number, number]; photo: number | null; held: number | null; add: boolean }
+  | { kind: "photos"; grabbed: number; grab: Vec3; start: Map<number, PhotoAngles> }
   | { kind: "seamStroke"; accumulator: SeamStrokeAccumulator };
+
+/** Yaw, pitch and roll of a photo, degrees. */
+export type PhotoAngles = [number, number, number];
+export type PhotoPose = { id: number; angles: PhotoAngles };
 
 export type CropRect = { x: number; y: number; width: number; height: number };
 
@@ -123,6 +135,9 @@ export type LiveView = {
   crop?: CropRect | null;
   hfovDeg?: number;
   compression?: Partial<SceneView["settings"]>;
+  photos?: ReadonlyMap<number, PhotoAngles>;
+  /** Brightness per photo and channel, for all photos. */
+  gains?: ReadonlyMap<number, SceneImage["gainRgb"]>;
 };
 
 const POSE_COMMIT_DEBOUNCE_MS = 400;
@@ -130,6 +145,8 @@ const SETTLE_DEBOUNCE_MS = 550;
 /** On the fitted stage (`setFraming`). */
 const STAGE_SETTLE_MS = 400;
 const FIT_MOVE_MS = 150;
+/** A press that moves less than this is a click. */
+const CLICK_PX = 4;
 
 export class PeEngine {
   readonly scene = new Scene();
@@ -158,6 +175,11 @@ export class PeEngine {
   private cropForTurn: (() => CropRect | null) | null = null;
   /** Space is held: every drag moves the view. */
   panHeld = false;
+  /** Photos: a drag moves these. */
+  private selectedPhotos: ReadonlySet<number> = new Set();
+  private hovered: number | null = null;
+  /** Stored gains the engine has not solved the rest of the picture with yet. */
+  private keptGains: { gains: NonNullable<LiveView["gains"]>; key: string } | null = null;
   /** Instrumentation for the R-2 "no React state on the pointer path" test. */
   pointerEvents = 0;
 
@@ -296,8 +318,75 @@ export class PeEngine {
     };
   }
 
+  selectPhotos(ids: ReadonlySet<number>): void {
+    this.selectedPhotos = ids;
+    this.renderer?.requestFrame();
+  }
+
+  /** The photo under the pointer, or named by a control elsewhere. */
+  get hoveredPhoto(): number | null {
+    return this.hovered;
+  }
+
+  hoverPhoto(id: number | null): void {
+    if (this.hovered === id) return;
+    this.hovered = id;
+    this.renderer?.requestFrame();
+  }
+
+  /** Where a photo looks now, live values included. */
+  photoAngles(id: number): PhotoAngles | null {
+    const live = this.live?.photos?.get(id);
+    if (live) return live;
+    const image = this.scene.getImage(id);
+    return image
+      ? yawPitchRollDegFromRotationMatrix(image.rotWorldFromCam as RotationMatrix3)
+      : null;
+  }
+
+  /** The brightness the engine found for a photo, without live values. */
+  storedGain(id: number): SceneImage["gainRgb"] | null {
+    return this.keptGains?.gains.get(id) ?? this.lastSync?.[1]?.gains?.[String(id)] ?? null;
+  }
+
+  /** Moves photos by keyboard: shares of the visible picture. */
+  nudgePhotos(ids: Iterable<number>, du: number, dv: number): void {
+    const { canvas } = this;
+    const list = [...ids];
+    const first = this.scene.getImage(list[0]);
+    if (!canvas || !first) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const center = imageCenterWorld(first);
+    const at = this.worldToCanvasRaw(center);
+    if (!at) return;
+    const step = Math.max(w, h);
+    const to = this.canvasPxToWorld(at[0] * w + du * step - 0.5, at[1] * h + dv * step - 0.5);
+    if (!to) return;
+    const start = this.anglesOf(list);
+    this.setLive({ photos: movedPhotos(start, list[0], center, to) });
+  }
+
+  /** Stores the photos where the stage shows them. */
+  commitPhotos(): void {
+    const { photos } = this.live ?? {};
+    if (!photos) return;
+    const poses = [...photos].map(([id, angles]) => ({ id, angles }));
+    void this.commitLive(() => this.callbacks.onPhotosMoved?.(poses));
+  }
+
+  private anglesOf(ids: Iterable<number>): Map<number, PhotoAngles> {
+    const angles = new Map<number, PhotoAngles>();
+    for (const id of ids) {
+      const now = this.scene.getImage(id)?.enabled ? this.photoAngles(id) : null;
+      if (now) angles.set(id, now);
+    }
+    return angles;
+  }
+
   /** Shows values the project does not have yet; `null` takes them back. */
   setLive(patch: LiveView | null): void {
+    if (!patch || patch.gains) this.keptGains = null;
     this.live = patch ? { ...this.live, ...patch } : null;
     if (patch) this.applyLive();
     if (patch?.rotation && patch.crop === undefined) {
@@ -320,8 +409,20 @@ export class PeEngine {
   }
 
   private applyLive(): void {
+    const gains = this.live?.gains ?? this.keptGains?.gains;
+    if (gains) {
+      for (const image of this.scene.images) {
+        image.gainRgb = gains.get(image.id) ?? image.gainRgb;
+      }
+      const white = whiteLevel(this.scene.images);
+      for (const image of this.scene.images) image.whiteRgb = white;
+    }
     const live = this.live;
     if (!live) return;
+    for (const [id, angles] of live.photos ?? []) {
+      const image = this.scene.getImage(id);
+      if (image) image.rotWorldFromCam = rotationMatrixFromYawPitchRollDeg(...angles);
+    }
     const view = this.scene.view;
     if (live.rotation) view.globalRot = rotationMatrixFromYawPitchRollDeg(...live.rotation);
     if (live.crop !== undefined) this.scene.cropRect = live.crop;
@@ -419,12 +520,18 @@ export class PeEngine {
   ): void {
     if (!projectState) return;
     const newProject = this.lastSync?.[0]?.project !== projectState.project;
+    const newGains = extras?.gains != null && extras !== this.lastSync?.[1];
     this.lastSync = [projectState, extras, hiddenImageIds];
     this.forgetReplacedPhotos(projectState);
     applyProjectToScene(this.scene, projectState.project, extras, hiddenImageIds);
-    if (newProject && !this.gesture) this.live = null;
+    const light = lightKey(projectState);
+    if (newGains || (this.keptGains && this.keptGains.key !== light)) this.keptGains = null;
+    if (newProject && !this.gesture) {
+      if (this.live?.gains && !newGains) this.keptGains = { gains: this.live.gains, key: light };
+      this.live = null;
+    }
     this.applyLive();
-    if (newProject) for (const listener of this.liveListeners) listener();
+    if (newProject || newGains) for (const listener of this.liveListeners) listener();
     this.primeTextures();
     if (this.framing && newProject) {
       const geometry = geometryKey(projectState);
@@ -595,7 +702,7 @@ export class PeEngine {
    * Returns null where the world direction has no base pixel (behind-camera
    * rectilinear, pole-degenerate fisheye …) — callers skip the sample.
    */
-  private canvasPxToBasePx(x: number, y: number): [number, number] | null {
+  canvasPxToBasePx(x: number, y: number): [number, number] | null {
     const view = this.scene.view;
     const world = this.canvasPxToWorld(x, y);
     if (!world) return null;
@@ -784,8 +891,8 @@ export class PeEngine {
     if (this.disposed) return;
     this.pointerEvents += 1;
     const world = this.canvasPxToWorld(event.x, event.y);
-    if (event.tool === "frame" || event.tool === "look") {
-      this.onStagePointerDown(event.button, event.x, event.y, event.tool, world);
+    if (event.tool === "frame" || event.tool === "look" || event.tool === "photos") {
+      this.onStagePointerDown(event.button, event.x, event.y, event.tool, world, event.shift);
       return;
     }
 
@@ -905,14 +1012,22 @@ export class PeEngine {
   }
 
   /** The fitted stage: Space, the middle or the right button moves the view.
-   * In Frame the crop answers first and the picture around it turns. */
+   * In Frame the crop answers first and the picture around it turns. In Photos
+   * a click selects, and a drag on a selected photo moves the selected ones. */
   private onStagePointerDown(
     button: number,
     x: number,
     y: number,
-    tool: "frame" | "look",
+    tool: "frame" | "look" | "photos",
     world: Vec3 | null,
+    add: boolean,
   ): void {
+    if (tool === "photos" && button === 0 && !this.panHeld) {
+      const photo = this.photoAt(x, y)?.id ?? null;
+      const held = this.photoAt(x, y, this.selectedPhotos)?.id ?? null;
+      this.gesture = { kind: "press", at: [x, y], photo, held, add };
+      return;
+    }
     const pan = this.panHeld || button !== 0 || tool === "look";
     const handle = pan ? null : this.cropHandleAt(x, y);
     if (handle) {
@@ -970,12 +1085,17 @@ export class PeEngine {
 
   /** What the pointer should look like here: a crop handle, "turn", "pan" or
    * "panning". */
-  cursorAt(x: number, y: number, cropEditable: boolean): string {
+  cursorAt(x: number, y: number, tool: PeTool): string {
     const gesture = this.gesture;
+    if (gesture?.kind === "photos") return "move";
     if (gesture?.kind === "crop") return gesture.handle;
     if (gesture?.kind === "turn") return "turning";
     if (gesture?.kind === "pan") return "panning";
-    if (this.panHeld || !cropEditable) return "pan";
+    if (tool === "photos" && !this.panHeld) {
+      if (this.photoAt(x, y, this.selectedPhotos)) return "move";
+      return this.hovered === null ? "pan" : "pick";
+    }
+    if (this.panHeld || tool !== "frame") return "pan";
     return this.cropHandleAt(x, y) ?? "turn";
   }
 
@@ -1022,6 +1142,28 @@ export class PeEngine {
         const [, pitch, roll] = this.currentView().rotation;
         const [yaw, newPitch] = turnTo(gesture.grabWorld, ray, roll, pitch);
         this.setLive({ rotation: [yaw, newPitch, roll] });
+        break;
+      }
+      case "press": {
+        const [x0, y0] = gesture.at;
+        if (Math.hypot(x - x0, y - y0) < CLICK_PX) return;
+        const grab = this.canvasPxToWorld(x0, y0);
+        if (gesture.held !== null && grab) {
+          const start = this.anglesOf(this.selectedPhotos);
+          this.gesture = { kind: "photos", grabbed: gesture.held, grab, start };
+        } else {
+          const uv = this.canvasPxToBaseUv(x0, y0);
+          this.gesture = { kind: "pan", grabUv: [uv[0], uv[1]], lastUv: [uv[0], uv[1]] };
+        }
+        this.onPointerMove(x, y);
+        break;
+      }
+      case "photos": {
+        const world = this.canvasPxToWorld(x, y);
+        if (!world) return;
+        this.setLive({
+          photos: movedPhotos(gesture.start, gesture.grabbed, gesture.grab, world),
+        });
         break;
       }
       case "viewRoll": {
@@ -1106,6 +1248,12 @@ export class PeEngine {
   onPointerUp(): void {
     if (this.disposed) return;
     const wasGesture = this.gesture?.kind;
+    if (this.gesture?.kind === "press") {
+      const { photo, add } = this.gesture;
+      this.gesture = null;
+      this.callbacks.onPhotoPick?.(photo, add);
+      return;
+    }
     if (wasGesture === "seamStroke") {
       const stroke = (
         this.gesture as Extract<Gesture, { kind: "seamStroke" }>
@@ -1121,6 +1269,7 @@ export class PeEngine {
       if (this.framing) void this.commitLive(() => this.flushCropCommit());
       else void this.flushCropCommit();
     }
+    if (wasGesture === "photos") this.commitPhotos();
     if (wasGesture === "turn" && this.live?.rotation) {
       const rotation = this.live.rotation;
       void this.commitLive(() => this.callbacks.onGlobalRotationCommit(...rotation));
@@ -1393,19 +1542,25 @@ export class PeEngine {
     const world = this.canvasPxToWorld(x, y);
     if (!world) return null;
     const drawable = [...this.scene.drawable()].sort((a, b) => b.order - a.order);
-    for (const image of drawable) {
-      const px = projectWorldDirToPixel({
-        rotWorldFromCam: image.rotWorldFromCam,
-        intrinsics: image.intrinsics,
-        imgW: image.imgW,
-        imgH: image.imgH,
-        wdir: world,
-        translation: image.translation,
-        planeAxis: image.planeAxis,
-      });
-      if (px) return image;
+    return drawable.find((image) => photoCovers(image, world)) ?? null;
+  }
+
+  /** The photo at this place whose middle is nearest: in the finished picture
+   * nothing lies on top. `among` leaves only some to choose from. */
+  photoAt(x: number, y: number, among?: ReadonlySet<number>): SceneImage | null {
+    const world = this.canvasPxToWorld(x, y);
+    if (!world) return null;
+    let best: SceneImage | null = null;
+    let nearest = -Infinity;
+    for (const image of this.scene.drawable()) {
+      if (among && !among.has(image.id)) continue;
+      const center = imageCenterWorld(image);
+      const near = center[0] * world[0] + center[1] * world[1] + center[2] * world[2];
+      if (near <= nearest || !photoCovers(image, world)) continue;
+      best = image;
+      nearest = near;
     }
-    return null;
+    return best;
   }
 
   /** Test seam (R-3): force the image-drag gesture onto a specific image,
@@ -1472,6 +1627,8 @@ export type PeTool =
   | "seam"
   /** Fitted stage: crop and turn the view. */
   | "frame"
+  /** Fitted stage: select photos and move them. */
+  | "photos"
   /** Fitted stage: move the view only. */
   | "look";
 
@@ -1490,6 +1647,59 @@ function geometryKey(state: ProjectStateResponse): string {
     camera_solution?.poses,
   ]);
 }
+
+/** What the light of the photos depends on, as far as a person sets it. */
+function lightKey(state: ProjectStateResponse): string {
+  return JSON.stringify(
+    state.project.images.map((image) => [
+      image.image.path,
+      image.exposure_gain_rgb,
+      image.wb_kelvin_offset,
+      image.wb_tint_offset,
+    ]),
+  );
+}
+
+function photoCovers(image: SceneImage, world: Vec3): boolean {
+  return Boolean(
+    projectWorldDirToPixel({
+      rotWorldFromCam: image.rotWorldFromCam,
+      intrinsics: image.intrinsics,
+      imgW: image.imgW,
+      imgH: image.imgH,
+      wdir: world,
+      translation: image.translation,
+      planeAxis: image.planeAxis,
+    }),
+  );
+}
+
+/** Turns the photo `grabbed` so that its place `from` comes to `to`, keeping
+ * its roll; the others turn by as much. */
+function movedPhotos(
+  start: ReadonlyMap<number, PhotoAngles>,
+  grabbed: number,
+  from: Vec3,
+  to: Vec3,
+): Map<number, PhotoAngles> {
+  const first = start.get(grabbed);
+  if (!first) return new Map(start);
+  const seen = transposeMulVec(rotationMatrixFromYawPitchRollDeg(...first), from);
+  const [yaw, pitch] = turnTo(seen, to, first[2], first[1]);
+  const [dYaw, dPitch] = [yaw - first[0], pitch - first[1]];
+  return new Map(
+    [...start].map(([id, angles]) => [
+      id,
+      [
+        wrapDegrees(angles[0] + dYaw),
+        Math.min(90, Math.max(-90, angles[1] + dPitch)),
+        angles[2],
+      ] satisfies PhotoAngles,
+    ]),
+  );
+}
+
+const wrapDegrees = (value: number): number => ((((value + 180) % 360) + 360) % 360) - 180;
 
 function prefersReducedMotion(): boolean {
   return (

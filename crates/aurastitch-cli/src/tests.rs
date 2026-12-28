@@ -88,6 +88,7 @@ fn parses_backcompat_stitch_flags() {
     assert_eq!(cli.stitch.seam, "on");
     assert_eq!(cli.stitch.seam_mode, "graphcut");
     assert_eq!(cli.stitch.seam_align, "on");
+    assert_eq!(cli.stitch.seam_level, "on");
 }
 
 #[test]

@@ -393,6 +393,7 @@ fn run_pipeline_scale_gate(
         seam: SeamEnable::On,
         seam_mode: SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: SeamParams::default(),
         priorities: None,
         blend_priorities: None,
@@ -545,6 +546,7 @@ fn run_pipeline_scale_gate(
             bracket_id: None,
             exposure_value: None,
             embedded_lens_profile: None,
+            unplaced: None,
         };
         let mut project = aurastitch_project::AuraProjectV1 {
             version: 1,
@@ -940,6 +942,7 @@ pub fn run_dual_fisheye_dataset(args: &crate::Args, ds: &DatasetPaths) -> anyhow
         seam: aurastitch_core::final_render_quality::SeamEnable::Off,
         seam_mode: aurastitch_core::final_render_quality::SeamMode::Simple,
         seam_align: false,
+        seam_level: false,
         seam_params: aurastitch_core::seam::SeamParams::default(),
         priorities: None,
         blend_priorities: None,

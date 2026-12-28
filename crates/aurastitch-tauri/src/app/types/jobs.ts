@@ -1,4 +1,4 @@
-import type { ProjectStateResponse } from "./project";
+import type { ProjectStateResponse, UnplacedReason } from "./project";
 
 export type JobSummary = {
   id: string;
@@ -12,6 +12,29 @@ export type JobSummary = {
 
 export type JobLogLine = { ts: string | null; level: string; message: string };
 export type JobDetail = { job: JobSummary; logs: JobLogLine[]; result_json: string | null };
+/** A photo an alignment could not connect and left out (`job_start_align`). */
+export type UnplacedPhoto = {
+  image_id: number;
+  reason: UnplacedReason;
+  /** The photo it shares the most points with, and how many. */
+  best_pair: number | null;
+  points: number;
+};
+/** The parts of an align job's `result_json` the window reads. */
+export type AlignJobResult = {
+  preview_path: string;
+  suggest_planar_mosaic: boolean;
+  mean_reprojection_error_px: number | null;
+  unplaced: UnplacedPhoto[];
+};
+/** `result_json` of `job_start_closer_search`. */
+export type CloserSearchResult = {
+  connected: boolean;
+  /** Points found, shared with the photo `best_pair`. */
+  points: number;
+  best_pair: number | null;
+  mean_reprojection_error_px: number | null;
+};
 export type JobEventPayload = { job: JobSummary; log?: JobLogLine | null };
 
 /**

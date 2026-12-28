@@ -35,9 +35,9 @@ pub(crate) struct SeamStrokeDabV1 {
 /// (the frontend caps its own drag samples; the backend re-checks).
 pub(crate) const MAX_STROKE_DABS: usize = 8192;
 pub(crate) const MAX_BRUSH_RADIUS: u32 = 512;
-/// Raster-size guard (64 MP base canvases are far beyond every shipped
-/// projection; anything larger is a corrupt request, not a paint).
-const MAX_RASTER_PIXELS: u64 = 64_000_000;
+/// New rasters are authored at no more than this: the pipeline scales the pins
+/// to the render anyway, and a canvas can have hundreds of megapixels.
+const MAX_NEW_RASTER_PIXELS: u64 = 16_000_000;
 
 /// Async so the overlay PNG encode runs on the async runtime instead of the
 /// main thread: sync commands execute inside the `ipc://` protocol handler on
@@ -76,26 +76,28 @@ pub(crate) async fn seam_constraint_get_overlay_inner(
     // The raster decode (16-bit label PNG at base-canvas size) plus the
     // overlay encode are long — snapshot the session and run on
     // spawn_blocking instead of holding the session lock for the decode.
-    let raster = {
+    let (raster, base) = {
         let session = state
             .session
             .lock()
             .map_err(|_| "session lock poisoned".to_string())?;
-        load_constraint_raster(&session)?
+        let raster = load_constraint_raster(&session)?.ok_or("no seam constraints authored")?;
+        (raster, session.project.editor.base_size())
     };
     let response = tauri::async_runtime::spawn_blocking(move || {
         let png = seam_constraint_overlay_png(&raster, opacity)?;
         let present = raster.pins.iter().any(|v| *v != 0);
-        Ok::<_, String>((raster.canvas_width, raster.canvas_height, present, png))
+        Ok::<_, String>((present, png))
     })
     .await
     .map_err(|e| format!("seam constraint overlay task failed: {e}"))??;
-    let (canvas_width, canvas_height, present, png) = response;
-    // Binary IPC envelope: dims sidecar + the raw PNG payload.
+    let (present, png) = response;
+    // The picture is drawn over the whole base canvas, whose size it is given
+    // here; the raster itself may be smaller.
     Ok(tauri::ipc::Response::new(encode_preview_frame_bytes(
         &serde_json::json!({
-            "width": canvas_width,
-            "height": canvas_height,
+            "width": base.0,
+            "height": base.1,
             "constraints_present": present,
         }),
         &[&png],
@@ -238,13 +240,12 @@ pub(crate) fn seam_constraint_clear_inner(
 }
 
 /// Load the currently-authored constraint raster for editing: the stored
-/// sidecar when present, an all-free raster at the current base canvas
-/// otherwise. A stored-but-unreadable layer is a loud error with recovery
+/// sidecar, or `None` when nothing is painted. A stored-but-unreadable layer is a loud error with recovery
 /// guidance (the pipeline drops missing sidecars cleanly, but the editing
 /// surface must never silently paint over lost pins).
 pub(crate) fn load_constraint_raster(
     session: &SessionState,
-) -> Result<aurastitch_project::SeamConstraintRasterV1, String> {
+) -> Result<Option<aurastitch_project::SeamConstraintRasterV1>, String> {
     if let Some(sc) = session.project.seam_constraints.as_ref() {
         let project_dir = session
             .project_path
@@ -258,14 +259,30 @@ pub(crate) fn load_constraint_raster(
             );
         }
         return aurastitch_project::read_seam_constraint_asset_png(project_dir, sc)
+            .map(Some)
             .map_err(|e| format!("seam constraint layer unreadable: {e}"));
     }
-    let (base_w, base_h) = session.project.editor.base_size();
-    Ok(aurastitch_project::SeamConstraintRasterV1 {
-        canvas_width: base_w,
-        canvas_height: base_h,
-        pins: vec![0u16; base_w as usize * base_h as usize],
-    })
+    Ok(None)
+}
+
+/// The raster a stroke on a canvas of `canvas` pixels is painted into: the
+/// canvas itself, or a smaller one of its shape. A larger `stored` raster of
+/// that shape keeps its size, so nothing painted before loses detail.
+fn raster_size_for(canvas: (u32, u32), stored: Option<(u32, u32)>) -> (u32, u32) {
+    let pixels = |(w, h): (u32, u32)| u64::from(w) * u64::from(h);
+    if pixels(canvas) <= MAX_NEW_RASTER_PIXELS {
+        return canvas;
+    }
+    let scale = (MAX_NEW_RASTER_PIXELS as f64 / pixels(canvas) as f64).sqrt();
+    let side = |length: u32| ((f64::from(length) * scale) as u32).max(1);
+    let capped = (side(canvas.0), side(canvas.1));
+    let same_shape = |(w, h): (u32, u32)| {
+        let height = f64::from(w) * f64::from(canvas.1) / f64::from(canvas.0);
+        (height - f64::from(h)).abs() <= 1.0
+    };
+    stored
+        .filter(|&size| same_shape(size) && size.0 >= capped.0 && size.0 <= canvas.0)
+        .unwrap_or(capped)
 }
 
 /// E2 stroke edit (inside `apply_edit`, one undo entry per stroke):
@@ -286,9 +303,6 @@ pub(crate) fn apply_constraint_stroke_edit(
             "stroke too long: {} dabs (max {MAX_STROKE_DABS})",
             dabs.len()
         ));
-    }
-    if radius > MAX_BRUSH_RADIUS {
-        return Err(format!("invalid brush radius: {radius}"));
     }
     if !erase && image_id as usize >= session.project.images.len() {
         return Err(format!("invalid image_id: {image_id}"));
@@ -314,20 +328,40 @@ pub(crate) fn apply_constraint_stroke_edit(
     if canvas_w == 0 || canvas_h == 0 {
         return Err("canvas size is zero; add images and align first".to_string());
     }
-    if canvas_w as u64 * canvas_h as u64 > MAX_RASTER_PIXELS {
-        return Err(format!(
-            "canvas {canvas_w}x{canvas_h} exceeds the seam-constraint raster budget"
-        ));
-    }
 
-    let mut raster = {
-        let s: &SessionState = &*session;
-        load_constraint_raster(s)?
-    };
-    if raster.canvas_width != canvas_w || raster.canvas_height != canvas_h {
-        raster = aurastitch_project::resample_seam_constraint_raster(&raster, canvas_w, canvas_h);
+    let stored = load_constraint_raster(session)?;
+    let size = raster_size_for(
+        (canvas_w, canvas_h),
+        stored.as_ref().map(|r| (r.canvas_width, r.canvas_height)),
+    );
+    let scale = [
+        f64::from(size.0) / f64::from(canvas_w),
+        f64::from(size.1) / f64::from(canvas_h),
+    ];
+    let radius = f64::from(radius) * scale[0];
+    if radius > f64::from(MAX_BRUSH_RADIUS) {
+        return Err(format!("invalid brush radius: {radius}"));
     }
-    paint_stroke(&mut raster, dabs, radius, pin);
+    let mut raster = match stored {
+        Some(stored) if (stored.canvas_width, stored.canvas_height) == size => stored,
+        Some(stored) => {
+            aurastitch_project::resample_seam_constraint_raster(&stored, size.0, size.1)
+        }
+        None if erase => return Ok(()),
+        None => aurastitch_project::SeamConstraintRasterV1 {
+            canvas_width: size.0,
+            canvas_height: size.1,
+            pins: vec![0u16; size.0 as usize * size.1 as usize],
+        },
+    };
+    let dabs: Vec<_> = dabs
+        .iter()
+        .map(|dab| SeamStrokeDabV1 {
+            x: (dab.x + 0.5) * scale[0] - 0.5,
+            y: (dab.y + 0.5) * scale[1] - 0.5,
+        })
+        .collect();
+    paint_stroke(&mut raster, &dabs, radius, pin);
     save_constraint_raster(session, &raster)
 }
 
@@ -338,7 +372,7 @@ pub(crate) fn apply_constraint_stroke_edit(
 fn paint_stroke(
     raster: &mut aurastitch_project::SeamConstraintRasterV1,
     dabs: &[SeamStrokeDabV1],
-    radius: u32,
+    radius: f64,
     pin: u16,
 ) {
     if raster.canvas_width == 0 || raster.canvas_height == 0 {
@@ -346,8 +380,8 @@ fn paint_stroke(
     }
     let w = raster.canvas_width as i64;
     let h = raster.canvas_height as i64;
-    let r = radius as i64;
-    let r_sq = (radius as u64) * (radius as u64);
+    let r = radius.floor() as i64;
+    let r_sq = (radius * radius) as u64;
     for dab in dabs {
         if !dab.x.is_finite() || !dab.y.is_finite() {
             continue;
@@ -449,6 +483,7 @@ mod tests {
                 bracket_id: None,
                 exposure_value: None,
                 embedded_lens_profile: None,
+                unplaced: None,
             })
             .to_vec()
     }
@@ -672,6 +707,7 @@ mod tests {
                 width: Some(8),
                 height: Some(4),
             },
+            image_map: None,
         });
         let err = load_constraint_raster(&session).unwrap_err();
         assert!(err.contains("missing"), "{err}");
@@ -774,6 +810,50 @@ mod tests {
             0.55,
         ));
         assert!(response.is_ok(), "authored constraints must still render");
+    }
+
+    /// A canvas of more than 16 megapixels is painted on a smaller raster of
+    /// its shape, and the pins land where they were painted.
+    #[test]
+    fn a_large_canvas_is_painted_on_a_smaller_raster() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = session_in(&dir);
+        let (w, h) = (20_000u32, 10_000u32);
+        session.project.editor.output_width = w;
+        session.project.editor.output_height = h;
+        // Nothing to erase yet.
+        apply_constraint_stroke_edit(&mut session, 0, &[dab(5.0, 5.0)], 9, true, w, h).unwrap();
+        assert!(session.project.seam_constraints.is_none());
+
+        let spot = [dab(15_000.0, 2_500.0)];
+        apply_constraint_stroke_edit(&mut session, 1, &spot, 800, false, w, h).unwrap();
+        let sc = session.project.seam_constraints.clone().unwrap();
+        assert!(u64::from(sc.canvas_width) * u64::from(sc.canvas_height) <= MAX_NEW_RASTER_PIXELS);
+        let raster = load_constraint_raster(&session).unwrap().unwrap();
+        let scale = f64::from(sc.canvas_width) / f64::from(w);
+        let at = |x: f64, y: f64| {
+            let (x, y) = ((x * scale) as usize, (y * scale) as usize);
+            raster.pins[y * sc.canvas_width as usize + x]
+        };
+        assert_eq!(at(15_000.0, 2_500.0), 2);
+        assert_eq!((at(15_780.0, 2_500.0), at(15_820.0, 2_500.0)), (2, 0));
+        assert_eq!((at(15_000.0, 1_720.0), at(15_000.0, 1_680.0)), (2, 0));
+    }
+
+    #[test]
+    fn a_stored_raster_keeps_its_size_only_where_it_holds_more() {
+        assert_eq!(raster_size_for((4000, 3000), None), (4000, 3000));
+        let capped = raster_size_for((20_000, 10_000), None);
+        assert_eq!(capped, (5656, 2828));
+        assert_eq!(raster_size_for((20_000, 10_000), Some(capped)), capped);
+        let old = (8000, 4000);
+        assert_eq!(raster_size_for((8000, 4000), Some(old)), old);
+        assert_eq!(raster_size_for((20_000, 10_000), Some(old)), old);
+        assert_eq!(raster_size_for((20_000, 10_000), Some((800, 400))), capped);
+        assert_eq!(
+            raster_size_for((20_000, 10_000), Some((8000, 5000))),
+            capped
+        );
     }
 
     /// E3 persistence round-trip: save the project to disk, reload it in a

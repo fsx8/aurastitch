@@ -8,7 +8,8 @@ export function StatusLine(props: {
   busy: boolean;
   failure: string | null;
   onAlign: () => void;
-  onShowPoints: () => void;
+  /** More about it: the points, or the card that helps. */
+  onOpen: () => void;
 }) {
   const tr = useTr();
   const { locale } = useI18n();
@@ -26,7 +27,7 @@ export function StatusLine(props: {
     detail = tr("A panorama needs at least two");
   } else if (props.failure !== null && !status.current) {
     title = tr("The photos could not be lined up");
-    detail = tr("Do neighbouring photos share enough of the scene?");
+    detail = tr("See why and what to do");
     action = tr("Try again");
   } else if (status.stale) {
     title = tr("Positions are out of date");
@@ -69,7 +70,7 @@ export function StatusLine(props: {
     <div className="pw-status">
       <div role="status" className="pw-status-live">
         {title ? (
-          <button type="button" className="pw-status-text" onClick={props.onShowPoints}>
+          <button type="button" className="pw-status-text" onClick={props.onOpen}>
             <span className="pw-tick" data-warn={good ? undefined : ""}>
               {good ? <CheckIcon /> : <WarnIcon />}
             </span>
