@@ -22,8 +22,9 @@ pub(crate) enum MetricsCollectionMode {
 }
 
 #[derive(Parser, Debug)]
-#[command(name = "panobella")]
-#[command(about = "Professional panorama stitching CLI (Panobella v4)")]
+#[command(name = "panobella-cli")]
+#[command(version)]
+#[command(about = "Panorama stitching from the command line")]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) command: Option<Command>,

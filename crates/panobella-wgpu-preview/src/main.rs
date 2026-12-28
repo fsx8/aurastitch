@@ -28,7 +28,8 @@ mod panobella_wgpu_preview {
 
     #[derive(Parser, Debug)]
     #[command(name = "panobella-wgpu-preview")]
-    #[command(about = "Standalone WGPU preview + GPU tools (Panobella v4)")]
+    #[command(version)]
+    #[command(about = "Standalone WGPU preview and GPU tools")]
     struct Args {
         #[command(subcommand)]
         command: Command,
