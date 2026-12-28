@@ -48,5 +48,5 @@ run it.
 
 ## Terms
 
-- [Licence](../LICENSE): GPL-3.0-or-later
+- [Licence](../LICENSE): AGPL-3.0-or-later
 - [Third-party notices](reference/third_party_notices.md)

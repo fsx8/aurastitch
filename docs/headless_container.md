@@ -35,6 +35,9 @@ docker run --rm \
   daemon --bind 0.0.0.0:9876
 ```
 
+If you change AuraStitch and let others use it over a network, section 13 of its
+[licence](../LICENSE) asks you to offer them the source of your version.
+
 ## Shared cache mode
 
 For multi-worker/queue-style runs that share a cache directory between workers, enable shared cache

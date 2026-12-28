@@ -2936,3 +2936,21 @@ those in VV-015).
 **Known limits.** Steps beyond 48 units (1/4000 of a frame's long side each)
 stay. Thin straight objects near a seam can bend slightly. The GPU warp hands
 over to the CPU when a bend exists.
+
+## ADR-0062 — AGPL-3.0-or-later instead of GPL-3.0-or-later (2026-12-27)
+
+**Decision.** The project moves from GPL-3.0-or-later to AGPL-3.0-or-later,
+before its first release and before anyone else has contributed.
+
+**Why.** A hosted version may come one day. Under the GPL someone could run a
+changed version as a service and keep the changes; section 13 of the AGPL asks
+them to offer the source to its users.
+
+**Dependencies.** All can be combined with it: `rawloader` (LGPL-2.1, whose
+section 3 allows GPL-3.0) and the optional `jpegxl-rs` (GPL-3.0-or-later) through
+section 13 of the GPL and the AGPL, MPL-2.0 crates through its secondary licences,
+and the IJG terms of `jpeg-encoder` only ask for a credit.
+
+**Consequences.** The exported web viewer carries a licence notice and a link to
+the source, because every page made with it passes its code on. The engine's
+daemon needs nothing in the code: section 13 binds those who change the program.

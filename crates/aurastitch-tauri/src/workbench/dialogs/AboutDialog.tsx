@@ -137,7 +137,7 @@ export function AboutDialog(props: {
         </div>
         <div className="pt-about-copy">
           {tr(
-            "Copyright © 2024 - 2026 the AuraStitch project. Free software under the GNU GPL, version 3 or later.",
+            "Copyright © 2024 - 2026 the AuraStitch project. Free software under the GNU AGPL, version 3 or later.",
           )}
         </div>
         <div className="pt-about-links">

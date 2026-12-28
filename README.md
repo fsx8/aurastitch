@@ -8,7 +8,7 @@ written in Rust. You give it overlapping photos. It lines them up, evens out the
 exposure and blends them into one picture.
 
 [![CI](https://github.com/fsx8/aurastitch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fsx8/aurastitch/actions/workflows/ci.yml)
-[![Licence: GPL-3.0-or-later](https://img.shields.io/badge/licence-GPL--3.0--or--later-blue)](LICENSE)
+[![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 
 ![Four overlapping photos of a field with a tree, and below them the panorama made from them](docs/images/stitch.webp)
 
@@ -153,8 +153,9 @@ request needs.
 ## Licence
 
 AuraStitch is free software under the
-[GNU General Public License, version 3 or later](LICENSE). Third-party data and
-its terms are listed in the
+[GNU Affero General Public License, version 3 or later](LICENSE). If you change it
+and let others use it over a network, you have to offer them your source code.
+Third-party data and its terms are listed in the
 [third-party notices](docs/reference/third_party_notices.md).
 
 AuraStitch is an independent project, not connected to the makers of PTGui,

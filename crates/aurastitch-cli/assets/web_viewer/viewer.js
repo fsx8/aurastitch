@@ -1,4 +1,6 @@
 // AuraStitch Viewer Platform
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Source: https://github.com/fsx8/aurastitch
 // - Tour support (multi-scene + hotspots)
 // - Deep-zoom streaming (tile pyramid)
 // - Versioned embed API + theming

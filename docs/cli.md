@@ -395,6 +395,10 @@ python3 -m http.server --directory web_bundle/ 8000
 
 Then open `http://localhost:8000`.
 
+Your pictures stay yours. The viewer is part of AuraStitch and under its
+[licence](../LICENSE): keep the notice at the top of `viewer.js`, and if you
+change the viewer, keep its code readable or offer the source.
+
 ## Developer tools
 
 `aurastitch-wgpu-preview` is a small separate program that shows an

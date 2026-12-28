@@ -44,7 +44,7 @@ exceptions = [
 ]
 
 [licenses.private]
-# Our own crates are GPL-3.0-or-later; the list above is for dependencies.
+# Our own crates are AGPL-3.0-or-later; the list above is for dependencies.
 ignore = true
 
 [bans]

@@ -169,12 +169,12 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
-AuraStitch is licensed under the GNU General Public License, version 3 or
-later. Contributions are accepted under the same licence.
+AuraStitch is licensed under the GNU Affero General Public License, version
+3 or later. Contributions are accepted under the same licence.
 
 By opening a pull request you confirm that:
 
-- you wrote the change, or may submit it under GPL-3.0-or-later, and you name
+- you wrote the change, or may submit it under AGPL-3.0-or-later, and you name
   the source of any code you took from elsewhere;
 - the project owner may also offer your contribution under other licence terms.
   You keep your copyright.
