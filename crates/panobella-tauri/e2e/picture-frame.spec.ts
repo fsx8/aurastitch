@@ -13,12 +13,13 @@ const box = async (page: Page) => {
 const status = (page: Page) => page.locator(".pw-status");
 
 test("photos that are added are lined up, and one undo takes that back", async ({ page }) => {
-  await bootPicture(page, "scene=start");
+  // Long enough for a slow machine to see the steps.
+  await bootPicture(page, "scene=start&align_ms=8000");
   await expect(page.getByRole("heading", { name: "Recent" })).toBeVisible();
   await page.getByRole("button", { name: /Drop the photos of one panorama here/ }).click();
   await expect(page.locator(".pw-progress")).toContainText("Looking for details");
   await expect(page.getByRole("radiogroup", { name: "What to work on" })).toHaveCount(0);
-  await expect(status(page)).toContainText("All 6 photos connected");
+  await expect(status(page)).toContainText("All 6 photos connected", { timeout: 30_000 });
   await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked();
 
   await page.getByRole("button", { name: "Undo" }).click();
@@ -28,14 +29,15 @@ test("photos that are added are lined up, and one undo takes that back", async (
 });
 
 test("Escape stops the alignment and leaves the photos as they were", async ({ page }) => {
-  await bootPicture(page, "scene=start");
+  // Long enough for a slow machine to see the steps.
+  await bootPicture(page, "scene=start&align_ms=8000");
   await page.getByRole("button", { name: /Drop the photos of one panorama here/ }).click();
   await expect(page.locator(".pw-progress")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".pw-progress")).toHaveCount(0);
   await expect(status(page)).toContainText("Not lined up yet");
   await page.getByRole("button", { name: "Line up" }).click();
-  await expect(status(page)).toContainText("All 6 photos connected");
+  await expect(status(page)).toContainText("All 6 photos connected", { timeout: 30_000 });
 });
 
 test("the crop follows the pointer, exactly and without React", async ({ page }) => {

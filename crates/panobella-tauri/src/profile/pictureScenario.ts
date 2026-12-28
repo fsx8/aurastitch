@@ -78,6 +78,7 @@ function poseOf(index: number, count: number): CameraPoseV1 {
 
 export function createPictureScenario(params: URLSearchParams, data: MutableProfileData) {
   const scene = params.get("scene") ?? "finished";
+  const alignMs = Number(params.get("align_ms") ?? ALIGN_MS);
   const count = Math.min(180, Math.max(1, Number(params.get("photos") ?? 6)));
   const people = params.has("people") || /^(seams|masks)$/.test(params.get("view") ?? "");
   const loose = scene === "problem" ? (params.get("loose") ?? "4").split(",").map(Number) : [];
@@ -215,7 +216,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
   const advanceJobs = () => {
     data.jobs = data.jobs.map((job) => {
       if (job.kind !== "align_images" || job.status !== "running") return job;
-      const past = (Date.now() - Date.parse(job.started_at ?? "")) / ALIGN_MS;
+      const past = (Date.now() - Date.parse(job.started_at ?? "")) / alignMs;
       const progress = scene === "aligning" ? Math.min(0.5, past) : Math.min(1, past);
       if (progress >= 1 && params.has("fail")) {
         return { ...job, status: "failed", message: `AS-ALIGN: ${BACKEND_TEXTS[0]}` };
@@ -284,7 +285,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         return PHOTO;
       case "job_start_closer_search": {
         const id = `closer-${Date.now()}`;
-        searches.set(id, { id: Number(args.image_id), until: Date.now() + ALIGN_MS });
+        searches.set(id, { id: Number(args.image_id), until: Date.now() + alignMs });
         return id;
       }
       case "job_cancel":

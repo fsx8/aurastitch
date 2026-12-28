@@ -13,8 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  // CI renders WebGL in software on two cores.
-  timeout: process.env.CI ? 90_000 : 30_000,
+  // CI renders WebGL in software on a few cores.
+  timeout: process.env.CI ? 180_000 : 30_000,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   snapshotPathTemplate: "{testDir}/__screenshots__/workbench/{arg}{ext}",
   use: {
@@ -24,6 +24,7 @@ export default defineConfig({
     colorScheme: "dark",
   },
   expect: {
+    timeout: process.env.CI ? 30_000 : 5_000,
     toHaveScreenshot: {
       animations: "disabled",
       caret: "hide",
@@ -38,7 +39,15 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: /shell-screenshots|picture-screenshots|pe-gl-render|pe-gl-parity/,
+      testIgnore: /shell-screenshots|picture-|pe-gl-render|pe-gl-parity/,
+    },
+    {
+      // The Picture window draws all the time, which takes every core where
+      // WebGL runs in software. CI gives these their own machines.
+      name: "picture",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /picture-/,
+      testIgnore: /picture-screenshots/,
     },
     {
       name: "webkit",
