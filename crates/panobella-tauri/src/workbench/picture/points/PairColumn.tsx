@@ -164,8 +164,11 @@ function PointRows(props: {
   );
   React.useEffect(() => {
     if (!chosen) return;
-    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
-  }, [chosen]);
+    // The row, not its button: WebKit does not scroll to what
+    // `content-visibility` has not laid out yet. A new point also changes its
+    // place once its distance is known.
+    listRef.current?.children[at]?.scrollIntoView?.({ block: "nearest" });
+  }, [chosen, at]);
   /** The row after a removed one takes the focus. */
   const refocus = React.useRef<string | null>(null);
   React.useLayoutEffect(() => {
