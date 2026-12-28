@@ -4,7 +4,7 @@ AuraStitch's layered export is designed to be round-trip capable.
 
 ## Export
 
-Use `aurastitch export-layers` to export a folder containing:
+Use `aurastitch-cli export-layers` to export a folder containing:
 
 - `manifest.json` (machine-readable, versioned)
 - `layer_###.*` warped per-input layers (RGB + alpha)
@@ -16,7 +16,7 @@ for each exported layer asset.
 
 ## Reimport
 
-Use `aurastitch layers-reimport` to ingest external edits:
+Use `aurastitch-cli layers-reimport` to ingest external edits:
 
 - Modified layers are detected by comparing current pixel hashes against the manifest.
 - Modified layers are ingested as non-destructive patches using `PatchSource::ExternalLayer`.
@@ -29,12 +29,15 @@ disabled or removed; prior project JSON is backed up unless `--no-backup` is use
 
 ## Photoshop bridging
 
-AuraStitch does not currently write PSD/PSB directly.
+`export-layers --layered-psd psd` (or `psb`) writes a layered Photoshop document
+into the export folder, with one layer per photo. See
+[output formats](output_formats.md#psd-and-psb).
 
-To assemble an export folder in Photoshop, generate a deterministic JSX bridge script:
+To assemble an export folder inside Photoshop instead, for example after changing
+single layer files, generate a JSX bridge script:
 
 ```bash
-aurastitch layers-bridge-photoshop --layers-dir /path/to/exported_layers
+aurastitch-cli layers-bridge-photoshop --layers-dir /path/to/exported_layers
 ```
 
 Then run the generated `photoshop_import.jsx` inside Photoshop.

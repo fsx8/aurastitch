@@ -60,7 +60,7 @@ Profile tags:
 Known limitations + workarounds:
 
 - DNG output is a minimal linear HDR container (not full camera-raw DNG); prefer `exr` for VFX pipelines.
-- PNG XMP rides the unified metadata gate (iTXt); for 360 viewers that only read JPEG/TIFF XMP, prefer JPEG/TIFF or run `aurastitch output-metadata inject` post-export.
+- PNG XMP rides the unified metadata gate (iTXt); for 360 viewers that only read JPEG/TIFF XMP, prefer JPEG/TIFF or run `aurastitch-cli output-metadata inject` post-export.
 
 ### Interop
 
@@ -79,7 +79,7 @@ Behavior:
 
 Validation is implemented as a CLI script:
 
-- `aurastitch validate --input <file-or-dir> [--expect-photosphere] [--expect-icc] --out report.json`
+- `aurastitch-cli validate --input <file-or-dir> [--expect-photosphere] [--expect-icc] --out report.json`
 - Native `.aurastitch` and `.aurastitch-project` files receive project and seam-sidecar checks. Directory scans discover them according to `--recursive`.
 
 Report schema:

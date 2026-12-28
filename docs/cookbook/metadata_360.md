@@ -10,7 +10,7 @@ AuraStitch can embed basic metadata for exported panoramas:
 ## CLI: edit metadata
 
 ```bash
-aurastitch metadata --project project.json --lat-deg 37.0 --lon-deg -122.0 --heading-deg 90
+aurastitch-cli metadata --project project.json --lat-deg 37.0 --lon-deg -122.0 --heading-deg 90
 ```
 
 ## 360 utilities

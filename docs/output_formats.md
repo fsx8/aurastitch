@@ -2,7 +2,7 @@
 
 AuraStitch supports a small, production-focused output matrix. The CLI
 `--output-format` / SDK / batch surfaces enumerate:
-`png|png16|jpg|tiff16|tiff16f|tiff32f|exr|dng|jxl|jxl16|jp2`.
+`png|png16|jpg|tiff16|tiff16f|tiff32f|exr|dng|jxl|jxl16|jp2|psd|psd16|psb|psb16`.
 
 ## Standard (LDR)
 
@@ -92,27 +92,27 @@ date/time/satellites (the project stores only a position).
 
 ## Layered Workflows
 
-Primary layered deliverable is folder-based layers via `aurastitch export-layers`:
+Primary layered deliverable is folder-based layers via `aurastitch-cli export-layers`:
 
 - per-input warped layers (RGB + alpha)
 - optional patch layers
 - `manifest.json` describing render/editor settings and deterministic pixel hashes (for round-trip)
 - optional `masks/` folder with copied user masks (listed in the manifest)
 
-Round-trip reimport is supported via `aurastitch layers-reimport`:
+Round-trip reimport is supported via `aurastitch-cli layers-reimport`:
 
 - detects modified layer assets using the manifest pixel hashes
 - ingests edited layers as non-destructive patches (`PatchSource::ExternalLayer`)
 - optionally updates masks by ingesting modified exported masks
 
-## PSD/PSB stance
+## PSD and PSB
 
-AuraStitch does not currently write PSD/PSB.
-
-Instead:
-
-- use `export-layers` for deterministic folder-based layers (preferred), or
-- generate a deterministic Photoshop bridge script with `aurastitch layers-bridge-photoshop`, then run it inside Photoshop to assemble a document.
+- `--format psd|psd16|psb|psb16` writes the panorama as a Photoshop document with
+  one transparent layer and the merged picture. PSD stops at 30000 px per side and
+  2 GB; use PSB above that.
+- `export-layers --layered-psd psd|psb` adds a layered document to the exported
+  folder: one layer per photo, then patches and blend planes.
+- A script can also assemble the exported folder in Photoshop: generate it with `aurastitch-cli layers-bridge-photoshop`, then run it inside Photoshop.
 
 Compatibility notes:
 
@@ -121,7 +121,7 @@ Compatibility notes:
 
 ## Stereo Panoramas
 
-When `project.stereo.enabled=true`, `aurastitch export` supports three stereoscopic packaging layouts:
+When `project.stereo.enabled=true`, `aurastitch-cli export` supports three stereoscopic packaging layouts:
 
 - `separate` (default): write `<stem>_L.<ext>` and `<stem>_R.<ext>`.
 - `sbs`: side-by-side combined image written to `--out` (left eye on the left, right eye on the right).
@@ -134,7 +134,7 @@ Determinism:
 
 Viewer support:
 
-- `aurastitch export-web` (viewer bundle) exports a mono `assets/panorama.jpg` plus stereo per-eye assets
+- `aurastitch-cli export-web` (viewer bundle) exports a mono `assets/panorama.jpg` plus stereo per-eye assets
   (`assets/panorama_L.jpg` / `assets/panorama_R.jpg`) and includes a `stereo` block in `config.json`.
 - `aurastitch-wgpu-preview preview` can open `stereo_export.json`, separate L/R files, or combined SBS/OU.
   In `--layout auto`, it also detects combined exports from a neighboring `stereo_export.json` or common filename hints such as `_sbs` / `_ou`.
@@ -156,10 +156,10 @@ Known limitations:
 
 AuraStitch can repair metadata on already-rendered JPEG and TIFF outputs without re-stitching:
 
-- `aurastitch output-metadata inject` writes Photo Sphere / GPano XMP into an existing file.
-- `aurastitch output-metadata repair` fixes heading, GPS, and orientation tags on one file.
-- `aurastitch output-metadata batch-repair` applies the same repair plan to a folder and verifies the read-back.
-- `aurastitch output-metadata verify` prints the supported metadata subset as JSON.
+- `aurastitch-cli output-metadata inject` writes Photo Sphere / GPano XMP into an existing file.
+- `aurastitch-cli output-metadata repair` fixes heading, GPS, and orientation tags on one file.
+- `aurastitch-cli output-metadata batch-repair` applies the same repair plan to a folder and verifies the read-back.
+- `aurastitch-cli output-metadata verify` prints the supported metadata subset as JSON.
 
 Compatibility / viewer expectations:
 
@@ -191,5 +191,5 @@ AuraStitch can optionally write a legacy QuickTime `.mov` intended for QTVR-era 
 - Preferred modern output is still `equirect.jpg` (Photo Sphere / GPano XMP); treat QTVR as compatibility-only.
 - Desktop UI: Advanced Create can also write legacy `.qtvr.mov` / `.equirect.jpg` sidecars when the current output is spherical 2:1.
 - CLI:
-  - `aurastitch export360 --qtvr ...` writes `qtvr.mov` alongside `equirect.jpg`.
-  - `aurastitch qtvr-convert --input in.mov --out-dir out --mode equirect|cubemap|both` converts/extracts deterministically.
+  - `aurastitch-cli export360 --qtvr ...` writes `qtvr.mov` alongside `equirect.jpg`.
+  - `aurastitch-cli qtvr-convert --input in.mov --out-dir out --mode equirect|cubemap|both` converts/extracts deterministically.

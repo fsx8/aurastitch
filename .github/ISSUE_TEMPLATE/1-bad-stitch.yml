@@ -1,0 +1,78 @@
+name: Bad stitch
+description: The program finished, but the panorama looks wrong or the photos were not aligned.
+title: "Stitch: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A set that goes wrong helps us a lot, even without an explanation.
+
+        **Before you attach anything:** issues are public. Photos and project files can contain the place and time where they were taken, and your folder names. Please do not attach photos with people, number plates or private homes that should not be public.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What looks wrong?
+      description: For example a doubled object, a visible border, a wavy horizon, a photo in the wrong place, or no result at all. Say where in the picture it is.
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: The flaw
+      description: Drag in a screenshot or a crop of the place, best at full size.
+    validations:
+      required: true
+  - type: textarea
+    id: photos
+    attributes:
+      label: The photos
+      description: |
+        If you may publish them, add the source photos or a link to them. Smaller copies are fine as long as the flaw still shows.
+        If you cannot share them, describe the scene and how you took it: how many photos, tripod or by hand, lens, anything close to the camera or moving.
+      placeholder: 6 photos, by hand, 24 mm lens, a fence about 2 m away
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: How you made it
+      description: The command, or the settings you changed in the app. Remove folder names you do not want to show.
+      render: shell
+  - type: textarea
+    id: project
+    attributes:
+      label: Project file (optional)
+      description: |
+        The `.aurastitch.json` file lets us repeat your settings. It contains file names and can contain a location. Rename it to `.txt` or put it in a zip so that GitHub accepts it.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The output of `git rev-parse --short HEAD`, or the version of the app.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Everything I attached may be public, and I removed locations that should not be.
+          required: true
+  - type: checkboxes
+    id: tests
+    attributes:
+      label: Use in tests
+      options:
+        - label: I took these photos, and the project may use them in its public tests. (Optional. We will ask again before we do.)

@@ -45,7 +45,7 @@ Strict parser / validator subset:
 
 Other line kinds and tokens are rejected with a clear, line-numbered error.
 
-Aura project bridge subset (`aurastitch export-pto` / `aurastitch import-pto`):
+Aura project bridge subset (`aurastitch-cli export-pto` / `aurastitch-cli import-pto`):
 
 - Panorama line: preserves `w`, `h`, `f`, `v`
 - Image lines:

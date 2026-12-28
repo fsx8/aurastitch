@@ -1,0 +1,28 @@
+name: Idea
+description: Something you would like to be able to do.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: Describe the task, not only the button. For example "I shoot from a drone and want ...".
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today?
+      description: Also with other programs, if you like.
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Optional. A sketch is welcome.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to work on this myself.

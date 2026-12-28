@@ -26,14 +26,14 @@ An explicit reference keeps the selected gain limits.
   - `--seam-align off|on` (project `photometric.seam_align`; on for new projects, absent = off): where near and far objects share an overlap, only one of them can line up, and a seam across the other shows a step. This compares the two frames along each finished seam and bends both toward each other by half of the step, fading out within about 4 % of a frame's long side. Seams without a step, and places where nothing matches (moving objects, plain sky), stay as they are. It has no effect with exposure fusion, a local warp or per-pixel parallax planes, and layer exports are not bent.
   - `--seam-init greedy|watershed` (project `photometric.seam_init`, default `greedy`): initial labeling of the optimum seam solver. `watershed` seeds a deterministic marker-based watershed (markers = local cost minima with a fixed 5x5 window-prominence filter, plus constraint pins) over the same per-pixel data cost and grows basins with a cost-ordered priority queue instead of taking the cheapest image per pixel. Both feed the same ICM/cleanup/min-cut pipeline.
 
-These are `aurastitch stitch` flags; they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
+These are flags of `aurastitch-cli` without a subcommand (the `stitch` command takes only the exposure-fusion ones); they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
 
 **Motion deghosting** in Seam Placement defaults to **Automatic** for new desktop projects. It
 steers seams around a region of disagreement by favoring one source that covers the whole
 region. It needs at least three overlapping views to detect motion. Coverage, exclusion masks,
 and painted seam constraints still govern which source may contribute. Existing projects keep
 their saved setting. Use **Off** to disable the analysis or **Per-pixel** to use the earlier
-deghosting controls. The CLI equivalent is `stitch --seam on --seam-mode graphcut --deghost auto`.
+deghosting controls. The command line equivalent is `aurastitch-cli --seam on --seam-mode graphcut --deghost auto`, without a subcommand.
 
 **Align photos along seams** in the same place switches `photometric.seam_align`. It needs a seam
 finder and is on for new projects.

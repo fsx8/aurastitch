@@ -76,8 +76,8 @@ updates continue to apply to any preference the user has not overridden).
 CLI:
 
 ```bash
-aurastitch config show
-aurastitch config show --json
+aurastitch-cli config show
+aurastitch-cli config show --json
 ```
 
 The output includes:

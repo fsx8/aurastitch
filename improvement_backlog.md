@@ -49,7 +49,6 @@ git history; larger pieces have a brief in `epics/`.
 - Pair expansion accepts any error increase below 10 px.
 - Two sets moved away from the focal length other programs find
   (`dachterasse`, `vv-024`); find out which solution is right.
-
 - Auto-level from gravity data is not confirmed on a real capture; none of the
   local photos carries tilt data. Projects saved with a wrong level stay tilted
   until they are aligned again.

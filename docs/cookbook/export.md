@@ -19,5 +19,5 @@ Some legacy workflows expect a QuickTime `.mov` output.
 - AuraStitch treats QTVR as legacy/compatibility-only; prefer `equirect.jpg` for modern viewers.
 - In the desktop Export workspace (Advanced mode), enable the legacy QTVR sidecar toggle to write `<stem>.equirect.jpg` and `<stem>.qtvr.mov` next to the main panorama export.
 - QTVR sidecars require a spherical 2:1 equirectangular output.
-- CLI export: `aurastitch export360 --qtvr --project <project.json> --out-dir <dir>` writes `qtvr.mov`.
-- CLI conversion: `aurastitch qtvr-convert --input qtvr.mov --out-dir <dir> --mode equirect|cubemap|both`.
+- CLI export: `aurastitch-cli export360 --qtvr --project <project.json> --out-dir <dir>` writes `qtvr.mov`.
+- CLI conversion: `aurastitch-cli qtvr-convert --input qtvr.mov --out-dir <dir> --mode equirect|cubemap|both`.
