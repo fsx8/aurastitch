@@ -1017,7 +1017,7 @@ export function handleMaskMutation(
       const pngBase64 = createMockMaskPngBase64(data, imageId);
       data.dialogs.files.set(outPath, pngBase64);
       data.dialogs.savedMasks.push({ image_id: imageId, out_path: outPath, png_base64: pngBase64 });
-      break;
+      return { path: outPath, width: 0, height: 0 };
     }
     default:
       if (cmd.startsWith("mask_")) {

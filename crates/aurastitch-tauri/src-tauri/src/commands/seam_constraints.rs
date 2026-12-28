@@ -12,11 +12,12 @@
 //! `MAX_STROKE_DABS` cap.
 
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use crate::ipc;
-use crate::services::preview::{encode_preview_frame_bytes, seam_constraint_overlay_png};
+use crate::services::preview::{
+    encode_preview_frame_bytes, seam_constraint_overlay_png, session_project_dir,
+};
 use crate::services::session::{
     apply_edit, maybe_autosave, maybe_autosave_handles, session_response, session_response_handles,
     ProjectStateResponse,
@@ -247,11 +248,7 @@ pub(crate) fn load_constraint_raster(
     session: &SessionState,
 ) -> Result<Option<aurastitch_project::SeamConstraintRasterV1>, String> {
     if let Some(sc) = session.project.seam_constraints.as_ref() {
-        let project_dir = session
-            .project_path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .unwrap_or_else(|| Path::new("."));
+        let project_dir = &session_project_dir(session);
         if !project_dir.join(&sc.layer.path).exists() {
             return Err(
                 "seam constraint layer file is missing; clear the constraints to recover"
@@ -277,8 +274,9 @@ fn raster_size_for(canvas: (u32, u32), stored: Option<(u32, u32)>) -> (u32, u32)
     let side = |length: u32| ((f64::from(length) * scale) as u32).max(1);
     let capped = (side(canvas.0), side(canvas.1));
     let same_shape = |(w, h): (u32, u32)| {
-        let height = f64::from(w) * f64::from(canvas.1) / f64::from(canvas.0);
-        (height - f64::from(h)).abs() <= 1.0
+        // Each side is rounded down on its own.
+        let slope = f64::from(canvas.1) / f64::from(canvas.0);
+        (f64::from(w) * slope - f64::from(h)).abs() <= 1.0 + slope
     };
     stored
         .filter(|&size| same_shape(size) && size.0 >= capped.0 && size.0 <= canvas.0)
@@ -419,11 +417,7 @@ fn save_constraint_raster(
         }
         return Ok(());
     }
-    let project_dir = session
-        .project_path
-        .as_ref()
-        .and_then(|p| p.parent())
-        .unwrap_or_else(|| Path::new("."));
+    let project_dir = &session_project_dir(session);
     let sc = aurastitch_project::write_seam_constraint_asset_png(project_dir, raster)
         .map_err(|e| e.to_string())?;
     session.project.seam_constraints = Some(sc);

@@ -7,7 +7,7 @@ export type PreferencesV1 = {
   language: string;
   ui_mode: UiMode;
   /** The new main window (`workbench/picture`) in place of the panels. */
-  picture_window: boolean;
+  classic_window: boolean;
   /** UI theme; null until picked, which follows the system. */
   theme: ThemePref | null;
   /** Acknowledged "do not show again" warnings keyed by warning id. */

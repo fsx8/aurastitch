@@ -19,7 +19,7 @@ import { usePhotoThumb } from "../strip/usePhotoThumb";
 import { MaskRaster } from "./maskRaster";
 import { brushSizes, paintOf, useMaskState } from "./maskState";
 import { loadPhotoPreview } from "./photoPreview";
-import { PhotoView } from "./photoView";
+import { followWheel, PhotoView } from "./photoView";
 import "./masks.css";
 
 type Photo = ProjectStateResponse["project"]["images"][number];
@@ -140,21 +140,10 @@ export function MaskStage(props: {
     onView(view);
     const observer = new ResizeObserver(() => view.resized());
     observer.observe(stage);
-    const wheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const lines = event.deltaMode === 1 ? 16 : 1;
-      const notch = event.deltaX === 0 && Math.abs(event.deltaY) >= 100;
-      if (event.ctrlKey || event.metaKey || notch || event.deltaMode === 1) {
-        const box = stage.getBoundingClientRect();
-        const speed = event.ctrlKey ? 0.01 : 0.002;
-        const step = Math.min(0.4, Math.max(-0.4, -event.deltaY * lines * speed));
-        view.zoomAt(event.clientX - box.left, event.clientY - box.top, Math.exp(step));
-      } else view.panBy(event.deltaX * lines, event.deltaY * lines);
-    };
-    stage.addEventListener("wheel", wheel, { passive: false });
+    const stopWheel = followWheel(stage, view);
     return () => {
       observer.disconnect();
-      stage.removeEventListener("wheel", wheel);
+      stopWheel();
       viewRef.current = null;
       onView(null);
     };

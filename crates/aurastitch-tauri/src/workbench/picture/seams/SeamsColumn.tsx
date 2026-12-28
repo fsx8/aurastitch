@@ -108,25 +108,20 @@ export function SeamsColumn(props: {
             set(next === "seams" ? { seam: "on", seam_mode: "graphcut" } : { seam: "off" })
           }
         />
-        <label className="pw-tickbox">
-          <input
-            type="checkbox"
-            checked={photometric.seam_align === true}
-            disabled={!on}
-            onChange={(event) => set({ seam_align: event.currentTarget.checked })}
-          />
-          <span>{tr("Line up edges along the seams")}</span>
-        </label>
       </section>
     </>
   );
 }
 
 /** A smaller raster of the same shape is only a coarser one. */
-function sameShape(
+/** A large canvas has a smaller mark raster, each side rounded down on its own. */
+export function sameShape(
   marks: { canvas_width: number; canvas_height: number },
   editor: { output_width: number; output_height: number },
 ): boolean {
-  const height = (marks.canvas_width * editor.output_height) / editor.output_width;
-  return marks.canvas_width <= editor.output_width && Math.abs(height - marks.canvas_height) <= 1;
+  const slope = editor.output_height / editor.output_width;
+  const height = marks.canvas_width * slope;
+  return (
+    marks.canvas_width <= editor.output_width && Math.abs(height - marks.canvas_height) <= 1 + slope
+  );
 }

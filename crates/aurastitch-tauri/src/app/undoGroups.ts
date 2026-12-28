@@ -13,12 +13,14 @@ const LIMIT = 50;
 let groups: Array<{ from: number; to: number }> = [];
 let seen: UndoCounts = { undo_len: 0, redo_len: 0 };
 
-/** The steps after `before` up to `after` are one gesture. */
+/** The steps after `before` up to `after` are one gesture. One that begins in
+ * the middle of another goes on with it. */
 export function rememberUndoGroup(before: UndoCounts, after: UndoCounts): void {
   noteUndoCounts(after);
   if (after.undo_len >= LIMIT || after.undo_len - before.undo_len < 2) return;
+  const open = groups.find((group) => group.from < before.undo_len && before.undo_len < group.to);
   groups = groups.filter((group) => group.to <= before.undo_len);
-  groups.push({ from: before.undo_len, to: after.undo_len });
+  groups.push({ from: open?.from ?? before.undo_len, to: after.undo_len });
 }
 
 /** Call it with every new project state: an edit after an undo overwrites the

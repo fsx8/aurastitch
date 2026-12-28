@@ -112,6 +112,7 @@ pub(crate) fn settings_get_gpu_render_diagnostics(
 
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) fn settings_set_preferences(
+    app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     window: tauri::Window,
     preferences: settings::PreferencesV1,
@@ -126,8 +127,16 @@ pub(crate) fn settings_set_preferences(
         .lock()
         .map_err(|_| "settings lock poisoned".to_string())?;
     let old_cache_dir = resolved_cache_dir(&settings.preferences);
+    let old_classic = settings.preferences.classic_window;
     settings.preferences = preferences;
     settings.save().map_err(|e| e.to_string())?;
+    // The two main windows have their own menus.
+    let classic = settings.preferences.classic_window;
+    if old_classic != classic {
+        crate::app_runtime::build_app_menu(&app, classic)
+            .and_then(|menu| app.set_menu(menu))
+            .map_err(|e| e.to_string())?;
+    }
 
     // Apply runtime effects (best-effort).
     let cache_dir = resolved_cache_dir(&settings.preferences);

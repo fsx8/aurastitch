@@ -48,6 +48,8 @@ type DecodedPreviewFrame = {
   width: number;
   height: number;
   base: StageBase;
+  /** Every second pixel, enough while a slider moves. */
+  half?: Omit<DecodedPreviewFrame, "half" | "base">;
 };
 
 export type PeCanvasProps = {
@@ -92,6 +94,9 @@ export type PeCanvasProps = {
    * the draft delta instead of the committed settings; cleared when the
    * committed project state lands. */
   photometricDraft?: PhotometricSettingsV1 | null;
+  /** Like `photometricDraft`, but drawn at once and without a render of React.
+   * Called with the function that draws; returns how to disconnect. */
+  connectDraft?: (show: (draft: PhotometricSettingsV1 | null) => void) => () => void;
   /** Committed on pointer-up (ONE callback per stroke). */
   onSeamStrokeCommit?: (stroke: SeamStroke) => void;
   /** Tinted constraint raster overlay (from `seam_constraint_get_overlay`). */
@@ -109,6 +114,18 @@ export type PeCanvasProps = {
   /** Lies over the picture. The canvas gets every event it does not stop. */
   children?: React.ReactNode;
 };
+
+function halfOf(frame: DecodedPreviewFrame): NonNullable<DecodedPreviewFrame["half"]> {
+  const width = Math.max(1, frame.width >> 1);
+  const height = Math.max(1, frame.height >> 1);
+  const from = new Uint32Array(frame.src.buffer);
+  const src = new Uint8ClampedArray(width * height * 4);
+  const to = new Uint32Array(src.buffer);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) to[y * width + x] = from[y * 2 * frame.width + x * 2];
+  }
+  return { src, scratch: new Uint8ClampedArray(src.length), width, height };
+}
 
 export function PeCanvas(props: PeCanvasProps) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -145,6 +162,7 @@ export function PeCanvas(props: PeCanvasProps) {
   );
   const [, forceSettled] = React.useReducer((n: number) => n + 1, 0);
   const propsRef = React.useRef(props);
+  const liveDraftRef = React.useRef<PhotometricSettingsV1 | null>(null);
   // Keep the latest props readable from the engine callbacks without
   // re-creating the engine (assignment happens in an effect, not render).
   React.useEffect(() => {
@@ -165,19 +183,23 @@ export function PeCanvas(props: PeCanvasProps) {
     if (canvas && cache && project) {
       // The in-flight slider draft (merged photometric) takes precedence
       // over the committed settings so a coalesced drag still previews live.
-      const photometric = propsRef.current.photometricDraft ?? project.photometric;
+      const photometric =
+        liveDraftRef.current ?? propsRef.current.photometricDraft ?? project.photometric;
       const spec = computeStageSpec(
         stageStateFromProject(photometric, project.editor_ui.post_process?.preview_mode),
         cache.base,
         propsRef.current.exposureScale,
       );
       if (spec) {
-        applyPhotometricStages(cache.src, cache.scratch, cache.width, cache.height, spec);
+        const coarse = liveDraftRef.current !== null && cache.width > 1400;
+        const pixels = coarse ? (cache.half ??= halfOf(cache)) : cache;
+        const { width, height, scratch } = pixels;
+        applyPhotometricStages(pixels.src, scratch, width, height, spec);
         const ctx = canvas.getContext("2d");
         if (ctx) {
-          if (canvas.width !== cache.width) canvas.width = cache.width;
-          if (canvas.height !== cache.height) canvas.height = cache.height;
-          ctx.putImageData(new ImageData(cache.scratch, cache.width, cache.height), 0, 0);
+          if (canvas.width !== width) canvas.width = width;
+          if (canvas.height !== height) canvas.height = height;
+          ctx.putImageData(new ImageData(scratch, width, height), 0, 0);
           show = true;
         }
       }
@@ -390,6 +412,8 @@ export function PeCanvas(props: PeCanvasProps) {
   // processing is active but no frame was decoded yet (fresh webgl2 session).
   // In-flight slider drafts redraw through the same overlay.
   React.useEffect(() => {
+    // The project now has what the slider showed.
+    liveDraftRef.current = null;
     redrawPhotometricPreview();
     requestFrameForStages();
   }, [
@@ -399,6 +423,16 @@ export function PeCanvas(props: PeCanvasProps) {
     redrawPhotometricPreview,
     requestFrameForStages,
   ]);
+
+  const { connectDraft } = props;
+  React.useEffect(
+    () =>
+      connectDraft?.((draft) => {
+        liveDraftRef.current = draft;
+        redrawPhotometricPreview();
+      }),
+    [connectDraft, redrawPhotometricPreview],
+  );
 
   // Engine lifecycle (mount once; capabilities probed here).
   React.useEffect(() => {

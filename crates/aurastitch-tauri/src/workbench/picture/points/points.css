@@ -1,0 +1,408 @@
+/* The Points mode: lines over the panorama, two photos beside each other, the
+   table of all points, and its column. */
+
+@import "../seams/seams.css";
+
+/* These lie on photos, which look the same in both themes. */
+.pw-root {
+  --pw-point-bad: #ffbf3f;
+}
+
+.pw-pointlayer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.28);
+}
+.pw-pointlayer[data-hit] {
+  cursor: pointer;
+}
+.pe-canvas-host[data-cursor^="pan"] > .pw-pointlayer {
+  cursor: inherit;
+}
+.pw-pointlayer > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The keyboard's place on a line; the pointer takes the line itself. */
+.pw-linkstop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w, 44px);
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%));
+  pointer-events: none;
+}
+.pw-root .pw-linkstop:focus-visible {
+  box-shadow: 0 0 0 4px rgb(0 0 0 / 0.62);
+}
+.pw-root [data-by="pointer"] .pw-linkstop:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ----- Two photos -------------------------------------------------------- */
+
+.pw-pair-view {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--pt-bg-panel);
+}
+.pw-pair-view[data-stacked] {
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr;
+}
+.pw-pairside {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--pt-canvas-bg);
+}
+.pw-pairstage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pw-pairstage[data-cursor="point"] {
+  cursor: move;
+}
+.pw-pairstage[data-cursor="pan"] {
+  cursor: grab;
+}
+.pw-pairstage[data-cursor="panning"] {
+  cursor: grabbing;
+}
+.pw-pairphoto {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.pw-pairphoto > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: var(--look, none);
+  pointer-events: none;
+}
+.pw-pair-view:not([data-ready]) .pw-pairphoto {
+  visibility: hidden;
+}
+.pw-pairstage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pw-pairstage > .pw-loupe {
+  inset: 0 auto auto 0;
+  width: var(--size, 93px);
+  height: var(--size, 93px);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1.5px #ffffff,
+    0 0 0 3px rgb(0 0 0 / 0.6);
+  filter: var(--look, none);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.pw-paircursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(calc(var(--x, 0px) - 50%), calc(var(--y, 0px) - 50%));
+  pointer-events: none;
+}
+.pw-root .pw-paircursor:focus-visible {
+  box-shadow: 0 0 0 5px rgb(0 0 0 / 0.6);
+}
+.pw-root [data-by="pointer"] .pw-paircursor:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.pw-root .pw-photopick {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pt-bg-panel);
+  box-shadow: 0 0 0 1px var(--pw-ring);
+  color: var(--pt-fg);
+  font-weight: 600;
+}
+.pw-pairnote {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.pw-pairnote > p {
+  max-width: 80%;
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: var(--pt-bg-panel);
+  box-shadow:
+    0 0 0 1px var(--pw-ring),
+    0 4px 18px var(--pt-shadow);
+  font-weight: 500;
+}
+
+/* ----- Table ------------------------------------------------------------- */
+
+.pw-allpoints {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pt-bg-panel);
+}
+.pw-allpoints > header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+}
+.pw-allpoints > header > h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pw-allpoints > footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--pw-line);
+  color: var(--pt-fg-dim);
+  font-size: 12px;
+}
+.pw-tablescroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--pw-line);
+  font-variant-numeric: tabular-nums;
+}
+.pw-root .pw-tablescroll:focus-visible {
+  outline-offset: -2px;
+}
+.pw-tablescroll [role="row"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(70px, 1fr)) minmax(90px, 1fr);
+  align-items: center;
+  height: 30px;
+  padding: 0 16px;
+}
+.pw-tablescroll > .pw-tablehead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--pt-bg-panel);
+  box-shadow: 0 1px 0 var(--pw-line);
+}
+.pw-tablehead button {
+  display: inline-flex;
+  gap: 5px;
+  height: 26px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--pt-fg-dim);
+  font-weight: 500;
+}
+.pw-tablehead button:hover {
+  background: var(--pw-hover);
+}
+.pw-tablehead i {
+  font-style: normal;
+}
+.pw-tablebody {
+  height: calc(var(--rows, 0) * 30px);
+}
+.pw-tablebody > div {
+  transform: translateY(calc(var(--first, 0) * 30px));
+}
+.pw-tablebody [role="row"]:hover {
+  background: var(--pw-hover);
+}
+.pw-tablebody [role="row"][aria-selected="true"] {
+  background: color-mix(in srgb, var(--pt-selection) 26%, transparent);
+}
+.pw-tablescroll:focus-visible [role="row"][data-active] {
+  box-shadow: inset 0 0 0 1.5px var(--pt-focus-ring);
+}
+
+/* ----- Column ------------------------------------------------------------ */
+
+.pw-root .pw-sec > h2:focus-visible {
+  outline: none;
+}
+.pw-sec > p.pw-finding > strong {
+  color: var(--pt-fg);
+  font-weight: 600;
+}
+.pw-sec > .pw-finding + .pw-primary {
+  justify-self: stretch;
+}
+.pw-pairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-pairs > li > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  height: 32px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+}
+.pw-pairs > li > button:hover {
+  background: var(--pw-hover);
+}
+.pw-rows b {
+  min-width: 50px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pw-pairs > li > button > span {
+  flex: 1;
+  color: var(--pt-fg-dim);
+}
+.pw-rows em,
+.pw-pointrows em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.pw-rows > button > em {
+  color: var(--pt-fg-dim);
+}
+.pw-column [data-poor],
+.pw-allpoints [data-poor] {
+  color: var(--pt-warn);
+  font-weight: 600;
+}
+.pw-rows .pw-spin {
+  width: 14px;
+  height: 14px;
+}
+.pw-note:empty {
+  display: none;
+}
+.pw-rows > .pw-note {
+  padding-top: 8px;
+  color: var(--pt-fg-dim);
+}
+.pw-pairhead {
+  position: sticky;
+  z-index: 1;
+  top: -4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin: -4px -16px 0;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--pw-line);
+  background: var(--pt-bg-sidebar);
+}
+.pw-pairhead > h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pw-more[open] {
+  display: grid;
+  gap: 10px;
+}
+.pw-more > summary {
+  width: fit-content;
+  border-radius: 5px;
+  color: var(--pt-fg-dim);
+  cursor: default;
+}
+.pw-more[open] > summary {
+  margin-bottom: 10px;
+}
+.pw-more > :not(summary) + * {
+  margin-top: 10px;
+}
+.pw-pointlist > h2 > small {
+  padding-right: 30px;
+}
+.pw-root .pw-pointrows {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.pw-pointrows > li {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border-radius: 7px;
+  content-visibility: auto;
+  contain-intrinsic-height: 30px;
+}
+.pw-pointrows > li:hover {
+  background: var(--pw-hover);
+}
+.pw-pointrows > li[data-chosen] {
+  background: color-mix(in srgb, var(--pt-selection) 26%, transparent);
+}
+.pw-pointrows > li > [data-row] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.pw-pointrows b {
+  font-weight: 500;
+}
+.pw-root .pw-pointrows [data-row]:focus-visible {
+  outline-offset: -2px;
+}
+.pw-pointrows > li > .pw-icon {
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+}

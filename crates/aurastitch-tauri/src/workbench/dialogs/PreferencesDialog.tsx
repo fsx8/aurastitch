@@ -336,15 +336,15 @@ function GeneralTab(props: {
         <span className="pt-prefs-label">{tr("Main window:")}</span>
         <PtDropdown
           ariaLabel={tr("Main window")}
-          value={props.draft.picture_window ? "picture" : "panels"}
+          value={props.draft.classic_window ? "panels" : "picture"}
           options={[
-            { value: "panels", label: tr("Panels") },
-            { value: "picture", label: tr("Picture (new, in progress)") },
+            { value: "picture", label: tr("Picture") },
+            { value: "panels", label: tr("Panels (old)") },
           ]}
           onChange={(value) =>
-            props.update((current) => ({ ...current, picture_window: value === "picture" }))
+            props.update((current) => ({ ...current, classic_window: value === "panels" }))
           }
-          title={tr("The new window shows the panorama itself and works directly on it.")}
+          title={tr("Picture shows the panorama itself and works directly on it.")}
         />
       </div>
       <div className="pt-prefs-row">

@@ -110,6 +110,7 @@ function makeState() {
     recent_files: [],
     session_restore_enabled: true,
     preferences: {
+      classic_window: true,
       version: 1,
       gpu_default: "if_available",
       gpu_device_id: null,

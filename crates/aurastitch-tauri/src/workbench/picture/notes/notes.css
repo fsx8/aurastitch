@@ -1,0 +1,132 @@
+/* Notes over the panorama. They lie on photos, which look the same in both
+   themes. */
+
+.pw-root {
+  --pw-note: #ffb800;
+}
+.pw-notes {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.pw-notes > .pw-ring {
+  --size: 22px;
+}
+.pw-notes:hover > .pw-ring:not(:focus-visible),
+.pw-notes[data-by="pointer"] > .pw-ring {
+  opacity: 0;
+}
+.pw-notes > :is([data-place], .pw-newbox) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pw-root .pw-pin {
+  height: 24px;
+  min-width: 24px;
+  max-width: 200px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 12px 12px 12px 2px;
+  background: var(--pw-note);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+  color: #000000;
+  font-size: 12px;
+  transform: translate(var(--x, 0), calc(var(--y, 0) - 100%));
+}
+.pw-pin > span,
+.pw-notebox > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-notebox,
+.pw-newbox {
+  width: var(--w, 0);
+  height: var(--h, 0);
+  min-width: 10px;
+  min-height: 10px;
+  padding: 0;
+  border: 2px solid var(--pw-note);
+  border-radius: 3px;
+  background: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.pw-newbox {
+  pointer-events: none;
+}
+.pw-newbox[hidden] {
+  display: none;
+}
+.pw-root .pw-notebox {
+  color: #000000;
+  font-size: 12px;
+}
+.pw-notebox > span {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  max-width: 200px;
+  padding: 2px 8px;
+  border-radius: 4px 4px 0 0;
+  background: var(--pw-note);
+}
+.pw-pin[data-open],
+.pw-notebox[data-open] {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.pw-notebar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 5px 5px 13px;
+  border-radius: 10px;
+  background: var(--pt-bg-panel);
+  box-shadow:
+    0 0 0 1px var(--pw-ring),
+    0 4px 16px var(--pt-shadow);
+  cursor: default;
+}
+.pw-notetext {
+  display: grid;
+  gap: 8px;
+  width: 260px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--pt-bg-panel);
+  box-shadow:
+    0 0 0 1px var(--pw-ring),
+    0 10px 40px var(--pt-shadow);
+  cursor: default;
+  /* Below the place, and always inside the stage. */
+  transform: translate(
+    clamp(8px, var(--x, 0px), calc(var(--stage-w, 100cqw) - 268px)),
+    clamp(8px, calc(var(--y, 0px) + 8px), calc(var(--stage-h, 100cqh) - 140px))
+  );
+}
+.pw-notes {
+  container-type: size;
+}
+.pw-notetext textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--pt-bg-field-border);
+  border-radius: 7px;
+  background: var(--pt-bg-field);
+  color: var(--pt-fg);
+  font: inherit;
+  resize: none;
+}
+.pw-notetext > footer {
+  display: flex;
+  gap: 6px;
+}

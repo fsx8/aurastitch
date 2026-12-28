@@ -28,7 +28,7 @@ export function cleanCrop(scene: Scene, aspect: number | null = null, columns = 
   );
   const cellW = bounds.width / cols;
   const cellH = bounds.height / rows;
-  const filled = filledCells(scene, bounds, cols, rows);
+  const filled = coveredCells(scene, bounds, cols, rows);
   const cells = aspect
     ? largestOfShape(filled, cols, rows, (aspect * cellH) / cellW)
     : largestRectangle(filled, cols, rows);
@@ -41,7 +41,7 @@ export function cleanCrop(scene: Scene, aspect: number | null = null, columns = 
 }
 
 /** 1 for each cell whose four corners lie in a photo. */
-function filledCells(scene: Scene, bounds: Rect, cols: number, rows: number): Uint8Array {
+export function coveredCells(scene: Scene, bounds: Rect, cols: number, rows: number): Uint8Array {
   const { view } = scene;
   const g = view.globalRot;
   const photos = scene.drawable();

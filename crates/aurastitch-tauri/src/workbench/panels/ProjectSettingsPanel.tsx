@@ -1,23 +1,19 @@
 import React from "react";
 import { useShallow } from "zustand/react/shallow";
-import { useSerializedDependency } from "../../app/hooks/useSerializedDependency";
 import { useAppStore } from "../../app/store";
 import type {
   MetadataPlacementModeV1,
   PhotometricSettingsV1,
   ProjectOptimizeV1,
-  ProjectRigV1,
   ProjectStateResponse,
-  StereoSettingsV1,
 } from "../../app/types";
-import { useDialogs } from "../../components/dialogs/useDialogs";
 import { useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDisclosure } from "../widgets/PtDisclosure";
 import { PtDropdown } from "../widgets/PtDropdown";
-import { RigStereoPanel } from "./sourceImages/RigStereoPanel";
+import { RigStereoEditor } from "./sourceImages/RigStereoEditor";
 
 /**
  * Project Settings panel: the "'Align
@@ -38,54 +34,15 @@ import { RigStereoPanel } from "./sourceImages/RigStereoPanel";
  */
 export function ProjectSettingsPanel() {
   const tr = useTr();
-  const dialogs = useDialogs();
-  const { state, selectedImageIds, applyProjectState, setError } = useAppStore(
+  const { state, applyProjectState, setError } = useAppStore(
     useShallow((store) => ({
       state: store.projectState,
-      selectedImageIds: store.selectedImageIds,
       applyProjectState: store.applyProjectState,
       setError: store.setError,
     })),
   );
   const project = state?.project ?? null;
-
-  // Rig/stereo drafts — same shape as the Source Images disclosure that this
-  // extras section rehosts (content unchanged, IPC unchanged).
-  const rigKey = useSerializedDependency(project?.rig ?? null);
-  const stereoKey = useSerializedDependency(project?.stereo ?? null);
-  const [rigDraft, setRigDraft] = React.useState<ProjectRigV1 | null>(project?.rig ?? null);
-  const [stereoDraft, setStereoDraft] = React.useState<StereoSettingsV1 | null>(
-    project?.stereo ?? null,
-  );
-  const [rigInstanceIndex, setRigInstanceIndex] = React.useState(0);
   const [extrasOpen, setExtrasOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    setRigDraft(project?.rig ?? null);
-    setRigInstanceIndex(0);
-  }, [project?.rig, rigKey]);
-  React.useEffect(() => {
-    setStereoDraft(project?.stereo ?? null);
-  }, [project?.stereo, stereoKey]);
-
-  const requestSingleField = React.useCallback(
-    async (opts: { title: string; label: string; initialValue?: string; confirmText?: string }) => {
-      const values = await dialogs.form({
-        title: opts.title,
-        confirmText: opts.confirmText,
-        fields: [
-          {
-            id: "value",
-            label: opts.label,
-            type: "text",
-            initialValue: opts.initialValue ?? "",
-          },
-        ],
-      });
-      return values ? (values.value ?? "") : null;
-    },
-    [dialogs],
-  );
 
   if (!project || !state) {
     return <div className="pt-panel-empty">{tr("No project loaded.")}</div>;
@@ -353,20 +310,7 @@ export function ProjectSettingsPanel() {
         onToggle={setExtrasOpen}
         bodyClassName="pt-lens-extras-body"
       >
-        <RigStereoPanel
-          state={state}
-          selectedImageIds={selectedImageIds}
-          rigDraft={rigDraft}
-          setRigDraft={setRigDraft}
-          rigInstanceIndex={rigInstanceIndex}
-          setRigInstanceIndex={setRigInstanceIndex}
-          stereoDraft={stereoDraft}
-          setStereoDraft={setStereoDraft}
-          requestSingleField={requestSingleField}
-          onError={setError}
-          onUpdateState={applyProjectState}
-          tr={tr}
-        />
+        <RigStereoEditor state={state} />
       </PtDisclosure>
     </div>
   );

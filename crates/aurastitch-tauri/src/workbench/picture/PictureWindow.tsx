@@ -6,33 +6,44 @@ import { backendErrorText } from "../../app/jobTexts";
 import { useAppStore, useAppStoreApi } from "../../app/store";
 import type { ProjectStateResponse } from "../../app/types";
 import type { CommandActions } from "../../commands/types";
-import { helpIdForTab } from "../../help/registry";
 import type { I18nVars } from "../../i18n";
 import type { WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
 import { pathBaseName } from "../../lib/paths";
 import { appInvoke } from "../../runtime";
 import { useEditorCommits } from "../panoramaEditor/useEditorCommits";
 import type { PeEngine, StageFraming } from "../renderer/PeEngine";
-import { CpTableRow } from "../shell/CpTableRow";
 import { WindowLayer, type WindowLayerState } from "../shell/WindowLayer";
+import { ExportColumn } from "./export/ExportColumn";
 import { FrameColumn } from "./frame/FrameColumn";
+import { PickLayer } from "./groups/colour/PickLayer";
+import { endPick, usePickState } from "./groups/colour/pickState";
+import { GroupColumn, isSettingsGroup } from "./groups/GroupColumn";
+import { useProjectDefaults } from "./groups/useProjectDefaults";
 import { BackIcon, ChevronIcon, FolderIcon, WarnIcon } from "./icons";
 import { LegacyColumn } from "./LegacyColumn";
 import { MasksColumn } from "./masks/MasksColumn";
 import { MaskStage } from "./masks/MaskStage";
 import { useMaskState } from "./masks/maskState";
 import { useMaskedPhoto } from "./masks/useMaskedPhoto";
+import { NotesLayer } from "./notes/NotesLayer";
 import { AllPhotos } from "./photos/AllPhotos";
 import { PhotosColumn } from "./photos/PhotosColumn";
 import { PhotoTools } from "./photos/PhotoTools";
 import { PictureBar } from "./PictureBar";
 import { usePictureState } from "./pictureState";
+import { AllPoints } from "./points/AllPoints";
+import { PairView } from "./points/PairView";
+import { PointsColumn } from "./points/PointsColumn";
+import { PointsLayer } from "./points/PointsLayer";
+import { usePointsState } from "./points/pointsState";
+import { usePointsMode } from "./points/usePointsMode";
 import { rememberPicture } from "./recentPictures";
-import { BLEND_GROUPS, FRAME_GROUPS, GROUPS, openPanel } from "./registry";
+import { BLEND_GROUPS, FRAME_GROUPS, GROUPS, openPanel, POINTS_GROUPS } from "./registry";
 import { SeamLayer } from "./seams/SeamLayer";
 import { SeamsColumn } from "./seams/SeamsColumn";
 import { useSeamState } from "./seams/seamState";
 import { usePictureKeys } from "./shell/usePictureKeys";
+import { LiveTone } from "./stage/liveTone";
 import { LoosePhotos } from "./stage/LoosePhotos";
 import { drawMiniatures } from "./stage/miniatures";
 import { PictureStage } from "./stage/PictureStage";
@@ -41,7 +52,9 @@ import type { StageView } from "./stage/stageView";
 import { UnplacedPhotos } from "./stage/UnplacedPhotos";
 import { fitOfCrop, sameCrop, useFraming } from "./stage/useFraming";
 import { useRefit } from "./stage/useRefit";
+import { ViewMenu } from "./stage/ViewMenu";
 import { evenInsets } from "./stage/viewport";
+import { useViewState } from "./stage/viewState";
 import { StartScreen } from "./StartScreen";
 import { alignmentStatus } from "./status/alignmentStatus";
 import { AlignProgress } from "./status/AlignProgress";
@@ -68,7 +81,8 @@ export function PictureWindow(props: {
   enabledById: Record<string, boolean>;
   layout: WorkspaceLayoutV2;
   windows: WindowLayerState;
-  align: () => void;
+  align: () => Promise<boolean>;
+  alignFresh: () => void;
   cancelAlign: () => void;
   openProject: (path: string) => Promise<unknown> | unknown;
   helpLabel: (topic: string) => string;
@@ -87,14 +101,17 @@ export function PictureWindow(props: {
   const group = usePictureState((state) => state.group);
   const legacyTab = usePictureState((state) => state.legacyTab);
   const run = usePictureState((state) => state.run);
-  const pair = usePictureState((state) => state.pair);
   const allPhotos = usePictureState((state) => state.allPhotos);
   const { setMode, openGroup, closeGroup, setLegacyTab, setAllPhotos } = usePictureState.getState();
 
   const commits = useEditorCommits();
   const [engine, setEngine] = React.useState<PeEngine | null>(null);
   const [idle] = React.useState(() => new StageIdle());
+  const [tone] = React.useState(() => new LiveTone());
   const framing = useFraming(engine, commits);
+  const defaults = useProjectDefaults();
+  const picking = usePickState((state) => state.tool !== null);
+  const notes = useViewState((state) => state.notes);
 
   const status = React.useMemo(() => alignmentStatus(projectState), [projectState]);
   const photos = projectState?.project.images ?? [];
@@ -220,9 +237,23 @@ export function PictureWindow(props: {
       setMode("points");
       return;
     }
-    if (group !== null || allPhotos || mode === "seams" || mode === "masks") setMode("photos");
+    const hidden = group !== null || allPhotos || mode === "seams" || mode === "masks";
+    if (hidden || usePointsState.getState().pair || usePointsState.getState().table) {
+      setMode("photos");
+    }
     window.setTimeout(() => document.querySelector<HTMLElement>("[data-problem]")?.focus());
   };
+
+  const points = mode === "points" && group === null;
+  const match = usePointsMode({
+    projectState,
+    active: points,
+    busy,
+    commits,
+    align: props.align,
+    // The menu's table of points is part of the Points mode here.
+    tableToggle: layout.cp_table.open,
+  });
 
   usePictureKeys({
     view: photoView ?? engine,
@@ -232,8 +263,10 @@ export function PictureWindow(props: {
       if (!empty) toggleExport();
     },
     onCancel: props.cancelAlign,
+    onStepBack: endPick,
     onDeselect: () => {
       if (useSeamState.getState().close()) return true;
+      if (points && usePointsState.getState().close()) return true;
       // Masks are always those of a chosen photo.
       if (masks || store.getState().selectedImageIds.size === 0) return false;
       store.getState().setSelectedImageIds(new Set());
@@ -246,14 +279,22 @@ export function PictureWindow(props: {
     },
   });
 
+  const selectPhoto = (id: number, add: boolean) => {
+    const next = new Set(add ? selected : []);
+    if (selected.has(id) && (add || selected.size === 1)) next.delete(id);
+    else next.add(id);
+    store.getState().setSelectedImageIds(next);
+  };
   const addPhotos = () => void commandActions.images_add_dialog();
   const { panels, open: panel } = openPanel(mode, group, legacyTab);
   const seams = mode === "seams" && group === null;
   const frame = mode === "frame" && group === null;
   const table = photosMode && allPhotos && !busy;
   const beside = placed && !busy && status.unplaced.length > 0 && (frame || photosMode);
+  // What a colour or a transition does shows in the finished picture.
+  const finished = group === "colour" || group === "blending";
   const view =
-    frame || seams || masks
+    frame || seams || masks || finished
       ? beside
         ? FRAME_BESIDE
         : FRAME_VIEW
@@ -309,7 +350,6 @@ export function PictureWindow(props: {
             ) : null}
           </div>
         ) : null}
-        {panel && mode === "points" && group === null ? problem : null}
         {photosMode && table ? (
           <PhotoTools
             projectState={projectState}
@@ -333,16 +373,35 @@ export function PictureWindow(props: {
           </PhotosColumn>
         ) : panel ? (
           <LegacyColumn
-            key={panel === "control_points" ? pair?.join() : undefined}
             panels={panels}
             open={panel}
             commandActions={commandActions}
             helpLabel={props.helpLabel}
             onOpen={setLegacyTab}
           />
+        ) : group === "export" ? (
+          <ExportColumn
+            projectState={projectState}
+            commits={commits}
+            commandActions={commandActions}
+            included={status.included}
+            idle={idle}
+            onCleanCrop={() => framing.setFit("clean")}
+          />
         ) : (
-          <div className="pw-scroll">
-            {seams ? (
+          <div className="pw-scroll" key={group ?? "mode"}>
+            {isSettingsGroup(group) ? (
+              <GroupColumn
+                group={group}
+                projectState={projectState}
+                defaults={defaults}
+                status={status}
+                commits={commits}
+                tone={tone}
+                onAlign={props.align}
+                onAlignFresh={props.alignFresh}
+              />
+            ) : seams ? (
               <SeamsColumn
                 projectState={projectState}
                 commits={commits}
@@ -356,6 +415,18 @@ export function PictureWindow(props: {
                 current={status.current}
                 commits={commits}
               />
+            ) : points && match.list ? (
+              <>
+                {match.pair ? null : problem}
+                <PointsColumn
+                  projectState={projectState}
+                  status={status}
+                  list={match.list}
+                  actions={match.actions}
+                  pair={match.pair}
+                  selected={selected}
+                />
+              </>
             ) : (
               <>
                 {problem}
@@ -370,18 +441,24 @@ export function PictureWindow(props: {
                 />
               </>
             )}
-            <nav className="pw-sec pw-rows" aria-label={tr("More settings")}>
-              {(frame ? FRAME_GROUPS : BLEND_GROUPS).map((id) => {
-                const { icon: Icon, title: name } = GROUPS[id];
-                return (
-                  <button key={id} type="button" data-group={id} onClick={() => open(id)}>
-                    {Icon ? <Icon /> : null}
-                    <span>{tr(name)}</span>
-                    <ChevronIcon />
-                  </button>
-                );
-              })}
-            </nav>
+            {group ? null : (
+              <nav
+                className="pw-sec pw-rows"
+                aria-label={tr("More settings")}
+                hidden={match.pair !== null}
+              >
+                {(frame ? FRAME_GROUPS : points ? POINTS_GROUPS : BLEND_GROUPS).map((id) => {
+                  const { icon: Icon, title: name } = GROUPS[id];
+                  return (
+                    <button key={id} type="button" data-group={id} onClick={() => open(id)}>
+                      {Icon ? <Icon /> : null}
+                      <span>{tr(name)}</span>
+                      <ChevronIcon />
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
           </div>
         )}
       </aside>
@@ -459,13 +536,23 @@ export function PictureWindow(props: {
                 editable={frame && placed && !busy}
                 photosTool={photosMode && placed && !busy ? { onPick: pick } : null}
                 cropOnly={group === "export"}
-                dimmed={(seams || masks) && placed && !busy}
+                dimmed={(seams || masks || finished) && placed && !busy}
                 placed={status.current && !busy}
                 selected={group === "export" ? NOTHING : selected}
                 commits={commits}
                 framingActions={framing}
                 idle={idle}
+                tone={tone}
               >
+                {picking && engine ? <PickLayer engine={engine} commits={commits} /> : null}
+                {notes && engine && status.current && !busy && group !== "export" ? (
+                  <NotesLayer
+                    projectState={projectState}
+                    engine={engine}
+                    idle={idle}
+                    commits={commits}
+                  />
+                ) : null}
                 {seams && engine && status.current && !busy ? (
                   <SeamLayer
                     projectState={projectState}
@@ -474,7 +561,31 @@ export function PictureWindow(props: {
                     commits={commits}
                   />
                 ) : null}
+                {match.list && !match.pair && !match.table && engine && placed && !busy ? (
+                  <PointsLayer
+                    projectState={projectState}
+                    engine={engine}
+                    idle={idle}
+                    list={match.list}
+                    selected={selected}
+                    onSelect={selectPhoto}
+                  />
+                ) : null}
               </PictureStage>
+              {match.list && match.pair && !busy ? (
+                <PairView
+                  key={match.pair.join()}
+                  projectState={projectState}
+                  engine={engine}
+                  pair={match.pair}
+                  list={match.list}
+                  actions={match.actions}
+                  onView={setPhotoView}
+                />
+              ) : null}
+              {match.list && match.table && !busy ? (
+                <AllPoints projectState={projectState} list={match.list} actions={match.actions} />
+              ) : null}
               {masks && masked && !busy && !maskResult ? (
                 <MaskStage
                   key={masked.image.path}
@@ -508,6 +619,18 @@ export function PictureWindow(props: {
                   onClose={() => setAllPhotos(false)}
                 />
               ) : null}
+              {!table &&
+              status.current &&
+              !busy &&
+              group !== "export" &&
+              !(masks && !maskResult) ? (
+                <ViewMenu
+                  projectState={projectState}
+                  live={Boolean(engine?.renderer)}
+                  commits={commits}
+                  onDetail={() => commandActions.window_toggle("detail_viewer")}
+                />
+              ) : null}
               {busy ? <AlignProgress run={run} count={status.included} /> : null}
               {dropActive ? <div className="pw-dropping">{tr("Drop to add photos")}</div> : null}
             </div>
@@ -532,12 +655,6 @@ export function PictureWindow(props: {
               />
             </footer>
           )}
-          {layout.cp_table.open ? (
-            <CpTableRow
-              height={layout.cp_table.height_px}
-              onOpenHelp={() => commandActions.help_open(helpIdForTab("control_points"))}
-            />
-          ) : null}
         </main>
         {column}
         <WindowLayer

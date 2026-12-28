@@ -1,8 +1,10 @@
 /** The settings of the Masks mode. */
 
 import React from "react";
+import { useAppStore } from "../../../app/store";
 import type { ProjectStateResponse } from "../../../app/types";
 import { useTr } from "../../../i18n";
+import { appInvoke } from "../../../runtime";
 import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
 import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
 import { LiveSlider } from "../controls/LiveSlider";
@@ -27,6 +29,7 @@ export function MasksColumn(props: {
   const { project } = props.projectState;
   const { photometric, control_point_assistant: points } = project;
   const state = useMaskState();
+  const setError = useAppStore((store) => store.setError);
   const { set } = state;
   const { id } = photo;
   const { path } = photo.image;
@@ -63,7 +66,11 @@ export function MasksColumn(props: {
       defaultPath: `mask_${number}.png`,
       filters: [{ name: "PNG", extensions: ["png"] }],
     });
-    if (file) await commits.run("mask_save_png", { image_id: id, out_path: file });
+    if (!file) return;
+    // Writes a file and answers with its size, not with the project.
+    await appInvoke("mask_save_png", { image_id: id, out_path: file }).catch((error) =>
+      setError(String(error)),
+    );
   };
   const copy = async () => {
     if (await commits.run("mask_copy", { source_image_id: id })) set({ copied: id });

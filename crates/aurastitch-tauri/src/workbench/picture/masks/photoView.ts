@@ -55,6 +55,17 @@ export class PhotoView implements StageView {
     this.place();
   }
 
+  /** Puts a pixel of the photo in the middle of the stage. */
+  showAt(px: number, py: number, scale: number): void {
+    const { fit } = this;
+    const { width, height } = this.stage;
+    this.scale = Math.min(Math.max(MAX_SCALE, fit), Math.max(fit, scale));
+    this.fitted = false;
+    this.x = width / 2 - px * this.scale;
+    this.y = height / 2 - py * this.scale;
+    this.place();
+  }
+
   panBy(dx: number, dy: number): void {
     this.x -= dx;
     this.y -= dy;
@@ -77,4 +88,21 @@ export class PhotoView implements StageView {
     this.y = along(this.y, this.photo.height * this.scale, height);
     this.changed();
   }
+}
+
+/** The wheel zooms, two fingers on a trackpad move the photo. */
+export function followWheel(stage: HTMLElement, view: PhotoView): () => void {
+  const wheel = (event: WheelEvent) => {
+    event.preventDefault();
+    const lines = event.deltaMode === 1 ? 16 : 1;
+    const notch = event.deltaX === 0 && Math.abs(event.deltaY) >= 100;
+    if (event.ctrlKey || event.metaKey || notch || event.deltaMode === 1) {
+      const box = stage.getBoundingClientRect();
+      const speed = event.ctrlKey ? 0.01 : 0.002;
+      const step = Math.min(0.4, Math.max(-0.4, -event.deltaY * lines * speed));
+      view.zoomAt(event.clientX - box.left, event.clientY - box.top, Math.exp(step));
+    } else view.panBy(event.deltaX * lines, event.deltaY * lines);
+  };
+  stage.addEventListener("wheel", wheel, { passive: false });
+  return () => stage.removeEventListener("wheel", wheel);
 }

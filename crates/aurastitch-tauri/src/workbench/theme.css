@@ -3656,3 +3656,16 @@ td.pt-ip-cell .pt-ip-cell-text:not(.pt-ip-cell-disabled) {
     padding: 6px;
   }
 }
+
+.pt-crash {
+  height: 100vh;
+  overflow: auto;
+  padding: 32px;
+  background: var(--pt-bg-window);
+  color: var(--pt-fg);
+}
+.pt-crash pre {
+  margin: 16px 0;
+  white-space: pre-wrap;
+  color: var(--pt-fg-dim);
+}

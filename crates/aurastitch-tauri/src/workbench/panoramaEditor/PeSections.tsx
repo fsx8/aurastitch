@@ -6,13 +6,8 @@
  */
 
 import React from "react";
-import { useAppStore } from "../../app/store";
-import type {
-  ParallaxSettingsV1,
-  PhotometricSettingsV1,
-  ProjectImageV1,
-  ProjectStateResponse,
-} from "../../app/types";
+
+import type { PhotometricSettingsV1, ProjectImageV1, ProjectStateResponse } from "../../app/types";
 import { useTr } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { cn } from "../../lib/ui";
@@ -23,9 +18,7 @@ import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
 import { PtNumberField } from "../widgets/PtNumberField";
-import { DEFAULT_PARALLAX_SETTINGS, normalizeParallax } from "./inspection/parallax";
-import { ParallaxPanel } from "./inspection/ParallaxPanel";
-import { ParallaxRectDialog } from "./inspection/ParallaxRectDialog";
+import { ParallaxEditor } from "./inspection/ParallaxEditor";
 import { MaskingPeSection } from "./PeMaskingSection";
 import {
   fusionSectionEnabled,
@@ -742,58 +735,9 @@ export function AuraStitchSection(props: {
   onError: (message: string) => void;
 }) {
   const tr = useTr();
-  const simpleMode = useAppStore(
-    (store) =>
-      (store.projectState?.preferences?.ui_mode ?? store.prefsDraft?.ui_mode ?? "advanced") ===
-      "simple",
-  );
-  const project = props.projectState.project;
-  const parallax: ParallaxSettingsV1 = project.parallax ?? DEFAULT_PARALLAX_SETTINGS;
-  const [parallaxDraft, setParallaxDraft] = React.useState<ParallaxSettingsV1>(
-    normalizeParallax(parallax),
-  );
-  const parallaxKey = React.useMemo(() => JSON.stringify(parallax), [parallax]);
-  React.useEffect(() => {
-    setParallaxDraft(normalizeParallax(parallax));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parallaxKey]);
-  const [rectDialog, setRectDialog] = React.useState<{
-    planeIndex: number;
-    u0: string;
-    v0: string;
-    u1: string;
-    v1: string;
-  } | null>(null);
-
   return (
     <>
-      <ParallaxRectDialog
-        dialog={rectDialog}
-        parallaxDraft={parallaxDraft}
-        setParallaxDraft={setParallaxDraft}
-        setDialog={setRectDialog}
-        tr={tr}
-      />
-      <ParallaxPanel
-        simpleMode={simpleMode}
-        parallaxDraft={parallaxDraft}
-        setParallaxDraft={setParallaxDraft}
-        onOpenRectDialog={(planeIndex) =>
-          setRectDialog({ planeIndex, u0: "0.25", v0: "0.25", u1: "0.75", v1: "0.75" })
-        }
-        onSave={() => {
-          void (async () => {
-            try {
-              const state = await appInvoke<ProjectStateResponse>("project_set_parallax", {
-                parallax: normalizeParallax(parallaxDraft),
-              });
-              props.onApplyState(state);
-            } catch (error) {
-              props.onError(errorMessage(error));
-            }
-          })();
-        }}
-      />
+      <ParallaxEditor project={props.projectState.project} />
       <MaskingPeSection
         projectState={props.projectState}
         onApplyState={props.onApplyState}

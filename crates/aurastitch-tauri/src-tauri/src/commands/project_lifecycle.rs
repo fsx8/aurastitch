@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::ipc;
 use crate::paths;
 use crate::services::diag::diag_string;
+use crate::services::preview::session_project_dir;
 use crate::services::project::{load_global_camera_sensor_db, remap_project_indices};
 use crate::services::session::{
     apply_edit, autosave_path_for_project, blank_project, maybe_autosave, record_recent_path,
@@ -528,6 +529,32 @@ pub(crate) fn project_reorder_images(
     session_response(&state)
 }
 
+/// Copies the painted masks and seam marks of `project` from one project folder
+/// to another, under the same relative names.
+fn copy_project_assets(
+    project: &aurastitch_project::AuraProjectV1,
+    from_dir: &Path,
+    to_dir: &Path,
+) -> Result<(), String> {
+    let painted = project
+        .masks
+        .values()
+        .map(|mask| &mask.path)
+        .chain(project.seam_constraints.iter().map(|seam| &seam.layer.path));
+    for path in painted.filter(|path| path.is_relative()) {
+        let (from, to) = (from_dir.join(path), to_dir.join(path));
+        if from == to || !from.is_file() {
+            continue;
+        }
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("create {}: {e}", parent.display()))?;
+        }
+        std::fs::copy(&from, &to).map_err(|e| format!("copy {}: {e}", from.display()))?;
+    }
+    Ok(())
+}
+
 fn save_session_project(
     session: &mut crate::SessionState,
     project_path: &Path,
@@ -543,19 +570,17 @@ fn save_session_project(
     // paths resolve against the CURRENT project dir (Save As keeps them
     // relative to the old location), falling back to the save target for
     // the first save of an untitled session.
-    let refresh_dir = session
-        .project_path
-        .as_ref()
-        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-        .unwrap_or_else(|| {
-            project_path
-                .parent()
-                .map(|d| d.to_path_buf())
-                .unwrap_or_default()
-        });
-    let mut saved_project = session.project.clone();
-    aurastitch_project::refresh_image_hash_identities(&refresh_dir, &mut saved_project);
     let target_dir = project_path.parent().unwrap_or_else(|| Path::new("."));
+    let mut refresh_dir = session_project_dir(session);
+    let mut saved_project = session.project.clone();
+    if session.project_path.is_none() {
+        // What was painted before the first save moves next to the project.
+        // Older undo states keep pointing at where it was painted.
+        copy_project_assets(&saved_project, &refresh_dir, target_dir)?;
+        session.undo.rebase_asset_paths(&refresh_dir, target_dir);
+        refresh_dir = target_dir.to_path_buf();
+    }
+    aurastitch_project::refresh_image_hash_identities(&refresh_dir, &mut saved_project);
     aurastitch_project::rebase_project_asset_paths(&mut saved_project, &refresh_dir, target_dir);
     saved_project
         .save_json_with_options(project_path, options)
@@ -765,12 +790,8 @@ fn save_temporary_project_copy(
         .map_err(|e| e.to_string())?
         .into_temp_path();
     let mut copy = session.project.clone();
-    let source_dir = session
-        .project_path
-        .as_deref()
-        .and_then(Path::parent)
-        .unwrap_or_else(|| Path::new("."));
-    aurastitch_project::rebase_project_asset_paths(&mut copy, source_dir, dir);
+    let source_dir = session_project_dir(session);
+    aurastitch_project::rebase_project_asset_paths(&mut copy, &source_dir, dir);
     copy.save_json_with_options(
         &reserved,
         &aurastitch_project::project_fs::ProjectSaveOptions {
@@ -1075,13 +1096,7 @@ pub(crate) fn project_export_ptgui(
             .session
             .lock()
             .map_err(|_| "session lock poisoned".to_string())?;
-        let dir = session
-            .project_path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from("."));
-        (session.project.clone(), dir)
+        (session.project.clone(), session_project_dir(&session))
     };
     if project.camera_solution.is_none() {
         return Err("align the project before exporting it to PTGui".to_string());
@@ -1323,6 +1338,39 @@ mod tests {
         let prepared = prepare_images_for_import(vec![png.display().to_string()]).unwrap();
         apply_prepared_images_to_project(&mut project, prepared).unwrap();
         assert_eq!(project.images.len(), 1);
+    }
+
+    #[test]
+    fn what_was_painted_before_the_first_save_moves_with_the_project() {
+        let _env_guard = SAVE_TEST_ENV_LOCK.lock().unwrap();
+        let config_dir = tempfile::tempdir().unwrap();
+        std::env::set_var("AURASTITCH_CONFIG_DIR", config_dir.path());
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = crate::SessionState {
+            project_path: None,
+            project: crate::services::session::blank_project(),
+            editor_preview_mode: Default::default(),
+            dirty: true,
+            undo: Default::default(),
+            last_autosave_at: None,
+            last_autosave_bytes: None,
+        };
+        let png = dir.path().join("a.png");
+        crate::services::preview::write_png(&png, 4, 3, [0, 255, 0, 255]);
+        let prepared = prepare_images_for_import(vec![png.display().to_string()]).unwrap();
+        apply_prepared_images_to_project(&mut session.project, prepared).unwrap();
+        let painted_in = session_project_dir(&session);
+        assert_eq!(painted_in, config_dir.path());
+        let mask = aurastitch_core::render::MaskImage::new_empty(4, 3);
+        let mask = aurastitch_project::write_mask_asset_png(&painted_in, 0, "h", &mask).unwrap();
+        session.project.masks.insert(0, mask.clone());
+
+        let saved = dir.path().join("saved.json");
+        save_session_project(&mut session, &saved, &Default::default()).unwrap();
+        std::env::remove_var("AURASTITCH_CONFIG_DIR");
+
+        assert_eq!(session.project.masks[&0].path, mask.path);
+        assert!(dir.path().join(&mask.path).is_file());
     }
 
     /// `project_save` is now an async command whose body runs on

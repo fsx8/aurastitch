@@ -12,7 +12,8 @@ import type { JobSummary } from "../../../app/types";
 
 export const JOIN_MS = 500;
 
-export type RunReason = "photos" | "again" | "export";
+/** `anew` finds all points again. */
+export type RunReason = "photos" | "again" | "anew" | "export";
 
 export type RunState = {
   /** `waiting`: more photos may follow. `settling`: the job is done and the
@@ -33,7 +34,7 @@ export const IDLE_RUN: RunState = Object.freeze({
 
 export type AlignRunDeps = {
   /** Starts the job and answers with its id. */
-  start: () => Promise<string>;
+  start: (reason: RunReason) => Promise<string>;
   cancel: (jobId: string) => Promise<unknown>;
   /** Reads the project with the new positions. */
   refresh: () => Promise<unknown>;
@@ -121,7 +122,7 @@ export class AlignRun {
     this.set({ phase: "running", jobId: null, reason, failure: null });
     this.starting += 1;
     try {
-      const jobId = await this.deps.start().finally(() => {
+      const jobId = await this.deps.start(reason).finally(() => {
         this.starting -= 1;
       });
       if (turn === this.turn) this.set({ ...this.state, jobId });

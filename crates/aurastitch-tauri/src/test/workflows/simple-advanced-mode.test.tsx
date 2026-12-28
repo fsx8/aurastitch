@@ -199,6 +199,7 @@ function makeState(overrides: any = {}) {
 
   const basePreferences = {
     version: 1,
+    classic_window: true,
     ui_mode: "advanced",
     gpu_default: "if_available",
     gpu_device_id: null,
@@ -275,44 +276,16 @@ function makeState(overrides: any = {}) {
 
 beforeEach(() => {
   localStorage.clear();
+  // These tests are of the panels: the last start had them.
+  localStorage.setItem("aurastitch.pictureWindow", "0");
   const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
   invokeMock.mockReset();
 });
 
 describe("simple vs advanced mode parity", () => {
-  it("defaults to simple mode for new preferences", async () => {
-    const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
-    let currentState = makeState();
-    delete currentState.preferences;
-
-    invokeMock.mockImplementation((cmd: string, args?: any) => {
-      if (cmd === "project_get") return Promise.resolve(currentState);
-      if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);
-      if (cmd === "recipes_list_builtin") return Promise.resolve([]);
-      if (cmd === "project_list_recovery_points") return Promise.resolve([]);
-      if (cmd === "cache_stats")
-        return Promise.resolve({ cache_dir: "/tmp/cache", total_bytes: 0, bytes_by_namespace: {} });
-      if (cmd === "jobs_list") return Promise.resolve([]);
-      if (cmd === "settings_set_preferences") {
-        currentState = makeState({ ...currentState, preferences: args.preferences });
-        return Promise.resolve({ preferences: currentState.preferences });
-      }
-      return Promise.reject(new Error(`unexpected command ${cmd} args=${JSON.stringify(args)}`));
-    });
-
-    render(
-      <I18nProvider>
-        <App />
-      </I18nProvider>,
-    );
-
-    expect(await screen.findByLabelText("Switch to Simple mode")).toBeChecked();
-    expect(screen.queryByRole("button", { name: "Masks" })).not.toBeInTheDocument();
-  });
-
   it("persists ui mode and toggles advanced workflow tabs", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
-    let currentState = makeState({ preferences: { ui_mode: "simple" } });
+    let currentState = makeState({ preferences: { classic_window: true, ui_mode: "simple" } });
 
     invokeMock.mockImplementation((cmd: string, args?: any) => {
       if (cmd === "project_get") return Promise.resolve(currentState);
@@ -344,7 +317,9 @@ describe("simple vs advanced mode parity", () => {
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith(
         "settings_set_preferences",
-        expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "advanced" }) }),
+        expect.objectContaining({
+          preferences: expect.objectContaining({ classic_window: true, ui_mode: "advanced" }),
+        }),
       );
     });
 
@@ -372,14 +347,16 @@ describe("simple vs advanced mode parity", () => {
     });
     expect(invokeMock).toHaveBeenCalledWith(
       "settings_set_preferences",
-      expect.objectContaining({ preferences: expect.objectContaining({ ui_mode: "simple" }) }),
+      expect.objectContaining({
+        preferences: expect.objectContaining({ classic_window: true, ui_mode: "simple" }),
+      }),
     );
   });
 
   it("hides advanced source image controls in simple mode without mutating project state", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     let currentState = makeState({
-      preferences: { ui_mode: "simple" },
+      preferences: { classic_window: true, ui_mode: "simple" },
       project: {
         images: [
           {
@@ -499,7 +476,7 @@ describe("simple vs advanced mode parity", () => {
   it("keeps shortcuts functional after mode switches and gates the advanced photometric extras", async () => {
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     let currentState = makeState({
-      preferences: { ui_mode: "simple" },
+      preferences: { classic_window: true, ui_mode: "simple" },
       project: {
         output: { ldr_profile: "display_p3", hdr_profile: "linear_rec2020" },
         color_management: {

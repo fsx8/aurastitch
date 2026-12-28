@@ -14,6 +14,8 @@ export function usePictureKeys(args: {
   busy: boolean;
   onExport: () => void;
   onCancel: () => void;
+  /** Puts a tool away; true when there was one. */
+  onStepBack: () => boolean;
   onDeselect: () => boolean;
   /** Removes the selected photos; false when there are none to remove. */
   onRemove: () => boolean;
@@ -51,6 +53,7 @@ export function usePictureKeys(args: {
       let handled = true;
       if (event.key === "Escape") {
         if (busy) latest.current.onCancel();
+        else if (latest.current.onStepBack()) handled = true;
         else if (picture.group) picture.closeGroup();
         else if (picture.allPhotos) picture.setAllPhotos(false);
         else if (!latest.current.onDeselect()) handled = false;
@@ -70,7 +73,7 @@ export function usePictureKeys(args: {
         event.key === " " &&
         // The cursor of a mode has the focus after every click, too.
         (!target?.closest("button, a, input, select, [role=option]") ||
-          target.matches('[data-by="pointer"] > .pw-ring'))
+          target.matches('[data-by="pointer"] :is(.pw-ring, .pw-paircursor)'))
       ) {
         hold(true);
       } else handled = false;

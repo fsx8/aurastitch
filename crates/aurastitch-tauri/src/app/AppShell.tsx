@@ -154,7 +154,8 @@ export function AppShell({ launchContext = null }: AppShellProps) {
   });
 
   // The new main window: alignment by itself, and where commands open panels.
-  const pictureOn = effectivePreferences.picture_window;
+  // Unknown until the preferences are read; `useOpening` covers that moment.
+  const pictureOn = state !== null && !effectivePreferences.classic_window;
   const opening = useOpening(state !== null, pictureOn) && !error;
   const picture = usePictureShell({
     on: pictureOn,
@@ -459,6 +460,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
           layout={layout}
           windows={windows}
           align={picture.align}
+          alignFresh={picture.alignFresh}
           cancelAlign={picture.cancelAlign}
           openProject={openProjectByPath}
           helpLabel={helpLabel}

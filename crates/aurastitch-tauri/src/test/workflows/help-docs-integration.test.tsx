@@ -52,6 +52,7 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
     session_restore_enabled: true,
     preferences: {
       version: 1,
+      classic_window: true,
       ui_mode: "advanced",
       gpu_default: "if_available",
       gpu_device_id: null,

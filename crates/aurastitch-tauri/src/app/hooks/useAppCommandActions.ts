@@ -243,7 +243,8 @@ export function useAppCommandActions({
 
     function openHelpForTab(tab: string) {
       const normalized = normalizeUiTabId(tab);
-      openHelpId(helpIdForTab(normalized));
+      // The Picture window has one page of its own.
+      openHelpId(document.querySelector(".pw-root") ? "window.picture" : helpIdForTab(normalized));
     }
 
     function updateWindows(update: (layout: WorkspaceLayoutV2) => WorkspaceLayoutV2) {

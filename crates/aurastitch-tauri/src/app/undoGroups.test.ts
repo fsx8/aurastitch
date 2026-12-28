@@ -28,6 +28,12 @@ describe("undo groups", () => {
     expect(press(at(3, 4), 1)).toEqual(at(7, 0));
   });
 
+  it("goes on with a gesture that is not finished", () => {
+    rememberUndoGroup(at(3), at(5));
+    rememberUndoGroup(at(4), at(6));
+    expect(press(at(6), -1)).toEqual(at(3, 3));
+  });
+
   it("forgets a gesture that a new edit replaced", () => {
     rememberUndoGroup(at(3), at(5));
     press(at(5), -1);

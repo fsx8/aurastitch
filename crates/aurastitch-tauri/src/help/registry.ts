@@ -1,6 +1,7 @@
 import type { UiModeTabId } from "../uiMode";
 
 export type HelpId =
+  | "window.picture"
   | "tab.assistant"
   | "tab.batch_center"
   | "tab.batch_builder"
@@ -27,6 +28,7 @@ export type HelpTarget = {
 // Canonical help registry for major tabs/tools.
 // NOTE: `satisfies Record<...>` makes missing keys a build-time error.
 export const HELP_REGISTRY: Record<HelpId, HelpTarget> = {
+  "window.picture": { docPath: "docs/cookbook/main_window.md", title: "The main window" },
   "tab.assistant": {
     docPath: "docs/cookbook/assistant.md",
     title: "Project Assistant & Optimizer",

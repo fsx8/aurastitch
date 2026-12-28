@@ -121,6 +121,7 @@ function makeState(): ProjectStateResponse {
     preferences: {
       version: 1,
       language: "en",
+      classic_window: true,
       ui_mode: "advanced",
       gpu_default: "if_available",
       gpu_device_id: null,

@@ -117,7 +117,8 @@ commit functions now inside `PanoramaEditorWindow.tsx` move to
 `layout.cp_table`, the `panorama_editor` window entry, `StaleSolutionGate`
 (status line instead), `JobProgressDialog` for alignment (status line).
 
-**Switch:** `PreferencesV1.picture_window: bool`, serde default false, in
+**Switch:** `PreferencesV1.classic_window: bool`, serde default false (the
+Picture window), in
 `src-tauri/src/settings.rs` and `src/app/types/preferences.ts`; `AppShell`
 renders `PictureWindow` or `MainShell`, never both (both would set
 `window.__peEngine`). In the browser harness: `?window=picture`, with
@@ -374,6 +375,10 @@ strings and icons. `normalizeUiTabId` links (`?tab=`) map to a mode or group.
   table of section 3 checked row by row in the running app; the README picture
   can be made. Tests: everything, plus the app built and started on macOS and
   Linux (WebKit differs from the Chrome used in e2e).
+
+- First commit done. The native menu is built per window
+  (`app_runtime::build_app_menu`); `menuTree.ts` stays the menu of the panels.
+  The e2e specs of the panels stay on the panels until they are deleted.
 
 **8. A folder with several panoramas**
 Files: `picture/folder/`, `src-tauri/src/commands/batch_builder.rs`,

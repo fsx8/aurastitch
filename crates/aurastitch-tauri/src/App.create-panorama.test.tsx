@@ -133,7 +133,7 @@ describe("App Create Panorama panel (format audit)", () => {
         expect(args).toEqual({
           out_path: null,
           qtvr_legacy: true,
-          format: "png",
+          format: "jpeg",
           individual_layers: false,
           format_options: {
             jpeg_quality: 95,
@@ -175,7 +175,7 @@ describe("App Create Panorama panel (format audit)", () => {
     expect(invokeMock).toHaveBeenCalledWith("job_start_create", {
       out_path: null,
       qtvr_legacy: true,
-      format: "png",
+      format: "jpeg",
       individual_layers: true,
       format_options: {
         jpeg_quality: 95,
@@ -229,11 +229,13 @@ describe("App Create Panorama panel (format audit)", () => {
     // output.dither governs; the engine's format_options field is omitted).
     const dither = await screen.findByRole("combobox", { name: "Dithering:" });
     expect((dither as HTMLSelectElement).value).toBe("default");
-    expect(screen.getByText("8 bits/channel, PNG, sRGB")).toBeInTheDocument();
+    expect(screen.getByText("8 bits/channel, JPEG quality 95 (4:4:4), sRGB")).toBeInTheDocument();
 
     // An explicit choice updates the Settings summary…
     fireEvent.change(dither, { target: { value: "ordered" } });
-    expect(screen.getByText("8 bits/channel, PNG, sRGB, ordered dither")).toBeInTheDocument();
+    expect(
+      screen.getByText("8 bits/channel, JPEG quality 95 (4:4:4), sRGB, ordered dither"),
+    ).toBeInTheDocument();
 
     // …and rides the validated format_options intake on the create job.
     fireEvent.click(screen.getByRole("button", { name: "Create Panorama" }));

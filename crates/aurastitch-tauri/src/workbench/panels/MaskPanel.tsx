@@ -201,7 +201,10 @@ export function MaskPanel() {
       filters: [{ name: "PNG", extensions: ["png"] }],
     });
     if (!path) return;
-    await runMaskAction("mask_save_png", { image_id: selectedId, out_path: path });
+    // Writes a file and answers with its size, not with the project.
+    await appInvoke("mask_save_png", { image_id: selectedId, out_path: path }).catch((error) =>
+      setError(String(error)),
+    );
   };
 
   const onSetMaskBehavior = async (behavior: string) => {

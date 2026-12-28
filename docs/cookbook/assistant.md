@@ -1,5 +1,7 @@
 # Setup Workspace
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md).
+
 App version: 0.1.0
 
 The Setup workspace is the fastest guided entry into a typical stitch:

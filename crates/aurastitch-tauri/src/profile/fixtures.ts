@@ -511,7 +511,7 @@ function createLargeProjectState(): ProjectStateResponse {
       version: 1,
       language: "en",
       ui_mode: "advanced",
-      picture_window: false,
+      classic_window: true,
       theme: null,
       warning_acknowledgements: {},
       close_batch_stitcher_when_done: null,

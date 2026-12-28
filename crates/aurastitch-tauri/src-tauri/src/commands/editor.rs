@@ -14,6 +14,7 @@ use crate::services::dirs::resolved_cache_dir;
 use crate::services::framing::{FramePart, SolvedSet};
 use crate::services::preview::{
     detail_view_render_blocking, detail_view_render_inner, editor_render_preview_inner,
+    session_project_dir,
 };
 use crate::services::project::{
     alignment_cfg_from_project, apply_preview_preset, build_exclusion_rects_map, center_crop_rect,
@@ -733,11 +734,7 @@ pub(crate) async fn editor_reframe(
             .session
             .lock()
             .map_err(|_| "session lock poisoned".to_string())?;
-        let dir = session.project_path.as_deref().and_then(Path::parent);
-        (
-            session.project.clone(),
-            dir.unwrap_or(Path::new(".")).to_path_buf(),
-        )
+        (session.project.clone(), session_project_dir(&session))
     };
     let json = |editor: &aurastitch_core::panorama::EditorState| {
         serde_json::to_value(editor).map_err(|e| e.to_string())

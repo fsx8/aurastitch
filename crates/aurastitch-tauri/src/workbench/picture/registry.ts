@@ -45,26 +45,26 @@ export const MODES: readonly ModeEntry[] = [
     panels: [],
     replaces: ["source_images", "image_parameters"],
   },
-  { id: "points", title: k("Points"), icon: PointsIcon, panels: ["control_points"] },
+  { id: "points", title: k("Points"), icon: PointsIcon, panels: [] },
   { id: "seams", title: k("Seams"), icon: SeamsIcon, panels: [] },
   { id: "masks", title: k("Masks"), icon: MasksIcon, panels: [] },
 ];
 
 export const GROUPS: Record<PictureGroup, GroupEntry> = {
-  colour: { id: "colour", title: k("Colour and tone"), icon: ToneIcon, panels: ["exposure"] },
-  blending: { id: "blending", title: k("Blending"), icon: SeamsIcon, panels: ["exposure"] },
+  colour: { id: "colour", title: k("Colour and tone"), icon: ToneIcon, panels: [] },
+  blending: { id: "blending", title: k("Blending"), icon: SeamsIcon, panels: [] },
   alignment: {
     id: "alignment",
     title: k("Alignment"),
     icon: PointsIcon,
-    panels: ["optimizer", "project_settings"],
+    panels: [],
   },
-  lens: { id: "lens", title: k("Lens and camera"), icon: LensIcon, panels: ["lens_settings"] },
+  lens: { id: "lens", title: k("Lens and camera"), icon: LensIcon, panels: [] },
   export: {
     id: "export",
     title: k("Export"),
     icon: null,
-    panels: ["create_panorama", "preview", "metadata"],
+    panels: [],
   },
   batch: {
     id: "batch",
@@ -74,15 +74,30 @@ export const GROUPS: Record<PictureGroup, GroupEntry> = {
   },
 };
 
-/** The rows under the settings of Frame, and under those of Seams and Masks. */
+/** The rows under the settings of Frame, of Points, and of Seams and Masks. */
 export const FRAME_GROUPS: readonly PictureGroup[] = ["colour", "blending", "alignment", "lens"];
+export const POINTS_GROUPS: readonly PictureGroup[] = ["alignment"];
 export const BLEND_GROUPS: readonly PictureGroup[] = ["blending"];
 
 export type Place = { kind: "mode"; id: PictureMode } | { kind: "group"; id: PictureGroup };
 
+/** Old panels whose content has moved for good. */
+const MOVED: Partial<Record<UiModeTabId, Place>> = {
+  mask: { kind: "mode", id: "masks" },
+  control_points: { kind: "mode", id: "points" },
+  exposure: { kind: "group", id: "colour" },
+  optimizer: { kind: "group", id: "alignment" },
+  project_settings: { kind: "group", id: "alignment" },
+  lens_settings: { kind: "group", id: "lens" },
+  create_panorama: { kind: "group", id: "export" },
+  preview: { kind: "group", id: "export" },
+  metadata: { kind: "group", id: "export" },
+};
+
 /** Where the content of an old panel is found in this window. */
 export function placeForTab(tab: UiModeTabId): Place {
-  if (tab === "mask") return { kind: "mode", id: "masks" };
+  const moved = MOVED[tab];
+  if (moved) return moved;
   for (const mode of MODES) {
     if (mode.panels.includes(tab) || mode.replaces?.includes(tab))
       return { kind: "mode", id: mode.id };

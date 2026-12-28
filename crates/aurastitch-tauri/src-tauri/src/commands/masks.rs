@@ -26,7 +26,7 @@ use crate::ipc;
 use crate::paths;
 use crate::services::diag::diag_string;
 use crate::services::preview::{
-    encode_preview_frame_bytes, get_cached_artifacts, mask_overlay_png,
+    encode_preview_frame_bytes, get_cached_artifacts, mask_overlay_png, session_project_dir,
 };
 use crate::services::project::project_enabled_only_with_mapping;
 use crate::services::session::{
@@ -113,11 +113,7 @@ enum MaskImageSource {
 // Only resolve session-owned paths while holding the session lock. Decoding
 // and probing dimensions can then run independently of the session.
 fn mask_image_source(session: &SessionState, image_id: u32) -> Result<MaskImageSource, String> {
-    let project_dir = session
-        .project_path
-        .as_ref()
-        .and_then(|p| p.parent())
-        .unwrap_or_else(|| Path::new("."));
+    let project_dir = &session_project_dir(session);
     if let Some(m_ref) = session.project.masks.get(&image_id) {
         Ok(MaskImageSource::Mask(project_dir.join(&m_ref.path)))
     } else {
@@ -159,11 +155,7 @@ fn save_mask_image(
     image_id: u32,
     mask: &aurastitch_core::render::MaskImage,
 ) -> Result<(), String> {
-    let project_dir = session
-        .project_path
-        .as_ref()
-        .and_then(|p| p.parent())
-        .unwrap_or_else(|| Path::new("."));
+    let project_dir = &session_project_dir(session);
     let img_info = session
         .project
         .images

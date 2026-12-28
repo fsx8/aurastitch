@@ -7,16 +7,21 @@ export type PhotoPreview = { url: string; width: number; height: number };
 const KEEP = 6;
 const kept = new Map<string, Promise<PhotoPreview | null>>();
 
-export function loadPhotoPreview(path: string, id: number): Promise<PhotoPreview | null> {
-  const known = kept.get(path);
+export function loadPhotoPreview(
+  path: string,
+  id: number,
+  longestEdge = RASTER_PX,
+): Promise<PhotoPreview | null> {
+  const name = `${longestEdge}:${path}`;
+  const known = kept.get(name);
   if (known) {
-    kept.delete(path);
-    kept.set(path, known);
+    kept.delete(name);
+    kept.set(name, known);
     return known;
   }
   const job = appPreviewImage("load_image_preview_by_id", {
     image_id: id,
-    max_dimension: RASTER_PX,
+    max_dimension: longestEdge,
   })
     .then((image) => ({
       url: image.url,
@@ -24,10 +29,10 @@ export function loadPhotoPreview(path: string, id: number): Promise<PhotoPreview
       height: Number(image.original_height),
     }))
     .catch(() => {
-      kept.delete(path);
+      kept.delete(name);
       return null;
     });
-  kept.set(path, job);
+  kept.set(name, job);
   for (const [old, preview] of kept) {
     if (kept.size <= KEEP) break;
     kept.delete(old);

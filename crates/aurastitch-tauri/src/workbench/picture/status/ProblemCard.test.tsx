@@ -6,6 +6,7 @@ import type { UnplacedReason } from "../../../app/types/project";
 import { I18nProvider } from "../../../i18n";
 import { makeState } from "../../../test/appTestHarness";
 import { usePictureState } from "../pictureState";
+import { usePointsState } from "../points/pointsState";
 import { alignmentStatus } from "./alignmentStatus";
 import { searchCloser, useCloserSearch } from "./closerSearch";
 import { ProblemCard } from "./ProblemCard";
@@ -59,7 +60,8 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 afterEach(() => {
   invoke.mockReset();
   useCloserSearch.setState({ path: null, jobId: null, outcomes: {} });
-  usePictureState.setState({ mode: "frame", pair: null });
+  usePictureState.setState({ mode: "frame" });
+  usePointsState.setState({ pair: null });
 });
 
 describe("card for photos that do not connect", () => {
@@ -82,7 +84,8 @@ describe("card for photos that do not connect", () => {
     press("Leave photo 3 out");
     expect(onLeaveOut).toHaveBeenCalledWith([2]);
     press("Set matching points by hand");
-    expect(usePictureState.getState()).toMatchObject({ mode: "points", pair: [2, 1] });
+    expect(usePictureState.getState().mode).toBe("points");
+    expect(usePointsState.getState().pair).toEqual([1, 2]);
   });
 
   it("goes through several photos", () => {
@@ -139,7 +142,7 @@ describe("closer search", () => {
     expect(search.onNothing).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/found only 5 matches, with photo 4/)).toBeInTheDocument();
     press("Set matching points by hand");
-    expect(usePictureState.getState().pair).toEqual([2, 3]);
+    expect(usePointsState.getState().pair).toEqual([2, 3]);
   });
 
   it("reads the project when the photo connected", async () => {

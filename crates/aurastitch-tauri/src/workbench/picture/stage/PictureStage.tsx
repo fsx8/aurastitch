@@ -11,8 +11,11 @@ import type { PeEngine, StageFraming } from "../../renderer/PeEngine";
 import { outlineOf, PhotoMarks, type PhotoMarksHandle } from "../photos/PhotoMarks";
 import { loadPhotoThumb } from "../strip/usePhotoThumb";
 import { CropFrame, type CropFrameHandle } from "./CropFrame";
+import type { LiveTone } from "./liveTone";
 import type { StageIdle } from "./StageIdle";
 import type { Framing } from "./useFraming";
+import { useGridGaps } from "./useGridGaps";
+import { useViewState } from "./viewState";
 
 const OVERLAY = {
   plain: true,
@@ -45,6 +48,7 @@ export function PictureStage(props: {
   commits: EditorCommits;
   framingActions: Framing;
   idle: StageIdle;
+  tone: LiveTone;
   /** What a mode puts over the picture. */
   children?: React.ReactNode;
 }) {
@@ -52,6 +56,28 @@ export function PictureStage(props: {
   const { locale } = useI18n();
   const { commits, framingActions, idle, onEngine, photosTool, selected } = props;
   const extras = useRenderExtras(props.projectState);
+  const { project: shown } = props.projectState;
+  const hiddenPaths = useViewState((state) => state.hidden);
+  const hidden = React.useMemo(() => {
+    if (props.cropOnly || hiddenPaths.size === 0) return null;
+    const ids = shown.images.flatMap(({ id, image }) => (hiddenPaths.has(image.path) ? [id] : []));
+    return ids.length > 0 ? new Set(ids) : null;
+  }, [hiddenPaths, props.cropOnly, shown.images]);
+  const borders = useViewState((state) => state.borders) && props.placed && !props.cropOnly;
+  const gridMissing = useGridGaps(props.projectState, borders);
+  const { grid_enabled, grid_density, horizon_enabled } = shown.editor_ui.overlays;
+  const lines = props.placed && !props.cropOnly;
+  const overlay = React.useMemo(
+    () => ({
+      ...OVERLAY,
+      showGrid: lines && grid_enabled,
+      gridDensity: grid_density,
+      showHorizon: lines && horizon_enabled,
+      showOutlines: borders,
+      gridMissing,
+    }),
+    [borders, gridMissing, grid_density, grid_enabled, horizon_enabled, lines],
+  );
   const cropRef = React.useRef<CropFrameHandle | null>(null);
   const marksRef = React.useRef<PhotoMarksHandle | null>(null);
   const outlineRef = React.useRef<SVGPathElement | null>(null);
@@ -114,14 +140,16 @@ export function PictureStage(props: {
       <PeCanvas
         projectState={props.projectState}
         extras={extras}
-        displayMode="blended"
+        // Under a hidden photo the next one shows, not the hole it leaves.
+        displayMode={hidden ? "warped" : "blended"}
         exposureScale={1}
-        hiddenImageIds={null}
+        hiddenImageIds={hidden}
         tool={props.editable ? "frame" : photosTool ? "photos" : "look"}
-        overlay={OVERLAY}
+        overlay={overlay}
         cropEditable={false}
         framing={props.framing}
-        engineFrames={props.placed}
+        engineFrames={props.placed && !hidden}
+        connectDraft={props.tone.connect}
         onStageDraw={drawn}
         engineRef={onEngine}
         onPoseCommit={() => {}}

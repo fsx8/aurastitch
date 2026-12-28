@@ -112,6 +112,7 @@ function makeState(
     },
     recent_projects: [],
     preferences: {
+      classic_window: true,
       version: 1,
       gpu_default: "if_available",
       gpu_device_id: null,
@@ -131,6 +132,8 @@ function makeState(
 
 beforeEach(() => {
   localStorage.clear();
+  // These tests are of the panels: the last start had them.
+  localStorage.setItem("aurastitch.pictureWindow", "0");
 });
 
 describe("command palette + shortcuts", () => {

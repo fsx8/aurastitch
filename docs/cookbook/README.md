@@ -9,7 +9,8 @@ command line reference and the developer setup.
 
 ## Pages
 
-- [`assistant.md`](assistant.md) (Setup workspace)
+- [`main_window.md`](main_window.md) (The main window)
+- [`assistant.md`](assistant.md) (Old panels: Setup workspace)
 - [`source_images.md`](source_images.md) (Align workspace)
 - [`masks.md`](masks.md) (Masking tab)
 - [`patches.md`](patches.md) (Retouch tab)

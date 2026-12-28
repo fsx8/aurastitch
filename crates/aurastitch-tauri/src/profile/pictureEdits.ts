@@ -348,7 +348,7 @@ export function createPictureEdits(args: {
           const path = String(given.out_path);
           data.dialogs.files.set(path, png);
           data.dialogs.savedMasks.push({ image_id: id, out_path: path, png_base64: png });
-          return data.state;
+          return { path, width: 0, height: 0 };
         });
       case "project_set_cp_exclusion_rects":
         return setAreas(id, given.rects as Area[]);

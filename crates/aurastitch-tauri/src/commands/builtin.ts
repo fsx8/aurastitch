@@ -1,3 +1,5 @@
+import { usePictureState } from "../workbench/picture/pictureState";
+import { useViewState } from "../workbench/picture/stage/viewState";
 import type { Command, CommandContext } from "./types";
 
 const DETAIL_ZOOM_STEPS = [1, 2, 4, 8];
@@ -274,6 +276,34 @@ export function builtinCommands(): Command[] {
     category: "View",
     defaultShortcuts: ["Mod+B"],
     run: (ctx) => ctx.actions.sidebar_toggle(),
+  });
+
+  // The Picture window's View menu. Without that window they do nothing.
+  for (const [mode, title] of [
+    ["frame", "Go: Frame"],
+    ["photos", "Go: Photos"],
+    ["points", "Go: Points"],
+    ["seams", "Go: Seams"],
+    ["masks", "Go: Masks"],
+  ] as const) {
+    cmds.push({
+      id: `view.mode_${mode}`,
+      title,
+      category: "View",
+      run: () => usePictureState.getState().setMode(mode),
+    });
+  }
+  cmds.push({
+    id: "view.photo_borders",
+    title: "Borders of the photos",
+    category: "View",
+    run: () => useViewState.setState((state) => ({ borders: !state.borders })),
+  });
+  cmds.push({
+    id: "view.notes",
+    title: "Notes",
+    category: "View",
+    run: () => useViewState.setState((state) => ({ notes: !state.notes })),
   });
 
   cmds.push({

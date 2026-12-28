@@ -94,6 +94,7 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
     },
     recent_projects: [],
     preferences: {
+      classic_window: true,
       version: 1,
       gpu_default: "if_available",
       gpu_device_id: null,
@@ -112,6 +113,8 @@ function makeState(images: { path: string; enabled?: boolean }[] = []): ProjectS
 
 describe("smart masks UX", () => {
   it("renders Smart Mask Suggestions in the Panorama Editor window", async () => {
+    // This test is of the panels: the last start had them.
+    localStorage.setItem("aurastitch.pictureWindow", "0");
     const invokeMock = invoke as unknown as ReturnType<typeof vi.fn>;
     invokeMock.mockImplementation((cmd: string) => {
       if (cmd === "project_get")

@@ -31,6 +31,8 @@ export const invokeMock = invoke as unknown as Mock<(...args: any[]) => any>;
 beforeEach(() => {
   invokeMock.mockReset();
   localStorage.clear();
+  // These tests are of the panels: the last start had them.
+  localStorage.setItem("aurastitch.pictureWindow", "0");
 });
 
 export function renderApp() {
@@ -177,6 +179,7 @@ export function makeState(
     managed_defaults_warnings: [],
     preferences: {
       version: 1,
+      classic_window: true,
       ui_mode: "advanced",
       gpu_default: "if_available",
       gpu_device_id: null,

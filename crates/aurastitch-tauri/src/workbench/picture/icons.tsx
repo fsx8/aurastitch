@@ -33,6 +33,20 @@ export const PlusIcon = icon(<path d="M10 4v12M4 10h12" />);
 export const CloseIcon = icon(<path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />, 15);
 export const CheckIcon = icon(<path d="m4.5 10.5 3.5 3.5 7.5-8" />, 14);
 export const WarnIcon = icon(<path d="M10 5v6M10 14.4v.1" />, 14);
+export const EyeIcon = icon(
+  <>
+    <path d="M2.5 10S5.5 5 10 5s7.5 5 7.5 5-3 5-7.5 5S2.5 10 2.5 10Z" />
+    <circle cx="10" cy="10" r="2" />
+  </>,
+  16,
+);
+export const EyeOffIcon = icon(
+  <>
+    <path d="M2.5 10S5.5 5 10 5s7.5 5 7.5 5-3 5-7.5 5S2.5 10 2.5 10Z" />
+    <path d="m4.5 16 11-12" />
+  </>,
+  16,
+);
 export const FolderIcon = icon(
   <path d="M2.5 5.5a1 1 0 0 1 1-1H8l1.6 2h6.9a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z" />,
   15,

@@ -70,6 +70,10 @@ pub(crate) fn embedded_help_markdown(doc_path: &str) -> Option<&'static str> {
             env!("CARGO_MANIFEST_DIR"),
             "/../../../docs/cookbook/README.md"
         ))),
+        "docs/cookbook/main_window.md" => Some(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../docs/cookbook/main_window.md"
+        ))),
         "docs/cookbook/batch_center.md" => Some(include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../docs/cookbook/batch_center.md"

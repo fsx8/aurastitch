@@ -7,6 +7,7 @@ import { I18nProvider } from "../../../i18n";
 import { makeState } from "../../../test/appTestHarness";
 import { rotationMatrixFromYawPitchRollDeg } from "../../math/euler";
 import { usePictureState } from "../pictureState";
+import { usePointsState } from "../points/pointsState";
 import { AllPhotos } from "./AllPhotos";
 import { PhotosColumn } from "./PhotosColumn";
 import { PhotoTools } from "./PhotoTools";
@@ -87,7 +88,8 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePictureState.setState({ pair: null, mode: "photos", allPhotos: false });
+  usePointsState.setState({ pair: null });
+  usePictureState.setState({ mode: "photos", allPhotos: false });
 });
 
 describe("column of Photos", () => {
@@ -107,7 +109,8 @@ describe("column of Photos", () => {
   it("opens the points of a pair", async () => {
     show(project(), [1]);
     fireEvent.click(await screen.findByRole("button", { name: /Photo 1\s*3 points, 2\.0 px/ }));
-    expect(usePictureState.getState()).toMatchObject({ pair: [1, 0], mode: "points" });
+    expect(usePictureState.getState().mode).toBe("points");
+    expect(usePointsState.getState().pair).toEqual([0, 1]);
   });
 
   it("stores exposure and warmth of several photos in one step", () => {

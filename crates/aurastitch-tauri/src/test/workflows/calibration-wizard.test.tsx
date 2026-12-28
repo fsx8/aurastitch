@@ -104,6 +104,7 @@ function makeState(): any {
     recent_projects: [],
     preferences: {
       version: 1,
+      classic_window: true,
       ui_mode: "advanced",
       gpu_default: "if_available",
       gpu_device_id: null,

@@ -93,7 +93,7 @@ describe("App (shell / source images)", () => {
       expect(invokeMock).toHaveBeenCalledWith("job_start_create", {
         out_path: null,
         qtvr_legacy: false,
-        format: "png",
+        format: "jpeg",
         individual_layers: false,
         format_options: {
           jpeg_quality: 95,

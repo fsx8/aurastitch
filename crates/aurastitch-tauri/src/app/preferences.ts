@@ -11,7 +11,7 @@ function defaultPreferences(): PreferencesV1 {
     version: 1,
     language: "en",
     ui_mode: "simple",
-    picture_window: false,
+    classic_window: false,
     theme: null,
     warning_acknowledgements: {},
     close_batch_stitcher_when_done: null,
@@ -58,7 +58,7 @@ export function normalizePreferences(
           ? "advanced"
           : defaults.ui_mode,
     ),
-    picture_window: prefs?.picture_window === true,
+    classic_window: prefs?.classic_window === true,
     theme: normalizeThemePref(prefs?.theme),
     warning_acknowledgements: {
       ...(prefs?.warning_acknowledgements ?? {}),

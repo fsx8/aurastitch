@@ -445,7 +445,7 @@
 }
 .pw-unplaced {
   position: absolute;
-  top: 20px;
+  top: 52px; /* below the View button */
   right: 20px;
   display: flex;
   flex-direction: column;

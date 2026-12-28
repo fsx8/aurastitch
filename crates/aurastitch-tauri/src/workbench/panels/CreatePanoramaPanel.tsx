@@ -3,7 +3,7 @@ import { useAppStore } from "../../app/store";
 import type { PreferencesV1, ProjectStateResponse } from "../../app/types";
 import { k, useTr } from "../../i18n";
 import { appInvoke } from "../../runtime";
-import { pickSaveFile } from "../../tauriDialogs";
+import { LDR_COLORSPACE_OPTIONS, pickOutputFile } from "../picture/export/output";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -168,16 +168,6 @@ export function formatSettingsSummary(
   }
 }
 
-const LDR_COLORSPACE_OPTIONS = [
-  // k() markers: rendered through tr(option.label) — see the format entries.
-  { value: "srgb", label: k("sRGB IEC61966-2.1") },
-  { value: "display_p3", label: k("Display P3") },
-  { value: "rec2020", label: k("Rec. 2020") },
-  { value: "aces_cg", label: k("ACEScg (AP1, linear)") },
-  { value: "aces2065_1", label: k("ACES2065-1 (AP0, linear)") },
-  { value: "linear", label: k("Linear (scene-referred)") },
-];
-
 /** The Create panel's GPU note used to render the raw enum ("if_available");
  * map it to the same user-facing wording the Preferences dropdown uses.
  * k()-marked so the render site's tr() picks up the
@@ -286,31 +276,7 @@ export function CreatePanoramaPanel(props: {
     try {
       // Picker follows the selected main-output format; the backend
       // normalizes the extension to the canonical one anyway.
-      const filterByFormat: Record<CreateFormat, { name: string; extensions: string[] }> = {
-        png: { name: "PNG image", extensions: ["png"] },
-        png16: { name: "PNG image (16-bit)", extensions: ["png"] },
-        jpeg: { name: "JPEG image", extensions: ["jpg", "jpeg"] },
-        tiff: { name: "TIFF image", extensions: ["tif", "tiff"] },
-        exr: { name: "OpenEXR image", extensions: ["exr"] },
-        jxl: { name: "JPEG XL image", extensions: ["jxl"] },
-        jxl16: { name: "JPEG XL image (16-bit)", extensions: ["jxl"] },
-        jp2: { name: "JPEG 2000 image", extensions: ["jp2"] },
-        psd: { name: "Photoshop document", extensions: ["psd"] },
-        psb: { name: "Photoshop large document", extensions: ["psb"] },
-      };
-      const picked = await pickSaveFile({
-        title: tr("Output file"),
-        defaultPath: `panorama.${
-          exportFormat === "jpeg"
-            ? "jpg"
-            : exportFormat === "png16"
-              ? "png"
-              : exportFormat === "jxl16"
-                ? "jxl"
-                : exportFormat
-        }`,
-        filters: [filterByFormat[exportFormat]],
-      });
+      const picked = await pickOutputFile(exportFormat, tr("Output file"));
       if (picked) setExportOutPath(picked);
     } catch (error) {
       setError(String(error));

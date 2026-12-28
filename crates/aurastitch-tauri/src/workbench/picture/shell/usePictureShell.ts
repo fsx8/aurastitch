@@ -44,11 +44,12 @@ export function usePictureShell(args: {
   React.useEffect(() => {
     if (!on) return;
     const run = new AlignRun({
-      start: () => {
+      start: (reason) => {
         const { dualFisheye, fisheyeModel } = store.getState();
         return appInvoke<string>("job_start_align", {
           dual_fisheye: dualFisheye,
           fisheye_model: dualFisheye ? fisheyeModel : null,
+          ...(reason === "anew" ? { fresh: true } : {}),
         });
       },
       cancel: (jobId) => appInvoke("job_cancel", { job_id: jobId }),
@@ -141,8 +142,14 @@ export function usePictureShell(args: {
     [on, setTab],
   );
 
-  const align = React.useCallback(() => void runRef.current?.alignNow("again"), []);
+  /** True when the project has the new positions. */
+  const align = React.useCallback(async (): Promise<boolean> => {
+    // The change just before belongs to the run; it must not cancel it.
+    lastKey.current = projectKey(store.getState().projectState);
+    return (await runRef.current?.alignNow("again")) ?? false;
+  }, [store]);
+  const alignFresh = React.useCallback(() => void runRef.current?.alignNow("anew"), []);
   const cancelAlign = React.useCallback(() => runRef.current?.cancel(), []);
 
-  return { addPolicyRef, gateRef, openTab, align, cancelAlign };
+  return { addPolicyRef, gateRef, openTab, align, alignFresh, cancelAlign };
 }

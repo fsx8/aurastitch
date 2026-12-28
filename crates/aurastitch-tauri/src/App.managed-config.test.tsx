@@ -92,7 +92,7 @@ describe("App (managed config + legacy QTVR)", () => {
       expect(invokeMock).toHaveBeenCalledWith("job_start_create", {
         out_path: null,
         qtvr_legacy: true,
-        format: "png",
+        format: "jpeg",
         individual_layers: false,
         format_options: {
           jpeg_quality: 95,

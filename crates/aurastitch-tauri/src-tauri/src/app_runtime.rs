@@ -1,6 +1,8 @@
 use std::sync::{Arc, Mutex};
 
-use tauri::menu::{AboutMetadata, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+use tauri::menu::{
+    AboutMetadata, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
+};
 use tauri::{Emitter, Manager as _};
 
 /// Opens the main window in the theme of the preferences. The window shows
@@ -61,7 +63,10 @@ fn open_main_window(
 /// command-level `isEnabled` gates execute (a disabled command silently
 /// no-ops), mirroring desktop menu conventions; the browser-mock bar greys
 /// entries instead (MenuBar.tsx).
-fn build_app_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+pub(crate) fn build_app_menu<M: tauri::Manager<tauri::Wry>>(
+    app: &M,
+    classic: bool,
+) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     let item = |id: &str,
                 label: &str,
                 accelerator: Option<&str>|
@@ -427,16 +432,96 @@ fn build_app_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .item(&item("cmd/tools.about", "About AuraStitch", None)?)
         .build()?;
 
+    if classic {
+        return MenuBuilder::new(app)
+            .items(&[
+                &app_menu,
+                &file_menu,
+                &edit_menu,
+                &view_menu,
+                &images_menu,
+                &control_points_menu,
+                &project_menu,
+                &tools_menu,
+                &window_menu,
+                &help_menu,
+            ])
+            .build();
+    }
+
+    // The Picture window: its modes in View, the image and project commands in
+    // Photos and Points, and only windows that it has in Tools.
+    let mut view = SubmenuBuilder::new(app, "View");
+    for (id, title) in [
+        ("frame", "Frame"),
+        ("photos", "Photos"),
+        ("points", "Points"),
+        ("seams", "Seams"),
+        ("masks", "Masks"),
+    ] {
+        view = view.item(&item(&format!("cmd/view.mode_{id}"), title, None)?);
+    }
+    let view = view
+        .separator()
+        .item(&item(
+            "cmd/view.photo_borders",
+            "Borders of the Photos",
+            None,
+        )?)
+        .item(&item("cmd/view.notes", "Notes", None)?)
+        .separator()
+        .fullscreen()
+        .build()?;
+    images_menu.set_text("Photos")?;
+    images_menu.append(&PredefinedMenuItem::separator(app)?)?;
+    images_menu.append(&item(
+        "cmd/workflow.align",
+        "Align Images",
+        Some("CmdOrCtrl+Shift+A"),
+    )?)?;
+    images_menu.append(&item(
+        "cmd/project.initialize_and_optimize",
+        "Align Everything Anew",
+        None,
+    )?)?;
+    control_points_menu.set_text("Points")?;
+    let tools = SubmenuBuilder::new(app, "Tools")
+        .item(&open_folder_menu)
+        .separator()
+        .item(&item("cmd/windows.detail_viewer", "Detail Viewer", None)?)
+        .item(&item("cmd/view.batch_stitcher", "Batch Stitcher", None)?)
+        .item(&item("cmd/tools.batch_builder", "Batch Builder…", None)?)
+        .item(&item(
+            "cmd/project.save_and_send_to_batch_stitcher",
+            "Save and Send to Batch Stitcher",
+            None,
+        )?)
+        .item(&item(
+            "cmd/project.send_temporary_copy",
+            "Send Temporary Copy to Batch Stitcher",
+            None,
+        )?)
+        .separator()
+        .item(&item("cmd/lens.database_dialog", "Lens Database", None)?)
+        .item(&item("cmd/tools.camera_database", "Camera Database", None)?)
+        .separator()
+        .item(&aurastitch_menu)
+        .separator()
+        .item(&item(
+            "cmd/view.toggle_preferences",
+            "Preferences…",
+            Some("CmdOrCtrl+,"),
+        )?)
+        .build()?;
     MenuBuilder::new(app)
         .items(&[
             &app_menu,
             &file_menu,
             &edit_menu,
-            &view_menu,
+            &view,
             &images_menu,
             &control_points_menu,
-            &project_menu,
-            &tools_menu,
+            &tools,
             &window_menu,
             &help_menu,
         ])
@@ -577,10 +662,11 @@ pub fn run() {
     );
 
     let theme = settings.preferences.theme;
+    let classic = settings.preferences.classic_window;
 
     let app = tauri::Builder::default()
         .setup(move |app| {
-            app.set_menu(build_app_menu(app)?)?;
+            app.set_menu(build_app_menu(app, classic)?)?;
 
             // The standalone viewer loads its panorama/bundle inputs through the
             // asset protocol (convertFileSrc). The static scope in

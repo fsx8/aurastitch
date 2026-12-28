@@ -281,10 +281,10 @@ pub struct PreferencesV1 {
     pub language: String,
     #[serde(default)]
     pub ui_mode: UiMode,
-    /// The new main window in place of the panels. Off until it can do
-    /// everything the panels do.
+    /// The panels of the old main window in place of the Picture window. Off
+    /// unless chosen in Preferences.
     #[serde(default)]
-    pub picture_window: bool,
+    pub classic_window: bool,
     /// UI theme; unset follows the system.
     #[serde(default)]
     pub theme: Option<ThemePrefV1>,
@@ -357,7 +357,7 @@ impl Default for PreferencesV1 {
             version: 1,
             language: default_language(),
             ui_mode: Default::default(),
-            picture_window: false,
+            classic_window: false,
             theme: None,
             warning_acknowledgements: BTreeMap::new(),
             close_batch_stitcher_when_done: None,
@@ -806,7 +806,7 @@ mod tests {
         let mut settings: UserSettingsV1 = serde_json::from_value(raw.clone()).unwrap();
         apply_legacy_preferences_compat(&raw, &mut settings);
         assert!(matches!(settings.preferences.ui_mode, UiMode::Advanced));
-        assert!(!settings.preferences.picture_window);
+        assert!(!settings.preferences.classic_window);
     }
 
     #[test]

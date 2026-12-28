@@ -5,6 +5,7 @@ import "./styles.css";
 // Token + widget layer: loaded after the DaisyUI base so the
 // .pt-* rules win where both target the same elements.
 import "./workbench/theme.css";
+import { CrashScreen } from "./app/CrashScreen";
 import { I18nProvider, normalizeLocale, useI18n } from "./i18n";
 import { appInvoke, hasDesktopRuntime } from "./runtime";
 import { applyStartTheme } from "./theme";
@@ -147,7 +148,9 @@ async function bootstrap() {
     <React.StrictMode>
       <I18nProvider>
         <LocaleLoader />
-        <BootstrapApp />
+        <CrashScreen>
+          <BootstrapApp />
+        </CrashScreen>
       </I18nProvider>
     </React.StrictMode>,
   );

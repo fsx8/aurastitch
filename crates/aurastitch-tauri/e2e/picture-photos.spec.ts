@@ -34,7 +34,9 @@ test("a loose photo gets points by hand after a search without a match", async (
   await expect(card(page)).toContainText("found only 5 matches, with photo 3");
   await card(page).getByRole("button", { name: "Set matching points by hand" }).click();
   await expect(page.getByRole("radio", { name: "Points", exact: true })).toBeChecked();
-  await expect(page.getByRole("heading", { name: "Control Points" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^Photos \d+ and 4$|^Photos 4 and \d+$/ }),
+  ).toBeVisible();
 });
 
 test("a loose photo can be left out, and Export says so", async ({ page }) => {

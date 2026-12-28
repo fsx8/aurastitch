@@ -1,5 +1,7 @@
 # Align Workspace
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md).
+
 App version: 0.1.0
 
 The Align workspace manages project inputs and grouping rules across setup and alignment.

@@ -22,6 +22,7 @@ import { BACKEND_TEXTS } from "../app/jobTexts";
 import type { JobSummary, ProjectStateResponse } from "../app/types";
 import type { CameraPoseV1, UnplacedReason } from "../app/types/project";
 import { rotationMatrixFromYawPitchRollDeg } from "../workbench/math/euler";
+import { kelvinToRgbGains } from "../workbench/panoramaEditor/photometricPreview";
 import { usePictureState } from "../workbench/picture/pictureState";
 import { rememberPicture } from "../workbench/picture/recentPictures";
 import { GROUPS, MODES } from "../workbench/picture/registry";
@@ -41,6 +42,8 @@ import {
 } from "../workbench/renderer/math/projections";
 import { clone } from "./fixtures";
 import { createPictureEdits, walker } from "./pictureEdits";
+import { createPicturePoints } from "./picturePoints";
+import { createPictureSettings, newProjectSettings } from "./pictureSettings";
 import type { MutableProfileData } from "./types";
 
 const PHOTO = { width: 6000, height: 4000 };
@@ -89,27 +92,11 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
     id: index,
     image: { path: pathOf(index) },
     enabled: true,
+    lens_group_id: "lens-1",
+    bracket_id: null,
     exposure_gain_rgb: null,
   });
   const allPhotos = Array.from({ length: count }, (_, index) => photo(index));
-  /** Matches between neighbours; a loose photo has none. */
-  const points = {
-    version: 1,
-    points: allPhotos.flatMap(({ id }) =>
-      [id + 1, id + Math.ceil(count / 2)]
-        .filter((other) => other < count && !loose.includes(id + 1) && !loose.includes(other + 1))
-        .flatMap((other) =>
-          Array.from({ length: 24 + ((id * 7 + other * 5) % 19) }, (_, n) => ({
-            id: `auto_${id}_${other}_${n}`,
-            image_i: id,
-            image_j: other,
-            point_i: [3300 + ((n * 977) % 2500), 300 + ((n * 613) % 3300)],
-            point_j: [200 + ((n * 977) % 2500), 300 + ((n * 613) % 3300)],
-            enabled: true,
-          })),
-        ),
-    ),
-  };
   data.state = {
     ...data.state,
     project_path: scene === "finished" || scene === "problem" ? "/profile/Quiet coast.json" : null,
@@ -117,7 +104,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
     undo: { can_undo: false, can_redo: false, undo_len: 0, redo_len: 0 },
     preferences: {
       ...data.state.preferences,
-      picture_window: true,
+      classic_window: false,
       language: params.get("language") ?? "en",
     } as never,
     recent_projects: ["Quiet coast", "Evening hills", "Far islands", "Harbour morning"].map(
@@ -127,6 +114,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
       ...data.state.project,
       images: scene === "start" ? [] : allPhotos,
       camera_solution: null,
+      control_points: null,
       control_point_assistant: {
         exclude_from_mask_red: false,
         mask_red_threshold: 128,
@@ -135,17 +123,16 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         sensitivity_preset: "default",
         generator_plugin: null,
       },
-      photometric: {
-        ...data.state.project.photometric,
-        wb_kelvin: 0,
-        seam: params.get("seams") === "off" ? "off" : "on",
-      },
-      control_points: clone(points) as never,
+      ...newProjectSettings(data.state.project),
       metadata_placement: { ...data.state.project.metadata_placement!, images: {} },
     },
   };
+  const settings = createPictureSettings(data);
+  if (params.get("seams") === "off") data.state.project.photometric.seam = "off";
   data.jobs = [];
   data.dialogs.nextOpen = allPhotos.map((entry) => entry.image.path);
+
+  const points = createPicturePoints({ data, sceneOf });
 
   /** What a finished alignment leaves in the project. */
   const align = () => {
@@ -173,6 +160,8 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
       },
     };
     if (first) solved.editor = frameOf(solved);
+    solved.control_points ??= { version: 1, points: points.matched(solved) };
+    solved.camera_solution.mean_reprojection_error_px = points.meanError(solved);
     data.state = {
       ...data.state,
       project: solved,
@@ -291,26 +280,6 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         return paintResult(data.state.project, count, people ? edits.photoAt : null);
       case "job_start_align":
         return startAlign();
-      case "cp_list": {
-        const wanted = [args.image_i, args.image_j].filter((id) => id != null).map(Number);
-        const list = data.state.project.control_points?.points ?? [];
-        return {
-          solution_available: data.state.project.camera_solution !== null,
-          points: list.flatMap((point, index) =>
-            "image_i" in point && wanted.every((id) => id === point.image_i || id === point.image_j)
-              ? [
-                  {
-                    ...clone(point),
-                    index,
-                    weight: point.weight ?? 1,
-                    kind: "normal",
-                    error_px: 0.6 + ((index * 37) % 23) / 10,
-                  },
-                ]
-              : [],
-          ),
-        };
-      }
       case "image_dimensions":
         return PHOTO;
       case "job_start_closer_search": {
@@ -363,7 +332,7 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
         return state();
       }
       default:
-        return edits.run(cmd, args);
+        return points.run(cmd, args) ?? settings(cmd, args) ?? edits.run(cmd, args);
     }
   };
   /** The project as the app sees it, with the counts of the real history. */
@@ -638,7 +607,21 @@ function paintResult(
     (px, py) => direction(crop.x + px / scale - 0.5, crop.y + py / scale - 0.5),
     photo ? { photo: (px, py) => photo(crop.x + px / scale, crop.y + py / scale), count } : null,
   );
+  whiteBalance(canvas, project);
   return { png_base64: pngOf(canvas), width, height, warnings: [] };
+}
+
+/** The engine works in linear light; for a mock its curve is close enough. */
+function whiteBalance(canvas: HTMLCanvasElement, project: ProjectStateResponse["project"]): void {
+  const { wb_kelvin, wb_tint } = project.photometric;
+  const context = canvas.getContext("2d");
+  if (!context || (wb_kelvin === 0 && wb_tint === 0)) return;
+  const gains = kelvinToRgbGains(wb_kelvin, wb_tint).map((gain) => gain ** (1 / 2.2));
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let at = 0; at < image.data.length; at += 1) {
+    if (at % 4 < 3) image.data[at] *= gains[at % 4];
+  }
+  context.putImageData(image, 0, 0);
 }
 
 function paintRecent(kind: number): string {

@@ -141,7 +141,7 @@ describe("browser mock dialog fakes", () => {
     expect(ipcHandler?.("dialog_save_file", { title: "Save mask PNG" })).toBe("/tmp/e2e-mask.png");
     expect(
       ipcHandler?.("mask_save_png", { image_id: 0, out_path: "/tmp/e2e-mask.png" }),
-    ).toMatchObject({ dirty: true });
+    ).toMatchObject({ path: "/tmp/e2e-mask.png" });
 
     expect(fake.savedMasks).toHaveLength(1);
     expect(fake.savedMasks[0]).toMatchObject({ image_id: 0, out_path: "/tmp/e2e-mask.png" });

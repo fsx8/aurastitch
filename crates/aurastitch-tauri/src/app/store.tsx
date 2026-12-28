@@ -10,6 +10,7 @@ import {
 } from "../shortcuts/keymap";
 import type { UiModeTabId } from "../uiMode";
 import { AURA_DIALOG_IDS, type AuraDialogId } from "../workbench/shell/auraDialogs";
+import { loadExportChoice, saveExportChoice } from "./exportPreference";
 import { normalizePreferences } from "./preferences";
 import type {
   BatchListDetailResponse,
@@ -211,7 +212,7 @@ export type AppStoreActions = {
 export type AppStore = AppStoreState & AppStoreActions;
 export type AppStoreApi = StoreApi<AppStore>;
 
-function createAppStore() {
+export function createAppStore() {
   return createStore<AppStore>()((set) => ({
     projectState: null,
     error: null,
@@ -230,15 +231,7 @@ function createAppStore() {
     selectedImageIds: new Set<number>(),
     exportOutPath: "",
     exportLegacyQtvr: false,
-    exportFormat: "png",
-    exportIndividualLayers: false,
-    exportFormatOptions: {
-      jpegQuality: 95,
-      jpegChroma: "444",
-      tiffBitDepth: 8,
-      tiffCompression: "zip",
-      dither: "default",
-    },
+    ...loadExportChoice(),
     sourceImagesView: "list",
     metadataFixPath: "",
     metadataFixPreview: null,
@@ -335,9 +328,18 @@ function createAppStore() {
     setExportOutPath: (exportOutPath) => set({ exportOutPath }),
     setExportLegacyQtvr: (value) =>
       set((store) => ({ exportLegacyQtvr: resolveUpdater(value, store.exportLegacyQtvr) })),
-    setExportFormat: (exportFormat) => set({ exportFormat }),
-    setExportIndividualLayers: (exportIndividualLayers) => set({ exportIndividualLayers }),
-    setExportFormatOptions: (exportFormatOptions) => set({ exportFormatOptions }),
+    setExportFormat: (exportFormat) => {
+      saveExportChoice({ exportFormat });
+      set({ exportFormat });
+    },
+    setExportIndividualLayers: (exportIndividualLayers) => {
+      saveExportChoice({ exportIndividualLayers });
+      set({ exportIndividualLayers });
+    },
+    setExportFormatOptions: (exportFormatOptions) => {
+      saveExportChoice({ exportFormatOptions });
+      set({ exportFormatOptions });
+    },
     setSourceImagesView: (sourceImagesView) => set({ sourceImagesView }),
     setMetadataFixPath: (value) =>
       set((store) => ({ metadataFixPath: resolveUpdater(value, store.metadataFixPath) })),

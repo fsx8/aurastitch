@@ -7,7 +7,7 @@ import type { ProjectStateResponse } from "../../../app/types";
 import type { UnplacedReason } from "../../../app/types/project";
 import { k, type TranslateFn, useTr } from "../../../i18n";
 import { WarnIcon } from "../icons";
-import { usePictureState } from "../pictureState";
+import { likelyPartner, showPair } from "../points/pointsState";
 import type { AlignmentStatus } from "./alignmentStatus";
 import { cancelCloserSearch, type SearchOutcome, useCloserSearch } from "./closerSearch";
 
@@ -47,7 +47,6 @@ function Card(props: { title: string; children: React.ReactNode }) {
 
 function Failure(props: { project: Project; failure: string; onAlign: () => void }) {
   const tr = useTr();
-  const openPair = usePictureState((state) => state.openPair);
   const [first, second] = props.project.images.filter((photo) => photo.enabled || photo.unplaced);
   return (
     <Card title={tr("The photos could not be lined up")}>
@@ -60,7 +59,7 @@ function Failure(props: { project: Project; failure: string; onAlign: () => void
         {tr("Try again")}
       </button>
       {first && second ? (
-        <button type="button" className="pw-btn" onClick={() => openPair([first.id, second.id])}>
+        <button type="button" className="pw-btn" onClick={() => showPair(first.id, second.id)}>
           {tr("Set matching points by hand")}
         </button>
       ) : null}
@@ -83,7 +82,6 @@ function LooseCard(props: {
   const { path } = project.images[number - 1].image;
   const searching = useCloserSearch((state) => state.path);
   const outcome = useCloserSearch((state) => state.outcomes[path]);
-  const openPair = usePictureState((state) => state.openPair);
   const here = searching === path;
   const own = ownPoints(project, loose.id);
   const byHand = own > 0 || outcome?.kind === "nothing";
@@ -92,7 +90,8 @@ function LooseCard(props: {
     project.images.findIndex((photo) => photo.image.path === file) + 1;
   const setPoints = () => {
     const best = outcome?.kind === "nothing" ? numberOf(outcome.bestPair) : 0;
-    openPair([loose.id, best > 0 ? project.images[best - 1].id : neighbourOf(project, number - 1)]);
+    const other = best > 0 ? project.images[best - 1].id : likelyPartner(project, loose.id);
+    if (other !== null) showPair(loose.id, other);
   };
 
   const search = here ? (
@@ -231,13 +230,4 @@ export function ownPoints(project: Project, id: number): number {
       (("image_i" in point && point.image_i === id) ||
         ("image_j" in point && point.image_j === id)),
   ).length;
-}
-
-/** The nearest photo in the order that has a place. */
-function neighbourOf(project: Project, index: number): number {
-  const others = project.images
-    .map((photo, at) => ({ photo, far: Math.abs(at - index) }))
-    .filter(({ photo, far }) => far > 0 && photo.enabled)
-    .sort((a, b) => a.far - b.far);
-  return others[0]?.photo.id ?? project.images[index === 0 ? 1 : 0].id;
 }

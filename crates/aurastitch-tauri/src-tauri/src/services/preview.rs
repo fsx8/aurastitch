@@ -270,6 +270,15 @@ pub(crate) fn session_project_path(session: &crate::SessionState) -> PathBuf {
             .join("unsaved.project.json")
     })
 }
+/// The folder the session project's relative paths start from. Before the first
+/// save that is the app's config folder, never the working directory, which is
+/// read-only for an app started from the Finder.
+pub(crate) fn session_project_dir(session: &crate::SessionState) -> PathBuf {
+    let mut path = session_project_path(session);
+    path.pop();
+    path
+}
+
 pub(crate) fn get_cached_artifacts(
     pipeline: &Mutex<aurastitch_pipeline::Pipeline>,
     artifact_cache: &Mutex<Option<ArtifactCache>>,

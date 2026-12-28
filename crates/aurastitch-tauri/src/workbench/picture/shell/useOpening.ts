@@ -4,14 +4,14 @@ const KEY = "aurastitch.pictureWindow";
 
 function openedLast(): boolean {
   try {
-    return localStorage.getItem(KEY) === "1";
+    return localStorage.getItem(KEY) !== "0";
   } catch {
     return false;
   }
 }
 
-/** True from the start until the preferences are read, if the last start had
- * the Picture window. Without it the panels would show for a moment. */
+/** True from the start until the preferences are read, unless the last start had
+ * the panels. Without it they would show for a moment. */
 export function useOpening(known: boolean, on: boolean): boolean {
   const [last] = React.useState(openedLast);
   React.useEffect(() => {

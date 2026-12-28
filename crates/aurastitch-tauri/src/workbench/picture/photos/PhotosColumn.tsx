@@ -11,6 +11,7 @@ import type { PeEngine, PhotoAngles } from "../../renderer/PeEngine";
 import { Checkbox } from "../controls/Checkbox";
 import { BackIcon, ChevronIcon, LensIcon, PhotosIcon, PointsIcon } from "../icons";
 import { usePictureState } from "../pictureState";
+import { showPair } from "../points/pointsState";
 import { LightSliders, PositionSliders } from "./PhotoSliders";
 import { type PhotoLink, usePhotoLinks } from "./usePhotoLinks";
 import "./photos.css";
@@ -179,7 +180,6 @@ function Selected(
   const { locale } = useI18n();
   const { photos, engine, commits, links, numberOf } = props;
   const { project } = props.projectState;
-  const openPair = usePictureState((state) => state.openPair);
   const ids = photos.map((photo) => photo.id);
   const one = photos.length === 1 ? photos[0] : null;
 
@@ -242,7 +242,7 @@ function Selected(
                     title={tr("Show the matching points of this pair")}
                     onFocus={() => engine?.hoverPhoto(link.other)}
                     onBlur={() => engine?.hoverPhoto(null)}
-                    onClick={() => openPair([ids[0], link.other])}
+                    onClick={() => showPair(ids[0], link.other)}
                   >
                     <span>{tr("Photo {number}", { number: numberOf(link.other) })}</span>
                     <small>

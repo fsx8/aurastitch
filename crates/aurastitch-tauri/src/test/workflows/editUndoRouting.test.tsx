@@ -41,6 +41,7 @@ function stateWithUndo() {
     autosave_path: null,
     recovery_available: false,
     dirty: false,
+    preferences: { classic_window: true },
     undo: { can_undo: true, can_redo: true, undo_len: 3, redo_len: 0 },
     project: {
       version: 1,
@@ -78,6 +79,8 @@ function stateWithUndo() {
 beforeEach(() => {
   invokeMock.mockReset();
   localStorage.clear();
+  // These tests are of the panels: the last start had them.
+  localStorage.setItem("aurastitch.pictureWindow", "0");
   invokeMock.mockImplementation((cmd: string) => {
     if (cmd === "project_get") return Promise.resolve(stateWithUndo());
     if (cmd === "settings_list_gpu_devices") return Promise.resolve([]);

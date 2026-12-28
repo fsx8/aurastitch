@@ -7,7 +7,8 @@ import type { ProjectStateResponse } from "../../../app/types";
 import { useTr } from "../../../i18n";
 import { pathBaseName } from "../../../lib/paths";
 import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
-import { CloseIcon, PlusIcon } from "../icons";
+import { CloseIcon, EyeIcon, EyeOffIcon, PlusIcon } from "../icons";
+import { useViewState } from "../stage/viewState";
 import { usePhotoThumb } from "./usePhotoThumb";
 
 type Photo = ProjectStateResponse["project"]["images"][number];
@@ -88,6 +89,8 @@ export function PhotoStrip(props: {
     } else if (event.key === " ") choose(photo.id, event.shiftKey);
     else if (event.key === "Enter") {
       if (!busy) include(photo);
+    } else if (event.key.toLowerCase() === "h") {
+      if (!busy) useViewState.getState().toggleHidden(photo.image.path);
     } else if (event.key === "Delete" || event.key === "Backspace") {
       if (!busy) {
         if (!selected.has(photo.id)) setSelected(new Set([photo.id]));
@@ -234,6 +237,8 @@ function Thumb(props: {
       ? tr("not connected")
       : tr("in the panorama");
   const action = photo.enabled ? tr("Leave out") : tr("Use again");
+  const hidden = useViewState((view) => view.hidden.has(photo.image.path));
+  const look = hidden ? tr("Show again") : tr("Hide for now");
   return (
     <div
       className="pw-tile"
@@ -244,13 +249,14 @@ function Thumb(props: {
         role="option"
         aria-selected={props.selected}
         aria-label={tr("Photo {number}, {name}, {state}", { number: props.number, name, state })}
-        aria-keyshortcuts="Enter Delete Alt+ArrowLeft Alt+ArrowRight"
+        aria-keyshortcuts="Enter H Delete Alt+ArrowLeft Alt+ArrowRight"
         tabIndex={props.tabStop ? 0 : -1}
         title={name}
         className="pw-thumb"
         data-photo={photo.id}
         data-off={photo.enabled ? undefined : ""}
         data-bad={props.bad ? "" : undefined}
+        data-hidden={hidden ? "" : undefined}
         onKeyDown={props.onKeyDown}
         onPointerDown={props.onPointerDown}
         onClick={props.onClick}
@@ -270,6 +276,19 @@ function Thumb(props: {
           onClick={props.onInclude}
         >
           {photo.enabled ? <CloseIcon size={12} /> : <PlusIcon size={12} />}
+        </button>
+      )}
+      {props.busy || !photo.enabled ? null : (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="pw-leave pw-look"
+          data-hidden={hidden ? "" : undefined}
+          aria-label={tr("{action}: photo {number}", { action: look, number: props.number })}
+          title={tr("{action} (only here, not in the export)", { action: look })}
+          onClick={() => useViewState.getState().toggleHidden(photo.image.path)}
+        >
+          {hidden ? <EyeOffIcon size={12} /> : <EyeIcon size={12} />}
         </button>
       )}
     </div>

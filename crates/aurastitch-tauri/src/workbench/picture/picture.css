@@ -576,6 +576,15 @@ html[data-theme="light"] .pw-thumb[data-bad] > .pw-badge {
 .pw-leave:hover {
   background: #000000;
 }
+.pw-look {
+  right: 28px;
+}
+.pw-look[data-hidden] {
+  opacity: 1;
+}
+.pw-thumb[data-hidden] > img {
+  opacity: 0.35;
+}
 .pw-tile[data-drop]::before {
   position: absolute;
   top: 0;
@@ -844,6 +853,35 @@ html[data-theme="light"] .pw-cropbox > button:not([data-at="move"]) {
   color: var(--pt-fg-dim);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+
+/* What the stage shows. */
+.pw-view {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+}
+.pw-view > .pw-btn[data-on] {
+  border-color: var(--pw-mark);
+}
+.pw-viewmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 11px;
+  width: 262px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--pt-bg-panel);
+  box-shadow:
+    0 0 0 1px var(--pw-ring),
+    0 10px 40px var(--pt-shadow);
+}
+.pw-viewmenu > p {
+  color: var(--pt-fg-dim);
+  font-size: 12px;
 }
 
 /* Photos without places, side by side. */

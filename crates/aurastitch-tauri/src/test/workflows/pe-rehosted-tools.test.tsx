@@ -67,6 +67,8 @@ if (typeof window !== "undefined" && !window.PointerEvent) {
 // "open" state would turn the toolbar toggle into a close. Start clean.
 beforeEach(() => {
   localStorage.clear();
+  // These tests are of the panels: the last start had them.
+  localStorage.setItem("aurastitch.pictureWindow", "0");
 });
 
 const ONE_BY_ONE_PNG_BASE64 =
@@ -147,6 +149,7 @@ function makeState(overrides?: {
     recent_files: [],
     session_restore_enabled: true,
     preferences: {
+      classic_window: true,
       version: 1,
       ui_mode: "advanced",
       gpu_default: "if_available",
