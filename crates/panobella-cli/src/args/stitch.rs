@@ -14,9 +14,11 @@ pub(crate) struct StitchArgs {
     )]
     pub(crate) project: Option<PathBuf>,
 
+    /// Input image files to stitch.
     #[arg(short, long, num_args = 0..)]
     pub(crate) input: Vec<PathBuf>,
 
+    /// Output panorama image path.
     #[arg(short, long)]
     pub(crate) output: Option<PathBuf>,
 
@@ -26,15 +28,19 @@ pub(crate) struct StitchArgs {
     #[arg(long, default_value = DEFAULT_ALIGN_DETECTOR)]
     pub(crate) detector: String,
 
+    /// Write run timings and metrics as JSON to this path.
     #[arg(long)]
     pub(crate) metrics: Option<PathBuf>,
 
+    /// Output projection: spherical|cylindrical|mercator|transverse-equirectangular|transverse-cylindrical|transverse-mercator|rectilinear|circular-fisheye|fullframe-fisheye|vedutismo|transverse-vedutismo|stereographic|stereographic-down.
     #[arg(long, default_value = "spherical")]
     pub(crate) projection: String,
 
+    /// Minimum match confidence threshold (0.0-1.0).
     #[arg(long, default_value_t = 0.8)]
     pub(crate) confidence: f64,
 
+    /// Blending strength for multiband blending (1-10).
     #[arg(long, default_value_t = 5.0)]
     pub(crate) blend_strength: f32,
 
@@ -306,9 +312,11 @@ pub(crate) struct StitchArgs {
     #[arg(long)]
     pub(crate) multiband_levels: Option<u32>,
 
+    /// Weight-softening feather radius in pixels (0 disables softening).
     #[arg(long, default_value_t = 0)]
     pub(crate) feather_radius: u16,
 
+    /// Fuse overlapping exposures instead of picking one exposure per region.
     #[arg(long, default_value_t = false)]
     pub(crate) exposure_fusion: bool,
 

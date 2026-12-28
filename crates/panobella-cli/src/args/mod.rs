@@ -607,6 +607,7 @@ pub(crate) enum Command {
         #[arg(long)]
         hdr_merge_using: Option<String>,
 
+        /// Fuse overlapping exposures instead of picking one exposure per region.
         #[arg(long, default_value_t = false)]
         exposure_fusion: bool,
 

@@ -23,8 +23,8 @@ const DEFAULT_LOCALE: LocaleCode = "en";
 
 const LOCALE_LABELS: Record<string, string> = {
   en: "English",
-  es: "Espanol",
-  fr: "Francais",
+  es: "Español",
+  fr: "Français",
 };
 
 export const SUPPORTED_LOCALES: { code: LocaleCode; label: string }[] = [
