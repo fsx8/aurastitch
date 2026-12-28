@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 #[test]
 fn config_show_reports_used_managed_defaults_file() {
@@ -17,7 +17,7 @@ fn config_show_reports_used_managed_defaults_file() {
     )
     .unwrap();
 
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("config")
         .arg("show")
         .arg("--json")
@@ -71,7 +71,7 @@ fn template_list_provisioned_includes_managed_template_dirs() {
     )
     .unwrap();
 
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("template")
         .arg("list-provisioned")
         .arg("--json")

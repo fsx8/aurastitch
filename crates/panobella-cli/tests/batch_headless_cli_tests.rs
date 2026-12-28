@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -75,7 +75,7 @@ fn create_project_alias_applies_template() {
 
     let out_project = tmp.path().join("project.json");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("create-project")
         .arg("--input")
         .arg(job.join("a.png"))
@@ -105,7 +105,7 @@ fn create_project_with_relative_inputs_and_external_output_writes_working_paths(
     let out_project = out_dir.join("project.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(&input_dir)
         .arg("create-project")
         .arg("--input")
@@ -267,7 +267,7 @@ fn headless_resume_works_and_outputs_png() {
     let out_dir = tmp.path().join("out");
 
     // Stop early (expected exit code 32).
-    let status1 = Command::new(bin)
+    let status1 = common::command(bin)
         .arg("headless")
         .arg("--project")
         .arg(&project_path)
@@ -284,7 +284,7 @@ fn headless_resume_works_and_outputs_png() {
     assert_eq!(status1.code().unwrap_or(0), 32);
 
     // Resume should succeed.
-    let status2 = Command::new(bin)
+    let status2 = common::command(bin)
         .arg("headless")
         .arg("--project")
         .arg(&project_path)
@@ -321,7 +321,7 @@ fn batch_scan_and_run_queue() {
     let cache = tmp.path().join("cache");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let st_scan = Command::new(bin)
+    let st_scan = common::command(bin)
         .arg("batch")
         .arg("scan")
         .arg("--template")
@@ -339,7 +339,7 @@ fn batch_scan_and_run_queue() {
     assert!(st_scan.success());
     assert!(state.is_file());
 
-    let st_run = Command::new(bin)
+    let st_run = common::command(bin)
         .arg("batch")
         .arg("run")
         .arg("--state")

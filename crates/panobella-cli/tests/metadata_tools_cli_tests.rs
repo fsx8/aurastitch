@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgb, RgbImage};
 use panobella_core::export::metadata::{
@@ -34,7 +34,7 @@ fn output_metadata_inject_jpeg_roundtrips_and_verifies() {
     write_rgb_image(&input, "jpg");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("output-metadata")
         .arg("inject")
         .arg("--input")
@@ -71,7 +71,7 @@ fn output_metadata_inject_jpeg_roundtrips_and_verifies() {
     assert_eq!(meta.gpano.full_width_pixels, Some(8));
     assert_eq!(meta.gpano.full_height_pixels, Some(4));
 
-    let verify = Command::new(bin)
+    let verify = common::command(bin)
         .arg("output-metadata")
         .arg("verify")
         .arg("--input")
@@ -91,7 +91,7 @@ fn output_metadata_inject_tiff_roundtrips_and_verifies() {
     write_rgb_image(&input, "tiff");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("output-metadata")
         .arg("inject")
         .arg("--input")
@@ -143,7 +143,7 @@ fn output_metadata_batch_repair_applies_heading_and_only_fills_missing_gps() {
     .unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("output-metadata")
         .arg("batch-repair")
         .arg("--input-dir")
@@ -188,7 +188,7 @@ fn output_metadata_rejects_unsupported_format() {
     write_rgb_image(&input, "png");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("output-metadata")
         .arg("inject")
         .arg("--input")
@@ -207,7 +207,7 @@ fn output_metadata_creates_unique_backups_on_repeated_repairs() {
     write_rgb_image(&input, "jpg");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let first = Command::new(bin)
+    let first = common::command(bin)
         .arg("output-metadata")
         .arg("inject")
         .arg("--input")
@@ -218,7 +218,7 @@ fn output_metadata_creates_unique_backups_on_repeated_repairs() {
         .unwrap();
     assert!(first.status.success());
 
-    let second = Command::new(bin)
+    let second = common::command(bin)
         .arg("output-metadata")
         .arg("repair")
         .arg("--input")

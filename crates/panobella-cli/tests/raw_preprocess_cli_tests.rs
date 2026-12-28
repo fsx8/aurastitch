@@ -8,7 +8,8 @@
 //! raster inputs: the flags must parse, thread through `align`, and persist
 //! into the written project even though they only change RAW decodes.
 
-use std::process::Command;
+mod common;
+
 use tempfile::TempDir;
 
 fn write_textured_images(dir: &std::path::Path) {
@@ -26,7 +27,7 @@ fn write_textured_images(dir: &std::path::Path) {
 }
 
 fn run_cli(args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(args)
         .output()
         .unwrap();

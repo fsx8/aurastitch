@@ -849,6 +849,7 @@ pub const POLICIES: &[CommandPolicy] = &[
 ///   processes, or invoke external automation.
 pub const SAFE_NO_POLICY_COMMANDS: &[&str] = &[
     "app_get_launch_context",
+    "app_take_opened_file",
     "app_get_recent_files",
     "app_plan_open_paths",
     "batch_list_get",

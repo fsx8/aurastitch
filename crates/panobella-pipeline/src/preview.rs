@@ -633,18 +633,16 @@ impl Pipeline {
         timings.set("ba_ms", t.elapsed().as_millis() as u64);
         stage_done += 1;
 
-        // A rotation-only solve that lands this poorly usually means the scene
-        // is not a rotation panorama (scanned/planar layouts, dominant
-        // parallax). Say so instead of shipping a strained solution silently:
-        // PlanarMosaic mode exists for exactly these sets.
+        // Say that a solve landed poorly instead of shipping a strained solution
+        // silently. A high error alone does not tell why (wrong points,
+        // parallax, a flat scene), so the warning names no other stitch mode.
         if project.stitch_mode == panobella_core::types::StitchMode::Panorama
             && ba.mean_reprojection_error > 5.0
         {
             warnings.push(format!(
-                "panorama alignment converged to {:.2}px mean reprojection (rotation-only model). \
-                 If this is a scanned document / planar mosaic or the camera translated between \
-                 shots, {PLANAR_SUGGESTION_WARNING_MARKER} (or enable viewpoint correction); \
-                 the rotation-only model cannot fit it.",
+                "panorama alignment converged to {:.2}px mean reprojection, a \
+                 {POOR_FIT_WARNING_MARKER}. Check for wrong control points; if the camera \
+                 moved between shots, this model cannot remove the parallax.",
                 ba.mean_reprojection_error
             ));
         }

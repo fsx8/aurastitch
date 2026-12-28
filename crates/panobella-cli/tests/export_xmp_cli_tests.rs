@@ -1,4 +1,5 @@
-use std::process::Command;
+mod common;
+
 use tempfile::tempdir;
 
 #[test]
@@ -43,7 +44,7 @@ fn test_cli_export_embeds_xmp_gps_and_heading_in_jpeg() {
     std::fs::write(&project_path, project_json).unwrap();
 
     let out = tmp.path().join("out.jpg");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -101,7 +102,7 @@ fn test_cli_export360_writes_photosphere_jpeg() {
     std::fs::write(&project_path, project_json).unwrap();
 
     let out_dir = tmp.path().join("out360");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export360")
         .arg("--project")
         .arg(&project_path)

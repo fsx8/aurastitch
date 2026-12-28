@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, beforeEach, afterEach, vi } from "vite-plus/test";
+import { appSetWindowTheme } from "./runtime";
 import { applyStartTheme, resolveAppThemePreference, useAppTheme } from "./theme";
+
+vi.mock("./runtime", () => ({ appSetWindowTheme: vi.fn() }));
 
 type MatchMediaController = {
   setMatches: (next: boolean) => void;
@@ -37,8 +40,8 @@ function installMatchMedia(initialMatches: boolean): MatchMediaController {
   };
 }
 
-function ThemeProbe(props: { preferred?: "light" | "dark" | "system" | null }) {
-  const { theme, preference } = useAppTheme(props.preferred);
+function ThemeProbe(props: { preferred?: "light" | "dark" | "system" | null; known?: boolean }) {
+  const { theme, preference } = useAppTheme(props.preferred, props.known);
   return (
     <div>
       <div data-testid="theme">{theme}</div>
@@ -104,6 +107,19 @@ describe("useAppTheme", () => {
       expect(screen.getByTestId("theme").textContent).toBe("dark");
       expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     });
+  });
+
+  it("has the window follow each change of the choice, once it is read", () => {
+    installMatchMedia(false);
+    const set = vi.mocked(appSetWindowTheme);
+    set.mockClear();
+    const view = render(<ThemeProbe />);
+    expect(set).not.toHaveBeenCalled();
+    for (const preferred of ["dark", "light", "system"] as const) {
+      view.rerender(<ThemeProbe preferred={preferred} known />);
+    }
+    // `null` hands the window back to the system.
+    expect(set.mock.calls).toEqual([["dark"], ["light"], [null]]);
   });
 
   it("themes the page before the first render", () => {

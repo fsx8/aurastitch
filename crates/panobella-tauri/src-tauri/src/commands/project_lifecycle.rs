@@ -65,6 +65,7 @@ pub(crate) fn project_open(
     state: tauri::State<'_, AppState>,
     window: tauri::Window,
     path: String,
+    keep_autosave: Option<bool>,
 ) -> Result<ProjectStateResponse, String> {
     ipc::authorize_in_window(
         "project_open",
@@ -101,8 +102,11 @@ pub(crate) fn project_open(
     drop(settings);
 
     // Reached only after the confirm-discard flow, same as project_new: drop
-    // the discarded untitled session's autosave.
-    remove_untitled_autosave();
+    // the discarded untitled session's autosave. A file opened at launch
+    // discards nothing, so an autosave left by a crash stays.
+    if keep_autosave != Some(true) {
+        remove_untitled_autosave();
+    }
     session_response(&state)
 }
 

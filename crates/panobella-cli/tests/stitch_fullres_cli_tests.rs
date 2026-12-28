@@ -17,8 +17,9 @@
 //! so CI runs it with the weekly suites:
 //! `cargo test -p panobella-cli --release --test stitch_fullres_cli_tests -- --ignored`
 
+mod common;
+
 use std::path::PathBuf;
-use std::process::Command;
 
 #[test]
 #[ignore = "slow; run in release with --ignored"]
@@ -33,7 +34,7 @@ fn stitch_fullres_boat_persists_and_reuses_camera_solution() {
     let inputs: Vec<PathBuf> = (1..=6)
         .map(|i| dataset.join(format!("boat{i}.jpg")))
         .collect();
-    let mut cmd = Command::new(bin);
+    let mut cmd = common::command(bin);
     cmd.arg("stitch").arg("--out").arg(&out);
     for p in &inputs {
         cmd.arg("-i").arg(p);
@@ -80,7 +81,7 @@ fn stitch_fullres_boat_persists_and_reuses_camera_solution() {
     // A follow-up export from the project must REUSE the solution (no
     // re-solve), which is what keeps export consistent with align.
     let export_out = tmp.path().join("export.png");
-    let export = Command::new(bin)
+    let export = common::command(bin)
         .env("RUST_LOG", "panobella_pipeline=info")
         .arg("export")
         .arg("--project")

@@ -120,10 +120,10 @@ const SEMANTIC_MASKS_V1: &str = "semantic_masks:v1";
 
 /// Distinctive tail of the rotation-only-solve run warning (pushed by the
 /// align flow's bundle_adjust stage when a Panorama-mode solve lands above
-/// 5px mean reprojection). The desktop shell keys its dismissible
-/// PlanarMosaic suggestion banner off this marker so the UI suggestion and
-/// the pipeline warning can never drift apart.
-pub const PLANAR_SUGGESTION_WARNING_MARKER: &str = "switch the project to PlanarMosaic mode";
+/// 5px mean reprojection). The desktop shell keys its dismissible poor-fit
+/// notice off this marker so the notice and the pipeline warning can never
+/// drift apart.
+pub const POOR_FIT_WARNING_MARKER: &str = "poor fit for the rotation-only model";
 
 pub type FinalRenderResult = (
     panobella_core::metrics::StitchMetrics,

@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{DynamicImage, Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -56,7 +56,7 @@ fn extract_view_smoke_and_pixels() {
     write_test_equirect(&in_path);
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("extract-view")
         .arg("--input")
         .arg(&in_path)
@@ -96,7 +96,7 @@ fn extract_view_params_roundtrip() {
     let out2 = tmp.path().join("b.png");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("extract-view")
         .arg("--input")
         .arg(&in_path)
@@ -119,7 +119,7 @@ fn extract_view_params_roundtrip() {
     assert!(status.success());
     assert!(params_path.is_file());
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("extract-view")
         .arg("--input")
         .arg(&in_path)
@@ -160,7 +160,7 @@ fn defish_fullframe_vs_circular_differs() {
         "4",
     ];
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .args(common)
         .arg("--fisheye-format")
         .arg("fullframe")
@@ -170,7 +170,7 @@ fn defish_fullframe_vs_circular_differs() {
         .unwrap();
     assert!(status.success());
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .args(common)
         .arg("--fisheye-format")
         .arg("circular")
@@ -234,7 +234,7 @@ fn defish_can_use_panobella_lens_profile_params() {
     panobella_project::lens_profiles::save_exchange_profile_json(&profile, &profile_path).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("defish")
         .arg("--input")
         .arg(&in_path)

@@ -23,7 +23,7 @@ export type UnplacedPhoto = {
 /** The parts of an align job's `result_json` the window reads. */
 export type AlignJobResult = {
   preview_path: string;
-  suggest_planar_mosaic: boolean;
+  poor_fit: boolean;
   mean_reprojection_error_px: number | null;
   unplaced: UnplacedPhoto[];
 };
@@ -38,13 +38,13 @@ export type CloserSearchResult = {
 export type JobEventPayload = { job: JobSummary; log?: JobLogLine | null };
 
 /**
- * The shell-level PlanarMosaic suggestion:
+ * The shell-level poor-fit notice:
  * raised from an align job whose structured result flagged the pipeline's
- * poor rotation-only-solve warning. Dismissal persists per solve-error
+ * poor-fit warning. Dismissal persists per solve-error
  * fingerprint through the shared `warning_acknowledgements` preference
- * (see usePlanarSuggestion).
+ * (see usePoorFitNotice).
  */
-export type PlanarSuggestion = { meanErrorPx: number | null };
+export type PoorFitNotice = { meanErrorPx: number | null };
 
 export type RecipeSummary = {
   id: string;

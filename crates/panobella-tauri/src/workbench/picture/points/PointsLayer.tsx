@@ -11,6 +11,7 @@ import type { Vec3 } from "../../renderer/math/projections";
 import type { PeEngine } from "../../renderer/PeEngine";
 import type { StageIdle } from "../stage/StageIdle";
 import { useLastInput } from "../stage/useLastInput";
+import { crowded } from "./crowding";
 import { photoToWorld } from "./geometry";
 import { freshCanvas, type MarkColors, markColors, ring, strokeOver } from "./marks";
 import type { MatchPoint, PhotoPair, PointList } from "./pointList";
@@ -22,19 +23,24 @@ type Place = [number, number];
 type Line = { pair: PhotoPair; path: Place[]; middle: Place | null };
 type Drawn = {
   lines: Line[];
+  /** The photos with room for their number, the one to lie on top last. */
   photos: Array<{ id: number; at: Place }>;
+  /** The photos without room for it. */
+  dots: Array<{ id: number; at: Place }>;
   bad: Array<{ point: MatchPoint; at: Place }>;
   labels: Array<{ pair: PhotoPair; text: string; at: Place; width: number }>;
 };
 type Hit = { pair: PhotoPair; point: MatchPoint | null } | { photo: number };
 
 const PHOTO_RADIUS = 13;
+const DOT_RADIUS = 3.5;
 const LABEL_HEIGHT = 24;
-/** So many of the worst pairs carry their number; the others show it when the
- * pointer is on them. */
+/** So many of the worst pairs carry their number, where there is room; the
+ * others show it when the pointer is on them or one of their photos is
+ * selected. */
 const LABELS = 4;
 const CLICK_PX = 4;
-const NOTHING: Drawn = { lines: [], photos: [], bad: [], labels: [] };
+const NOTHING: Drawn = { lines: [], photos: [], dots: [], bad: [], labels: [] };
 
 export function PointsLayer(props: {
   projectState: ProjectStateResponse;
@@ -86,7 +92,7 @@ export function PointsLayer(props: {
       return uv ? [uv[0] * width, uv[1] * height] : null;
     };
     const centers = new Map<number, Vec3>();
-    const next: Drawn = { lines: [], photos: [], bad: [], labels: [] };
+    const next: Drawn = { lines: [], photos: [], dots: [], bad: [], labels: [] };
     for (const photo of scene.drawable()) {
       const world = imageCenterWorld(photo);
       centers.set(photo.id, world);
@@ -124,7 +130,9 @@ export function PointsLayer(props: {
         : null;
     const strong = pointed ?? keyed ?? null;
     colors.current ??= markColors(canvas);
-    placeLabels(next, strong, focused?.key ?? null, latest.current.locale, context);
+    const pointedPhoto = hover.current && "photo" in hover.current ? hover.current.photo : null;
+    spreadBadges(next, all.pairs, chosen, strong, pointedPhoto);
+    placeLabels(next, chosen, strong, focused?.key ?? null, latest.current.locale, context);
     drawn.current = next;
     if (context) paint(context, next, colors.current, { strong, chosen, names });
 
@@ -269,9 +277,40 @@ function along(path: Place[], share: number): Place {
   return path[path.length - 1];
 }
 
+/** Where photos crowd, only some keep their number: the one under the pointer,
+ * then the selected ones, those of the strong pair and those with the worst
+ * pairs. */
+function spreadBadges(
+  next: Drawn,
+  pairs: readonly PhotoPair[],
+  chosen: ReadonlySet<number>,
+  strong: string | null,
+  pointed: number | null,
+): void {
+  const worst = new Map<number, number>();
+  const marked = new Set<number>();
+  for (const pair of pairs) {
+    for (const id of pair.photos) {
+      worst.set(id, Math.max(worst.get(id) ?? 0, pair.error ?? 0));
+      if (pair.key === strong) marked.add(id);
+    }
+  }
+  const rank = (id: number) => (id === pointed ? 3 : chosen.has(id) ? 2 : marked.has(id) ? 1 : 0);
+  const order = [...next.photos].sort(
+    (a, b) => rank(b.id) - rank(a.id) || (worst.get(b.id) ?? 0) - (worst.get(a.id) ?? 0),
+  );
+  const hidden = crowded(
+    order.map(({ at }) => at),
+    2 * PHOTO_RADIUS,
+  );
+  next.photos = order.filter((_, i) => !hidden[i]).reverse();
+  next.dots = order.filter((_, i) => hidden[i]);
+}
+
 /** Finds places for the numbers of the worst pairs that cover nothing else. */
 function placeLabels(
   next: Drawn,
+  chosen: ReadonlySet<number>,
   strong: string | null,
   focused: string | null,
   locale: string,
@@ -284,13 +323,20 @@ function placeLabels(
     2 * PHOTO_RADIUS + 4,
   ]);
   let left = LABELS;
+  const picked = ({ photos }: PhotoPair) => photos.some((id) => chosen.has(id));
+  // The strong pair first, then those of selected photos, then the worst.
   const wanted = [...next.lines].sort(
-    (a, b) => Number(b.pair.key === strong) - Number(a.pair.key === strong),
+    (a, b) =>
+      Number(b.pair.key === strong) - Number(a.pair.key === strong) ||
+      Number(picked(b.pair)) - Number(picked(a.pair)) ||
+      (b.pair.error ?? 0) - (a.pair.error ?? 0),
   );
   for (const line of wanted) {
     const isStrong = line.pair.key === strong;
     line.middle = along(line.path, 0.5);
-    const shown = line.pair.error !== null && (isStrong || (line.pair.poor && left > 0));
+    const isPicked = picked(line.pair);
+    const shown =
+      line.pair.error !== null && (isStrong || isPicked || (line.pair.poor && left > 0));
     if (!shown && line.pair.key !== focused) continue;
     const text = shown ? `${pixels(line.pair.error!, locale)} px` : "";
     const width = Math.round((context?.measureText(text).width ?? 40) + 18);
@@ -300,10 +346,12 @@ function placeLabels(
           Math.abs(at[0] - x) > (w + width) / 2 || Math.abs(at[1] - y) > (h + LABEL_HEIGHT) / 2,
       );
     const places = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78].map((share) => along(line.path, share));
-    const at = places.find(free) ?? places[0];
+    const room = places.find(free);
+    const at = room ?? places[0];
     line.middle = at;
-    if (!shown) continue;
-    if (!isStrong) left -= 1;
+    // A number that would lie on another mark waits for the pointer.
+    if (!shown || (!room && !isStrong)) continue;
+    if (!isStrong && !isPicked) left -= 1;
     taken.push([...at, width, LABEL_HEIGHT]);
     next.labels.push({ pair: line.pair, text, at, width });
   }
@@ -313,7 +361,7 @@ const FONT = '600 12.5px "Inter Variable", Inter, sans-serif';
 
 function paint(
   context: CanvasRenderingContext2D,
-  { lines, photos, bad, labels }: Drawn,
+  { lines, photos, dots, bad, labels }: Drawn,
   colors: MarkColors,
   view: {
     strong: string | null;
@@ -347,6 +395,11 @@ function paint(
   context.font = FONT;
   context.textAlign = "center";
   context.textBaseline = "middle";
+  const small = new Path2D();
+  for (const { at } of dots) ring(small, at[0], at[1], DOT_RADIUS);
+  context.fillStyle = "#151515";
+  context.fill(small);
+  strokeOver(context, small, 1.2, colors.good, colors.edge);
   for (const { id, at } of photos) {
     const disc = new Path2D();
     ring(disc, at[0], at[1], PHOTO_RADIUS);
@@ -375,12 +428,15 @@ function paint(
   }
 }
 
-function hitAt({ lines, photos, bad, labels }: Drawn, [x, y]: Place): Hit | null {
+function hitAt({ lines, photos, dots, bad, labels }: Drawn, [x, y]: Place): Hit | null {
   const label = labels.find(
     ({ at, width }) => Math.abs(at[0] - x) <= width / 2 && Math.abs(at[1] - y) <= LABEL_HEIGHT / 2,
   );
   if (label) return { pair: label.pair, point: null };
-  const photo = photos.find(({ at }) => Math.hypot(at[0] - x, at[1] - y) <= PHOTO_RADIUS + 2);
+  // From the top down.
+  const photo =
+    [...photos].reverse().find(({ at }) => Math.hypot(at[0] - x, at[1] - y) <= PHOTO_RADIUS + 2) ??
+    dots.find(({ at }) => Math.hypot(at[0] - x, at[1] - y) <= DOT_RADIUS + 3);
   if (photo) return { photo: photo.id };
   const near = bad
     .map((entry) => ({ entry, far: Math.hypot(entry.at[0] - x, entry.at[1] - y) }))

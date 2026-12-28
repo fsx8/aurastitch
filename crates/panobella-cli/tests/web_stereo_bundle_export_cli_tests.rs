@@ -1,5 +1,6 @@
+mod common;
+
 use std::collections::BTreeMap;
-use std::process::Command;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -184,7 +185,7 @@ fn export_web_stereo_writes_per_eye_assets_and_config() {
 
     let out_dir = tmp.path().join("web_stereo");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-web")
         .arg("--project")
         .arg(&project_path)

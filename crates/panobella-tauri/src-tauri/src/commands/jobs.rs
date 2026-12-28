@@ -322,13 +322,12 @@ fn apply_align_framing_to_session(
     true
 }
 
-/// True when the pipeline's run report carries the rotation-only-solve
-/// warning (a Panorama-mode solve that landed above 5px mean reprojection;
-/// see the bundle_adjust stage in `panobella-pipeline`). The align job
-/// surfaces it as a structured flag in the job result so the shell can raise
-/// a dismissible PlanarMosaic suggestion banner instead of every frontend
-/// string-matching run-report warnings.
-fn suggest_planar_mosaic_from_run_report(
+/// True when the pipeline's run report carries the poor-solve warning (a
+/// Panorama-mode solve that landed above 5px mean reprojection; see the
+/// bundle_adjust stage in `panobella-pipeline`). The align job surfaces it as a
+/// structured flag in the job result so the shell can raise a dismissible
+/// notice instead of every frontend string-matching run-report warnings.
+fn poor_fit_from_run_report(
     project: &panobella_project::PanobellaProjectV1,
     run_report: &panobella_metrics::RunReport,
 ) -> bool {
@@ -336,7 +335,7 @@ fn suggest_planar_mosaic_from_run_report(
         && run_report
             .warnings
             .iter()
-            .any(|warning| warning.contains(panobella_pipeline::PLANAR_SUGGESTION_WARNING_MARKER))
+            .any(|warning| warning.contains(panobella_pipeline::POOR_FIT_WARNING_MARKER))
 }
 
 fn write_legacy_qtvr_sidecars(
@@ -870,10 +869,9 @@ pub(crate) fn job_start_align(
                 "preview_path": preview_path.display().to_string(),
                 "metrics_json": serde_json::to_string_pretty(&res.run_report).unwrap_or_default(),
                 "time_to_first_preview_ms": res.run_report.timings_ms.stages.get("total_ms").copied().unwrap_or(0),
-                // Structured PlanarMosaic suggestion (the pipeline's poor
-                // rotation-only-solve warning) + the error value for the
-                // banner copy.
-                "suggest_planar_mosaic": suggest_planar_mosaic_from_run_report(&project, &res.run_report),
+                // The pipeline's poor rotation-only-solve warning as a flag,
+                // and the error value for the notice.
+                "poor_fit": poor_fit_from_run_report(&project, &res.run_report),
                 "mean_reprojection_error_px": res.mean_reprojection_error_px,
                 "unplaced": unplaced,
             });
@@ -1192,7 +1190,7 @@ pub(crate) fn job_start_export_bottom_face(
 }
 
 use super::create_output::{
-    canonicalize_create_output_path, resolve_create_output_format,
+    canonicalize_create_output_path, resolve_create_output_format, unsaved_export_path,
     write_create_output_jxl16_with_xmp, write_create_output_png16_with_xmp,
     write_create_output_rgb16_with_xmp, write_create_output_rgb_f32_with_xmp,
     write_create_output_with_xmp, CreateFormatOptions, CreateOutputFormat,
@@ -1210,6 +1208,7 @@ pub(crate) fn job_start_create(
     format: Option<String>,
     individual_layers: Option<bool>,
     format_options: Option<CreateFormatOptions>,
+    out_dir: Option<String>,
 ) -> Result<String, String> {
     ipc::authorize_in_window(
         "job_start_create",
@@ -1278,10 +1277,20 @@ pub(crate) fn job_start_create(
                             .into_path_buf();
                     next_free_numbered_path(candidate)
                 } else {
-                    let candidate = paths::config_dir()
-                        .unwrap_or_else(|_| PathBuf::from("."))
-                        .join(format!("panorama.pano.{ext}"));
-                    next_free_numbered_path(candidate)
+                    let chosen = out_dir
+                        .map(|dir| paths::user_picked_existing_path(&dir))
+                        .transpose()
+                        .map_err(|e| e.to_string())?
+                        .map(|dir| dir.into_path_buf());
+                    unsaved_export_path(
+                        session
+                            .project
+                            .images
+                            .first()
+                            .map(|i| i.image.path.as_path()),
+                        chosen.as_deref(),
+                        ext,
+                    )?
                 }
             }
         };
@@ -2362,40 +2371,37 @@ mod align_framing_tests {
         assert!(before.project.camera_solution.is_none());
     }
 
-    /// The structured PlanarMosaic suggestion mirrors the pipeline's poor
-    /// rotation-only-solve warning (same marker), and never fires when the
-    /// project is already in PlanarMosaic mode.
+    /// The structured poor-fit flag mirrors the pipeline's warning (same
+    /// marker), and never fires when the project is in PlanarMosaic mode.
     #[test]
-    fn planar_suggestion_tracks_pipeline_warning() {
+    fn poor_fit_tracks_pipeline_warning() {
         let project = panobella_project::samples::fixture_project(Vec::new());
         let mut report = panobella_metrics::RunReport::default();
         assert!(
-            !suggest_planar_mosaic_from_run_report(&project, &report),
-            "a clean run report suggests nothing"
+            !poor_fit_from_run_report(&project, &report),
+            "a clean run report raises nothing"
         );
 
         report.warnings.push(format!(
-            "panorama alignment converged to 6.27px mean reprojection (rotation-only model). \
-             If this is a scanned document / planar mosaic or the camera translated between \
-             shots, {} (or enable viewpoint correction); the rotation-only model cannot fit it.",
-            panobella_pipeline::PLANAR_SUGGESTION_WARNING_MARKER
+            "panorama alignment converged to 6.27px mean reprojection, a {}.",
+            panobella_pipeline::POOR_FIT_WARNING_MARKER
         ));
         assert!(
-            suggest_planar_mosaic_from_run_report(&project, &report),
-            "the pipeline warning must raise the suggestion"
+            poor_fit_from_run_report(&project, &report),
+            "the pipeline warning must raise the notice"
         );
         // Unrelated warnings never do.
         let mut other = panobella_metrics::RunReport::default();
         other
             .warnings
             .push("straightening failed; rendered without straightening rotation".to_string());
-        assert!(!suggest_planar_mosaic_from_run_report(&project, &other));
+        assert!(!poor_fit_from_run_report(&project, &other));
 
         let mut planar = panobella_project::samples::fixture_project(Vec::new());
         planar.stitch_mode = panobella_core::types::StitchMode::PlanarMosaic;
         assert!(
-            !suggest_planar_mosaic_from_run_report(&planar, &report),
-            "already-planar projects need no suggestion"
+            !poor_fit_from_run_report(&planar, &report),
+            "planar projects get no notice"
         );
     }
 }

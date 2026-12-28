@@ -713,7 +713,7 @@ select.pt-input {
 
 /* ----- PlanarMosaic suggestion banner (non-blocking, dismissible) --------- */
 
-.pt-planar-banner {
+.pt-poor-fit-banner {
   display: flex;
   flex: none;
   align-items: center;
@@ -726,12 +726,12 @@ select.pt-input {
   font-size: 12px;
 }
 
-.pt-planar-banner-message {
+.pt-poor-fit-banner-message {
   flex: 1;
   min-width: 0;
 }
 
-.pt-planar-banner-actions {
+.pt-poor-fit-banner-actions {
   display: flex;
   flex: none;
   gap: 8px;

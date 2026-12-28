@@ -7,8 +7,9 @@
 //! reject DNG output, and must enforce the single-blend-plane rule for patches
 //! before any render time is spent.
 
+mod common;
+
 use std::path::Path;
-use std::process::Command;
 
 /// Two-image tutorial fixture with fabricated per-image EXIF exposure
 /// triples: image 0 at 1/60 f2.8 ISO100, image 1 at 1/500 f4 ISO100 → two
@@ -41,7 +42,7 @@ fn write_two_exposure_project(dir: &Path) -> std::path::PathBuf {
 }
 
 fn run_export(project: &Path, out: &Path, extra_args: &[&str]) -> Result<(), String> {
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(["export", "--project"])
         .arg(project)
         .args(["--out"])
@@ -187,7 +188,7 @@ fn stitch_blend_planes_flag_emits_a_single_no_exif_plane() {
 
     let out = tmp.path().join("pano.png");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("stitch")
         .arg("-i")
         .arg(job.join("a.png"))

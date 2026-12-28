@@ -1,5 +1,6 @@
+mod common;
+
 use image::{Rgba, RgbaImage};
-use std::process::Command;
 use tempfile::tempdir;
 
 #[test]
@@ -17,7 +18,7 @@ fn test_cli_reconstruct_360() {
 
     let output = tmp.path().join("reconstructed.png");
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("reconstruct360")
         .arg("--input")
         .args(
@@ -128,7 +129,7 @@ fn test_cli_nadir_patch() {
     }"#;
     std::fs::write(&project_path, project_json).unwrap();
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("nadir-patch")
         .arg("--project")
         .arg(&project_path)
@@ -174,7 +175,7 @@ fn test_cli_align_dual_fisheye() {
 
     let output = tmp.path().join("project.json");
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("align")
         .arg("--input")
         .arg(&path)
@@ -225,7 +226,7 @@ fn write_dual_fisheye_checkerboard(path: &std::path::Path, w: u32, h: u32) {
 }
 
 fn run_align_dual_fisheye(input: &std::path::Path, output: &std::path::Path) -> bool {
-    Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("align")
         .arg("--input")
         .arg(input)
@@ -302,7 +303,7 @@ fn test_cli_align_dual_fisheye_insp_single_eye_passthrough() {
     }
 
     let output = tmp.path().join("project.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("align")
         .arg("--input")
         .args(&paths)
@@ -358,7 +359,7 @@ fn test_cli_align_dual_fisheye_insp_mixed() {
 
     let output = tmp.path().join("project.json");
     let report_path = tmp.path().join("report.json");
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("align")
         .arg("--report")
         .arg(&report_path)

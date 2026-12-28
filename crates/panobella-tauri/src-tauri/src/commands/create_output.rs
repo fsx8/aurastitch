@@ -195,6 +195,25 @@ impl CreateFormatOptions {
 /// otherwise infer from the picked path's extension; otherwise PNG (the
 /// historical behavior). Unknown explicit values are an error (never
 /// silently fall back).
+/// What the window looks for to ask for a folder.
+pub(crate) const EXPORT_FOLDER_NOT_WRITABLE: &str = "export_folder_not_writable";
+
+/// Where a project that was never saved writes when no file was picked: the
+/// folder the user chose, else the first photo's.
+pub(crate) fn unsaved_export_path(
+    first_photo: Option<&Path>,
+    chosen: Option<&Path>,
+    extension: &str,
+) -> Result<PathBuf, String> {
+    let folder = chosen.or_else(|| first_photo.and_then(Path::parent));
+    let folder = folder
+        .filter(|dir| !dir.as_os_str().is_empty() && tempfile::tempfile_in(dir).is_ok())
+        .ok_or_else(|| EXPORT_FOLDER_NOT_WRITABLE.to_string())?;
+    Ok(crate::services::fs::next_free_numbered_path(
+        folder.join(format!("panorama.pano.{extension}")),
+    ))
+}
+
 pub(crate) fn resolve_create_output_format(
     format: Option<&str>,
     out_path: &Path,
@@ -1124,5 +1143,29 @@ mod create_output_tests {
                 assert!(!jxl.exists(), "no file must be left behind");
             }
         }
+    }
+
+    #[test]
+    fn unsaved_export_goes_beside_the_photos_or_asks_for_a_folder() {
+        let photos = tempfile::tempdir().unwrap();
+        let photo = photos.path().join("a.jpg");
+        let first = unsaved_export_path(Some(&photo), None, "jpg").unwrap();
+        assert_eq!(first, photos.path().join("panorama.pano.jpg"));
+        std::fs::write(&first, b"x").unwrap();
+        assert_eq!(
+            unsaved_export_path(Some(&photo), None, "jpg").unwrap(),
+            photos.path().join("panorama.pano.2.jpg")
+        );
+
+        // A folder that takes no files, here one that is gone.
+        let gone = photos.path().join("gone/a.jpg");
+        assert_eq!(
+            unsaved_export_path(Some(&gone), None, "jpg").unwrap_err(),
+            EXPORT_FOLDER_NOT_WRITABLE
+        );
+        assert_eq!(
+            unsaved_export_path(Some(&gone), Some(photos.path()), "tif").unwrap(),
+            photos.path().join("panorama.pano.tif")
+        );
     }
 }

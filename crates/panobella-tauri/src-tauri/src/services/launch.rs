@@ -294,6 +294,74 @@ pub(crate) fn spawn_additional_instance_for_target(
     });
     Ok(())
 }
+/// The endings File > Open offers (`PROJECT_FILTER` in `lib/paths.ts`) and the
+/// bundle registers. `.aurastitch*` are the old name's (ADR-0066).
+fn has_project_ending(path: &Path) -> bool {
+    matches!(
+        path_extension_lower(path).as_deref(),
+        Some("panobella" | "panobella-project" | "aurastitch" | "aurastitch-project" | "json")
+    )
+}
+
+/// What Finder handed over (`RunEvent::Opened`), kept until the window asks
+/// for it.
+#[derive(Default)]
+pub(crate) struct OpenedFiles {
+    pending: std::sync::Mutex<Option<PathBuf>>,
+    viewer_window: std::sync::atomic::AtomicBool,
+}
+
+/// What [`OpenedFiles::receive`] leaves for the event loop to do.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum OpenedAction {
+    Ignore,
+    TellWindow,
+    /// This window is a viewer and cannot show a project.
+    NewWindow(PathBuf),
+}
+
+impl OpenedFiles {
+    /// Keep the first project among `paths`; the endings are those of File >
+    /// Open.
+    pub(crate) fn receive(&self, paths: impl IntoIterator<Item = PathBuf>) -> OpenedAction {
+        let Some(path) = paths.into_iter().find(|path| has_project_ending(path)) else {
+            return OpenedAction::Ignore;
+        };
+        if self.viewer_window.load(std::sync::atomic::Ordering::SeqCst) {
+            return OpenedAction::NewWindow(path);
+        }
+        *self.pending.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
+        OpenedAction::TellWindow
+    }
+
+    pub(crate) fn take(&self) -> Option<PathBuf> {
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+    }
+
+    /// The context the window starts with. An opened file comes before the
+    /// restored session.
+    pub(crate) fn launch_context(&self, launch: &LaunchContext) -> LaunchContext {
+        let mut context = launch.clone();
+        let pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        if context.restored_session && pending.is_some() {
+            context = LaunchContext {
+                kind: OpenTargetKind::None,
+                path: None,
+                message: None,
+                restored_session: false,
+            };
+        }
+        self.viewer_window.store(
+            context.kind == OpenTargetKind::Viewer,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        context
+    }
+}
+
 pub(crate) fn build_launch_context(
     settings: &settings::UserSettingsV1,
     runtime_active: bool,
@@ -403,7 +471,10 @@ pub(crate) fn initial_session_from_launch(
         if target.kind == OpenTargetKind::Project {
             load_into_session(&mut session, &target.path);
         }
-    } else if launch_args.target.is_none() {
+    } else if launch_args.target.is_none()
+        && settings.restore_last_session
+        && !launch_args.disable_session_restore
+    {
         // A deleted/renamed `last_open_project` no longer
         // silently degrades to an empty untitled project — fall back to the
         // most recent *existing* project in the recents list instead.
@@ -599,6 +670,27 @@ mod tests {
         );
     }
     #[test]
+    fn no_project_comes_back_with_session_restore_off() {
+        let tmp = tempfile::tempdir().unwrap();
+        let project_path = tmp.path().join("last.panobella.json");
+        blank_project().save_json(&project_path).unwrap();
+        let mut settings = settings::UserSettingsV1 {
+            last_open_project: Some(project_path.clone()),
+            ..Default::default()
+        };
+        settings.push_recent_file(&project_path, settings::RecentFileKindV1::Project);
+        let args = ParsedLaunchArgs::default();
+
+        settings.restore_last_session = false;
+        let session = initial_session_from_launch(&settings, None, &args);
+        assert_eq!(session.project_path, None);
+
+        settings.restore_last_session = true;
+        let session = initial_session_from_launch(&settings, None, &args);
+        assert_eq!(session.project_path, Some(project_path));
+    }
+
+    #[test]
     fn build_launch_context_restores_last_session_when_idle() {
         let dir = tempfile::tempdir().unwrap();
         let project_path = dir.path().join("project.json");
@@ -684,6 +776,39 @@ mod tests {
                 OsString::from("--no-session-restore"),
                 OsString::from("/tmp/project.json"),
             ]
+        );
+    }
+
+    #[test]
+    fn opened_project_waits_and_comes_before_the_restored_session() {
+        let opened = OpenedFiles::default();
+        let restored = LaunchContext {
+            kind: OpenTargetKind::Viewer,
+            path: Some("/p/pano.jpg".into()),
+            message: None,
+            restored_session: true,
+        };
+        assert_eq!(
+            opened.receive([PathBuf::from("/p/pano.jpg")]),
+            OpenedAction::Ignore
+        );
+        assert_eq!(
+            opened.receive([PathBuf::from("/p/a.aurastitch.JSON")]),
+            OpenedAction::TellWindow
+        );
+        assert_eq!(opened.launch_context(&restored).kind, OpenTargetKind::None);
+        assert_eq!(opened.take(), Some(PathBuf::from("/p/a.aurastitch.JSON")));
+        assert_eq!(opened.take(), None);
+
+        // A window that shows a viewer passes the project on.
+        assert_eq!(
+            opened.launch_context(&restored).kind,
+            OpenTargetKind::Viewer
+        );
+        let project = PathBuf::from("/p/b.panobella");
+        assert_eq!(
+            opened.receive([project.clone()]),
+            OpenedAction::NewWindow(project)
         );
     }
 }

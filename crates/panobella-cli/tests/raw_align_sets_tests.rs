@@ -9,8 +9,9 @@
 //! The directory holds one folder per set with a `project.panobella.json`;
 //! sets without DNG sources are skipped. Sources are only read.
 
+mod common;
+
 use std::path::PathBuf;
-use std::process::Command;
 
 #[test]
 #[ignore = "needs PANOBELLA_RAW_ALIGN_SETS (private captures)"]
@@ -44,7 +45,7 @@ fn every_dng_set_aligns() {
             continue;
         }
         let name = set.file_name().unwrap().to_string_lossy().into_owned();
-        let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+        let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
             .args(["align", "--level-from-lines", "-i"])
             .args(&sources)
             .arg("-o")

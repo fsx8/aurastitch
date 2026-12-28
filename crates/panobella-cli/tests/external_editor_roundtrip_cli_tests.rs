@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -176,7 +176,7 @@ fn layers_reimport_matches_masks_by_stable_id_after_reorder() {
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project_path)
@@ -216,7 +216,7 @@ fn layers_reimport_matches_masks_by_stable_id_after_reorder() {
     mimg.put_pixel(10, 10, Rgba([255, 0, 0, 255]));
     mimg.save(&exported_mask).unwrap();
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -250,7 +250,7 @@ fn export_handoff_manifest_and_reimport_dng_edit_adds_full_frame_patch() {
     let manifest = out_dir.join("handoff.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -285,7 +285,7 @@ fn export_handoff_manifest_and_reimport_dng_edit_adds_full_frame_patch() {
     )
     .unwrap();
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("handoff-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -315,7 +315,7 @@ fn export_handoff_manifest_and_reimport_dng_edit_adds_full_frame_patch() {
 
     // Regression: after reimport, exporting again must succeed (patch rendering resolves DNG assets).
     let out2 = out_dir.join("out2.dng");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -340,7 +340,7 @@ fn external_tools_handoff_dry_run_resolves_actions() {
     let cfg_path = tmp.path().join("external_tools.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("external-tools")
         .arg("init")
         .arg("--config")
@@ -349,7 +349,7 @@ fn external_tools_handoff_dry_run_resolves_actions() {
         .unwrap();
     assert!(status.success());
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("external-tools")
         .arg("handoff")
         .arg("--config")
@@ -381,7 +381,7 @@ fn handoff_reimport_resolves_manifest_relative_output_path_from_manifest_dir() {
     let manifest = out_dir.join("handoff.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -416,7 +416,7 @@ fn handoff_reimport_resolves_manifest_relative_output_path_from_manifest_dir() {
 
     let other_cwd = tmp.path().join("elsewhere");
     std::fs::create_dir_all(&other_cwd).unwrap();
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(&other_cwd)
         .arg("handoff-reimport")
         .arg("--project")
@@ -443,7 +443,7 @@ fn handoff_reimport_rejects_canvas_size_mismatch() {
     let manifest = out_dir.join("handoff.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -464,7 +464,7 @@ fn handoff_reimport_rejects_canvas_size_mismatch() {
     proj.editor.output_height = 40;
     proj.save_json(&project_path).unwrap();
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("handoff-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -488,7 +488,7 @@ fn layers_reimport_rejects_canvas_size_mismatch() {
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project_path)
@@ -507,7 +507,7 @@ fn layers_reimport_rejects_canvas_size_mismatch() {
     proj.editor.output_height = 40;
     proj.save_json(&project_path).unwrap();
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -536,7 +536,7 @@ fn handoff_reimport_rejects_untracked_edited_file() {
     let other = out_dir.join("unexpected.dng");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -553,7 +553,7 @@ fn handoff_reimport_rejects_untracked_edited_file() {
     assert!(status.success());
 
     std::fs::copy(&out, &other).unwrap();
-    let result = Command::new(bin)
+    let result = common::command(bin)
         .arg("handoff-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -579,7 +579,7 @@ fn layers_reimport_rejects_unexpected_files_in_export_dir() {
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project_path)
@@ -594,7 +594,7 @@ fn layers_reimport_rejects_unexpected_files_in_export_dir() {
     assert!(status.success());
 
     std::fs::write(out_dir.join("surprise.txt"), b"oops").unwrap();
-    let result = Command::new(bin)
+    let result = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project_path)
@@ -622,7 +622,7 @@ fn manifests_cannot_name_files_outside_their_folder() {
     let project_path = write_project(&job);
     let before = std::fs::read(&project_path).unwrap();
     let run = |args: &[&std::ffi::OsStr]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+        let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
             .args(args)
             .output()
             .unwrap();

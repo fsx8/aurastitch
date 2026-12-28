@@ -2,8 +2,9 @@
 //! when present under the user config dir. Subprocess runs with
 //! `PANOBELLA_CONFIG_DIR` pointed at a seeded tempdir keep this deterministic.
 
+mod common;
+
 use std::io::Read as _;
-use std::process::Command;
 
 use tempfile::tempdir;
 
@@ -35,7 +36,7 @@ fn support_bundle_includes_crash_context_when_present() {
     let zip_path = tmp.path().join("support_bundle.zip");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("support-bundle")
         .arg("--project")
         .arg(&written.project_path)

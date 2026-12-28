@@ -21,7 +21,7 @@ import type {
   JobSummary,
   MetadataFixPreviewResponse,
   MonitorPreviewStatusResponse,
-  PlanarSuggestion,
+  PoorFitNotice,
   PreferencesV1,
   ProjectStateResponse,
   RecoveryPointResponse,
@@ -71,8 +71,8 @@ export type AppStoreState = {
   jobs: JobSummary[];
   selectedJobId: string | null;
   selectedJobDetail: JobDetail | null;
-  /** PlanarMosaic suggestion from the latest align job (null = none). */
-  planarSuggestion: PlanarSuggestion | null;
+  /** Poor-fit notice from the latest align job (null = none). */
+  poorFitNotice: PoorFitNotice | null;
   builtinRecipes: RecipeSummary[];
   recipeLastChanged: string | null;
   recipeFilePath: string;
@@ -80,6 +80,8 @@ export type AppStoreState = {
   pathsText: string;
   selectedImageIds: Set<number>;
   exportOutPath: string;
+  /** Folder chosen for a never-saved project whose photo folder takes no files. */
+  exportOutDir: string;
   exportLegacyQtvr: boolean;
   /** Main-output format for the Create flow. */
   exportFormat: "png" | "png16" | "jpeg" | "tiff" | "exr" | "jxl" | "jxl16" | "jp2" | "psd" | "psb";
@@ -153,7 +155,7 @@ export type AppStoreActions = {
   upsertJob: (job: JobSummary) => void;
   setSelectedJobId: (jobId: string | null) => void;
   setSelectedJobDetail: (detail: JobDetail | null) => void;
-  setPlanarSuggestion: (value: PlanarSuggestion | null) => void;
+  setPoorFitNotice: (value: PoorFitNotice | null) => void;
   setBuiltinRecipes: (recipes: RecipeSummary[]) => void;
   setLensDatabaseOpen: (value: boolean) => void;
   setCameraDatabaseOpen: (value: boolean) => void;
@@ -166,6 +168,7 @@ export type AppStoreActions = {
   setPathsText: (value: string) => void;
   setSelectedImageIds: (value: Updater<Set<number>>) => void;
   setExportOutPath: (value: string) => void;
+  setExportOutDir: (exportOutDir: string) => void;
   setExportLegacyQtvr: (value: Updater<boolean>) => void;
   setExportFormat: (
     format: "png" | "png16" | "jpeg" | "tiff" | "exr" | "jxl" | "jxl16" | "jp2" | "psd" | "psb",
@@ -222,7 +225,7 @@ export function createAppStore() {
     jobs: [],
     selectedJobId: null,
     selectedJobDetail: null,
-    planarSuggestion: null,
+    poorFitNotice: null,
     builtinRecipes: [],
     recipeLastChanged: null,
     recipeFilePath: "",
@@ -230,6 +233,7 @@ export function createAppStore() {
     pathsText: "",
     selectedImageIds: new Set<number>(),
     exportOutPath: "",
+    exportOutDir: "",
     exportLegacyQtvr: false,
     ...loadExportChoice(),
     sourceImagesView: "list",
@@ -310,7 +314,7 @@ export function createAppStore() {
       }),
     setSelectedJobId: (selectedJobId) => set({ selectedJobId }),
     setSelectedJobDetail: (selectedJobDetail) => set({ selectedJobDetail }),
-    setPlanarSuggestion: (planarSuggestion) => set({ planarSuggestion }),
+    setPoorFitNotice: (poorFitNotice) => set({ poorFitNotice }),
     setBuiltinRecipes: (builtinRecipes) => set({ builtinRecipes }),
     setLensDatabaseOpen: (lensDatabaseOpen) => set({ lensDatabaseOpen }),
     setCameraDatabaseOpen: (cameraDatabaseOpen) => set({ cameraDatabaseOpen }),
@@ -325,6 +329,7 @@ export function createAppStore() {
     setSelectedImageIds: (value) =>
       set((store) => ({ selectedImageIds: resolveUpdater(value, store.selectedImageIds) })),
     setExportOutPath: (exportOutPath) => set({ exportOutPath }),
+    setExportOutDir: (exportOutDir) => set({ exportOutDir }),
     setExportLegacyQtvr: (value) =>
       set((store) => ({ exportLegacyQtvr: resolveUpdater(value, store.exportLegacyQtvr) })),
     setExportFormat: (exportFormat) => {
@@ -384,7 +389,8 @@ export function createAppStore() {
         metadataFixPreview: null,
         metadataFixPath: "",
         exportOutPath: "",
-        planarSuggestion: null,
+        exportOutDir: "",
+        poorFitNotice: null,
       }),
   }));
 }

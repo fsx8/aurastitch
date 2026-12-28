@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -94,7 +94,7 @@ fn lens_profile_import_opencv_adds_profile_and_lists() {
     std::fs::write(&calib_path, serde_json::to_vec_pretty(&calib).unwrap()).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("import-open-cv")
         .arg("--project")
@@ -111,7 +111,7 @@ fn lens_profile_import_opencv_adds_profile_and_lists() {
     let loaded = panobella_project::PanobellaProjectV1::load_json(&project_path).unwrap();
     assert!(loaded.lens_profiles.iter().any(|p| p.id == pid));
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("list")
         .arg("--project")
@@ -131,7 +131,7 @@ fn lens_profile_create_from_group_and_apply_sets_binding_and_updates_group() {
     write_minimal_project(&project_path, true);
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("create-from-lens-group")
         .arg("--project")
@@ -154,7 +154,7 @@ fn lens_profile_create_from_group_and_apply_sets_binding_and_updates_group() {
     proj.lens_groups[0].params.fx = 1.0;
     proj.save_json(&project_path).unwrap();
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("apply")
         .arg("--project")
@@ -184,7 +184,7 @@ fn lens_profile_export_panobella_and_opencv_are_parseable() {
 
     // Create a profile first.
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("create-from-lens-group")
         .arg("--project")
@@ -204,7 +204,7 @@ fn lens_profile_export_panobella_and_opencv_are_parseable() {
 
     // Export panobella.
     let panobella_out = tmp.path().join("p.panobella.json");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("export")
         .arg("--project")
@@ -223,7 +223,7 @@ fn lens_profile_export_panobella_and_opencv_are_parseable() {
 
     // Export opencv.
     let ocv_out = tmp.path().join("p.opencv.json");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("export")
         .arg("--project")
@@ -279,7 +279,7 @@ fn lens_profile_import_panobella_adds_profile() {
     panobella_project::lens_profiles::save_exchange_profile_json(&profile, &exchange_path).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("lens-profile")
         .arg("import-panobella")
         .arg("--project")

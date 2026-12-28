@@ -10,8 +10,9 @@
 //! solution of the flag-on run can be checked against the exact leveling the
 //! pass must apply.
 
+mod common;
+
 use std::path::Path;
-use std::process::Command;
 use tempfile::TempDir;
 
 const W: u32 = 256;
@@ -37,7 +38,7 @@ fn write_textured_images(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf)
 }
 
 fn run_align(bin: &Path, inputs: &[&Path], out: &Path, extra: &[&str]) {
-    let mut cmd = Command::new(bin);
+    let mut cmd = common::command(bin);
     cmd.arg("align").arg("-o").arg(out);
     for i in inputs {
         cmd.arg("-i").arg(i);
@@ -292,7 +293,7 @@ fn stitch_level_second_pass_smoke() {
     let project = tmp.path().join("pano.panobella.json");
     let bin = Path::new(env!("CARGO_BIN_EXE_panobella-cli"));
 
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("stitch")
         .arg("-i")
         .arg(&a)

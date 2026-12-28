@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -18,7 +18,7 @@ fn validate_cli_reports_native_projects_and_corrupt_project_files() {
     std::fs::write(&bad, "{broken").unwrap();
 
     for (recursive, code, file_count) in [(false, 0, 1), (true, 3, 2)] {
-        let output = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+        let output = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
             .arg("validate")
             .arg("--input")
             .arg(tmp.path())
@@ -75,7 +75,7 @@ fn validate_cli_reports_xmp_and_icc_for_jpeg_fixture() {
     .unwrap();
 
     let report_path = tmp.path().join("report.json");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("validate")
         .arg("--input")
         .arg(&out_jpg)
@@ -116,7 +116,7 @@ fn validate_cli_accepts_pto_fixture() {
         .join("../../crates/panobella-core/tests/fixtures/pto/minimal.pto");
 
     let report_path = tmp.path().join("pto_report.json");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("validate")
         .arg("--input")
         .arg(&fixture)
@@ -160,7 +160,7 @@ fn validate_cli_reports_exr_chromaticities() {
     .unwrap();
 
     let report_path = tmp.path().join("exr_report.json");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("validate")
         .arg("--input")
         .arg(&out_exr)
@@ -207,7 +207,7 @@ fn validate_cli_reports_bigtiff_structure_details() {
     .unwrap();
 
     let report_path = tmp.path().join("tiff_report.json");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("validate")
         .arg("--input")
         .arg(&out_tiff)
@@ -251,7 +251,7 @@ fn validate_cli_found_issues_exit_code_is_distinct_from_crash() {
     .unwrap();
 
     let report_path = tmp.path().join("report.json");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("validate")
         .arg("--input")
         .arg(&out_jpg)

@@ -35,3 +35,12 @@ test("JPEG says that empty parts are filled, and can crop them away", async ({ p
   await page.getByRole("button", { name: "Crop to clean edges" }).click();
   await expect(note).toBeHidden();
 });
+
+test("a project that was never saved goes beside the first photo", async ({ page }) => {
+  await page.goto(URL.replace("scene=finished", "scene=loose"));
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const folder = page.locator(".pw-fact", { hasText: "Save in" }).locator("span").last();
+  await expect(folder).not.toHaveText("The project's folder");
+  const full = (await folder.getAttribute("title"))!;
+  await expect(folder).toHaveText(full.split("/").pop()!);
+});

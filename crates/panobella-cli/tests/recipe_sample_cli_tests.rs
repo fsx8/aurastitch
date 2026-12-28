@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -16,7 +16,7 @@ fn read_json_stdout(output: &std::process::Output) -> serde_json::Value {
 #[test]
 fn recipe_list_builtin_includes_expected_ids() {
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("recipe")
         .arg("list-builtin")
         .output()
@@ -40,7 +40,7 @@ fn sample_tutorial_tiny_writes_project_and_inputs() {
     let out_dir = tmp.path().join("tutorial");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("sample")
         .arg("tutorial-tiny")
         .arg("--out-dir")
@@ -64,7 +64,7 @@ fn recipe_export_and_apply_writes_backup_and_updates_project() {
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
 
     // Generate a tutorial project.
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("sample")
         .arg("tutorial-tiny")
         .arg("--out-dir")
@@ -75,7 +75,7 @@ fn recipe_export_and_apply_writes_backup_and_updates_project() {
     assert!(project_path.is_file());
 
     // Export builtin recipe.
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("recipe")
         .arg("export-builtin")
         .arg("--id")
@@ -92,7 +92,7 @@ fn recipe_export_and_apply_writes_backup_and_updates_project() {
     assert!(recipe_path.is_file());
 
     // Apply recipe; should emit diff and write a backup.
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("recipe")
         .arg("apply")
         .arg("--recipe")

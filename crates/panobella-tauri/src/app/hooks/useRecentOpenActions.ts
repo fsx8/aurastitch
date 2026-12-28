@@ -30,11 +30,14 @@ export function useRecentOpenActions(confirmDiscardDirty: () => Promise<boolean>
   const { loadBatchListDetail } = useProjectStateActions();
 
   const openProjectByPath = React.useCallback(
-    async (path: string) => {
+    async (path: string, options?: { keepAutosave?: boolean }) => {
       setError(null);
       try {
         if (!(await confirmDiscardDirty())) return;
-        const nextState = await appInvoke<ProjectStateResponse>("project_open", { path });
+        const nextState = await appInvoke<ProjectStateResponse>("project_open", {
+          path,
+          ...(options?.keepAutosave ? { keep_autosave: true } : null),
+        });
         applyProjectState(nextState);
         setSessionRestoreEnabled(nextState.session_restore_enabled);
         // Clear per-project UI state (selection, export path, metadata fix

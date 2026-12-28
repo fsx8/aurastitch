@@ -3074,3 +3074,8 @@ Kept under the old name, because they are stored values: the batch job and group
 keys, the schema identifiers of crash records, deep-zoom manifests, the corpus
 manifest and local benchmark files, and the lens profile source `aura_exchange`.
 The camera solution's inputs hash and the content hashes never held the name.
+
+New projects are saved from the app as `.panobella`, because an operating system
+ties only the last ending of a file name to a program and `.panobella.json` would
+belong to every JSON editor. `.panobella.json` stays a valid name; the command
+line tool still writes it.

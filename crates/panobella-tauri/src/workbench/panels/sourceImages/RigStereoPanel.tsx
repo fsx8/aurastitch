@@ -8,8 +8,9 @@ import type {
   StereoSettingsV1,
 } from "../../../app/types";
 import { errorMessage } from "../../../lib/errors";
+import { besideFile } from "../../../lib/paths";
 import { fileName } from "../../../lib/tabShared";
-import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
+import { openFilesOrType, saveFileOrType } from "../../../tauriDialogs";
 import { RigDraftEditor } from "./rig-stereo/RigDraftEditor";
 import { StereoWorkflowSection } from "./rig-stereo/StereoWorkflowSection";
 import type { RequestFieldOptions, TrFn } from "./rig-stereo/types";
@@ -140,23 +141,23 @@ export function RigStereoPanel({
   async function exportRig() {
     if (!rigDraft) return;
 
-    const suggested = state.project_path
-      ? state.project_path.replace(/project\.json$/i, "rig.json")
-      : "rig.json";
-    const outPath =
-      (await pickSaveFile({
+    const suggested = state.project_path ? besideFile(state.project_path, "rig.json") : "rig.json";
+    const outPath = await saveFileOrType(
+      {
         title: tr("Export rig"),
         defaultPath: suggested,
         filters: [{ name: "JSON", extensions: ["json"] }],
-      })) ??
-      (await requestSingleField({
-        title: tr("Export rig"),
-        label: tr("Output path"),
-        initialValue: suggested,
-        placeholder: "/abs/path/to/rig.json",
-        validate: (value) => (!value.trim() ? tr("Path is required") : null),
-        confirmText: tr("Export"),
-      }));
+      },
+      () =>
+        requestSingleField({
+          title: tr("Export rig"),
+          label: tr("Output path"),
+          initialValue: suggested,
+          placeholder: "/abs/path/to/rig.json",
+          validate: (value) => (!value.trim() ? tr("Path is required") : null),
+          confirmText: tr("Export"),
+        }),
+    );
 
     if (!outPath || !outPath.trim()) return;
 
@@ -169,25 +170,23 @@ export function RigStereoPanel({
   }
 
   async function importRig() {
-    const suggested = state.project_path
-      ? state.project_path.replace(/project\.json$/i, "rig.json")
-      : "rig.json";
-    const picked = await pickOpenFile({
-      title: tr("Import rig"),
-      multiple: false,
-      filters: [{ name: "JSON", extensions: ["json"] }],
-    });
-
-    const inPath =
-      picked[0] ??
-      (await requestSingleField({
+    const suggested = state.project_path ? besideFile(state.project_path, "rig.json") : "rig.json";
+    const inPath = await openFilesOrType(
+      {
         title: tr("Import rig"),
-        label: tr("Rig JSON path"),
-        initialValue: suggested,
-        placeholder: "/abs/path/to/rig.json",
-        validate: (value) => (!value.trim() ? tr("Path is required") : null),
-        confirmText: tr("Import"),
-      }));
+        multiple: false,
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      },
+      () =>
+        requestSingleField({
+          title: tr("Import rig"),
+          label: tr("Rig JSON path"),
+          initialValue: suggested,
+          placeholder: "/abs/path/to/rig.json",
+          validate: (value) => (!value.trim() ? tr("Path is required") : null),
+          confirmText: tr("Import"),
+        }),
+    );
 
     if (!inPath || !inPath.trim()) return;
 

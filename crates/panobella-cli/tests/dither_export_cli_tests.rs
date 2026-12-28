@@ -6,12 +6,13 @@
 //! pixels as the equivalent CLI flag. Off stays byte-identical across runs
 //! and only ever nudges pixels by tiny amounts (dither never shifts levels).
 
+mod common;
+
 use std::path::Path;
-use std::process::Command;
 
 fn run_export(project: &Path, out: &Path, extra_args: &[&str]) -> Result<(), String> {
     let out_str = out.to_str().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(["export", "--project"])
         .arg(project)
         .args(["--out", out_str])

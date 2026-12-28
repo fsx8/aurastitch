@@ -3,7 +3,8 @@ import type { CommandActions } from "../../commands/types";
 import { HELP_REGISTRY, helpIdForTab, type HelpId } from "../../help/registry";
 import type { I18nVars } from "../../i18n";
 import { DEFAULT_WORKSPACE_LAYOUT, type WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
-import { pickOpenFile, pickSaveFile } from "../../tauriDialogs";
+import { NEW_PROJECT_NAME, PROJECT_FILTER } from "../../lib/paths";
+import { pickOpenFolder, pickSaveFile, openFilesOrType, saveFileOrType } from "../../tauriDialogs";
 import type { UiMode, UiModeTabId } from "../../uiMode";
 import { normalizeUiTabId } from "../../uiMode";
 import { closePtWindow, openPtWindow, togglePtWindow } from "../../workbench/shell/windowsSlice";
@@ -264,19 +265,21 @@ export function useAppCommandActions({
         }
       }
       if (!current?.project_path && !path) {
-        path =
-          (await pickSaveFile({
+        path = await saveFileOrType(
+          {
             title: tr("Save project"),
-            defaultPath: "project.json",
-            filters: [{ name: "JSON", extensions: ["json"] }],
-          })) ??
-          (await requestPathField({
-            title: tr("Save project"),
-            label: tr("Save path"),
-            description: tr("Choose a save location, or paste a full path."),
-            placeholder: "/abs/path/to/project.json",
-            confirmText: tr("Save"),
-          }));
+            defaultPath: NEW_PROJECT_NAME,
+            filters: [PROJECT_FILTER],
+          },
+          () =>
+            requestPathField({
+              title: tr("Save project"),
+              label: tr("Save path"),
+              description: tr("Choose a save location, or paste a full path."),
+              placeholder: "/abs/path/to/panorama.panobella",
+              confirmText: tr("Save"),
+            }),
+        );
         if (!path || !path.trim()) return false;
         path = path.trim();
       }
@@ -376,20 +379,21 @@ export function useAppCommandActions({
         setError(null);
         try {
           if (!(await confirmDiscardDirty())) return;
-          const picked = await pickOpenFile({
-            title: tr("Open project"),
-            multiple: false,
-            filters: [{ name: "JSON", extensions: ["json"] }],
-          });
-          const path =
-            picked[0] ??
-            (await requestPathField({
+          const path = await openFilesOrType(
+            {
               title: tr("Open project"),
-              label: tr("Project path"),
-              description: tr("Pick a project file, or paste a full path."),
-              placeholder: "/abs/path/to/project.json",
-              confirmText: tr("Open"),
-            }));
+              multiple: false,
+              filters: [PROJECT_FILTER],
+            },
+            () =>
+              requestPathField({
+                title: tr("Open project"),
+                label: tr("Project path"),
+                description: tr("Pick a project file, or paste a full path."),
+                placeholder: "/abs/path/to/panorama.panobella",
+                confirmText: tr("Open"),
+              }),
+          );
           if (!path || !path.trim()) return;
           const nextState = await appInvoke<ProjectStateResponse>("project_open", {
             path: path.trim(),
@@ -412,19 +416,20 @@ export function useAppCommandActions({
       project_save_as: async () => {
         setError(null);
         try {
-          const picked = await pickSaveFile({
-            title: tr("Save project as"),
-            defaultPath: "project.json",
-            filters: [{ name: "JSON", extensions: ["json"] }],
-          });
-          const path =
-            picked ??
-            (await requestPathField({
+          const path = await saveFileOrType(
+            {
               title: tr("Save project as"),
-              label: tr("Save path"),
-              placeholder: "/abs/path/to/project.json",
-              confirmText: tr("Save"),
-            }));
+              defaultPath: NEW_PROJECT_NAME,
+              filters: [PROJECT_FILTER],
+            },
+            () =>
+              requestPathField({
+                title: tr("Save project as"),
+                label: tr("Save path"),
+                placeholder: "/abs/path/to/panorama.panobella",
+                confirmText: tr("Save"),
+              }),
+          );
           if (!path || !path.trim()) return;
           const nextState = await appInvoke<ProjectStateResponse>("project_save", {
             path: path.trim(),
@@ -506,37 +511,32 @@ export function useAppCommandActions({
       images_add_dialog: async () => {
         setError(null);
         try {
-          const picked = await pickOpenFile({
-            title: tr("Add images"),
-            multiple: true,
-            // Image-only picker; the backend `project_add_images`
-            // guard still rejects anything undecodable (paste-paths and
-            // drag-drop skip the picker entirely).
-            filters: [
-              appIsMacLikePlatform()
-                ? {
-                    ...IMAGE_PICKER_FILTER,
-                    extensions: [...IMAGE_PICKER_FILTER.extensions, "heic", "heif"],
-                  }
-                : IMAGE_PICKER_FILTER,
-            ],
-          });
-          const input =
-            picked.length > 0
-              ? picked.join("\n")
-              : await requestTextBlock({
-                  title: tr("Add images"),
-                  label: tr("Image paths"),
-                  // This dialog only appears after the native
-                  // file picker was cancelled — the old text implied a pick
-                  // affordance that isn't inside this dialog.
-                  description: tr(
-                    "Enter absolute image paths, one per line. (This dialog appears after the file picker is cancelled.)",
-                  ),
-                  placeholder: "/abs/path/to/01.jpg\n/abs/path/to/02.jpg",
-                  validate: (value) => (!value.trim() ? tr("At least one path is required") : null),
-                  confirmText: tr("Add"),
-                });
+          const input = await openFilesOrType(
+            {
+              title: tr("Add images"),
+              multiple: true,
+              // Image-only picker; the backend `project_add_images`
+              // guard still rejects anything undecodable (paste-paths and
+              // drag-drop skip the picker entirely).
+              filters: [
+                appIsMacLikePlatform()
+                  ? {
+                      ...IMAGE_PICKER_FILTER,
+                      extensions: [...IMAGE_PICKER_FILTER.extensions, "heic", "heif"],
+                    }
+                  : IMAGE_PICKER_FILTER,
+              ],
+            },
+            () =>
+              requestTextBlock({
+                title: tr("Add images"),
+                label: tr("Image paths"),
+                description: tr("Enter absolute image paths, one per line."),
+                placeholder: "/abs/path/to/01.jpg\n/abs/path/to/02.jpg",
+                validate: (value) => (!value.trim() ? tr("At least one path is required") : null),
+                confirmText: tr("Add"),
+              }),
+          );
           if (!input) return;
           const paths = input
             .split(/\r?\n/g)
@@ -573,19 +573,20 @@ export function useAppCommandActions({
       project_append_dialog: async () => {
         setError(null);
         try {
-          const picked = await pickOpenFile({
-            title: tr("Append project"),
-            multiple: false,
-            filters: [{ name: "JSON", extensions: ["json"] }],
-          });
-          const incoming =
-            picked[0] ??
-            (await requestPathField({
+          const incoming = await openFilesOrType(
+            {
               title: tr("Append project"),
-              label: tr("Project path"),
-              placeholder: "/abs/path/to/project.json",
-              confirmText: tr("Append"),
-            }));
+              multiple: false,
+              filters: [PROJECT_FILTER],
+            },
+            () =>
+              requestPathField({
+                title: tr("Append project"),
+                label: tr("Project path"),
+                placeholder: "/abs/path/to/panorama.panobella",
+                confirmText: tr("Append"),
+              }),
+          );
           if (!incoming || !incoming.trim()) return;
           const response = await appInvoke<AppendProjectResponse>("project_append_project", {
             incoming_project_path: incoming.trim(),
@@ -657,23 +658,34 @@ export function useAppCommandActions({
         try {
           // Warn before creating with a stale solution.
           if (!(await staleGateRef.current("create"))) return;
-          const jobId = await appInvoke<string>("job_start_create", {
-            out_path: outPath ?? null,
-            qtvr_legacy: exportLegacyQtvr,
-            format: exportFormat,
-            individual_layers: exportIndividualLayers,
-            format_options: {
-              jpeg_quality: exportFormatOptions.jpegQuality,
-              jpeg_chroma: exportFormatOptions.jpegChroma,
-              tiff_bit_depth: exportFormatOptions.tiffBitDepth,
-              tiff_compression: exportFormatOptions.tiffCompression,
-              // "default" omits the field so project.output.dither governs;
-              // explicit choices ride the validated intake.
-              ...(exportFormatOptions.dither !== "default"
-                ? { dither: exportFormatOptions.dither }
-                : {}),
-            },
+          const start = (outDir: string) =>
+            appInvoke<string>("job_start_create", {
+              out_path: outPath ?? null,
+              ...(outDir ? { out_dir: outDir } : null),
+              qtvr_legacy: exportLegacyQtvr,
+              format: exportFormat,
+              individual_layers: exportIndividualLayers,
+              format_options: {
+                jpeg_quality: exportFormatOptions.jpegQuality,
+                jpeg_chroma: exportFormatOptions.jpegChroma,
+                tiff_bit_depth: exportFormatOptions.tiffBitDepth,
+                tiff_compression: exportFormatOptions.tiffCompression,
+                // "default" omits the field so project.output.dither governs;
+                // explicit choices ride the validated intake.
+                ...(exportFormatOptions.dither !== "default"
+                  ? { dither: exportFormatOptions.dither }
+                  : {}),
+              },
+            });
+          const jobId = await start(appStoreApi.getState().exportOutDir).catch(async (error) => {
+            // Never saved, and the photos' folder takes no files.
+            if (!String(error).includes("export_folder_not_writable")) throw error;
+            const folder = await pickOpenFolder({ title: tr("Choose output folder") });
+            if (!folder) return null;
+            appStoreApi.getState().setExportOutDir(folder);
+            return start(folder);
           });
+          if (!jobId) return;
           await pullStartedJob(jobId);
         } catch (error) {
           setError(String(error));

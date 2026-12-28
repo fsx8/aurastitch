@@ -52,11 +52,11 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
   const scenario: ProfileScenario = "large-project";
   const selectedTab = normalizeTab(searchParams.get("tab"));
   const glParityFixture = readGlParityFixture(searchParams);
-  // Seed: `&planar-suggest=1` makes the mock's align
+  // Seed: `&poor-fit=1` makes the mock's align
   // job result carry the backend's structured PlanarMosaic suggestion (a
   // poor rotation-only solve), so the shell banner e2e can drive the real
   // condition deterministically.
-  const planarSuggestSeed = searchParams.get("planar-suggest") === "1";
+  const poorFitSeed = searchParams.get("poor-fit") === "1";
   const data = createProfileData();
   let dialogSaveCounter = 0;
 
@@ -461,6 +461,8 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
         case "dialog_open_folder":
           data.dialogs.calls.push({ command: cmd, args });
           return "/profile/roundtrip/layers";
+        case "app_take_opened_file":
+          return null;
         case "dialog_open_files": {
           data.dialogs.calls.push({ command: cmd, args });
           // Scriptable fake (window.__PANOBELLA_MOCK_DIALOGS__): a preset result
@@ -889,8 +891,8 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
                   // the structured PlanarMosaic suggestion + the solve's mean
                   // reprojection error (so the shell never string-matches
                   // run-report warnings).
-                  suggest_planar_mosaic: planarSuggestSeed,
-                  mean_reprojection_error_px: planarSuggestSeed ? 6.27 : 1.2,
+                  poor_fit: poorFitSeed,
+                  mean_reprojection_error_px: poorFitSeed ? 6.27 : 1.2,
                   unplaced: [],
                 });
           data.jobDetails[synthetic.id] = {

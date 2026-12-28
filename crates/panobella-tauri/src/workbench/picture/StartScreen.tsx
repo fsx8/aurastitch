@@ -1,7 +1,7 @@
 import markUrl from "../../../src-tauri/icons/mark.svg";
 import { useAppStore } from "../../app/store";
 import { useTr } from "../../i18n";
-import { pathBaseName } from "../../lib/paths";
+import { projectName } from "../../lib/paths";
 import { recentPicture } from "./recentPictures";
 
 /** The window before there are photos. */
@@ -45,7 +45,7 @@ export function StartScreen(props: {
 function Recent(props: { path: string; onOpen: (path: string) => void }) {
   const tr = useTr();
   const picture = recentPicture(props.path);
-  const name = pathBaseName(props.path).replace(/(\.(panobella|aurastitch))?\.json$/i, "");
+  const name = projectName(props.path);
   return (
     <li>
       <button type="button" title={props.path} onClick={() => props.onOpen(props.path)}>

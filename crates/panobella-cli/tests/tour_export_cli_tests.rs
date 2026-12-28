@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -210,7 +210,7 @@ fn export_tour_golden_tour_json_snapshot() {
 
     let out_dir = root.join("out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-tour")
         .arg("--tour")
         .arg(&spec_path)
@@ -327,7 +327,7 @@ fn export_tour_generated_ids_are_deterministic_across_runs() {
     let out1 = root.join("out1");
     let out2 = root.join("out2");
 
-    let s1 = Command::new(bin)
+    let s1 = common::command(bin)
         .arg("export-tour")
         .arg("--tour")
         .arg(&spec_path)
@@ -337,7 +337,7 @@ fn export_tour_generated_ids_are_deterministic_across_runs() {
         .unwrap();
     assert!(s1.success());
 
-    let s2 = Command::new(bin)
+    let s2 = common::command(bin)
         .arg("export-tour")
         .arg("--tour")
         .arg(&spec_path)
@@ -407,7 +407,7 @@ fn export_tour_sanitizes_scene_ids_and_prevents_path_traversal() {
 
     let out_dir = root.join("out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-tour")
         .arg("--tour")
         .arg(&spec_path)

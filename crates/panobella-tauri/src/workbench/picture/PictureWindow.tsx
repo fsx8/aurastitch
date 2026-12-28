@@ -8,7 +8,7 @@ import type { ProjectStateResponse } from "../../app/types";
 import type { CommandActions } from "../../commands/types";
 import type { I18nVars } from "../../i18n";
 import type { WorkspaceLayoutV2 } from "../../layout/workspaceLayout";
-import { pathBaseName } from "../../lib/paths";
+import { projectName } from "../../lib/paths";
 import { appInvoke } from "../../runtime";
 import { useEditorCommits } from "../panoramaEditor/useEditorCommits";
 import type { PeEngine, StageFraming } from "../renderer/PeEngine";
@@ -86,9 +86,8 @@ export function PictureWindow(props: {
   cancelAlign: () => void;
   openProject: (path: string) => Promise<unknown> | unknown;
   helpLabel: (topic: string) => string;
-  planarMessage: string | null;
-  onDismissPlanar: () => void;
-  onSwitchToPlanar: () => void;
+  poorFitMessage: string | null;
+  onDismissPoorFit: () => void;
 }) {
   const { tr, commandActions, layout } = props;
   const store = useAppStoreApi();
@@ -303,9 +302,7 @@ export function PictureWindow(props: {
         : beside
           ? WIDE_BESIDE
           : WIDE_VIEW;
-  const title = path
-    ? pathBaseName(path).replace(/(\.(panobella|aurastitch))?\.json$/i, "")
-    : tr("New panorama");
+  const title = path ? projectName(path) : tr("New panorama");
 
   const problem =
     projectState && !busy ? (
@@ -498,13 +495,13 @@ export function PictureWindow(props: {
       )}
       <div className="pw-body">
         <main className="pw-main">
-          {props.planarMessage ? (
+          {props.poorFitMessage ? (
             <div className="pw-notice" role="status">
-              <span>{props.planarMessage}</span>
-              <button type="button" className="pw-btn" onClick={props.onSwitchToPlanar}>
-                {tr("Switch to PlanarMosaic")}
+              <span>{props.poorFitMessage}</span>
+              <button type="button" className="pw-btn" onClick={() => setMode("points")}>
+                {tr("Points")}
               </button>
-              <button type="button" className="pw-btn pw-quiet" onClick={props.onDismissPlanar}>
+              <button type="button" className="pw-btn pw-quiet" onClick={props.onDismissPoorFit}>
                 {tr("Dismiss")}
               </button>
             </div>

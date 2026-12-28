@@ -1,6 +1,7 @@
 //! Regression tests for the one-shot `stitch` command (align + frame + export).
 
-use std::process::Command;
+mod common;
+
 use tempfile::TempDir;
 
 fn write_textured_images(dir: &std::path::Path) {
@@ -27,7 +28,7 @@ fn stitch_writes_framed_output_and_intermediate_project() {
 
     let out = tmp.path().join("pano.png");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("stitch")
         .arg("-i")
         .arg(job.join("a.png"))
@@ -58,7 +59,7 @@ fn legacy_stitch_resolves_relative_inputs_from_invocation_directory() {
     write_textured_images(&source);
     std::fs::create_dir(tmp.path().join("out")).unwrap();
 
-    let result = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let result = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .current_dir(tmp.path())
         .args([
             "--input",
@@ -91,7 +92,7 @@ fn stitch_honors_explicit_project_path() {
     let out = tmp.path().join("out").join("pano.png");
     let project = tmp.path().join("explicit.panobella.json");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(&job)
         .arg("stitch")
         .arg("-i")
@@ -115,7 +116,7 @@ fn stitch_persists_line_level_and_no_auto_level_flags() {
     let job = tmp.path().join("job");
     write_textured_images(&job);
     let out = tmp.path().join("pano.png");
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("stitch")
         .arg("-i")
         .arg(job.join("a.png"))
@@ -163,7 +164,7 @@ fn stitch_turns_pictures_upright_as_their_exif_says() {
     for (name, orientation) in [("upright", 1), ("turned", 6)] {
         let dir = tmp.path().join(name);
         std::fs::create_dir(&dir).unwrap();
-        let mut stitch = Command::new(env!("CARGO_BIN_EXE_panobella-cli"));
+        let mut stitch = common::command(env!("CARGO_BIN_EXE_panobella-cli"));
         stitch.arg("stitch").arg("-i");
         for photo in ["boat1.jpg", "boat2.jpg"] {
             let upright = image::open(photos.join(photo)).unwrap();

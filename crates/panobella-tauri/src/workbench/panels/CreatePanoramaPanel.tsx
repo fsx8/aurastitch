@@ -2,6 +2,7 @@ import React from "react";
 import { useAppStore } from "../../app/store";
 import type { PreferencesV1, ProjectStateResponse } from "../../app/types";
 import { k, useTr } from "../../i18n";
+import { pathDirName } from "../../lib/paths";
 import { appInvoke } from "../../runtime";
 import { LDR_COLORSPACE_OPTIONS, pickOutputFile } from "../picture/export/output";
 import { PtButton } from "../widgets/PtButton";
@@ -198,6 +199,7 @@ export function CreatePanoramaPanel(props: {
   const applyProjectState = useAppStore((store) => store.applyProjectState);
   const setError = useAppStore((store) => store.setError);
   const exportOutPath = useAppStore((store) => store.exportOutPath);
+  const exportOutDir = useAppStore((store) => store.exportOutDir);
   const setExportOutPath = useAppStore((store) => store.setExportOutPath);
   const exportLegacyQtvr = useAppStore((store) => store.exportLegacyQtvr);
   const setExportLegacyQtvr = useAppStore((store) => store.setExportLegacyQtvr);
@@ -458,7 +460,11 @@ export function CreatePanoramaPanel(props: {
           className="pt-input pt-create-path"
           value={exportOutPath}
           readOnly
-          placeholder={tr("(defaults next to the project file)")}
+          placeholder={
+            projectState?.project_path
+              ? tr("(defaults next to the project file)")
+              : exportOutDir || pathDirName(project?.images[0]?.image.path ?? "")
+          }
           aria-label={tr("Output file")}
         />
         <label className="pt-checkbox-row" title={tr("Use the default output location")}>

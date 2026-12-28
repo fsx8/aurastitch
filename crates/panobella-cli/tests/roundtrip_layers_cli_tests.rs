@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -174,7 +174,7 @@ fn export_layers_manifest_has_hashes_and_reimport_adds_external_patch_and_update
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project)
@@ -216,7 +216,7 @@ fn export_layers_manifest_has_hashes_and_reimport_adds_external_patch_and_update
     mimg.save(&exported_mask).unwrap();
 
     // Reimport edits.
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project)
@@ -254,7 +254,7 @@ fn export_layers_manifest_has_hashes_and_reimport_adds_external_patch_and_update
     // Regression: after reimport, exporting layers again must succeed (patch layer rendering
     // requires resolving ExternalLayer assets).
     let out_dir2 = tmp.path().join("layers_out_2");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project)
@@ -283,7 +283,7 @@ fn layers_reimport_errors_on_missing_manifest() {
     std::fs::create_dir_all(&bad_dir).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project)
@@ -307,7 +307,7 @@ fn layers_reimport_errors_on_missing_layer_file() {
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project)
@@ -326,7 +326,7 @@ fn layers_reimport_errors_on_missing_layer_file() {
     // Remove one layer file.
     std::fs::remove_file(out_dir.join("layer_000.png")).unwrap();
 
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("layers-reimport")
         .arg("--project")
         .arg(&project)
@@ -373,7 +373,7 @@ fn export_layers_blend_planes_flag_emits_standalone_files_and_named_bundle_layer
 
     let out_dir = tmp.path().join("layers_out");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-layers")
         .arg("--project")
         .arg(&project)
@@ -446,7 +446,7 @@ fn export_layers_blend_planes_flag_emits_standalone_files_and_named_bundle_layer
     std::fs::write(&manifest_path, manifest.to_string()).unwrap();
     std::fs::write(out_dir.join("layers.psd"), b"8BPS").unwrap();
     let reimport = || {
-        Command::new(bin)
+        common::command(bin)
             .arg("layers-reimport")
             .arg("--project")
             .arg(&project)
@@ -477,7 +477,7 @@ fn export_layers_default_stays_plane_less_byte_identical() {
 
         let out_dir = tmp.path().join(name);
         let bin = env!("CARGO_BIN_EXE_panobella-cli");
-        let mut cmd = Command::new(bin);
+        let mut cmd = common::command(bin);
         cmd.arg("export-layers")
             .arg("--project")
             .arg(&project)

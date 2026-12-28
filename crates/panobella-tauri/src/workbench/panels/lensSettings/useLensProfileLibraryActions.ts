@@ -1,7 +1,7 @@
 import React from "react";
 import { appInvoke } from "../../../app/runtime";
 import type { LensProfileV1, ProjectStateResponse } from "../../../app/types";
-import { pickOpenFile, pickSaveFile } from "../../../tauriDialogs";
+import { pickOpenFile, saveFileOrType } from "../../../tauriDialogs";
 import { errorMessage, profileDisplayName, type LensProfilesActionBase } from "./actionsShared";
 
 type UseLensProfileLibraryActionsOptions = LensProfilesActionBase & {
@@ -167,19 +167,21 @@ export function useLensProfileLibraryActions(options: UseLensProfileLibraryActio
     if (!options.selectedProfile) return;
 
     const suggestedPath = `profile.${String(options.selectedProfile.id)}.panobella-lens-profile.json`;
-    const outPath =
-      (await pickSaveFile({
+    const outPath = await saveFileOrType(
+      {
         title: options.tr("Export Panobella Exchange"),
         defaultPath: suggestedPath,
         filters: [{ name: "JSON", extensions: ["json"] }],
-      })) ??
-      (await options.requestSingleField({
-        title: options.tr("Export Panobella Exchange"),
-        label: options.tr("Output path"),
-        initialValue: suggestedPath,
-        validate: (value) => (!value.trim() ? options.tr("Path is required") : null),
-        confirmText: options.tr("Export"),
-      }));
+      },
+      () =>
+        options.requestSingleField({
+          title: options.tr("Export Panobella Exchange"),
+          label: options.tr("Output path"),
+          initialValue: suggestedPath,
+          validate: (value) => (!value.trim() ? options.tr("Path is required") : null),
+          confirmText: options.tr("Export"),
+        }),
+    );
     if (!outPath || !outPath.trim()) return;
 
     options.onError(null);
@@ -197,19 +199,21 @@ export function useLensProfileLibraryActions(options: UseLensProfileLibraryActio
     if (!options.selectedProfile) return;
 
     const suggestedPath = `profile.${String(options.selectedProfile.id)}.opencv.json`;
-    const outPath =
-      (await pickSaveFile({
+    const outPath = await saveFileOrType(
+      {
         title: options.tr("Export OpenCV"),
         defaultPath: suggestedPath,
         filters: [{ name: "JSON", extensions: ["json"] }],
-      })) ??
-      (await options.requestSingleField({
-        title: options.tr("Export OpenCV"),
-        label: options.tr("Output path"),
-        initialValue: suggestedPath,
-        validate: (value) => (!value.trim() ? options.tr("Path is required") : null),
-        confirmText: options.tr("Export"),
-      }));
+      },
+      () =>
+        options.requestSingleField({
+          title: options.tr("Export OpenCV"),
+          label: options.tr("Output path"),
+          initialValue: suggestedPath,
+          validate: (value) => (!value.trim() ? options.tr("Path is required") : null),
+          confirmText: options.tr("Export"),
+        }),
+    );
     if (!outPath || !outPath.trim()) return;
 
     options.onError(null);

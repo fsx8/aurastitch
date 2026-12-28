@@ -3,8 +3,9 @@
 //! re-import, unmapped projections skipped. Synthetic `.ptglensdb` documents
 //! only; no contents of a real PTGui database are committed.
 
+mod common;
+
 use std::io::Write as _;
-use std::process::Command;
 
 /// Synthetic PTGui lens-database document (schema shape per
 /// `panobella-project::ptgui_lens_db`; values invented here).
@@ -72,7 +73,7 @@ struct Run {
 
 fn run_import(config_dir: &std::path::Path, input: &std::path::Path, confirm: bool) -> Run {
     let output = {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_panobella-cli"));
+        let mut cmd = common::command(env!("CARGO_BIN_EXE_panobella-cli"));
         cmd.arg("lens-db")
             .arg("import-ptgui")
             .arg("--input")
@@ -232,7 +233,7 @@ fn malformed_and_wrong_contenttype_inputs_fail_cleanly() {
 
     let bad_json = tmp.path().join("bad.json");
     std::fs::write(&bad_json, b"not json").unwrap();
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("lens-db")
         .arg("import-ptgui")
         .arg("--input")
@@ -248,7 +249,7 @@ fn malformed_and_wrong_contenttype_inputs_fail_cleanly() {
         sample_ptgui_db().replace("com.ptgui.lensdatabase", "com.ptgui.project"),
     )
     .unwrap();
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("lens-db")
         .arg("import-ptgui")
         .arg("--input")
@@ -267,7 +268,7 @@ fn malformed_and_wrong_contenttype_inputs_fail_cleanly() {
 fn missing_input_file_fails_with_clear_error() {
     let tmp = tempfile::tempdir().unwrap();
     let config_dir = tmp.path().join("config");
-    let output = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let output = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("lens-db")
         .arg("import-ptgui")
         .arg("--input")

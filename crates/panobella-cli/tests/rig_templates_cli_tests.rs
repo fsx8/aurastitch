@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -173,7 +173,7 @@ fn template_apply_populates_project_rig_by_glob_rules() {
     write_template_with_rig(&template_path, true);
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(tmp.path())
         .arg("template")
         .arg("apply")
@@ -214,7 +214,7 @@ fn template_apply_populates_project_rig_by_manifest() {
     write_template_with_rig(&template_path, false);
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(tmp.path())
         .arg("template")
         .arg("apply")

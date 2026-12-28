@@ -1,5 +1,6 @@
+mod common;
+
 use std::collections::BTreeMap;
-use std::process::Command;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -216,7 +217,7 @@ fn export_stereo_writes_left_right_pair() {
     let out = out_dir.join("pano.png");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -277,7 +278,7 @@ fn export_stereo_can_be_forced_to_mono() {
     let out = out_dir.join("mono.png");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)

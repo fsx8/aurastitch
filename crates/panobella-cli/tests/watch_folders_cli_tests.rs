@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -78,7 +78,7 @@ fn batch_watch_enqueues_jobs_incrementally_and_persists_scanner_state() {
     write_test_images(&j1);
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("batch")
         .arg("watch")
         .arg("--template")
@@ -113,7 +113,7 @@ fn batch_watch_enqueues_jobs_incrementally_and_persists_scanner_state() {
     let j2 = input_root.join("job2");
     write_test_images(&j2);
 
-    let status2 = Command::new(bin)
+    let status2 = common::command(bin)
         .arg("batch")
         .arg("watch")
         .arg("--template")
@@ -184,7 +184,7 @@ fn batch_watch_content_grouping_detects_exif_time_groups_via_cli() {
     }
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("batch")
         .arg("watch")
         .arg("--template")

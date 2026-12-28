@@ -1,5 +1,6 @@
+mod common;
+
 use std::path::PathBuf;
-use std::process::Command;
 
 use tempfile::tempdir;
 
@@ -94,7 +95,7 @@ fn batch_append_uses_append_semantics_without_merging_progress() {
     panobella_batch::save_state_atomic(&src_path, &src).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("batch")
         .arg("append")
         .arg("--state")

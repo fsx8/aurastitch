@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{GenericImageView as _, Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -131,7 +131,7 @@ fn export_cli_writes_exr_with_requested_piz_compression() {
 
     let out = tmp.path().join("out.exr");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -170,7 +170,7 @@ fn export_cli_writes_tiff16f_with_float16_samples() {
 
     let out = tmp.path().join("out.tif");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -264,7 +264,7 @@ fn export_cli_psd_composite_matches_the_png_export() {
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
     let export = |out: &std::path::Path, format: &str| {
-        let output = Command::new(bin)
+        let output = common::command(bin)
             .arg("export")
             .arg("--project")
             .arg(&project_path)

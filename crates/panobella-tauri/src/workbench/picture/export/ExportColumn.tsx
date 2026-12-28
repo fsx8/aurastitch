@@ -6,7 +6,7 @@ import { useAppStore, useAppStoreApi } from "../../../app/store";
 import type { ProjectStateResponse } from "../../../app/types";
 import type { CommandActions } from "../../../commands/types";
 import { useI18n, useTr } from "../../../i18n";
-import { pathBaseName } from "../../../lib/paths";
+import { pathBaseName, pathDirName } from "../../../lib/paths";
 import { appInvoke } from "../../../runtime";
 import {
   AUDITED_FORMAT_ENTRIES,
@@ -52,9 +52,13 @@ export function ExportColumn(props: {
   const layers = useAppStore((store) => store.exportIndividualLayers);
   const qtvr = useAppStore((store) => store.exportLegacyQtvr);
   const outPath = useAppStore((store) => store.exportOutPath);
+  const outDir = useAppStore((store) => store.exportOutDir);
   const lastResult = useAppStore((store) => store.selectedJobDetail?.result_json ?? null);
   const store = useAppStoreApi().getState();
   const gaps = useCropGaps(props.idle);
+  // Never saved: the panorama goes beside the first photo.
+  const firstPhoto = project.images[0]?.image.path;
+  const folder = projectPath ? "" : outDir || pathDirName(firstPhoto ?? "");
 
   const setOptions = (change: Partial<CreateFormatOptionsState>) =>
     store.setExportFormatOptions({ ...options, ...change });
@@ -116,6 +120,7 @@ export function ExportColumn(props: {
     store.setExportIndividualLayers(DEFAULT_EXPORT_CHOICE.exportIndividualLayers);
     store.setExportLegacyQtvr(false);
     store.setExportOutPath("");
+    store.setExportOutDir("");
     forgetExportChoice();
   };
 
@@ -244,8 +249,12 @@ export function ExportColumn(props: {
         <section className="pw-sec">
           <div className="pw-fact">
             <span>{tr("Save in")}</span>
-            <span title={outPath || undefined}>
-              {outPath ? writtenName(pathBaseName(outPath), format) : tr("The project's folder")}
+            <span title={outPath || folder || undefined}>
+              {outPath
+                ? writtenName(pathBaseName(outPath), format)
+                : folder
+                  ? pathBaseName(folder)
+                  : tr("The project's folder")}
             </span>
           </div>
           <div className="pw-export-buttons">

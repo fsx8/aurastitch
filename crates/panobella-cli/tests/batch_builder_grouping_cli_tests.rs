@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -131,7 +131,7 @@ fn batch_scan_exif_time_groups_and_writes_manifest_and_brackets() {
     write_template(&template, 320, 160, "png");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("batch")
         .arg("scan")
         .arg("--template")
@@ -185,7 +185,7 @@ fn batch_scan_exif_time_groups_and_writes_manifest_and_brackets() {
 
     // Import manifest should reproduce the same job count.
     let out_dir2 = tmp.path().join("out2");
-    let status2 = Command::new(bin)
+    let status2 = common::command(bin)
         .arg("batch")
         .arg("scan")
         .arg("--template")
@@ -233,7 +233,7 @@ fn batch_scan_fixed_count_groups_by_filename_order_and_rejects_small_remainder()
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
 
     // Missing --fixed-count is an explicit error, never a silent fallback.
-    let missing = Command::new(bin)
+    let missing = common::command(bin)
         .arg("batch")
         .arg("scan")
         .arg("--template")
@@ -255,7 +255,7 @@ fn batch_scan_fixed_count_groups_by_filename_order_and_rejects_small_remainder()
 
     // N=2 over 5 images: groups [f01,f02], [f03,f04]; the single-image
     // remainder is below --min-images 2 and is reported unassigned.
-    let run = Command::new(bin)
+    let run = common::command(bin)
         .arg("batch")
         .arg("scan")
         .arg("--template")

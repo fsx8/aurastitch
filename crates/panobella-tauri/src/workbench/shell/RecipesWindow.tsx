@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../../app/store";
 import type { ApplyRecipeResponse } from "../../app/types";
 import { useTr } from "../../i18n";
+import { besideFile } from "../../lib/paths";
 import { appInvoke } from "../../runtime";
 import { pickSaveFile } from "../../tauriDialogs";
 import { PtButton } from "../widgets/PtButton";
@@ -81,7 +82,7 @@ export function RecipesWindow(props: {
 
   const onExportBuiltinRecipe = async (id: string) => {
     const suggested = projectPath
-      ? projectPath.replace(/project\.json$/i, `recipe.${id}.json`)
+      ? besideFile(projectPath, `recipe.${id}.json`)
       : `recipe.${id}.json`;
     const outPath = await pickSaveFile({
       title: tr("Export recipe"),

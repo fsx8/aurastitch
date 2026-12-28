@@ -1,6 +1,7 @@
 import React from "react";
 import { appInvoke } from "../../app/runtime";
 import { useTr } from "../../i18n";
+import { PROJECT_FILTER } from "../../lib/paths";
 import { pathBaseName as baseName } from "../../lib/paths";
 import {
   DEFAULT_CONTENT_GAP_MULTIPLE,
@@ -147,7 +148,7 @@ export const BatchBuilderWizard = React.memo(function BatchBuilderWizard(props: 
       const picked = await appInvoke<string[]>("dialog_open_files", {
         title: tr("Choose template project"),
         multiple: false,
-        filters: [{ name: "Panobella project/template", extensions: ["json"] }],
+        filters: [{ ...PROJECT_FILTER, name: "Panobella project/template" }],
       });
       const path = (picked ?? [])[0];
       if (!path) return;

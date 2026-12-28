@@ -1,4 +1,5 @@
-use std::process::Command;
+mod common;
+
 use tempfile::tempdir;
 
 fn write_test_png(path: &std::path::Path, width: u32, height: u32) {
@@ -34,7 +35,7 @@ fn test_cli_metadata_set_and_clear() {
     }"#;
     std::fs::write(&project_path, project_json).unwrap();
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("metadata")
         .arg("--project")
         .arg(&project_path)
@@ -53,7 +54,7 @@ fn test_cli_metadata_set_and_clear() {
     assert_eq!(v["metadata"]["gps"]["lat_deg"].as_f64().unwrap(), 37.5);
     assert_eq!(v["metadata"]["heading_deg"].as_f64().unwrap(), 90.0);
 
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("metadata")
         .arg("--project")
         .arg(&project_path)
@@ -93,7 +94,7 @@ fn test_cli_export_and_import_pto_minimal() {
     std::fs::write(&project_path, project_json).unwrap();
 
     let pto_path = tmp.path().join("out.pto");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-pto")
         .arg("--project")
         .arg(&project_path)
@@ -117,7 +118,7 @@ fn test_cli_export_and_import_pto_minimal() {
     )
     .unwrap();
     let project_out = tmp.path().join("imported.json");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("import-pto")
         .arg("--input")
         .arg(&pto_in)
@@ -168,7 +169,7 @@ fn test_cli_export_pto_allows_pts_extension() {
     std::fs::write(&project_path, project_json).unwrap();
 
     let pts_path = tmp.path().join("out.pts");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-pto")
         .arg("--project")
         .arg(&project_path)
@@ -190,7 +191,7 @@ fn test_cli_import_pto_rejects_unsupported_tokens_in_strict_subset() {
     std::fs::write(&input, "p w10 h10 f2 v360 z1\n").unwrap();
     let out = tmp.path().join("out.json");
 
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("import-pto")
         .arg("--input")
         .arg(&input)

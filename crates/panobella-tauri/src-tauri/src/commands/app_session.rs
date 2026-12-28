@@ -1,6 +1,7 @@
 //! App/session lifecycle commands: launch context, recent files, per-window
 //! session target registration, and open-path planning.
 
+use crate::services::launch::OpenedFiles;
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -55,8 +56,17 @@ pub(crate) fn app_quit_confirmed(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub(crate) fn app_get_launch_context(state: tauri::State<'_, AppState>) -> LaunchContext {
-    state.launch_context.clone()
+pub(crate) fn app_get_launch_context(
+    state: tauri::State<'_, AppState>,
+    opened: tauri::State<'_, OpenedFiles>,
+) -> LaunchContext {
+    opened.launch_context(&state.launch_context)
+}
+
+/// The project Finder asked for, once.
+#[tauri::command(rename_all = "snake_case")]
+pub(crate) fn app_take_opened_file(opened: tauri::State<'_, OpenedFiles>) -> Option<String> {
+    opened.take().map(|path| path.display().to_string())
 }
 
 #[tauri::command(rename_all = "snake_case")]

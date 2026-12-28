@@ -20,7 +20,7 @@ export function parseJobResult(resultJson: string | null): ParsedJobResult | nul
       pipeline,
       postProcess: runReport?.post_process ?? null,
       pluginRuns: Array.isArray(runReport?.plugin_runs) ? runReport.plugin_runs : null,
-      suggestPlanarMosaic: parsed.suggest_planar_mosaic === true,
+      poorFit: parsed.poor_fit === true,
       meanReprojectionErrorPx:
         typeof parsed.mean_reprojection_error_px === "number" &&
         Number.isFinite(parsed.mean_reprojection_error_px)

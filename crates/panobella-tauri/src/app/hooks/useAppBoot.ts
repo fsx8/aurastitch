@@ -100,6 +100,8 @@ export function useAppBoot({
     return () => window.clearInterval(timer);
   }, [batchListPath, state?.project_path]);
 
+  const [booted, setBooted] = React.useState(false);
+
   React.useEffect(() => {
     async function boot() {
       try {
@@ -134,7 +136,7 @@ export function useAppBoot({
       }
     }
 
-    void boot();
+    void boot().finally(() => setBooted(true));
   }, [
     applyProjectState,
     refreshMonitorPreviewStatus,
@@ -160,4 +162,6 @@ export function useAppBoot({
 
     setTab(fallback);
   }, [fallbackTabForMode, tab, tabs, setTab]);
+
+  return { booted };
 }

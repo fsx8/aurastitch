@@ -1,6 +1,6 @@
 import React from "react";
 import { useAppStore } from "../../app/store";
-import type { PlanarSuggestion } from "../../app/types";
+import type { PoorFitNotice } from "../../app/types";
 import type { CommandActions } from "../../commands/types";
 import { helpIdForTab } from "../../help/registry";
 import type { I18nVars } from "../../i18n";
@@ -13,7 +13,7 @@ import { PtMenuBar } from "./MenuBar";
 import type { PtMenuItem } from "./menuTree";
 import { PanelHost } from "./PanelHost";
 import type { PtPanelState } from "./panels";
-import { PlanarSuggestionBanner } from "./PlanarSuggestionBanner";
+import { PoorFitBanner } from "./PoorFitBanner";
 import { SidebarNav } from "./SidebarNav";
 import { WindowLayer, type WindowLayerState } from "./WindowLayer";
 
@@ -30,11 +30,10 @@ export type MainShellProps = {
   enabledById: Record<string, boolean>;
   commandActions: CommandActions;
   error: string | null;
-  /** PlanarMosaic suggestion banner state (null = hidden). */
-  planarSuggestion: PlanarSuggestion | null;
-  planarSuggestionMessage: string;
-  onDismissPlanarSuggestion: () => void;
-  onSwitchToPlanarMosaic: () => void;
+  /** Poor-fit notice state (null = hidden). */
+  poorFitNotice: PoorFitNotice | null;
+  poorFitMessage: string;
+  onDismissPoorFit: () => void;
   tab: UiModeTabId;
   panels: PtPanelState[];
   uiMode: UiMode;
@@ -102,13 +101,8 @@ export function MainShell(props: MainShellProps) {
         )}
 
         <div className="pt-main">
-          {props.planarSuggestion ? (
-            <PlanarSuggestionBanner
-              suggestion={props.planarSuggestion}
-              message={props.planarSuggestionMessage}
-              onDismiss={props.onDismissPlanarSuggestion}
-              onSwitchToPlanarMosaic={props.onSwitchToPlanarMosaic}
-            />
+          {props.poorFitNotice ? (
+            <PoorFitBanner message={props.poorFitMessage} onDismiss={props.onDismissPoorFit} />
           ) : null}
           {props.error ? <pre className="pt-prose-error">{props.error}</pre> : null}
 

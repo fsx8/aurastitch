@@ -3,7 +3,8 @@
 //! export rendering with an actionable diagnostic, instead of silently
 //! rendering an identity panorama. Explicit camera geometry keeps rendering.
 
-use std::process::Command;
+mod common;
+
 use tempfile::TempDir;
 
 /// Two mutually unrelated textured images: the real detector finds features in
@@ -48,7 +49,7 @@ fn write_overlapping_images(dir: &std::path::Path) {
 }
 
 fn run_cli(args: &[std::path::PathBuf]) -> (bool, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let output = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(args)
         .output()
         .expect("failed to run panobella-cli");

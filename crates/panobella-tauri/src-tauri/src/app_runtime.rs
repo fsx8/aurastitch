@@ -717,6 +717,7 @@ pub fn run() {
             }
         })
         .manage(QuitConfirmation::default())
+        .manage(crate::services::launch::OpenedFiles::default())
         .manage(crate::AppState {
             legacy: Arc::new(crate::PreviewPathState::default()),
             settings: Arc::new(Mutex::new(settings)),
@@ -732,6 +733,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             crate::commands::app_session::app_get_launch_context,
+            crate::commands::app_session::app_take_opened_file,
             crate::commands::app_session::app_quit_confirmed,
             crate::commands::app_session::app_get_recent_files,
             crate::commands::app_session::app_mark_recent_file,
@@ -1014,6 +1016,29 @@ crate::commands::jobs::jobs_list,
                     let _ = window.show();
                     let _ = window.set_focus();
                     let _ = window.emit("panobella://quit-requested", ());
+                }
+            }
+        }
+        // Finder: a double-click or Open With, at launch and later.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = &event {
+            use crate::services::launch::{OpenedAction, OpenedFiles};
+            let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
+            match app.state::<OpenedFiles>().receive(paths) {
+                OpenedAction::Ignore => {}
+                OpenedAction::TellWindow => {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                        let _ = window.emit("panobella://open-file", ());
+                    }
+                }
+                OpenedAction::NewWindow(path) => {
+                    let target = crate::services::launch::ResolvedOpenTarget {
+                        path,
+                        kind: crate::services::launch::OpenTargetKind::Project,
+                    };
+                    let _ = crate::services::launch::spawn_additional_instance_for_target(&target);
                 }
             }
         }

@@ -146,3 +146,13 @@ test("the table edits several photos at once and gives the focus back", async ({
   await page.getByRole("button", { name: "Close the table" }).click();
   await expect(page.getByRole("button", { name: "Table of all photos" })).toBeFocused();
 });
+
+test("closing the photo chooser does nothing", async ({ page }) => {
+  await bootPicture(page, "scene=start");
+  await page.evaluate(() => window.__PANOBELLA_MOCK_DIALOGS__!.setNextOpen(null));
+  await page.getByRole("button", { name: "Choose photos" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.__PANOBELLA_MOCK_DIALOGS__!.calls.length))
+    .toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

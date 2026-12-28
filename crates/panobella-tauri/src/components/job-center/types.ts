@@ -77,7 +77,7 @@ export type RawJobResult = {
   preview?: unknown[] | null;
   /** Align jobs: the pipeline flagged a poor rotation-only solve (the
    * PlanarMosaic run-report warning) — the shell offers the switch. */
-  suggest_planar_mosaic?: boolean;
+  poor_fit?: boolean;
   mean_reprojection_error_px?: number | null;
 };
 
@@ -90,7 +90,7 @@ export type ParsedJobResult = {
   postProcess: PostProcessSummary | null;
   pluginRuns: JobPluginRun[] | null;
   hooks: HookArtifacts | null;
-  suggestPlanarMosaic: boolean;
+  poorFit: boolean;
   meanReprojectionErrorPx: number | null;
 };
 

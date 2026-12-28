@@ -1,6 +1,7 @@
+mod common;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::process::Command;
 
 fn camera_source_metadata() -> panobella_core::exif::ExifSummary {
     panobella_core::exif::ExifSummary {
@@ -187,7 +188,7 @@ fn camera_db_apply_project_uses_global_persistent_db() {
     let project = base_project(project_image(0, "image.jpg", camera_source_metadata()));
     project.save_json(&project_path).unwrap();
 
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("camera-db")
         .arg("apply-project")
         .arg("--project")
@@ -222,7 +223,7 @@ fn lens_db_apply_auto_match_updates_project_from_global_db() {
     let project = base_project(project_image(0, "image.jpg", lens_source_metadata()));
     project.save_json(&project_path).unwrap();
 
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("lens-db")
         .arg("apply-auto-match")
         .arg("--project")
@@ -261,7 +262,7 @@ fn lens_db_auto_match_fills_unknown_lens_from_factory_db() {
         .save_json(&project_path)
         .unwrap();
 
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("lens-db")
         .arg("apply-auto-match")
         .arg("--project")

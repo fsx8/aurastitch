@@ -2,6 +2,7 @@ import React from "react";
 import { useAppStore } from "../../app/store";
 import type { BatchListDetailResponse, BatchListJobResponse } from "../../app/types";
 import { useTr } from "../../i18n";
+import { projectName } from "../../lib/paths";
 import { appInvoke } from "../../runtime";
 import {
   RefreshIcon,
@@ -154,16 +155,16 @@ export function BatchStitcherSurface() {
     setError(null);
     try {
       // Default the queue file next to the open project,
-      // named after it (`<stem>.panobella.json`), instead of a bare
+      // named after it (`<stem>.panobella-batch`), instead of a bare
       // "Untitled.json" in whatever folder the last dialog visited.
       const projectPath = projectState?.project_path ?? null;
-      const stem = projectPath ? (projectPath.split("/").pop() ?? "").replace(/\.json$/i, "") : "";
-      const defaultName = `${stem || "batch"}.panobella.json`;
+      const stem = projectPath ? projectName(projectPath) : "";
+      const defaultName = `${stem || "batch"}.panobella-batch`;
       const defaultDir = projectPath ? projectPath.split("/").slice(0, -1).join("/") : "";
       const out = await appInvoke<string | null>("dialog_save_file", {
         title: tr("New batch queue"),
         default_path: defaultDir ? `${defaultDir}/${defaultName}` : defaultName,
-        filters: [{ name: "Batch list", extensions: ["json"] }],
+        filters: [{ name: "Batch list", extensions: ["panobella-batch", "json"] }],
       });
       if (!out) return;
       const created = await appInvoke<BatchListDetailResponse>("batch_list_create", { path: out });

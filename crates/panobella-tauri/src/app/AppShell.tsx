@@ -24,8 +24,9 @@ import { useAppCommandSystem } from "./hooks/useAppCommandSystem";
 import { useAppShellEffects } from "./hooks/useAppShellEffects";
 import { useJobEvents } from "./hooks/useJobEvents";
 import { useLatestValue } from "./hooks/useLatestValue";
+import { useOpenedFiles } from "./hooks/useOpenedFiles";
 import { usePersistUiMode } from "./hooks/usePersistUiMode";
-import { usePlanarSuggestion } from "./hooks/usePlanarSuggestion";
+import { usePoorFitNotice } from "./hooks/usePoorFitNotice";
 import { useProjectDropHandling } from "./hooks/useProjectDropHandling";
 import { useProjectStateActions } from "./hooks/useProjectStateActions";
 import { useProjectUiStatePersistence } from "./hooks/useProjectUiStatePersistence";
@@ -164,10 +165,10 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     oldGateRef: staleGate.gateRef,
   });
 
-  // PlanarMosaic suggestion: a dismissible banner
+  // Poor-fit notice: a dismissible banner
   // after an align job whose rotation-only solve landed poorly; offers the
   // mode switch, never applies it automatically.
-  const planarSuggestion = usePlanarSuggestion({
+  const poorFitNotice = usePoorFitNotice({
     prefsDraft,
     projectState: state,
     setPrefsDraft,
@@ -304,7 +305,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     addPolicyRef: picture.addPolicyRef,
   });
 
-  useAppBoot({
+  const { booted } = useAppBoot({
     launchContext,
     tabStorageKey,
     state,
@@ -319,6 +320,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     setTab,
     setError,
   });
+  useOpenedFiles(booted, openProjectByPath);
   useAppShellEffects({
     locale,
     preferredLanguage: effectivePreferences.language,
@@ -464,9 +466,8 @@ export function AppShell({ launchContext = null }: AppShellProps) {
           cancelAlign={picture.cancelAlign}
           openProject={openProjectByPath}
           helpLabel={helpLabel}
-          planarMessage={planarSuggestion.suggestion ? planarSuggestion.bannerMessage : null}
-          onDismissPlanar={planarSuggestion.dismiss}
-          onSwitchToPlanar={() => void planarSuggestion.switchToPlanarMosaic()}
+          poorFitMessage={poorFitNotice.notice ? poorFitNotice.bannerMessage : null}
+          onDismissPoorFit={poorFitNotice.dismiss}
         />
       ) : (
         <MainShell
@@ -477,10 +478,9 @@ export function AppShell({ launchContext = null }: AppShellProps) {
           sourceImagesView={sourceImagesView}
           commandActions={commandActions}
           error={error}
-          planarSuggestion={planarSuggestion.suggestion}
-          planarSuggestionMessage={planarSuggestion.bannerMessage}
-          onDismissPlanarSuggestion={planarSuggestion.dismiss}
-          onSwitchToPlanarMosaic={() => void planarSuggestion.switchToPlanarMosaic()}
+          poorFitNotice={poorFitNotice.notice}
+          poorFitMessage={poorFitNotice.bannerMessage}
+          onDismissPoorFit={poorFitNotice.dismiss}
           tab={tab}
           panels={panels}
           uiMode={uiMode}

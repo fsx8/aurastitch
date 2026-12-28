@@ -1,5 +1,6 @@
+mod common;
+
 use std::collections::BTreeMap;
-use std::process::Command;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -199,7 +200,7 @@ fn stereo_project(stereo_layout: &str) -> panobella_project::PanobellaProjectV1 
 
 fn export_cli(project_path: &std::path::Path, out: &std::path::Path, stereo_layout: &str) {
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(project_path)
@@ -218,7 +219,7 @@ fn export_cli(project_path: &std::path::Path, out: &std::path::Path, stereo_layo
 
 fn export_cli_default_layout(project_path: &std::path::Path, out: &std::path::Path) {
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(project_path)

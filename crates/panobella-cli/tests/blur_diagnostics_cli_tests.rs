@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -49,7 +49,7 @@ fn align_report_includes_low_quality_diagnostics_and_rejects_bad_pairs() {
     let report = tmp.path().join("report.json");
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .current_dir(tmp.path())
         .arg("align")
         .arg("--input")

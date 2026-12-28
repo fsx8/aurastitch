@@ -1,3 +1,5 @@
+mod common;
+
 use panobella_project::PanobellaProjectV1;
 
 fn minimal_project() -> PanobellaProjectV1 {
@@ -98,7 +100,7 @@ fn cli_rejects_unknown_seam_init() {
     // The seam flags live on the legacy top-level arg set (the `stitch`
     // subcommand predates them); an unknown value must fail loudly.
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = std::process::Command::new(bin)
+    let out = common::command(bin)
         .args(["--seam-init", "floodfill"])
         .output()
         .unwrap();

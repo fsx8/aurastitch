@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -33,7 +33,7 @@ fn qtvr_convert_equirect_preserves_jpeg_bytes() {
     panobella_core::export::qtvr::write_legacy_qtvr_mov_jpeg(&mov, w, h, &jpg).unwrap();
 
     let out_dir = tmp.path().join("out");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("qtvr-convert")
         .arg("--input")
         .arg(&mov)
@@ -62,7 +62,7 @@ fn qtvr_convert_rejects_non_equirect_legacy_inputs() {
     panobella_core::export::qtvr::write_legacy_qtvr_mov_jpeg(&mov, w, h, &jpg).unwrap();
 
     let out_dir = tmp.path().join("out");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("qtvr-convert")
         .arg("--input")
         .arg(&mov)
@@ -231,7 +231,7 @@ fn export360_with_qtvr_writes_mov_and_roundtrips() {
     let project = write_project(tmp.path());
 
     let out_dir = tmp.path().join("export");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export360")
         .arg("--project")
         .arg(&project)

@@ -374,7 +374,13 @@ fn cpgen_mock_plugin_generates_and_caches_control_points_with_manifest() {
         }
     }
 
+    let _lock = ENV_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
+    // Without this the adapter settings come from the real settings folder.
+    std::env::set_var(
+        "PANOBELLA_ADAPTERS_CONFIG",
+        dir.path().join("nonexistent_user_adapters.json"),
+    );
     let cache = dir.path().join("cache");
     let proj_dir = dir.path().join("proj");
     std::fs::create_dir_all(&proj_dir).unwrap();
@@ -413,6 +419,8 @@ fn cpgen_mock_plugin_generates_and_caches_control_points_with_manifest() {
         .compute_observations_graph(&proj2, &images, &mut stats)
         .unwrap();
     assert!(!graph.tracks.is_empty());
+
+    std::env::remove_var("PANOBELLA_ADAPTERS_CONFIG");
 }
 
 #[test]

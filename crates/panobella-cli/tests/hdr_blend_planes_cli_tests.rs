@@ -10,8 +10,9 @@
 //! panorama (float radiance for true-hdr into a float-capable format,
 //! fused LDR otherwise).
 
+mod common;
+
 use std::path::Path;
-use std::process::Command;
 
 /// Two-image tutorial fixture with fabricated per-image EXIF exposure
 /// triples: image 0 at 1/60 f2.8 ISO100, image 1 at 1/500 f4 ISO100 → two
@@ -44,7 +45,7 @@ fn write_two_exposure_project(dir: &Path) -> std::path::PathBuf {
 }
 
 fn run_cli(args: &[&std::path::Path]) -> Result<String, String> {
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(args)
         .output()
         .map_err(|e| e.to_string())?;

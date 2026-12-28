@@ -1,3 +1,5 @@
+mod common;
+
 use std::process::Command;
 
 use image::{Rgba, RgbaImage};
@@ -186,7 +188,7 @@ fn video_ingest_and_stitch_produces_deterministic_frames() {
 
     // Ingest
     let ingest_out = tmp.path().join("ingest");
-    let ingest = Command::new(bin)
+    let ingest = common::command(bin)
         .arg("video")
         .arg("ingest")
         .arg("--camera-dir")
@@ -205,7 +207,7 @@ fn video_ingest_and_stitch_produces_deterministic_frames() {
 
     // Stitch twice into two output dirs and compare frame hashes.
     let run_stitch = |out_dir: &std::path::Path| {
-        let out = Command::new(bin)
+        let out = common::command(bin)
             .arg("video")
             .arg("stitch")
             .arg("--manifest")
@@ -265,7 +267,7 @@ fn video_ingest_reports_dropped_frames_and_stitch_skips_them() {
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
     let ingest_out = tmp.path().join("ingest");
-    let ingest = Command::new(bin)
+    let ingest = common::command(bin)
         .arg("video")
         .arg("ingest")
         .arg("--camera-dir")
@@ -283,7 +285,7 @@ fn video_ingest_reports_dropped_frames_and_stitch_skips_them() {
     assert!(manifest_path.is_file());
 
     let out_dir = tmp.path().join("stitch");
-    let stitch = Command::new(bin)
+    let stitch = common::command(bin)
         .arg("video")
         .arg("stitch")
         .arg("--manifest")
@@ -325,7 +327,7 @@ fn video_stitch_resume_is_idempotent() {
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
     let ingest_out = tmp.path().join("ingest");
-    let ingest = Command::new(bin)
+    let ingest = common::command(bin)
         .arg("video")
         .arg("ingest")
         .arg("--camera-dir")
@@ -341,7 +343,7 @@ fn video_stitch_resume_is_idempotent() {
 
     let out_dir = tmp.path().join("stitch");
     let run = || {
-        let out = Command::new(bin)
+        let out = common::command(bin)
             .arg("video")
             .arg("stitch")
             .arg("--manifest")
@@ -391,7 +393,7 @@ fn video_encode_runs_if_ffmpeg_is_available() {
 
     let out_video = tmp.path().join("out.mp4");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("video")
         .arg("encode")
         .arg("--frames-dir")
@@ -428,7 +430,7 @@ fn video_stitch_resume_reuses_existing_batch_state_instead_of_overwriting() {
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
     let ingest_out = tmp.path().join("ingest");
-    let ingest = Command::new(bin)
+    let ingest = common::command(bin)
         .arg("video")
         .arg("ingest")
         .arg("--camera-dir")
@@ -444,7 +446,7 @@ fn video_stitch_resume_reuses_existing_batch_state_instead_of_overwriting() {
 
     let out_dir = tmp.path().join("stitch");
     // First run: creates batch_state.json.
-    let out1 = Command::new(bin)
+    let out1 = common::command(bin)
         .arg("video")
         .arg("stitch")
         .arg("--manifest")
@@ -471,7 +473,7 @@ fn video_stitch_resume_reuses_existing_batch_state_instead_of_overwriting() {
     std::fs::write(&state_path, serde_json::to_vec_pretty(&st).unwrap()).unwrap();
 
     // Second run: must reuse existing state when --resume=true.
-    let out2 = Command::new(bin)
+    let out2 = common::command(bin)
         .arg("video")
         .arg("stitch")
         .arg("--manifest")

@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -132,7 +132,7 @@ fn export_png_embeds_display_p3_icc_when_ldr_profile_is_set() {
 
     let out = tmp.path().join("out.png");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -185,7 +185,7 @@ fn export_exr_writes_rec2020_chromaticities_and_icc_sidecar() {
 
     let out = tmp.path().join("out.exr");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -233,7 +233,7 @@ fn export_tiff16_embeds_icc_tag() {
 
     let out = tmp.path().join("out.tif");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)
@@ -276,7 +276,7 @@ fn export_exr_rejects_invalid_persisted_nonlinear_hdr_profile() {
 
     let out = tmp.path().join("out.exr");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let output = Command::new(bin)
+    let output = common::command(bin)
         .arg("export")
         .arg("--project")
         .arg(&project_path)

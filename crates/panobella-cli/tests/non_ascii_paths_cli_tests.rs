@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 
@@ -127,7 +127,7 @@ fn export_cli_handles_non_ascii_project_paths() {
     project.save_json(&project_path).unwrap();
 
     let out = root.join("輸出 panorama.png");
-    let status = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let status = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .arg("export")
         .arg("--project")
         .arg(&project_path)

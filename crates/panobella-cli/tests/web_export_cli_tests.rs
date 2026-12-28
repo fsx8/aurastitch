@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use image::{Rgba, RgbaImage};
 use tempfile::tempdir;
@@ -166,7 +166,7 @@ fn export_web_bundle_equirect_smoke() {
 
     let out_dir = tmp.path().join("web_equirect");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-web")
         .arg("--project")
         .arg(&project)
@@ -226,7 +226,7 @@ fn export_web_bundle_cubemap_smoke() {
 
     let out_dir = tmp.path().join("web_cubemap");
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let status = Command::new(bin)
+    let status = common::command(bin)
         .arg("export-web")
         .arg("--project")
         .arg(&project)

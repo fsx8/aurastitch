@@ -1,4 +1,4 @@
-use std::process::Command;
+mod common;
 
 use tempfile::tempdir;
 
@@ -54,7 +54,7 @@ fn review_export_writes_bundle_and_manifest_is_deterministic() {
     p.save_json(&project_path).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out = Command::new(bin)
+    let out = common::command(bin)
         .arg("review")
         .arg("export")
         .arg("--project")
@@ -73,7 +73,7 @@ fn review_export_writes_bundle_and_manifest_is_deterministic() {
 
     // Re-export to a second zip and compare manifest output exactly.
     let zip_path2 = tmp.path().join("review2.zip");
-    let out2 = Command::new(bin)
+    let out2 = common::command(bin)
         .arg("review")
         .arg("export")
         .arg("--project")
@@ -143,7 +143,7 @@ fn review_import_merges_annotations_and_conflicts_are_explicit() {
     p_a.save_json(&written_a.project_path).unwrap();
 
     let bin = env!("CARGO_BIN_EXE_panobella-cli");
-    let out_export = Command::new(bin)
+    let out_export = common::command(bin)
         .arg("review")
         .arg("export")
         .arg("--project")
@@ -160,7 +160,7 @@ fn review_import_merges_annotations_and_conflicts_are_explicit() {
     assert!(zip_path.is_file());
 
     // Import into project B; should succeed (no conflicts) and add annotation.
-    let out_import = Command::new(bin)
+    let out_import = common::command(bin)
         .arg("review")
         .arg("import")
         .arg("--project")
@@ -184,7 +184,7 @@ fn review_import_merges_annotations_and_conflicts_are_explicit() {
         };
     p_b2.save_json(&written_b.project_path).unwrap();
 
-    let out_conflict = Command::new(bin)
+    let out_conflict = common::command(bin)
         .arg("review")
         .arg("import")
         .arg("--project")
@@ -201,7 +201,7 @@ fn review_import_merges_annotations_and_conflicts_are_explicit() {
     );
 
     // Resolve by taking incoming.
-    let out_resolve = Command::new(bin)
+    let out_resolve = common::command(bin)
         .arg("review")
         .arg("import")
         .arg("--project")

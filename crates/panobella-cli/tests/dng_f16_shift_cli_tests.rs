@@ -9,8 +9,9 @@
 //!   (scene-linear values above 1.0), in tag and in stored samples,
 //! - invalid values (`0`, `17`, non-numeric) fail with actionable errors.
 
+mod common;
+
 use std::path::Path;
-use std::process::Command;
 
 use panobella_core::export::options::{HdrSampleFormat, TiffOptions};
 
@@ -18,7 +19,7 @@ const DNG_TAG_BASELINE_EXPOSURE: tiff::tags::Tag = tiff::tags::Tag::Unknown(5073
 
 fn run_export(project: &Path, out: &Path, extra_args: &[&str]) -> Result<(), String> {
     let out_str = out.to_str().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_panobella-cli"))
+    let out = common::command(env!("CARGO_BIN_EXE_panobella-cli"))
         .args(["export", "--project"])
         .arg(project)
         .args(["--out", out_str])
