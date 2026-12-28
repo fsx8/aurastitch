@@ -1,0 +1,47 @@
+name: ci-weekly-retry
+
+# Weekly CI runs sometimes lose their macOS jobs when GitHub has no free Mac
+# runner ("not acquired by Runner"). A finished run can only be retried from
+# outside, so this workflow reruns failed/cancelled jobs once when a weekly
+# run ends with cancelled macOS jobs and no other failures.
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry-cancelled-macos:
+    name: retry cancelled macOS jobs (once)
+    if: >-
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.conclusion == 'cancelled' &&
+      (github.event.workflow_run.event == 'schedule' ||
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun once if only macOS jobs were cancelled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" | jq -s '{jobs: map(.jobs[])}')
+          is_weekly=$(jq '[.jobs[] | select(.name | test("feature gates|baseline suites|big-pano stress"))] | length' <<< "$jobs")
+          if [[ "$is_weekly" -eq 0 ]]; then
+            echo "Not a weekly run; skipping retry."
+            exit 0
+          fi
+          cancelled_mac=$(jq '[.jobs[] | select(.conclusion == "cancelled" and ((.labels // []) | index("macos-latest")))] | length' <<< "$jobs")
+          cancelled_other=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (((.labels // []) | index("macos-latest")) | not))] | length' <<< "$jobs")
+          failed=$(jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")] | length' <<< "$jobs")
+          if [[ "$cancelled_mac" -gt 0 && "$cancelled_other" -eq 0 && "$failed" -eq 0 ]]; then
+            echo "Weekly run $RUN_ID had $cancelled_mac cancelled macOS job(s) and no other failures; retrying once."
+            gh run rerun "$RUN_ID" --repo "$REPO" --failed
+          else
+            echo "Skipping retry (cancelled_mac=$cancelled_mac, cancelled_other=$cancelled_other, failed=$failed)."
+          fi
