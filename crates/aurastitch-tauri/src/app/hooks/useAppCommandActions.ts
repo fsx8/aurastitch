@@ -7,6 +7,7 @@ import { pickOpenFile, pickSaveFile } from "../../tauriDialogs";
 import type { UiMode, UiModeTabId } from "../../uiMode";
 import { normalizeUiTabId } from "../../uiMode";
 import { closePtWindow, openPtWindow, togglePtWindow } from "../../workbench/shell/windowsSlice";
+import type { AddPhotosPolicy } from "../addPhotosPolicy";
 import { getCpEditorPreferences, setCpEditorPreferences } from "../cpEditorPreferences";
 import { appInvoke, appIsMacLikePlatform } from "../runtime";
 import { useAppStoreApi, type AppStoreActions } from "../store";
@@ -17,6 +18,7 @@ import type {
   JobSummary,
   ProjectStateResponse,
 } from "../types";
+import { stepHistory } from "../undoGroups";
 import { isSimpleModePanel } from "./useUiModeGate";
 
 /** The stale-solution gate promise (AppShell owns the alert UI). */
@@ -113,6 +115,7 @@ type UseAppCommandActionsArgs = {
   uiModeGateRef: React.MutableRefObject<(mode: UiMode) => Promise<UiMode | null>>;
   /** The stale-solution gate (AppShell owns the PtAlert). */
   staleGateRef: React.MutableRefObject<StaleGate>;
+  addPolicyRef: React.RefObject<AddPhotosPolicy>;
 };
 
 const DETAIL_ZOOM_STEPS = [1, 2, 4, 8];
@@ -225,6 +228,7 @@ export function useAppCommandActions({
   setAboutOpen,
   uiModeGateRef,
   staleGateRef,
+  addPolicyRef,
 }: UseAppCommandActionsArgs): CommandActions {
   // Raw handle for call-time reads/writes inside event handlers (see
   // useAppStoreApi): the Batch Builder wizard's open flag lives in the store
@@ -540,8 +544,9 @@ export function useAppCommandActions({
           if (paths.length === 0) return;
 
           const oldCount = stateRef.current?.project?.images?.length ?? 0;
+          const policy = addPolicyRef.current;
           const keepExisting =
-            oldCount > 0
+            oldCount > 0 && !policy
               ? await confirmDialog({
                   title: tr("Keep existing alignment?"),
                   message: tr(
@@ -558,7 +563,8 @@ export function useAppCommandActions({
           });
           applyProjectState(nextState);
           setSelectedImageIds(new Set());
-          setTab("source_images");
+          if (policy) policy.added(nextState);
+          else setTab("source_images");
         } catch (error) {
           setError(String(error));
         }
@@ -710,8 +716,7 @@ export function useAppCommandActions({
       undo: async () => {
         setError(null);
         try {
-          const nextState = await appInvoke<ProjectStateResponse>("project_undo");
-          applyProjectState(nextState);
+          applyProjectState(await stepHistory("project_undo"));
         } catch (error) {
           setError(String(error));
         }
@@ -719,8 +724,7 @@ export function useAppCommandActions({
       redo: async () => {
         setError(null);
         try {
-          const nextState = await appInvoke<ProjectStateResponse>("project_redo");
-          applyProjectState(nextState);
+          applyProjectState(await stepHistory("project_redo"));
         } catch (error) {
           setError(String(error));
         }
@@ -1150,6 +1154,7 @@ export function useAppCommandActions({
     setShortcutsOpen,
     setTab,
     staleGateRef,
+    addPolicyRef,
     stateRef,
     tabRef,
     tr,

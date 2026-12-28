@@ -12,12 +12,13 @@ import { mulMat, transpose3 } from "../math/rotation";
  * overlay layer; their GL base is blended/warped respectively.
  */
 
+import type { StageFit } from "../../picture/stage/viewport";
 import { PROJECTION_ORDINAL, GlBackend, uploadMat3Rot } from "../gl/backend";
 import { fisheyeThetaMaxRad, isFisheyeEquidistant } from "../math/lens";
 import { bearingFromPixelForProjection, type ProjectionId } from "../math/projections";
 import type { TextureCache } from "../textures";
 import { seamMapIsValid, type DisplayMode, type Scene, type SceneImage } from "./Scene";
-import type { ViewModel } from "./ViewModel";
+import { ViewModel } from "./ViewModel";
 
 export type RenderStats = {
   lastFrameMs: number;
@@ -37,6 +38,19 @@ const WRAPPING_PROJECTIONS = new Set<string>([
   "transverse_vedutismo",
 ]);
 
+/** Centre, corners and edge middles, as shares of the image size. */
+const CULL_POINTS: ReadonlyArray<readonly [number, number]> = [
+  [0.5, 0.5],
+  [0, 0],
+  [0.5, 0],
+  [1, 0],
+  [1, 0.5],
+  [1, 1],
+  [0.5, 1],
+  [0, 1],
+  [0, 0.5],
+];
+
 export class Renderer {
   private backend: GlBackend;
   private rafId: number | null = null;
@@ -47,6 +61,8 @@ export class Renderer {
   stats: RenderStats = { lastFrameMs: 0, frames: 0, imagesDrawn: 0, imagesCulled: 0 };
   onContextLost: (() => void) | null = null;
   onContextRestored: (() => void) | null = null;
+  /** Called before every frame (the engine updates the fit). */
+  onBeforeDraw: (() => void) | null = null;
   /** Called after every completed frame (overlay sync hook). */
   onAfterDraw: (() => void) | null = null;
   /** SeamMap label texture (seams mode) + the source object it was built
@@ -105,7 +121,7 @@ export class Renderer {
   draw(): void {
     if (this.disposed || this.contextLost) return;
     const started = performance.now();
-    const gl = this.backend.gl;
+    this.onBeforeDraw?.();
     // The layout is in CSS pixels; WebGL needs the physical backing size.
     // Preserve explicit dimensions on detached fixture canvases (no layout).
     if (this.canvas.clientWidth > 0 && this.canvas.clientHeight > 0) {
@@ -119,10 +135,49 @@ export class Renderer {
     const height = this.canvas.height;
     if (width === 0 || height === 0) return;
 
-    const mode: DisplayMode = this.scene.displayMode;
+    this.drawScene(this.scene, this.viewModel, width, height);
+    this.stats.lastFrameMs = performance.now() - started;
+    this.stats.frames += 1;
+    this.onAfterDraw?.();
+  }
+
+  /**
+   * Small pictures of the same photos in other views, for buttons and lists.
+   * They are drawn into a corner of the canvas and copied from there; the
+   * normal frame follows at once, so nothing of it is seen.
+   */
+  snapshots(shots: Array<{ target: HTMLCanvasElement; scene: Scene; fit: StageFit }>): void {
+    if (this.disposed || this.contextLost || this.canvas.width === 0) return;
+    for (const { target, scene, fit } of shots) {
+      const width = Math.min(target.width, this.canvas.width);
+      const height = Math.min(target.height, this.canvas.height);
+      const context = target.getContext("2d");
+      if (!context || width === 0 || height === 0) continue;
+      const viewModel = new ViewModel();
+      viewModel.fit = fit;
+      this.drawScene(scene, viewModel, width, height);
+      context.clearRect(0, 0, target.width, target.height);
+      context.drawImage(
+        this.canvas,
+        0,
+        this.canvas.height - height,
+        width,
+        height,
+        0,
+        0,
+        target.width,
+        target.height,
+      );
+    }
+    this.draw();
+  }
+
+  private drawScene(scene: Scene, vm: ViewModel, width: number, height: number): void {
+    const gl = this.backend.gl;
+    const mode: DisplayMode = scene.displayMode;
     const blended = mode === "blended" || mode === "seams";
-    const drawable = this.scene.drawable();
-    const visible = drawable.filter((image) => this.imageOnScreen(image));
+    const drawable = scene.drawable();
+    const visible = drawable.filter((image) => imageOnStage(image, scene, vm));
     this.stats.imagesDrawn = visible.length;
     this.stats.imagesCulled = drawable.length - visible.length;
 
@@ -154,7 +209,7 @@ export class Renderer {
 
     const program = this.backend.sampleProgram;
     program.use();
-    const view = this.scene.view;
+    const view = scene.view;
     gl.uniform1i(program.loc("u_projection"), PROJECTION_ORDINAL[view.projection] ?? 0);
     gl.uniform2f(program.loc("u_base_size"), view.baseW, view.baseH);
     gl.uniform2f(program.loc("u_view_offset"), view.viewOffsetU, view.viewOffsetV);
@@ -166,12 +221,13 @@ export class Renderer {
       view.settings.mercator_compression,
       view.settings.vedutismo_compression,
     );
-    gl.uniform2f(program.loc("u_view_pan"), this.viewModel.panU, this.viewModel.panV);
-    gl.uniform2f(program.loc("u_view_zoom"), this.viewModel.zoom, this.viewModel.zoom);
-    uploadMat3Rot(gl, program.loc("u_view_rot"), this.viewModel.viewRotationMatrix());
+    gl.uniform2f(program.loc("u_view_center"), vm.centerU, vm.centerV);
+    gl.uniform2f(program.loc("u_view_scale"), vm.scaleU, vm.scaleV);
+    gl.uniform1f(program.loc("u_view_repeats"), vm.fit.repeats ? 1 : 0);
+    uploadMat3Rot(gl, program.loc("u_view_rot"), vm.viewRotationMatrix());
     uploadMat3Rot(gl, program.loc("u_global_rot"), view.globalRot);
     // Mipmaps + lod bias mitigate strong-distortion aliasing at deep zoom (§12).
-    gl.uniform1f(program.loc("u_lod_bias"), this.viewModel.zoom > 2 ? -0.5 : 0);
+    gl.uniform1f(program.loc("u_lod_bias"), vm.zoom > 2 ? -0.5 : 0);
 
     for (const image of ordered) {
       const texture = this.textures.get(image.id);
@@ -180,7 +236,7 @@ export class Renderer {
       gl.uniform1f(program.loc("u_mode"), blended ? 1 : 0);
       // Exposure applies in the warped branch (straight-to-canvas); the
       // blended branch ignores it here — its display pass owns exposure.
-      gl.uniform1f(program.loc("u_exposure_scale"), this.scene.exposureScale);
+      gl.uniform1f(program.loc("u_exposure_scale"), scene.exposureScale);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(program.loc("u_texture"), 0);
@@ -196,11 +252,11 @@ export class Renderer {
       display.use();
       this.backend.bindAccumForSample(0);
       gl.uniform1i(display.loc("u_accum"), 0);
-      gl.uniform1f(display.loc("u_exposure_scale"), this.scene.exposureScale);
+      gl.uniform1f(display.loc("u_exposure_scale"), scene.exposureScale);
       // Seams mode + a fresh SeamMap label map (§5.2 read): label boundaries
       // draw as seam lines in the display pass. Without a map the SVG
       // footprint-boundary fallback lines stand in.
-      const seamMap = mode === "seams" ? this.scene.seamLabels : null;
+      const seamMap = mode === "seams" ? scene.seamLabels : null;
       gl.activeTexture(gl.TEXTURE1);
       // u_seam_map MUST be pinned to unit 1 in every branch: a sampler uniform
       // left at its default (unit 0) would see the float accum texture there —
@@ -213,6 +269,7 @@ export class Renderer {
           gl.bindTexture(gl.TEXTURE_2D, this.seamTex);
           gl.uniform1i(display.loc("u_seam_map"), 1);
           gl.uniform2f(display.loc("u_seam_size"), seamMap.width, seamMap.height);
+          gl.uniform4f(display.loc("u_seam_window"), ...this.seamWindow());
           gl.uniform1f(display.loc("u_has_seam"), 1);
         } else {
           gl.bindTexture(gl.TEXTURE_2D, null);
@@ -226,10 +283,22 @@ export class Renderer {
       }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+  }
 
-    this.stats.lastFrameMs = performance.now() - started;
-    this.stats.frames += 1;
-    this.onAfterDraw?.();
+  /** Stage uv → uv of the label map, which covers the crop, not the canvas. */
+  private seamWindow(): [number, number, number, number] {
+    const { baseW, baseH } = this.scene.view;
+    const crop = this.scene.cropRect ?? { x: 0, y: 0, width: baseW, height: baseH };
+    const [u0, v0] = this.viewModel.stageToBaseUv(0, 0);
+    const [u1, v1] = this.viewModel.stageToBaseUv(1, 1);
+    const kx = baseW / crop.width;
+    const ky = baseH / crop.height;
+    return [
+      (u1 - u0) * kx,
+      (v1 - v0) * ky,
+      u0 * kx - crop.x / crop.width,
+      v0 * ky - crop.y / crop.height,
+    ];
   }
 
   /** Upload (once per label-map object) the SeamMap labels as an R32UI texture. */
@@ -308,65 +377,6 @@ export class Renderer {
     gl.uniform3f(program.loc("u_white"), ...image.whiteRgb);
   }
 
-  /**
-   * Conservative on-screen test for the pass-cull: the image's center bearing
-   * (plus a margin from its FoV) must intersect the visible window. Full
-   * border-ray polygons are the wires/outline layer's job; the cull only
-   * skips passes that provably cannot touch the canvas.
-   */
-  imageOnScreen(image: SceneImage): boolean {
-    if (this.worldToCanvasUv(imageCenterWorld(image), true)) return true;
-    // The center can be off-view while a corner is visible for very wide
-    // images; fall back to sampling border midpoints (cheap, conservative).
-    for (const [fx, fy] of [
-      [0.0, 0.5],
-      [1.0, 0.5],
-      [0.5, 0.0],
-      [0.5, 1.0],
-    ]) {
-      const world = borderToWorld(image, fx, fy);
-      if (world && this.worldToCanvasUv(world, true)) return true;
-    }
-    return false;
-  }
-
-  /**
-   * World dir → canvas-normalized uv through global + view rotations and the
-   * projection picking inverse. `wrapU` wraps instead of rejecting on the
-   * horizontal seam of wrapping projections.
-   */
-  worldToCanvasUv(world: [number, number, number], wrapU = false): [number, number] | null {
-    const view = this.scene.view;
-    const composite = mulMat(this.viewModel.viewRotationMatrix(), view.globalRot);
-    const viewDir = transposeMulVec(transpose3(composite), world);
-    const base = bearingFromPixelForProjection(
-      view.projection as ProjectionId,
-      view.settings,
-      view.baseW,
-      view.baseH,
-      viewDir,
-      view.rectilinearHfovDeg,
-      view.viewOffsetU,
-      view.viewOffsetV,
-    );
-    if (!base) return null;
-    // Texel-center convention (see PeEngine.worldToCanvasUv) — must match the
-    // GL forward map so overlays sit on the rendered content.
-    let u =
-      ((base[0] + 0.5) / Math.max(1, view.baseW) - 0.5 - this.viewModel.panU) *
-        this.viewModel.zoom +
-      0.5;
-    const v =
-      ((base[1] + 0.5) / Math.max(1, view.baseH) - 0.5 - this.viewModel.panV) *
-        this.viewModel.zoom +
-      0.5;
-    if (wrapU && isWrapping(view.projection)) {
-      u = ((u % 1) + 1) % 1;
-    }
-    if (u < -0.02 || u > 1.02 || v < -0.02 || v > 1.02) return null;
-    return [u, v];
-  }
-
   dispose(): void {
     this.disposed = true;
     this.resizeObserver?.disconnect();
@@ -380,9 +390,72 @@ export class Renderer {
   }
 }
 
-/** Image center bearing: Rᵀ·(0,0,1) = third row of R . */
+/**
+ * Conservative on-screen test for the pass-cull: the box around the image's
+ * centre and border must touch the stage. An image that reaches behind the
+ * projection or across the wrap always draws.
+ */
+function imageOnStage(image: SceneImage, scene: Scene, viewModel: ViewModel): boolean {
+  let u0 = Infinity;
+  let v0 = Infinity;
+  let u1 = -Infinity;
+  let v1 = -Infinity;
+  for (const [fx, fy] of CULL_POINTS) {
+    const world = borderToWorld(image, fx, fy);
+    const stage = world && worldToStage(scene, viewModel, world);
+    if (!stage) return true;
+    u0 = Math.min(u0, stage[0]);
+    u1 = Math.max(u1, stage[0]);
+    v0 = Math.min(v0, stage[1]);
+    v1 = Math.max(v1, stage[1]);
+  }
+  const period = viewModel.scaleU;
+  if (u1 - u0 > period * 0.5) return true;
+  // The border bows outwards between the sampled points.
+  const slackU = (u1 - u0) * 0.15 + 0.02;
+  const slackV = (v1 - v0) * 0.15 + 0.02;
+  if (v1 + slackV < 0 || v0 - slackV > 1) return false;
+  const wraps = viewModel.fit.repeats && isWrapping(scene.view.projection);
+  const copies = wraps ? Math.ceil(1 / period) + 1 : 0;
+  for (let k = -copies; k <= copies; k += 1) {
+    if (u1 + k * period + slackU >= 0 && u0 + k * period - slackU <= 1) return true;
+  }
+  return false;
+}
+
+/** World dir → stage uv through global + view rotations and the projection
+ * picking inverse; neither wrapped nor clipped to the stage. */
+export function worldToStage(
+  scene: Scene,
+  viewModel: ViewModel,
+  world: [number, number, number],
+): [number, number] | null {
+  const view = scene.view;
+  const composite = mulMat(viewModel.viewRotationMatrix(), view.globalRot);
+  const viewDir = transposeMulVec(transpose3(composite), world);
+  const base = bearingFromPixelForProjection(
+    view.projection as ProjectionId,
+    view.settings,
+    view.baseW,
+    view.baseH,
+    viewDir,
+    view.rectilinearHfovDeg,
+    view.viewOffsetU,
+    view.viewOffsetV,
+  );
+  if (!base) return null;
+  // Texel-center convention, matching the GL forward map: stage pixel x has
+  // v_uv = (x + 0.5)/w, and basePx = uv*W - 0.5 (engine integer grid).
+  return viewModel.baseToStageUv(
+    (base[0] + 0.5) / Math.max(1, view.baseW),
+    (base[1] + 0.5) / Math.max(1, view.baseH),
+  );
+}
+
+/** World direction of the image center: R·(0,0,1), the third column of R. */
 export function imageCenterWorld(image: SceneImage): [number, number, number] {
-  return [image.rotWorldFromCam[2][0], image.rotWorldFromCam[2][1], image.rotWorldFromCam[2][2]];
+  const r = image.rotWorldFromCam;
+  return [r[0][2], r[1][2], r[2][2]];
 }
 
 /** Border sample (fractional coords) → world dir via the camera map. */
@@ -408,7 +481,8 @@ export function borderToWorld(
     x = (fx * (image.imgW - 1) - (image.imgW - 1) * 0.5) / f;
     y = (fy * (image.imgH - 1) - (image.imgH - 1) * 0.5) / f;
   }
-  const bearing: [number, number, number] = [x, y, 1];
+  // Image rows go down, the camera's y axis goes up.
+  const bearing: [number, number, number] = [x, -y, 1];
   const n = Math.hypot(x, y, 1);
   if (!(n > 0)) return null;
   const b: [number, number, number] = [bearing[0] / n, bearing[1] / n, bearing[2] / n];

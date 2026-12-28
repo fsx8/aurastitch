@@ -7,7 +7,7 @@
  */
 
 import type { CameraIntrinsics } from "../math/lens";
-import type { Mat3, Vec3 } from "../math/projections";
+import type { Mat3 } from "../math/projections";
 
 export type SceneImage = {
   /** Project image id (`images[i].id` / `camera_solution.poses` key). */
@@ -99,13 +99,6 @@ export class Scene {
   /** Images that pass the cull inputs (enabled + layer-visible). */
   drawable(): SceneImage[] {
     return this.images.filter((img) => img.enabled && img.visible);
-  }
-
-  /** Projected center bearing of an image (marker anchor). */
-  imageCenterBearing(image: SceneImage): Vec3 {
-    const r = image.rotWorldFromCam;
-    // R^T * (0,0,1) = third row of R.
-    return [r[2][0], r[2][1], r[2][2]];
   }
 }
 

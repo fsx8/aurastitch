@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, beforeEach, afterEach, vi } from "vite-plus/test";
-import { resolveAppThemePreference, useAppTheme } from "./theme";
+import { applyStartTheme, resolveAppThemePreference, useAppTheme } from "./theme";
 
 type MatchMediaController = {
   setMatches: (next: boolean) => void;
@@ -52,9 +52,9 @@ describe("resolveAppThemePreference", () => {
     localStorage.clear();
   });
 
-  it("defaults to dark when no preference and nothing stored", () => {
-    expect(resolveAppThemePreference(null)).toBe("dark");
-    expect(resolveAppThemePreference(undefined)).toBe("dark");
+  it("follows the system when no preference and nothing stored", () => {
+    expect(resolveAppThemePreference(null)).toBe("system");
+    expect(resolveAppThemePreference(undefined)).toBe("system");
   });
 
   it("honors the persisted preference over storage", () => {
@@ -63,16 +63,16 @@ describe("resolveAppThemePreference", () => {
     expect(resolveAppThemePreference("dark")).toBe("dark");
   });
 
-  it("falls back to the stored value, then dark", () => {
+  it("falls back to the stored value, then the system", () => {
     localStorage.setItem("aurastitch.theme", "light");
     expect(resolveAppThemePreference(null)).toBe("light");
     localStorage.removeItem("aurastitch.theme");
-    expect(resolveAppThemePreference(null)).toBe("dark");
+    expect(resolveAppThemePreference(null)).toBe("system");
   });
 
   it("ignores invalid stored values", () => {
     localStorage.setItem("aurastitch.theme", "sepia");
-    expect(resolveAppThemePreference(null)).toBe("dark");
+    expect(resolveAppThemePreference(null)).toBe("system");
   });
 });
 
@@ -86,14 +86,26 @@ describe("useAppTheme", () => {
     vi.unstubAllGlobals();
   });
 
-  it("applies the dark default to the document", async () => {
-    installMatchMedia(false);
+  it("follows the system without a choice, at once", async () => {
+    const media = installMatchMedia(false);
     render(<ThemeProbe />);
-
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    });
+    media.setMatches(true);
     await waitFor(() => {
       expect(screen.getByTestId("theme").textContent).toBe("dark");
       expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     });
+  });
+
+  it("themes the page before the first render", () => {
+    installMatchMedia(true);
+    applyStartTheme();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    localStorage.setItem("aurastitch.theme", "light");
+    applyStartTheme();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 
   it("follows the persisted preference", async () => {

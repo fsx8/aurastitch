@@ -12,7 +12,7 @@
 export const CP_PALETTE = [
   "#c8b400", // yellow
   "#2f4fd8", // blue
-  "#8b2fc9", // purple
+  "#5cc8f0", // sky
   "#3fa03f", // green
   "#c92f2f", // red
   "#20a0a0", // teal

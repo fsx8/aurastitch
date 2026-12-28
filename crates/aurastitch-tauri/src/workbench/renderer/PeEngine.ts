@@ -18,8 +18,19 @@ import {
 } from "../math/euler";
 import type { SeamStroke, SeamStrokeAccumulator } from "../panoramaEditor/seam/seamTool";
 import { createSeamStrokeAccumulator } from "../panoramaEditor/seam/seamTool";
-import { Renderer, imageCenterWorld } from "./core/Renderer";
-import { Scene, type DisplayMode, type SceneImage } from "./core/Scene";
+import { dragCrop, type CropHandle } from "../picture/stage/cropDrag";
+import { photoBounds, turnTo } from "../picture/stage/scenery";
+import {
+  WHOLE_BASE,
+  cropWithSurroundings,
+  fitRect,
+  mixFits,
+  sameFit,
+  type Insets,
+  type StageFit,
+} from "../picture/stage/viewport";
+import { Renderer, imageCenterWorld, worldToStage } from "./core/Renderer";
+import { Scene, type DisplayMode, type SceneImage, type SceneView } from "./core/Scene";
 import { ViewModel } from "./core/ViewModel";
 import type { WebGL2 } from "./gl/backend";
 import {
@@ -38,16 +49,22 @@ import {
   type ProjectionSettings,
   type Vec3,
 } from "./math/projections";
-import { mulMat, transpose3 } from "./math/rotation";
+import { mulMat } from "./math/rotation";
 import { TextureCache } from "./textures";
 
 export type PeEngineCallbacks = {
   /** Debounced per-image pose commit (yaw/pitch/roll degrees). */
   onPoseCommit: (imageId: number, yawDeg: number, pitchDeg: number, rollDeg: number) => void;
   /** Debounced global rotation commit (straighten/center tools). */
-  onGlobalRotationCommit: (yawDeg: number, pitchDeg: number, rollDeg: number) => void;
+  onGlobalRotationCommit: (
+    yawDeg: number,
+    pitchDeg: number,
+    rollDeg: number,
+  ) => Promise<void> | void;
   /** Debounced crop rect commit (base coordinates). */
-  onCropCommit: (rect: { x: number; y: number; width: number; height: number } | null) => void;
+  onCropCommit: (
+    rect: { x: number; y: number; width: number; height: number } | null,
+  ) => Promise<void> | void;
   /** Rectilinear FoV commit (edge handles). */
   onRectHfovCommit: (hfovDeg: number) => void;
   /** Color sampler pick: output uv at the click, crop-adjusted
@@ -80,7 +97,7 @@ type Gesture =
   | { kind: "image"; imageId: number; lastWorld: Vec3 }
   | {
       kind: "crop";
-      handle: "move" | "tl" | "tr" | "bl" | "br";
+      handle: CropHandle;
       startRect: CropRect;
       startUv: [number, number];
       baseW: number;
@@ -89,12 +106,30 @@ type Gesture =
   | { kind: "fovHandle"; startHfov: number; startDist: number }
   | { kind: "centerTriangle"; grabWorld: Vec3 }
   | { kind: "rollTool"; lastX: number }
+  | { kind: "turn"; grabWorld: Vec3 }
   | { kind: "seamStroke"; accumulator: SeamStrokeAccumulator };
 
 export type CropRect = { x: number; y: number; width: number; height: number };
 
+/** What the fitted stage shows; without it the whole base canvas fills the
+ * element, as the Panorama Editor does. */
+export type StageFraming = { show: "crop" | "surroundings"; insets: Insets };
+
+/** Values shown before the project has them: during a gesture and until the
+ * answer of its command arrives. */
+export type LiveView = {
+  /** Yaw, pitch and roll of the panorama, degrees. */
+  rotation?: [number, number, number];
+  crop?: CropRect | null;
+  hfovDeg?: number;
+  compression?: Partial<SceneView["settings"]>;
+};
+
 const POSE_COMMIT_DEBOUNCE_MS = 400;
 const SETTLE_DEBOUNCE_MS = 550;
+/** On the fitted stage (`setFraming`). */
+const STAGE_SETTLE_MS = 400;
+const FIT_MOVE_MS = 150;
 
 export class PeEngine {
   readonly scene = new Scene();
@@ -106,28 +141,240 @@ export class PeEngine {
   private poseCommitTimer: number | null = null;
   private settleTimer: number | null = null;
   private disposed = false;
+  private framing: StageFraming | null = null;
+  /** The fit being moved to, and the size and region it was made for. */
+  private fitTarget: StageFit | null = null;
+  private fitMove: { from: StageFit; startedAt: number } | null = null;
+  private fitSize: [number, number] = [0, 0];
+  private surroundings: { key: string; rect: CropRect } | null = null;
+  private live: LiveView | null = null;
+  private liveListeners = new Set<() => void>();
+  /** What decides where every pixel of the picture lies, as of the last sync. */
+  private geometry = "";
+  private lastSync: Parameters<PeEngine["syncProject"]> | null = null;
+  /** The crop keeps this width / height while it is resized. */
+  cropAspect: number | null = null;
+  private fitHeld = false;
+  private cropForTurn: (() => CropRect | null) | null = null;
+  /** Space is held: every drag moves the view. */
+  panHeld = false;
   /** Instrumentation for the R-2 "no React state on the pointer path" test. */
   pointerEvents = 0;
 
   constructor(private callbacks: PeEngineCallbacks) {}
 
+  // ---- fitted stage ----
+
+  /** Shows the crop, or the crop and its surroundings, in true proportions. */
+  setFraming(framing: StageFraming | null): void {
+    this.framing = framing;
+    if (!framing) {
+      this.viewModel.fit = WHOLE_BASE;
+      this.fitTarget = null;
+    }
+    this.renderer?.requestFrame();
+  }
+
+  /** The visible crop: the live one, or the whole canvas without a crop. */
+  get cropOrCanvas(): CropRect {
+    const { baseW, baseH } = this.scene.view;
+    return this.scene.cropRect ?? { x: 0, y: 0, width: baseW, height: baseH };
+  }
+
+  /** Brings the fit up to date with stage size, crop and framing. Runs before
+   * every frame, so a resized window never shows a stretched picture. */
+  updateFit(): void {
+    const canvas = this.canvas;
+    if (!canvas || !this.framing) return;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (width <= 0 || height <= 0) return;
+    const resized = width !== this.fitSize[0] || height !== this.fitSize[1];
+    this.fitSize = [width, height];
+    // The picture must not move under a gesture that edits it.
+    const held =
+      (this.fitHeld || (this.gesture !== null && this.gesture.kind !== "pan")) && !resized;
+    if (!held || !this.fitTarget) {
+      const { baseW, baseH } = this.scene.view;
+      const target = fitRect(
+        { width, height },
+        { width: baseW, height: baseH },
+        this.framing.show === "crop" ? this.cropOrCanvas : this.cropSurroundings(),
+        this.framing.insets,
+      );
+      if (!this.fitTarget || resized) {
+        this.viewModel.fit = target;
+        this.fitMove = null;
+      } else if (!sameFit(target, this.fitTarget)) {
+        this.fitMove = { from: this.viewModel.fit, startedAt: performance.now() };
+      }
+      this.fitTarget = target;
+    }
+    if (this.fitMove && this.fitTarget) {
+      const t = prefersReducedMotion()
+        ? 1
+        : Math.min(1, (performance.now() - this.fitMove.startedAt) / FIT_MOVE_MS);
+      // Ease out: quick start, soft stop.
+      this.viewModel.fit =
+        t >= 1 ? this.fitTarget : mixFits(this.fitMove.from, this.fitTarget, 1 - (1 - t) * (1 - t));
+      if (t >= 1) this.fitMove = null;
+      else this.renderer?.requestFrame();
+    }
+  }
+
+  /** The region around the crop. It stays as it is while the crop moves inside
+   * it, so the picture does not jump after every small edit. */
+  private cropSurroundings(): CropRect {
+    const crop = this.cropOrCanvas;
+    const view = this.scene.view;
+    const key = JSON.stringify([
+      view.projection,
+      view.settings,
+      view.baseW,
+      view.baseH,
+      view.rectilinearHfovDeg,
+      this.scene.drawable().map((image) => image.id),
+    ]);
+    const last = this.surroundings;
+    if (last?.key === key) {
+      const r = last.rect;
+      const inside =
+        crop.x >= r.x - 1 &&
+        crop.y >= r.y - 1 &&
+        crop.x + crop.width <= r.x + r.width + 1 &&
+        crop.y + crop.height <= r.y + r.height + 1;
+      if (inside && Math.max(crop.width / r.width, crop.height / r.height) > 0.45) return r;
+    }
+    const rect = cropWithSurroundings(crop, photoBounds(this.scene), {
+      width: view.baseW,
+      height: view.baseH,
+    });
+    this.surroundings = { key, rect };
+    return rect;
+  }
+
+  /** The picture stays where it is while its values change under the hand. */
+  holdFit(held: boolean): void {
+    this.fitHeld = held;
+    if (!held) this.renderer?.requestFrame();
+  }
+
+  /** A gesture or a slider is changing the picture. */
+  get busy(): boolean {
+    return this.fitHeld || this.gesture !== null;
+  }
+
+  setCropAspect(aspect: number | null): void {
+    this.cropAspect = aspect;
+  }
+
+  /** Gives the crop that belongs to the view as it is turned now, or null to
+   * leave the crop alone. Runs with every live turn, so it has to be quick. */
+  setCropForTurn(cropFor: (() => CropRect | null) | null): void {
+    this.cropForTurn = cropFor;
+  }
+
+  // ---- live values ----
+
+  /** Called whenever a live value changes, outside React. */
+  subscribeLive(listener: () => void): () => void {
+    this.liveListeners.add(listener);
+    return () => this.liveListeners.delete(listener);
+  }
+
+  /** The values on the stage now, live ones included. */
+  currentView(): { rotation: [number, number, number]; crop: CropRect; hfovDeg: number } {
+    const editor = this.lastSync?.[0]?.project.editor;
+    return {
+      rotation: this.live?.rotation ?? [
+        editor?.global_yaw_deg ?? 0,
+        editor?.global_pitch_deg ?? 0,
+        editor?.global_roll_deg ?? 0,
+      ],
+      crop: this.cropOrCanvas,
+      hfovDeg: this.scene.view.rectilinearHfovDeg,
+    };
+  }
+
+  /** Shows values the project does not have yet; `null` takes them back. */
+  setLive(patch: LiveView | null): void {
+    this.live = patch ? { ...this.live, ...patch } : null;
+    if (patch) this.applyLive();
+    if (patch?.rotation && patch.crop === undefined) {
+      const crop = this.cropForTurn?.();
+      if (crop) {
+        this.live = { ...this.live, crop };
+        this.applyLive();
+      }
+    }
+    if (patch) {
+      // Shown below.
+    } else if (this.lastSync) this.syncProject(...this.lastSync);
+    // A new crop shows other parts of the same picture: the engine frame stays
+    // where it is. Everything else moves the picture itself.
+    const onlyCrop = patch !== null && Object.keys(patch).every((key) => key === "crop");
+    if (onlyCrop) this.requestViewFrame();
+    else this.requestFrame();
+    this.scheduleSettle();
+    for (const listener of this.liveListeners) listener();
+  }
+
+  private applyLive(): void {
+    const live = this.live;
+    if (!live) return;
+    const view = this.scene.view;
+    if (live.rotation) view.globalRot = rotationMatrixFromYawPitchRollDeg(...live.rotation);
+    if (live.crop !== undefined) this.scene.cropRect = live.crop;
+    if (live.hfovDeg !== undefined) view.rectilinearHfovDeg = live.hfovDeg;
+    if (live.compression) view.settings = { ...view.settings, ...live.compression };
+  }
+
+  /** Runs the command that makes the live values real. They stay on the stage
+   * until its answer is there, and go away if it failed. */
+  async commitLive(run: () => Promise<unknown> | unknown): Promise<void> {
+    const committed = this.live;
+    const before = this.lastSync?.[0] ?? null;
+    try {
+      await run();
+    } finally {
+      // The new project state reaches the engine with the next React commit.
+      window.setTimeout(() => {
+        const unchanged = (this.lastSync?.[0] ?? null) === before;
+        if (!this.disposed && unchanged && this.live === committed && !this.gesture) {
+          this.setLive(null);
+        }
+      }, 120);
+    }
+  }
+
   get textureCache(): TextureCache | null {
     return this.textures;
+  }
+
+  /** Takes over the full size of a photo. Its texture brings it; without the
+   * live renderer something else has to. */
+  readonly learnSize = (imageId: number, width: number, height: number): void => {
+    const known = imageSizeRegistry.get(imageId);
+    imageSizeRegistry.set(imageId, [width, height]);
+    const image = this.scene.getImage(imageId);
+    if (!image || (known && image.imgW === width && image.imgH === height)) return;
+    image.imgW = width;
+    image.imgH = height;
+    if (this.renderer) this.renderer.requestFrame();
+    else this.requestFrame();
+  };
+
+  /** The sizes of all photos on the stage are known, not assumed. */
+  get sizesKnown(): boolean {
+    return this.scene.drawable().every((image) => imageSizeRegistry.has(image.id));
   }
 
   attach(canvas: HTMLCanvasElement, gl: WebGL2 | null): void {
     this.canvas = canvas;
     if (gl) {
-      this.textures = new TextureCache(gl, undefined, undefined, (imageId, width, height) => {
-        imageSizeRegistry.set(imageId, [width, height]);
-        const image = this.scene.getImage(imageId);
-        if (image && (image.imgW !== width || image.imgH !== height)) {
-          image.imgW = width;
-          image.imgH = height;
-          this.renderer?.requestFrame();
-        }
-      });
+      this.textures = new TextureCache(gl, undefined, undefined, this.learnSize);
       this.renderer = new Renderer(canvas, this.scene, this.viewModel, this.textures);
+      this.renderer.onBeforeDraw = () => this.updateFit();
       this.renderer.onContextLost = () => {
         this.callbacks.onSettledChange(this.settled());
         this.callbacks.onContextLost();
@@ -137,15 +384,7 @@ export class PeEngine {
         // the lazy loader re-uploads from the cached sources (a restore that
         // leaves stale handles can never actually resume live rendering).
         this.textures?.dispose();
-        this.textures = new TextureCache(gl, undefined, undefined, (imageId, width, height) => {
-          imageSizeRegistry.set(imageId, [width, height]);
-          const image = this.scene.getImage(imageId);
-          if (image && (image.imgW !== width || image.imgH !== height)) {
-            image.imgW = width;
-            image.imgH = height;
-            this.renderer?.requestFrame();
-          }
-        });
+        this.textures = new TextureCache(gl, undefined, undefined, this.learnSize);
         this.primeTextures();
         this.callbacks.onSettledChange(this.settled());
         this.callbacks.onContextRestored();
@@ -158,9 +397,18 @@ export class PeEngine {
   private primeTextures(): void {
     if (!this.textures) return;
     for (const image of this.scene.drawable()) {
-      void this.textures.ensure({ imageId: image.id, maxDimension: 2048 }).then((texture) => {
-        if (texture) this.renderer?.requestFrame();
-      });
+      if (this.textures.has(image.id)) continue;
+      const redraw = () => this.renderer?.requestFrame();
+      void this.textures
+        .ensure({
+          imageId: image.id,
+          maxDimension: 2048,
+          firstDimension: this.framing ? 512 : undefined,
+          onReplaced: redraw,
+        })
+        .then((texture) => {
+          if (texture) redraw();
+        });
     }
   }
 
@@ -170,10 +418,35 @@ export class PeEngine {
     hiddenImageIds: Set<number> | null,
   ): void {
     if (!projectState) return;
+    const newProject = this.lastSync?.[0]?.project !== projectState.project;
+    this.lastSync = [projectState, extras, hiddenImageIds];
+    this.forgetReplacedPhotos(projectState);
     applyProjectToScene(this.scene, projectState.project, extras, hiddenImageIds);
+    if (newProject && !this.gesture) this.live = null;
+    this.applyLive();
+    if (newProject) for (const listener of this.liveListeners) listener();
     this.primeTextures();
+    if (this.framing && newProject) {
+      const geometry = geometryKey(projectState);
+      if (geometry !== this.geometry) this.callbacks.onLiveFrame();
+      this.geometry = geometry;
+      this.scheduleSettle();
+    }
     this.renderer?.requestFrame();
   }
+
+  /** Photo ids are positions in the list. After a photo was moved, added or
+   * taken out, an id can mean another file, whose texture is a different one. */
+  private forgetReplacedPhotos(projectState: ProjectStateResponse): void {
+    const paths = new Map(projectState.project.images.map((image) => [image.id, image.image.path]));
+    for (const [id, path] of this.photoPaths) {
+      if (paths.get(id) === path) continue;
+      this.textures?.forget(id);
+      imageSizeRegistry.delete(id);
+    }
+    this.photoPaths = paths;
+  }
+  private photoPaths = new Map<number, string>();
 
   setDisplayMode(mode: DisplayMode): void {
     this.scene.displayMode = mode;
@@ -219,6 +492,16 @@ export class PeEngine {
     height: number;
   }): [number, number, number, number] | null {
     const view = this.scene.view;
+    if (!this.viewModel.isRotated) {
+      // The crop is a rectangle of the base canvas, so it needs no detour
+      // through ray space, which loses corners that no ray reaches.
+      const [u0, v0] = this.viewModel.baseToStageUv(rect.x / view.baseW, rect.y / view.baseH);
+      const [u1, v1] = this.viewModel.baseToStageUv(
+        (rect.x + rect.width) / view.baseW,
+        (rect.y + rect.height) / view.baseH,
+      );
+      return u1 < 0 || u0 > 1 || v1 < 0 || v0 > 1 ? null : [u0, v0, u1, v1];
+    }
     const corners: Array<[number, number]> = [
       [rect.x, rect.y],
       [rect.x + rect.width, rect.y],
@@ -258,42 +541,21 @@ export class PeEngine {
    * the base-canvas affine and wrapped overlay copies need the true window
    * position, which the wrapping of `worldToCanvasImpl` destroys. */
   private worldToCanvasRaw(world: Vec3): [number, number] | null {
-    const view = this.scene.view;
-    const composite = mulMat(this.viewModel.viewRotationMatrix(), view.globalRot);
-    const viewDir = transposeMulVec(transpose3(composite), world);
-    const base = bearingFromPixelForProjection(
-      view.projection as ProjectionId,
-      view.settings as ProjectionSettings,
-      view.baseW,
-      view.baseH,
-      viewDir,
-      view.rectilinearHfovDeg,
-      view.viewOffsetU,
-      view.viewOffsetV,
-    );
-    if (!base) return null;
-    // Texel-center convention, matching the GL forward map: canvas pixel x
-    // has v_uv = (x + 0.5)/cw, and basePx = uv*W - 0.5 (engine integer grid).
-    return [
-      ((base[0] + 0.5) / Math.max(1, view.baseW) - 0.5 - this.viewModel.panU) *
-        this.viewModel.zoom +
-        0.5,
-      ((base[1] + 0.5) / Math.max(1, view.baseH) - 0.5 - this.viewModel.panV) *
-        this.viewModel.zoom +
-        0.5,
-    ];
+    return worldToStage(this.scene, this.viewModel, world);
   }
 
   private worldToCanvasImpl(world: Vec3, wrapU: boolean): [number, number] | null {
     const raw = this.worldToCanvasRaw(world);
     if (!raw) return null;
-    let u = raw[0];
     const v = raw[1];
-    if (wrapU && this.wrapsU()) {
-      u = ((u % 1) + 1) % 1;
-    }
+    const u = wrapU && this.wrapsStage() ? this.viewModel.wrapStageU(raw[0]) : raw[0];
     if (u < -0.02 || u > 1.02 || v < -0.02 || v > 1.02) return null;
     return [u, v];
+  }
+
+  /** Whether the canvas repeats beside itself on the stage. */
+  private wrapsStage(): boolean {
+    return this.viewModel.fit.repeats && this.wrapsU();
   }
 
   // ---- view-local helpers (never project state) ----
@@ -309,10 +571,7 @@ export class PeEngine {
     const canvas = this.canvas!;
     const u = (x + 0.5) / Math.max(1, canvas.clientWidth);
     const v = (y + 0.5) / Math.max(1, canvas.clientHeight);
-    return [
-      (u - 0.5) / this.viewModel.zoom + 0.5 + this.viewModel.panU,
-      (v - 0.5) / this.viewModel.zoom + 0.5 + this.viewModel.panV,
-    ];
+    return this.viewModel.stageToBaseUv(u, v);
   }
 
   /**
@@ -394,6 +653,12 @@ export class PeEngine {
     const canvas = this.canvas;
     if (!canvas || canvas.clientWidth <= 0 || canvas.clientHeight <= 0) return null;
     const view = this.scene.view;
+    if (!this.viewModel.isRotated) {
+      const [u0, v0] = this.viewModel.baseToStageUv(0, 0);
+      const a = (this.viewModel.scaleU * canvas.clientWidth) / view.baseW;
+      const d = (this.viewModel.scaleV * canvas.clientHeight) / view.baseH;
+      return [a, 0, 0, d, u0 * canvas.clientWidth, v0 * canvas.clientHeight];
+    }
     const map = (bx: number, by: number): [number, number] | null => {
       const ray = worldDirForBaseOutput(
         view.projection as ProjectionId,
@@ -436,7 +701,7 @@ export class PeEngine {
     const canvas = this.canvas;
     if (!canvas) return [[0, 0]];
     const [a, b, c, d, e, f] = affine;
-    if (!this.wrapsU()) return [[0, 0]];
+    if (!this.wrapsStage()) return [[0, 0]];
     const W = canvas.clientWidth;
     const H = canvas.clientHeight;
     const w = this.scene.view.baseW;
@@ -465,10 +730,18 @@ export class PeEngine {
    * uv wraps BEFORE the ray conversion (the bearing of u=1.3 is the bearing
    * of u=0.3) and the picked world stays the one the user sees. */
   canvasPxToWorld(x: number, y: number): Vec3 | null {
+    const ray = this.canvasPxToRay(x, y);
+    if (!ray) return null;
+    const composite = mulMat(this.viewModel.viewRotationMatrix(), this.scene.view.globalRot);
+    return transposeMulVec(composite, ray);
+  }
+
+  /** Canvas pixel → ray of the canvas, before any rotation. */
+  private canvasPxToRay(x: number, y: number): Vec3 | null {
     const view = this.scene.view;
     const [bu, bv] = this.canvasPxToBaseUv(x, y);
     const buEff = this.wrapsU() ? ((bu % 1) + 1) % 1 : bu;
-    const ray = worldDirForBaseOutput(
+    return worldDirForBaseOutput(
       view.projection as ProjectionId,
       view.settings as ProjectionSettings,
       view.baseW,
@@ -479,8 +752,6 @@ export class PeEngine {
       view.viewOffsetU,
       view.viewOffsetV,
     );
-    const composite = mulMat(this.viewModel.viewRotationMatrix(), view.globalRot);
-    return transposeMulVec(composite, ray);
   }
 
   private wrapsU(): boolean {
@@ -513,6 +784,10 @@ export class PeEngine {
     if (this.disposed) return;
     this.pointerEvents += 1;
     const world = this.canvasPxToWorld(event.x, event.y);
+    if (event.tool === "frame" || event.tool === "look") {
+      this.onStagePointerDown(event.button, event.x, event.y, event.tool, world);
+      return;
+    }
 
     if (event.button === 2 || (event.button === 0 && event.shift)) {
       // Right-drag / shift-drag: view-local roll about the view axis.
@@ -629,6 +904,101 @@ export class PeEngine {
     this.gesture = { kind: "pan", grabUv: [uv[0], uv[1]], lastUv: [uv[0], uv[1]] };
   }
 
+  /** The fitted stage: Space, the middle or the right button moves the view.
+   * In Frame the crop answers first and the picture around it turns. */
+  private onStagePointerDown(
+    button: number,
+    x: number,
+    y: number,
+    tool: "frame" | "look",
+    world: Vec3 | null,
+  ): void {
+    const pan = this.panHeld || button !== 0 || tool === "look";
+    const handle = pan ? null : this.cropHandleAt(x, y);
+    if (handle) {
+      // Without a crop the frame around the whole canvas is the crop.
+      this.scene.cropRect = { ...this.cropOrCanvas };
+      this.startCropGesture(handle, x, y);
+    } else if (!pan) {
+      if (!world) return;
+      this.gesture = { kind: "turn", grabWorld: world };
+    } else {
+      const uv = this.canvasPxToBaseUv(x, y);
+      this.gesture = { kind: "pan", grabUv: [uv[0], uv[1]], lastUv: [uv[0], uv[1]] };
+    }
+    this.callbacks.onSettledChange(this.settled());
+  }
+
+  /** What a drag at this place would do to the crop; null outside of it. */
+  cropHandleAt(x: number, y: number): CropHandle | null {
+    const canvas = this.canvas;
+    const box = this.cropRectToCanvas(this.cropOrCanvas);
+    if (!canvas || !box) return null;
+    const left = box[0] * canvas.clientWidth;
+    const right = box[2] * canvas.clientWidth;
+    const top = box[1] * canvas.clientHeight;
+    const bottom = box[3] * canvas.clientHeight;
+    const grab = 10;
+    if (x < left - grab || x > right + grab || y < top - grab || y > bottom + grab) return null;
+    // A tiny crop keeps a middle that can be moved.
+    const reachX = Math.min(grab, (right - left) / 4);
+    const reachY = Math.min(grab, (bottom - top) / 4);
+    const nearLeft = x <= left + reachX;
+    const nearRight = x >= right - reachX;
+    const nearTop = y <= top + reachY;
+    const nearBottom = y >= bottom - reachY;
+    // Corners reach further along the edges than the edges are thick.
+    const corner = 18;
+    const cornerX = Math.min(corner, (right - left) / 4);
+    const cornerY = Math.min(corner, (bottom - top) / 4);
+    const horizontal = nearTop || nearBottom;
+    const vertical = nearLeft || nearRight;
+    const l = nearLeft || (horizontal && x <= left + cornerX);
+    const r = nearRight || (horizontal && x >= right - cornerX);
+    const t = nearTop || (vertical && y <= top + cornerY);
+    const b = nearBottom || (vertical && y >= bottom - cornerY);
+    if (t && l) return "tl";
+    if (t && r) return "tr";
+    if (b && l) return "bl";
+    if (b && r) return "br";
+    if (t) return "t";
+    if (b) return "b";
+    if (l) return "l";
+    if (r) return "r";
+    return "move";
+  }
+
+  /** What the pointer should look like here: a crop handle, "turn", "pan" or
+   * "panning". */
+  cursorAt(x: number, y: number, cropEditable: boolean): string {
+    const gesture = this.gesture;
+    if (gesture?.kind === "crop") return gesture.handle;
+    if (gesture?.kind === "turn") return "turning";
+    if (gesture?.kind === "pan") return "panning";
+    if (this.panHeld || !cropEditable) return "pan";
+    return this.cropHandleAt(x, y) ?? "turn";
+  }
+
+  /** Moves a crop edge by shares of the visible picture (keyboard). */
+  nudgeCrop(handle: CropHandle, du: number, dv: number): CropRect {
+    const canvas = this.canvas;
+    const { baseW, baseH } = this.scene.view;
+    const w = canvas?.clientWidth || 1;
+    const h = canvas?.clientHeight || 1;
+    // The same length on both axes: a share of the longer side.
+    const step = Math.max(w, h);
+    const crop = dragCrop(
+      this.cropOrCanvas,
+      handle,
+      ((du * step) / w / this.viewModel.scaleU) * baseW,
+      ((dv * step) / h / this.viewModel.scaleV) * baseH,
+      { width: baseW, height: baseH },
+      this.cropAspect,
+    );
+    this.setLive({ crop });
+    return crop;
+  }
+
   onPointerMove(x: number, y: number): void {
     if (this.disposed) return;
     this.pointerEvents += 1;
@@ -643,7 +1013,15 @@ export class PeEngine {
         this.viewModel.panU += gesture.grabUv[0] - uv[0];
         this.viewModel.panV += gesture.grabUv[1] - uv[1];
         this.viewModel.clampPan(this.wrapsU(), 0.5);
-        this.requestFrame();
+        this.requestViewFrame();
+        break;
+      }
+      case "turn": {
+        const ray = this.canvasPxToRay(x, y);
+        if (!ray) return;
+        const [, pitch, roll] = this.currentView().rotation;
+        const [yaw, newPitch] = turnTo(gesture.grabWorld, ray, roll, pitch);
+        this.setLive({ rotation: [yaw, newPitch, roll] });
         break;
       }
       case "viewRoll": {
@@ -670,7 +1048,8 @@ export class PeEngine {
       case "crop": {
         const uv = this.canvasPxToBaseUv(x, y);
         this.updateCropFromGesture(gesture, uv);
-        this.requestFrame();
+        if (this.framing) this.setLive({ crop: this.scene.cropRect });
+        else this.requestFrame();
         break;
       }
       case "fovHandle": {
@@ -739,7 +1118,12 @@ export class PeEngine {
     }
     this.gesture = null;
     if (wasGesture === "crop" && this.pendingCrop !== undefined) {
-      this.flushCropCommit();
+      if (this.framing) void this.commitLive(() => this.flushCropCommit());
+      else void this.flushCropCommit();
+    }
+    if (wasGesture === "turn" && this.live?.rotation) {
+      const rotation = this.live.rotation;
+      void this.commitLive(() => this.callbacks.onGlobalRotationCommit(...rotation));
     }
     if (wasGesture === "fovHandle" && this.pendingRectHfov !== null) {
       this.flushFovCommit();
@@ -748,7 +1132,7 @@ export class PeEngine {
       this.flushGlobalRotation();
     }
     this.callbacks.onSettledChange(this.settled());
-    this.scheduleSettle();
+    if (!this.framing) this.scheduleSettle();
   }
 
   onDoubleClick(x: number, y: number, cropEditable = false): void {
@@ -766,7 +1150,7 @@ export class PeEngine {
         if (!inside) {
           this.pendingCrop = null;
           this.scene.cropRect = null;
-          this.callbacks.onCropCommit(null);
+          void this.callbacks.onCropCommit(null);
           return;
         }
       }
@@ -803,6 +1187,34 @@ export class PeEngine {
     this.callbacks.onSettledChange(this.settled());
   }
 
+  /** Zoom by `factor` with the place under the pointer kept where it is. */
+  zoomAt(x: number, y: number, factor: number): void {
+    if (this.disposed) return;
+    const before = this.canvasPxToBaseUv(x, y);
+    // Out to the fitted view and no further: there is nothing beyond it.
+    this.viewModel.zoom = Math.min(16, Math.max(1, this.viewModel.zoom * factor));
+    if (this.viewModel.zoom === 1) {
+      this.viewModel.panU = 0;
+      this.viewModel.panV = 0;
+    } else {
+      const after = this.canvasPxToBaseUv(x, y);
+      this.viewModel.panU += before[0] - after[0];
+      this.viewModel.panV += before[1] - after[1];
+      this.viewModel.clampPan(this.wrapsU(), 0.5);
+    }
+    this.requestViewFrame();
+  }
+
+  /** Moves the view by stage pixels (trackpad). */
+  panBy(dx: number, dy: number): void {
+    const canvas = this.canvas;
+    if (this.disposed || !canvas) return;
+    this.viewModel.panU += dx / Math.max(1, canvas.clientWidth) / this.viewModel.scaleU;
+    this.viewModel.panV += dy / Math.max(1, canvas.clientHeight) / this.viewModel.scaleV;
+    this.viewModel.clampPan(this.wrapsU(), 0.5);
+    this.requestViewFrame();
+  }
+
   resetView(): void {
     this.viewModel.reset();
     this.requestFrame();
@@ -829,7 +1241,7 @@ export class PeEngine {
     const editor = this.scene.view;
     // Current global rotation in Euler + the delta, then commit.
     const [gy, gp, gr] = yawPitchRollDegFromRotationMatrix(editor.globalRot as RotationMatrix3);
-    this.callbacks.onGlobalRotationCommit(gy + dy, gp + dp, gr + dr);
+    void this.callbacks.onGlobalRotationCommit(gy + dy, gp + dp, gr + dr);
   }
 
   private schedulePoseCommit(imageId: number): void {
@@ -850,7 +1262,7 @@ export class PeEngine {
   pendingCrop: CropRect | null | undefined;
   pendingRectHfov: number | null = null;
 
-  startCropGesture(handle: "move" | "tl" | "tr" | "bl" | "br", x: number, y: number): void {
+  startCropGesture(handle: CropHandle, x: number, y: number): void {
     const crop = this.pendingCrop ?? this.currentCrop();
     if (!crop) return;
     const uv = this.canvasPxToBaseUv(x, y);
@@ -873,37 +1285,23 @@ export class PeEngine {
     gesture: Extract<Gesture, { kind: "crop" }>,
     uv: [number, number],
   ): void {
-    const dUv: [number, number] = [uv[0] - gesture.startUv[0], uv[1] - gesture.startUv[1]];
-    const rect = { ...gesture.startRect };
-    const dX = dUv[0] * gesture.baseW;
-    const dY = dUv[1] * gesture.baseH;
-    if (gesture.handle === "move") {
-      rect.x = Math.round(rect.x + dX);
-      rect.y = Math.round(rect.y + dY);
-    } else {
-      // Corner resize: move the grabbed corner, keep the opposite one fixed.
-      if (gesture.handle === "tl" || gesture.handle === "bl") {
-        rect.x = Math.round(rect.x + dX);
-        rect.width = Math.max(16, Math.round(rect.width - dX));
-      } else {
-        rect.width = Math.max(16, Math.round(rect.width + dX));
-      }
-      if (gesture.handle === "tl" || gesture.handle === "tr") {
-        rect.y = Math.round(rect.y + dY);
-        rect.height = Math.max(16, Math.round(rect.height - dY));
-      } else {
-        rect.height = Math.max(16, Math.round(rect.height + dY));
-      }
-    }
+    const rect = dragCrop(
+      gesture.startRect,
+      gesture.handle,
+      (uv[0] - gesture.startUv[0]) * gesture.baseW,
+      (uv[1] - gesture.startUv[1]) * gesture.baseH,
+      { width: gesture.baseW, height: gesture.baseH },
+      this.cropAspect,
+    );
     this.pendingCrop = rect;
     this.scene.cropRect = rect;
   }
 
-  private flushCropCommit(): void {
+  private flushCropCommit(): Promise<void> | void {
     const rect = this.pendingCrop;
     this.pendingCrop = undefined;
     if (rect === undefined) return;
-    this.callbacks.onCropCommit(rect);
+    return this.callbacks.onCropCommit(rect);
   }
 
   startFovHandle(x: number): void {
@@ -1020,10 +1418,28 @@ export class PeEngine {
   /** Settle path (§8): one engine frame cross-dissolves over the live render. */
   private scheduleSettle(): void {
     if (this.settleTimer !== null) window.clearTimeout(this.settleTimer);
-    this.settleTimer = window.setTimeout(() => {
-      this.settleTimer = null;
-      if (!this.disposed) this.callbacks.onSettleFrame();
-    }, SETTLE_DEBOUNCE_MS);
+    this.settleTimer = window.setTimeout(
+      () => {
+        this.settleTimer = null;
+        if (this.disposed) return;
+        // Never under a gesture, and never for values the project lacks.
+        if (this.framing && (this.gesture || this.live)) this.scheduleSettle();
+        else this.callbacks.onSettleFrame();
+      },
+      this.framing ? STAGE_SETTLE_MS : SETTLE_DEBOUNCE_MS,
+    );
+  }
+
+  /** A frame after a change of zoom or pan only. On the fitted stage the engine
+   * frame moves along, so it can stay. */
+  private requestViewFrame(): void {
+    if (this.framing) this.renderer?.requestFrame();
+    else this.requestFrame();
+  }
+
+  /** Whether an engine frame can lie on the live picture. */
+  get engineFrameFits(): boolean {
+    return this.framing ? !this.viewModel.isRotated : this.viewModel.isIdentity;
   }
 
   private requestFrame(): void {
@@ -1046,7 +1462,41 @@ export class PeEngine {
   }
 }
 
-export type PeTool = "select" | "pan" | "roll" | "mask" | "annotate" | "sampler" | "seam";
+export type PeTool =
+  | "select"
+  | "pan"
+  | "roll"
+  | "mask"
+  | "annotate"
+  | "sampler"
+  | "seam"
+  /** Fitted stage: crop and turn the view. */
+  | "frame"
+  /** Fitted stage: move the view only. */
+  | "look";
+
+function geometryKey(state: ProjectStateResponse): string {
+  const { editor, images, camera_solution } = state.project;
+  return JSON.stringify([
+    editor.projection,
+    editor.projection_settings,
+    editor.output_width,
+    editor.output_height,
+    editor.rectilinear_hfov_deg,
+    editor.global_yaw_deg,
+    editor.global_pitch_deg,
+    editor.global_roll_deg,
+    images.map((image) => [image.image.path, image.enabled]),
+    camera_solution?.poses,
+  ]);
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 /** Shortest-arc bearing delta as (yawDeg, pitchDeg) — the per-image drag math. */
 function bearingDelta(from: Vec3, to: Vec3): [number, number] | null {

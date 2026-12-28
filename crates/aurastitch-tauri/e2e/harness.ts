@@ -44,3 +44,14 @@ export const modKey = isMac ? "Meta" : "Control";
 export function formatMod(combo: string): string {
   return combo.replace("Mod+", isMac ? "Cmd+" : "Ctrl+");
 }
+
+/** The Picture window with its painted photo set (src/profile/pictureScenario.ts).
+ * With places for the photos, waits until the panorama is drawn. */
+export async function bootPicture(page: Page, query = ""): Promise<void> {
+  await page.goto(`${MOCK_URL}/?mode=browser-mock&window=picture&${query}`);
+  await expect(page.getByTestId("picture-window")).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
+  if (/scene=(start|loose|aligning)/.test(query)) return;
+  await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked({
+    timeout: BOOT_TIMEOUT_MS,
+  });
+}

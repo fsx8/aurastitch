@@ -1,0 +1,482 @@
+/**
+ * A small photo set for the Picture window in the browser harness:
+ * `?mode=browser-mock&window=picture`, with
+ * - `scene=start|loose|aligning|finished|problem` (default `finished`);
+ * - `view=` a mode (`frame`, `photos`, `points`, `seams`, `masks`) or a group
+ *   (`export`, `colour`, …);
+ * - `language=es|fr|…`;
+ * - `photos=` how many photos there are (default 6).
+ *
+ * The photos are painted from one imaginary landscape with real camera poses,
+ * so they fit together like photos do, and the engine frame comes from the same
+ * landscape through the same projection as the live picture.
+ */
+
+import type { JobSummary, ProjectStateResponse } from "../app/types";
+import type { CameraPoseV1 } from "../app/types/project";
+import { rotationMatrixFromYawPitchRollDeg } from "../workbench/math/euler";
+import { usePictureState } from "../workbench/picture/pictureState";
+import { rememberPicture } from "../workbench/picture/recentPictures";
+import { GROUPS, MODES } from "../workbench/picture/registry";
+import { cleanCrop } from "../workbench/picture/stage/cleanCrop";
+import { planProjection } from "../workbench/picture/stage/scenery";
+import { Scene } from "../workbench/renderer/core/Scene";
+import {
+  applyProjectToScene,
+  normalizeProjectionId,
+  projectionWireValue,
+} from "../workbench/renderer/interop";
+import {
+  type ProjectionId,
+  type ProjectionSettings,
+  type Vec3,
+  worldDirForBaseOutput,
+} from "../workbench/renderer/math/projections";
+import { clone } from "./fixtures";
+import type { MutableProfileData } from "./types";
+
+const PHOTO = { width: 6000, height: 4000 };
+const PREVIEW = { width: 750, height: 500 };
+const FOCAL = PHOTO.width / 2 / Math.tan((29 * Math.PI) / 180);
+const ALIGN_MS = 1800;
+
+type Args = Record<string, unknown>;
+export type MockDispatch = (cmd: string, args: unknown) => unknown;
+
+const pathOf = (index: number) => `/profile/coast/DSC_${String(4120 + index).padStart(4, "0")}.jpg`;
+
+/** Two rows of photos, or one for few of them. */
+function poseOf(index: number, count: number): CameraPoseV1 {
+  const rows = count >= 4 ? 2 : 1;
+  const columns = Math.ceil(count / rows);
+  const column = index % columns;
+  const upper = rows === 2 && index < columns;
+  const wobble = Math.sin(index * 12.9898) * 1.2;
+  return {
+    rotation: rotationMatrixFromYawPitchRollDeg(
+      -(column - (columns - 1) / 2) * 31 + wobble,
+      rows === 1 ? wobble : (upper ? -11 : 13) + wobble,
+      wobble * 1.4,
+    ),
+    focal_length_px: FOCAL,
+    lens: null,
+    ca: null,
+    translation: null,
+  } as unknown as CameraPoseV1;
+}
+
+export function createPictureScenario(params: URLSearchParams, data: MutableProfileData) {
+  const scene = params.get("scene") ?? "finished";
+  const count = Math.min(180, Math.max(1, Number(params.get("photos") ?? 6)));
+  const previews = new Map<string, string>();
+  const past: ProjectStateResponse[] = [];
+  const future: ProjectStateResponse[] = [];
+
+  const photo = (index: number) => ({
+    ...clone(data.state.project.images[index % data.state.project.images.length]),
+    id: index,
+    image: { path: pathOf(index) },
+    enabled: true,
+    exposure_gain_rgb: null,
+  });
+  const allPhotos = Array.from({ length: count }, (_, index) => photo(index));
+  data.state = {
+    ...data.state,
+    project_path: scene === "finished" || scene === "problem" ? "/profile/Quiet coast.json" : null,
+    dirty: false,
+    undo: { can_undo: false, can_redo: false, undo_len: 0, redo_len: 0 },
+    preferences: {
+      ...data.state.preferences,
+      picture_window: true,
+      language: params.get("language") ?? "en",
+    } as never,
+    recent_projects: ["Quiet coast", "Evening hills", "Far islands", "Harbour morning"].map(
+      (name) => `/profile/${name}.json`,
+    ),
+    project: {
+      ...data.state.project,
+      images: scene === "start" ? [] : allPhotos,
+      camera_solution: null,
+      metadata_placement: { ...data.state.project.metadata_placement!, images: {} },
+    },
+  };
+  data.jobs = [];
+  data.dialogs.nextOpen = allPhotos.map((entry) => entry.image.path);
+
+  /** What a finished alignment leaves in the project. */
+  const align = () => {
+    const { project } = data.state;
+    const left = scene === "problem" ? 3 : -1;
+    const images = project.images.map((entry) =>
+      entry.id === left ? { ...entry, enabled: false, unplaced: "few_points" } : entry,
+    );
+    const poses = Object.fromEntries(
+      images
+        .filter((entry) => entry.enabled)
+        .map((entry) => [String(entry.id), poseOf(indexOf(entry.image.path), images.length)]),
+    );
+    const first = project.camera_solution === null;
+    const solved = {
+      ...project,
+      images,
+      camera_solution: {
+        version: 1,
+        poses,
+        inputs_hash: "browser-mock-coast",
+        mean_reprojection_error_px: 1.7,
+        solver: "browser-mock",
+      },
+    };
+    if (first) solved.editor = frameOf(solved);
+    data.state = {
+      ...data.state,
+      project: solved,
+      dirty: true,
+      solution_stale: false,
+      undo: { ...data.state.undo, undo_len: data.state.undo.undo_len + 1 },
+    };
+  };
+  if (scene === "finished" || scene === "problem") {
+    align();
+    data.state = {
+      ...data.state,
+      dirty: false,
+      undo: { can_undo: false, can_redo: false, undo_len: 0, redo_len: 0 },
+    };
+  }
+
+  const startAlign = (): string => {
+    const job: JobSummary = {
+      id: `coast-${Date.now()}-${data.jobs.length}`,
+      kind: "align_images",
+      status: "running",
+      progress: 0,
+      started_at: new Date().toISOString(),
+      finished_at: null,
+      message: "load_images",
+    };
+    data.jobs = [job, ...data.jobs];
+    return job.id;
+  };
+  const advanceJobs = () => {
+    data.jobs = data.jobs.map((job) => {
+      if (job.kind !== "align_images" || job.status !== "running") return job;
+      const past = (Date.now() - Date.parse(job.started_at ?? "")) / ALIGN_MS;
+      const progress = scene === "aligning" ? Math.min(0.5, past) : Math.min(1, past);
+      if (progress >= 1) {
+        align();
+        return { ...job, status: "succeeded", progress: 1, message: "done" };
+      }
+      const photos = data.state.project.images.filter((entry) => entry.enabled).length;
+      const message =
+        scene === "aligning" || progress < 0.55
+          ? `detect ${Math.max(1, Math.ceil(progress * photos))}/${photos}`
+          : progress < 0.7
+            ? "observations"
+            : "bundle_adjust";
+      return { ...job, progress, message };
+    });
+  };
+
+  const edit = (change: Partial<ProjectStateResponse["project"]["editor"]>) => {
+    const { project, undo } = data.state;
+    data.state = {
+      ...data.state,
+      dirty: true,
+      undo: { ...undo, undo_len: undo.undo_len + 1 },
+      project: { ...project, editor: { ...project.editor, ...change } },
+    };
+    return clone(data.state);
+  };
+
+  const own = (cmd: string, args: Args): unknown => {
+    switch (cmd) {
+      case "load_image_preview_by_id": {
+        const entry = data.state.project.images.find((image) => image.id === args.image_id);
+        if (!entry) throw new Error("no such photo");
+        const { path } = entry.image;
+        let png = previews.get(path);
+        if (!png) {
+          png = paintPhoto(indexOf(path), count);
+          previews.set(path, png);
+        }
+        return {
+          png_base64: png,
+          original_width: PHOTO.width,
+          original_height: PHOTO.height,
+          preview_width: PREVIEW.width,
+          preview_height: PREVIEW.height,
+        };
+      }
+      case "editor_get_render_extras":
+        return { gains: null, seam: null };
+      case "editor_render_preview":
+        return paintResult(data.state);
+      case "job_start_align":
+        return startAlign();
+      case "jobs_list":
+        advanceJobs();
+        return clone(data.jobs);
+      // The general mock knows no projection commands.
+      case "editor_set_projection":
+        return edit({ projection: String(args.projection) });
+      case "editor_set_rectilinear_hfov":
+        return edit({ rectilinear_hfov_deg: Number(args.hfov_deg) });
+      case "editor_set_projection_compression": {
+        const field = `${String(args.projection).replace("transverse-", "")}_compression`;
+        return edit({
+          projection_settings: {
+            ...data.state.project.editor.projection_settings,
+            [field]: Number(args.compression),
+          },
+        });
+      }
+      case "project_undo":
+      case "project_redo": {
+        const [from, to] = cmd === "project_undo" ? [past, future] : [future, past];
+        const next = from.pop();
+        if (!next) throw new Error("nothing to undo");
+        to.push(data.state);
+        data.state = { ...next, dirty: true };
+        return state();
+      }
+      default:
+        return undefined;
+    }
+  };
+  /** The project as the app sees it, with the counts of the real history. */
+  const state = () =>
+    clone({
+      ...data.state,
+      undo: {
+        can_undo: past.length > 0,
+        can_redo: future.length > 0,
+        undo_len: past.length,
+        redo_len: future.length,
+      },
+    });
+
+  const isProject = (value: unknown): value is ProjectStateResponse =>
+    typeof value === "object" && value !== null && "project" in value && "undo" in value;
+
+  return {
+    /** Runs a command, with a history that really goes back and forth. */
+    around: (dispatch: MockDispatch): MockDispatch => {
+      return (cmd, rawArgs) => {
+        const before = data.state;
+        const answer = own(cmd, (rawArgs ?? {}) as Args) ?? dispatch(cmd, rawArgs);
+        const step = cmd !== "project_undo" && cmd !== "project_redo";
+        if (step && data.state.undo.undo_len > before.undo.undo_len) {
+          past.push(before);
+          future.length = 0;
+        }
+        return isProject(answer) ? state() : answer;
+      };
+    },
+    /** Opens the wanted view and paints the start screen's pictures. */
+    show() {
+      const view = params.get("view") ?? "frame";
+      const picture = usePictureState.getState();
+      const mode = MODES.find((entry) => entry.id === view);
+      if (mode) picture.setMode(mode.id);
+      const group = Object.values(GROUPS).find((entry) => entry.id === view);
+      if (group) picture.openGroup(group.id);
+      (data.state.recent_projects ?? []).forEach((path, index) => {
+        rememberPicture({ path, url: paintRecent(index), photos: [6, 4, 3, 9][index] });
+      });
+      if (scene === "aligning") startAlign();
+    },
+  };
+}
+
+function indexOf(path: string): number {
+  return Math.max(0, Number(/(\d+)\.\w+$/.exec(path)?.[1] ?? 4120) - 4120);
+}
+
+/** The framing that the alignment chooses: flat, without empty edges. */
+function frameOf(project: ProjectStateResponse["project"]): typeof project.editor {
+  const scene = new Scene();
+  const editor = {
+    ...project.editor,
+    projection: "cylindrical",
+    output_width: Math.round(2 * Math.PI * FOCAL),
+    output_height: 14000,
+    crop_rect: null,
+  } as typeof project.editor;
+  applyProjectToScene(scene, { ...project, editor }, null, null);
+  for (const image of scene.images) {
+    image.imgW = PHOTO.width;
+    image.imgH = PHOTO.height;
+  }
+  const plan = planProjection(scene, "rectilinear");
+  return {
+    ...editor,
+    projection: projectionWireValue(plan.projection),
+    output_width: plan.size.width,
+    output_height: plan.size.height,
+    rectilinear_hfov_deg: plan.hfovDeg ?? 90,
+    crop_rect: cleanCrop(plan.scene) ?? plan.crop,
+  } as typeof project.editor;
+}
+
+/* ----- The landscape ------------------------------------------------------ */
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+function lattice(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function noise(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const u = smooth(0, 1, x - xi);
+  const v = smooth(0, 1, y - yi);
+  return mix(
+    mix(lattice(xi, yi), lattice(xi + 1, yi), u),
+    mix(lattice(xi, yi + 1), lattice(xi + 1, yi + 1), u),
+    v,
+  );
+}
+const rough = (x: number, y: number) =>
+  noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1) * 0.28 + noise(x * 4.3, y * 4.3) * 0.17;
+
+/** The colour (0 to 255) in a direction; `kind` gives other times and places. */
+function landscape(dir: Vec3, kind: number, out: Uint8ClampedArray, at: number): void {
+  const n = Math.hypot(dir[0], dir[1], dir[2]);
+  const yaw = Math.atan2(dir[0], dir[2]) * 4 + kind * 31;
+  const up = Math.asin(dir[1] / n) * 4;
+  const warm = [0, 0.8, 0.3, 0.5][kind % 4];
+  let r: number;
+  let g: number;
+  let b: number;
+  const far = 0.16 + rough(yaw * 1.1 + 5, 1) * 0.42;
+  const near = -0.12 + rough(yaw * 1.7 + 40, 2) * 0.36;
+  const shore = -1.2 - rough(yaw * 1.3 + 90, 3) * 0.7;
+  if (up > Math.max(far, near)) {
+    const cloud = smooth(0.52, 0.78, rough(yaw * 0.9, up * 2.6 + 9)) * 0.75;
+    const t = smooth(0, 2.4, up);
+    r = mix(mix(204, 74, t) + warm * 42, 238, cloud);
+    g = mix(mix(216, 124, t) - warm * 8, 238, cloud);
+    b = mix(mix(222, 176, t) - warm * 54, 240, cloud);
+  } else if (up > near) {
+    const t = rough(yaw * 7, up * 9);
+    r = 104 + t * 30 + warm * 34;
+    g = 124 + t * 28;
+    b = 142 + t * 22 - warm * 20;
+  } else if (up > -0.05 || up > near - 0.08) {
+    const t = rough(yaw * 13, up * 22);
+    r = 46 + t * 56 + warm * 18;
+    g = 66 + t * 52;
+    b = 50 + t * 34;
+  } else if (up > shore) {
+    const wave = rough(yaw * 3 + up * 2, -14 / (up - 0.16));
+    const depth = smooth(-0.05, -1.7, up);
+    const foam = smooth(0.12, 0, up - shore) * smooth(0.35, 0.6, rough(yaw * 14, up * 14));
+    r = mix(mix(122, 34, depth) + wave * 34 + warm * 26, 236, foam);
+    g = mix(mix(152, 84, depth) + wave * 34, 240, foam);
+    b = mix(mix(166, 100, depth) + wave * 32, 240, foam);
+  } else {
+    const t = rough(yaw * 6, up * 7);
+    const crack = smooth(0.44, 0.5, t) * smooth(0.56, 0.5, t);
+    const grain = noise(yaw * 60, up * 60) * 20;
+    r = (92 + t * 96 + grain + warm * 14) * (1 - crack * 0.5);
+    g = (86 + t * 88 + grain) * (1 - crack * 0.5);
+    b = (76 + t * 78 + grain) * (1 - crack * 0.5);
+  }
+  out[at] = r;
+  out[at + 1] = g;
+  out[at + 2] = b;
+  out[at + 3] = 255;
+}
+
+/** Paints every pixel from the direction it looks in. */
+function paint(
+  width: number,
+  height: number,
+  kind: number,
+  direction: (x: number, y: number) => Vec3,
+): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return canvas;
+  const image = context.createImageData(width, height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      landscape(direction(x + 0.5, y + 0.5), kind, image.data, (y * width + x) * 4);
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+const pngOf = (canvas: HTMLCanvasElement) => canvas.toDataURL("image/png").split(",")[1] ?? "";
+
+function paintPhoto(index: number, count: number): string {
+  const r = poseOf(index, count).rotation;
+  const focal = (FOCAL * PREVIEW.width) / PHOTO.width;
+  return pngOf(
+    paint(PREVIEW.width, PREVIEW.height, 0, (px, py) => {
+      const x = (px - PREVIEW.width / 2) / focal;
+      const y = -(py - PREVIEW.height / 2) / focal;
+      return [
+        r[0][0] * x + r[0][1] * y + r[0][2],
+        r[1][0] * x + r[1][1] * y + r[1][2],
+        r[2][0] * x + r[2][1] * y + r[2][2],
+      ];
+    }),
+  );
+}
+
+/** What the engine would render: the crop of the panorama. */
+function paintResult(state: ProjectStateResponse) {
+  const { editor } = state.project;
+  const crop = editor.crop_rect ?? {
+    x: 0,
+    y: 0,
+    width: editor.output_width,
+    height: editor.output_height,
+  };
+  const scale = 1100 / Math.max(crop.width, crop.height);
+  const width = Math.max(1, Math.round(crop.width * scale));
+  const height = Math.max(1, Math.round(crop.height * scale));
+  const g = rotationMatrixFromYawPitchRollDeg(
+    editor.global_yaw_deg,
+    editor.global_pitch_deg,
+    editor.global_roll_deg,
+  );
+  const scene = new Scene();
+  applyProjectToScene(scene, state.project, null, null);
+  const canvas = paint(width, height, 0, (px, py) => {
+    const ray = worldDirForBaseOutput(
+      normalizeProjectionId(editor.projection) as ProjectionId,
+      scene.view.settings as ProjectionSettings,
+      editor.output_width,
+      editor.output_height,
+      crop.x + px / scale - 0.5,
+      crop.y + py / scale - 0.5,
+      editor.rectilinear_hfov_deg ?? 90,
+      0,
+      0,
+    );
+    return [
+      g[0][0] * ray[0] + g[1][0] * ray[1] + g[2][0] * ray[2],
+      g[0][1] * ray[0] + g[1][1] * ray[1] + g[2][1] * ray[2],
+      g[0][2] * ray[0] + g[1][2] * ray[1] + g[2][2] * ray[2],
+    ];
+  });
+  return { png_base64: pngOf(canvas), width, height, warnings: [] };
+}
+
+function paintRecent(kind: number): string {
+  return paint(320, 128, kind, (x, y) => {
+    const yaw = ((x - 160) / 160) * 0.95;
+    return [Math.tan(yaw), 0.12 - (y - 64) / 190, 1];
+  }).toDataURL("image/jpeg", 0.85);
+}

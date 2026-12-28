@@ -50,8 +50,9 @@ uniform vec2 u_base_size;        // base output pixels (W-1/H-1 in math)
 uniform vec2 u_view_offset;      // editor.view_offset_u/v
 uniform float u_rect_hfov_rad;   // rectilinear hfov, radians
 uniform vec4 u_compression;      // equirect/cylindrical/mercator/vedutismo (0..1)
-uniform vec2 u_view_pan;         // view-local pan (uv units, applied before ray-gen)
-uniform vec2 u_view_zoom;        // view-local zoom (uv window half-scale around 0.5)
+uniform vec2 u_view_center;      // base uv at the middle of the stage (fit + pan)
+uniform vec2 u_view_scale;       // size of the base canvas in stage uv (fit * zoom)
+uniform float u_view_repeats;    // 1 = wrapping projections repeat beside the canvas
 uniform mat3 u_view_rot;         // view-local rotation (yaw/pitch/roll), applied transposed
 uniform mat3 u_global_rot;       // global rotation, applied transposed
 uniform mat3 u_cam_rot;          // world-from-camera rotation (row-major), applied transposed
@@ -128,6 +129,14 @@ vec2 dsSqrt(float a) {
   return dsQuick(s, e);
 }
 
+// 1 for the projections whose left and right canvas edges meet.
+float projectionWraps() {
+  if (u_projection == 0 || u_projection == 1 || u_projection == 2 ||
+      u_projection == 3 || u_projection == 4 || u_projection == 5 ||
+      u_projection == 9 || u_projection == 10) return 1.0;
+  return 0.0;
+}
+
 vec3 worldDirForBaseOutput(vec2 px) {
   float w = max(u_base_size.x, 2.0) - 1.0;
   float h = max(u_base_size.y, 2.0) - 1.0;
@@ -135,12 +144,9 @@ vec3 worldDirForBaseOutput(vec2 px) {
   float v0 = clamp(px.y / h, 0.0, 1.0);
 
   // apply_view_offsets_forward_uv
-  float wraps = 0.0;
-  if (u_projection == 0 || u_projection == 1 || u_projection == 2 ||
-      u_projection == 3 || u_projection == 4 || u_projection == 5 ||
-      u_projection == 9 || u_projection == 10) wraps = 1.0;
-  float uOff = u_view_offset.x + u_view_pan.x;
-  float vOff = u_view_offset.y + u_view_pan.y;
+  float wraps = projectionWraps();
+  float uOff = u_view_offset.x;
+  float vOff = u_view_offset.y;
   // Wrap semantics must match Rust wrap01_inclusive (warp.rs) exactly:
   // values in [0,1] pass through UNCHANGED (so the last canvas column keeps
   // u = 1.0 — a plain fract() maps it to 0.0 and renders the OPPOSITE edge
@@ -376,9 +382,14 @@ vec3 applyGain(vec3 source, vec3 gain) {
 }
 
 void main() {
-  // Canvas uv -> base pixel window. The view-local zoom scales the visible
-  // uv window around the canvas center (0.5, 0.5); pan shifts it.
-  vec2 base = (v_uv - 0.5) / max(u_view_zoom, vec2(1e-6)) + 0.5 + u_view_pan;
+  // Stage uv -> base uv (ViewModel.stageToBaseUv).
+  vec2 base = (v_uv - 0.5) / max(u_view_scale, vec2(1e-6)) + u_view_center;
+  // Nothing lies above, below or, without a repeat, beside the canvas.
+  bool onCanvas = base.y >= 0.0 && base.y <= 1.0;
+  if (base.x < 0.0 || base.x > 1.0) {
+    if (projectionWraps() * u_view_repeats > 0.5) base.x -= floor(base.x);
+    else onCanvas = false;
+  }
   // v_uv is (canvasPx + 0.5) / size (texel centers); the engine ray grid is
   // the INTEGER pixel coordinate (world_dir_for_base_output_* divides by
   // size - 1 over px = 0..W-1), so convert back before evaluating the ray —
@@ -396,9 +407,11 @@ void main() {
 
   float weight = 0.0;
   vec3 color = vec3(0.0);
-  bool ok = true;
+  bool ok = onCanvas;
   vec3 v = bearing;
-  if (u_viewpoint > 0.5) {
+  if (!ok) {
+    // Outside the canvas: no coverage.
+  } else if (u_viewpoint > 0.5) {
     // Viewpoint correction: intersect with the flat plane (plane axis), then
     // subtract translation (warp.rs:756-786).
     float axisVal = u_plane_axis == 0 ? world.x : (u_plane_axis == 1 ? world.y : world.z);
@@ -529,6 +542,7 @@ uniform sampler2D u_accum;
 uniform float u_exposure_scale;
 uniform highp usampler2D u_seam_map; // R32UI output-space labels
 uniform vec2 u_seam_size;            // label map texel size
+uniform vec4 u_seam_window;          // stage uv -> label map uv: xy scale, zw offset
 uniform float u_has_seam;            // 1 = seams mode with a fresh label map
 
 vec3 linearToSrgb(vec3 c) {
@@ -551,7 +565,9 @@ void main() {
   linear *= u_exposure_scale;
 
   if (u_has_seam > 0.5) {
-    ivec2 px = ivec2(clamp(v_uv, vec2(0.0), vec2(1.0) - vec2(1e-6)) * u_seam_size);
+    vec2 seamUv = v_uv * u_seam_window.xy + u_seam_window.zw;
+    bool onMap = all(greaterThanEqual(seamUv, vec2(0.0))) && all(lessThan(seamUv, vec2(1.0)));
+    ivec2 px = ivec2(clamp(seamUv, vec2(0.0), vec2(1.0) - vec2(1e-6)) * u_seam_size);
     uint label = texelFetch(u_seam_map, px, 0).r;
     ivec2 size = ivec2(u_seam_size);
     bool boundary = false;
@@ -563,7 +579,7 @@ void main() {
         break;
       }
     }
-    if (boundary) {
+    if (boundary && onMap) {
       linear = mix(linear, vec3(0.92, 0.16, 0.10), 0.9);
     }
   }

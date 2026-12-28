@@ -21,6 +21,7 @@ import type {
   ProjectStateResponse,
 } from "../../app/types";
 import { k, useTr, type TranslateFn } from "../../i18n";
+import { AccentChoice } from "../widgets/AccentChoice";
 import { PtButton } from "../widgets/PtButton";
 import { PtCheckbox } from "../widgets/PtCheckbox";
 import { PtDropdown } from "../widgets/PtDropdown";
@@ -121,12 +122,13 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
   const update: UpdatePreferences = (updater) =>
     setDraft((current) => (current ? updater(current) : current));
 
-  // Language and theme apply live while the dialog is open (the "(applies
+  // Language, theme and accent apply live while the dialog is open (the "(applies
   // immediately)" rows) — Cancel must not keep an applied change: remember
   // the pre-change store values at the first live change and restore them.
   const liveAppliedRef = React.useRef<{
     language: string;
     theme: PreferencesV1["theme"];
+    accent: PreferencesV1["accent"];
   } | null>(null);
   React.useEffect(() => {
     if (props.open) liveAppliedRef.current = null;
@@ -207,14 +209,15 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
                 draft={draft}
                 update={update}
                 onLiveChange={(patch) => {
-                  // Language/theme apply immediately (AppShell reads the
-                  // store draft for the i18n locale + theme), while the
+                  // These apply immediately (AppShell reads the store draft
+                  // for the locale, theme and accent), while the
                   // dialog draft keeps Cancel semantics for everything else.
                   // Cancel reverts exactly these live-applied surfaces.
                   if (liveAppliedRef.current === null) {
                     liveAppliedRef.current = {
                       language: prefsDraft?.language ?? "en",
                       theme: prefsDraft?.theme ?? null,
+                      accent: prefsDraft?.accent ?? null,
                     };
                   }
                   update((current) => ({ ...current, ...patch }));
@@ -317,20 +320,43 @@ function GeneralTab(props: {
       <div className="pt-prefs-row">
         <span className="pt-prefs-label">{tr("Theme:")}</span>
         <PtDropdown
-          value={props.draft.theme ?? "dark"}
+          value={props.draft.theme ?? "system"}
           options={[
-            { value: "dark", label: tr("Dark") },
-            { value: "light", label: tr("Light") },
             { value: "system", label: tr("System") },
+            { value: "light", label: tr("Light") },
+            { value: "dark", label: tr("Dark") },
           ]}
           onChange={(value) =>
             props.onLiveChange({
               theme: value === "dark" || value === "light" || value === "system" ? value : null,
             })
           }
-          title={tr("The theme applies live; dark is the default.")}
+          title={tr("The theme applies live. System follows your computer.")}
         />
         <span className="pt-prefs-note">{tr("(applies immediately)")}</span>
+      </div>
+      <div className="pt-prefs-row">
+        <span className="pt-prefs-label">{tr("Accent color:")}</span>
+        <AccentChoice
+          value={props.draft.accent ?? "blue"}
+          onChange={(accent) => props.onLiveChange({ accent })}
+        />
+        <span className="pt-prefs-note">{tr("(applies immediately)")}</span>
+      </div>
+      <div className="pt-prefs-row">
+        <span className="pt-prefs-label">{tr("Main window:")}</span>
+        <PtDropdown
+          ariaLabel={tr("Main window")}
+          value={props.draft.picture_window ? "picture" : "panels"}
+          options={[
+            { value: "panels", label: tr("Panels") },
+            { value: "picture", label: tr("Picture (new, in progress)") },
+          ]}
+          onChange={(value) =>
+            props.update((current) => ({ ...current, picture_window: value === "picture" }))
+          }
+          title={tr("The new window shows the panorama itself and works directly on it.")}
+        />
       </div>
       <div className="pt-prefs-row">
         <span className="pt-prefs-label">{tr("Font & icon size:")}</span>

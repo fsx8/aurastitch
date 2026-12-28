@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:1420",
     trace: "retain-on-failure",
+    // The app follows the system by default; the tests must not.
+    colorScheme: "dark",
   },
   expect: {
     toHaveScreenshot: {
@@ -36,7 +38,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: /shell-screenshots|pe-gl-render|pe-gl-parity/,
+      testIgnore: /shell-screenshots|picture-screenshots|pe-gl-render|pe-gl-parity/,
     },
     {
       name: "webkit",
@@ -50,7 +52,7 @@ export default defineConfig({
               userAgent:
                 "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
             },
-      testIgnore: /shell-screenshots|pe-gl-render|pe-gl-parity/,
+      testIgnore: /shell-screenshots|picture-screenshots|pe-gl-render|pe-gl-parity/,
     },
     {
       // Pixel baselines are only comparable within one browser engine, so the
@@ -66,7 +68,7 @@ export default defineConfig({
       // `pnpm run test:gl-parity` (scripts/test-gl-parity.mjs sets GL_PARITY=1
       // and serves `vite preview`); only that entrypoint is deterministic.
       name: "shots",
-      testMatch: /shell-screenshots|pe-gl-render|pe-gl-parity/,
+      testMatch: /shell-screenshots|picture-screenshots|pe-gl-render|pe-gl-parity/,
       testIgnore: process.env.GL_PARITY ? undefined : /pe-gl-parity/,
       use: {
         ...devices["Desktop Chrome"],

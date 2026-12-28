@@ -26,7 +26,7 @@ export function createLoadImagePreviewResponse(path: string) {
  */
 /**
  * Synthetic vignetting-curve preview for the Exposure panel (browser-mock
- * only, real browser canvas): dark grid + gently falling violet curve, the
+ * only, real browser canvas): dark grid + gently falling light curve, the
  * panel's plot style. The desktop command renders the actual fitted curve.
  */
 export function createVignettingCurvePngBase64(): string {
@@ -53,7 +53,7 @@ export function createVignettingCurvePngBase64(): string {
     ctx.lineTo(canvas.width, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = "#c3a4f7";
+  ctx.strokeStyle = "#e0e0e0";
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (let x = 0; x <= canvas.width; x += 2) {

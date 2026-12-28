@@ -21,6 +21,8 @@ vi.mock("../../runtime", async (original) => ({
 vi.mock("../renderer/capability", () => ({ probeRendererCapability: () => ({ mode: mock.mode }) }));
 vi.mock("../renderer/PeEngine", () => ({
   PeEngine: class {
+    engineFrameFits = true;
+    setFraming() {}
     viewModel = { isIdentity: true, panU: 0, panV: 0, zoom: 1, rollDeg: 0 };
     renderer = null;
     scene = { seamLabels: null };

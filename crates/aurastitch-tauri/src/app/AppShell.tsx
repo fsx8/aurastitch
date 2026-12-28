@@ -6,15 +6,19 @@ import { parseJobResult } from "../components/job-center/parse";
 import { ShortcutsDialog } from "../components/ShortcutsDialog";
 import { useI18n, useTr } from "../i18n";
 import { fileName } from "../lib/tabShared";
-import { appInvoke, appSetWindowTitle, hasDesktopRuntime } from "../runtime";
-import { useAppTheme } from "../theme";
+import { appSetWindowTitle, hasDesktopRuntime } from "../runtime";
+import { useAppAccent, useAppTheme } from "../theme";
 import type { UiMode } from "../uiMode";
 import { JobProgressDialog } from "../workbench/dialogs/JobProgressDialog";
 import { PreferencesDialog } from "../workbench/dialogs/PreferencesDialog";
 import { RecentProjectsDialog } from "../workbench/dialogs/RecentProjectsDialog";
 import { usePtCommandBridge } from "../workbench/hooks/usePtCommandBridge";
+import { PictureWindow } from "../workbench/picture/PictureWindow";
+import { useOpening } from "../workbench/picture/shell/useOpening";
+import { usePictureShell } from "../workbench/picture/shell/usePictureShell";
 import { MainShell } from "../workbench/shell/MainShell";
 import { buildPtPanels } from "../workbench/shell/panels";
+import type { WindowLayerState } from "../workbench/shell/WindowLayer";
 import { useAppBoot } from "./hooks/useAppBoot";
 import { useAppCommandSystem } from "./hooks/useAppCommandSystem";
 import { useAppShellEffects } from "./hooks/useAppShellEffects";
@@ -26,10 +30,10 @@ import { useProjectDropHandling } from "./hooks/useProjectDropHandling";
 import { useProjectStateActions } from "./hooks/useProjectStateActions";
 import { useProjectUiStatePersistence } from "./hooks/useProjectUiStatePersistence";
 import { useRecentOpenActions } from "./hooks/useRecentOpenActions";
+import { useRecoveryActions } from "./hooks/useRecoveryActions";
 import { useUiModeGate, isSimpleModePanel } from "./hooks/useUiModeGate";
 import { useWindowCloseGuards } from "./hooks/useWindowCloseGuards";
 import { normalizePreferences } from "./preferences";
-import { recoveryPromptAlreadyRaised, markRecoveryPromptRaised } from "./recoveryPromptGate";
 import { selectAppShellState } from "./selectors";
 import { useStaleSolutionGate } from "./StaleSolutionGate";
 import { useAppStore } from "./store";
@@ -118,9 +122,9 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     [prefsDraft, state?.preferences],
   );
 
-  // Theme follows the persisted preference (dark default); the
-  // switch UI itself lands with the Preferences dialog in E6.
-  useAppTheme(effectivePreferences.theme);
+  // Unset follows the system.
+  useAppTheme(effectivePreferences.theme, state !== null);
+  useAppAccent(effectivePreferences.accent, state !== null);
 
   const tabStorageKey = `aurastitch.tab.${projectKey}`;
   const uiMode = effectivePreferences.ui_mode;
@@ -148,6 +152,16 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     setPrefsDraft,
     setProjectState,
     setError,
+  });
+
+  // The new main window: alignment by itself, and where commands open panels.
+  const pictureOn = effectivePreferences.picture_window;
+  const opening = useOpening(state !== null, pictureOn) && !error;
+  const picture = usePictureShell({
+    on: pictureOn,
+    setTab,
+    refreshProject,
+    oldGateRef: staleGate.gateRef,
   });
 
   // PlanarMosaic suggestion: a dismissible banner
@@ -242,7 +256,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     resetTransientUi,
     saveAsPath,
     setBatchListDetails,
-    setTab,
+    setTab: picture.openTab,
     setLayout,
     setPaletteOpen,
     setShortcutsOpen,
@@ -253,7 +267,8 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     setRecoveryOpen,
     setAboutOpen,
     uiModeGateRef,
-    staleGateRef: staleGate.gateRef,
+    staleGateRef: picture.gateRef,
+    addPolicyRef: picture.addPolicyRef,
     keymapOverrides,
     setKeymapOverrides,
   });
@@ -284,8 +299,9 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     setSelectedImageIds,
     setBatchListDetails,
     setPathsText,
-    setTab,
+    setTab: picture.openTab,
     setDropActive,
+    addPolicyRef: picture.addPolicyRef,
   });
 
   useAppBoot({
@@ -344,28 +360,36 @@ export function AppShell({ launchContext = null }: AppShellProps) {
     return () => window.removeEventListener("focus", refocus);
   }, [desiredTitle]);
 
-  // A crash during *untitled* work leaves the config-dir
-  // autosave behind, but boot restores the last saved project on top of it.
-  // When that marker is set, raise the recovery dialog once so the "Restore
-  // autosave" offer (which restores the untitled autosave) is visible.
-  // The once-gate lives in module scope
-  // (recoveryPromptGate) — a `useRef` reset on remount and the dialog
-  // re-raised mid-session after a webview reload. At most one prompt per
-  // webview session.
-  const [recoveryRestoreUntitled, setRecoveryRestoreUntitled] = React.useState(false);
-  React.useEffect(() => {
-    if (recoveryPromptAlreadyRaised()) return;
-    if (!state || !state.project_path || !state.untitled_autosave_available) return;
-    markRecoveryPromptRaised();
-    setRecoveryRestoreUntitled(true);
-    setRecoveryOpen(true);
-  }, [state, setRecoveryOpen]);
+  const { recoveryRestoreUntitled, ...recovery } = useRecoveryActions({
+    state,
+    applyProjectState,
+    refreshProject,
+    setRecoveryOpen,
+    setError,
+  });
 
   // The browser harness (and browser-mock) has no native menu bar; render the
   // in-window equivalent from the shared menu tree there.
   const showInWindowMenuBar =
     !hasDesktopRuntime() ||
     !!(globalThis as { __AURASTITCH_PROFILE__?: unknown }).__AURASTITCH_PROFILE__;
+
+  const windows: WindowLayerState = {
+    recoveryOpen,
+    aboutOpen,
+    helpOpen,
+    helpId,
+    recoveryPoints,
+    recoveryRestoreUntitled,
+    ...recovery,
+    onDismissRecovery: () => setRecoveryOpen(false),
+    onCloseAbout: () => setAboutOpen(false),
+    onCloseHelp: () => setHelpOpen(false),
+    onNavigateToHelpId: (next) => {
+      setHelpId(next);
+      setHelpOpen(true);
+    },
+  };
 
   return (
     <div
@@ -405,7 +429,7 @@ export function AppShell({ launchContext = null }: AppShellProps) {
 
       {/* Modal progress for align/optimize/create
           (replaces the retired operations tray). */}
-      <JobProgressDialog />
+      <JobProgressDialog withoutAlign={pictureOn} />
 
       <RecentProjectsDialog
         open={recentOpen}
@@ -426,65 +450,46 @@ export function AppShell({ launchContext = null }: AppShellProps) {
           older settings modal (AppPreferencesPanel + preferences-panel/*). */}
       <PreferencesDialog open={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
 
-      <MainShell
-        tr={tr}
-        showInWindowMenuBar={showInWindowMenuBar}
-        menuBridge={menuBridge}
-        enabledById={enabledById}
-        sourceImagesView={sourceImagesView}
-        commandActions={commandActions}
-        error={error}
-        planarSuggestion={planarSuggestion.suggestion}
-        planarSuggestionMessage={planarSuggestion.bannerMessage}
-        onDismissPlanarSuggestion={planarSuggestion.dismiss}
-        onSwitchToPlanarMosaic={() => void planarSuggestion.switchToPlanarMosaic()}
-        tab={tab}
-        panels={panels}
-        uiMode={uiMode}
-        layout={layout}
-        recoveryOpen={recoveryOpen}
-        aboutOpen={aboutOpen}
-        helpOpen={helpOpen}
-        helpId={helpId}
-        recoveryPoints={recoveryPoints}
-        helpLabel={helpLabel}
-        launchContextRestoredSession={!!launchContext?.restored_session}
-        recoveryRestoreUntitled={recoveryRestoreUntitled}
-        onSetUiMode={(mode) => void applyUiMode(mode)}
-        onSelectPanel={setTab}
-        onRestoreAutosave={async () => {
-          try {
-            const which = recoveryRestoreUntitled ? "untitled" : undefined;
-            setRecoveryRestoreUntitled(false);
-            const nextState = await appInvoke<ProjectStateResponse>("project_restore_autosave", {
-              which,
-            });
-            applyProjectState(nextState);
-            await refreshProject();
-          } catch (restoreError: unknown) {
-            setError(String(restoreError));
-          }
-        }}
-        onRestorePoint={async (snapshotPath) => {
-          try {
-            const nextState = await appInvoke<ProjectStateResponse>(
-              "project_restore_recovery_point_to_disk",
-              { snapshot_path: snapshotPath },
-            );
-            applyProjectState(nextState);
-            await refreshProject();
-          } catch (restoreError: unknown) {
-            setError(String(restoreError));
-          }
-        }}
-        onDismissRecovery={() => setRecoveryOpen(false)}
-        onCloseAbout={() => setAboutOpen(false)}
-        onCloseHelp={() => setHelpOpen(false)}
-        onNavigateToHelpId={(next) => {
-          setHelpId(next);
-          setHelpOpen(true);
-        }}
-      />
+      {opening ? (
+        <div className="pw-root" />
+      ) : pictureOn ? (
+        <PictureWindow
+          tr={tr}
+          commandActions={commandActions}
+          enabledById={enabledById}
+          layout={layout}
+          windows={windows}
+          align={picture.align}
+          cancelAlign={picture.cancelAlign}
+          openProject={openProjectByPath}
+          helpLabel={helpLabel}
+          planarMessage={planarSuggestion.suggestion ? planarSuggestion.bannerMessage : null}
+          onDismissPlanar={planarSuggestion.dismiss}
+          onSwitchToPlanar={() => void planarSuggestion.switchToPlanarMosaic()}
+        />
+      ) : (
+        <MainShell
+          tr={tr}
+          showInWindowMenuBar={showInWindowMenuBar}
+          menuBridge={menuBridge}
+          enabledById={enabledById}
+          sourceImagesView={sourceImagesView}
+          commandActions={commandActions}
+          error={error}
+          planarSuggestion={planarSuggestion.suggestion}
+          planarSuggestionMessage={planarSuggestion.bannerMessage}
+          onDismissPlanarSuggestion={planarSuggestion.dismiss}
+          onSwitchToPlanarMosaic={() => void planarSuggestion.switchToPlanarMosaic()}
+          tab={tab}
+          panels={panels}
+          uiMode={uiMode}
+          layout={layout}
+          windows={windows}
+          helpLabel={helpLabel}
+          onSetUiMode={(mode) => void applyUiMode(mode)}
+          onSelectPanel={setTab}
+        />
+      )}
     </div>
   );
 }

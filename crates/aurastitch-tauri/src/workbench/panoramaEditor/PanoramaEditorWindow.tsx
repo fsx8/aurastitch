@@ -47,8 +47,9 @@ import { AnnotationsPopover } from "./PeAnnotationsPopover";
 import { PeCanvas } from "./PeCanvas";
 import { PeSections, type PeSectionId, type PeSeamToolState } from "./PeSections";
 import { getPreviewRenderStatus, subscribePreviewRenderStatus } from "./previewRenderStatus";
-import { evaluateSeamToolGuard, seamStrokePayload } from "./seam/seamTool";
+import { evaluateSeamToolGuard } from "./seam/seamTool";
 import type { SeamStroke } from "./seam/seamTool";
+import { useEditorCommits } from "./useEditorCommits";
 import { useRenderExtras } from "./useRenderExtras";
 
 function SelectGlyph(props: PtIconProps) {
@@ -220,6 +221,7 @@ export function PanoramaEditorWindow() {
   const projectState = useAppStore((store) => store.projectState);
   const applyProjectState = useAppStore((store) => store.applyProjectState);
   const setError = useAppStore((store) => store.setError);
+  const commits = useEditorCommits();
 
   const [tool, setTool] = React.useState<PeTool>("pan");
   const [displayMode, setDisplayMode] = React.useState<DisplayMode>("warped");
@@ -429,31 +431,11 @@ export function PanoramaEditorWindow() {
   // and showing the re-solving indicator until it lands.
   const commitSeamStroke = React.useCallback(
     async (stroke: SeamStroke) => {
-      if (!projectState) {
-        // Review smalls 4b: no project state means the stroke payload (base
-        // canvas size) cannot be built — surface that instead of silently
-        // dropping the painted stroke (the same error surface the IPC
-        // failure path below uses).
-        setError("No project is open; the seam stroke was discarded.");
-        return;
-      }
-      try {
-        const state = await appInvoke<ProjectStateResponse>(
-          "seam_constraint_apply_stroke",
-          seamStrokePayload(
-            stroke,
-            projectState.project.editor.output_width,
-            projectState.project.editor.output_height,
-          ),
-        );
-        onApplyState(state);
-        setSeamResolving(true);
-        setSettleToken((token) => token + 1);
-      } catch (error) {
-        setError(errorMessage(error));
-      }
+      if (!(await commits.seamStroke(stroke))) return;
+      setSeamResolving(true);
+      setSettleToken((token) => token + 1);
     },
-    [projectState, onApplyState, setError],
+    [commits],
   );
   const onSeamSettleSettled = React.useCallback(() => setSeamResolving(false), []);
 
@@ -479,103 +461,6 @@ export function PanoramaEditorWindow() {
     setSeamResolving(true);
     setSettleToken((token) => token + 1);
   }, [seamSolveKey]);
-
-  const commitPose = React.useCallback(
-    async (imageId: number, yawDeg: number, pitchDeg: number, rollDeg: number) => {
-      try {
-        const state = await appInvoke<ProjectStateResponse>("project_set_image_pose", {
-          image_id: imageId,
-          yaw_deg: yawDeg,
-          pitch_deg: pitchDeg,
-          roll_deg: rollDeg,
-        });
-        onApplyState(state);
-      } catch (error) {
-        setError(errorMessage(error));
-      }
-    },
-    [onApplyState, setError],
-  );
-
-  const commitGlobalRotation = React.useCallback(
-    async (yawDeg: number, pitchDeg: number, rollDeg: number) => {
-      try {
-        const state = await appInvoke<ProjectStateResponse>("editor_set_rotation", {
-          yaw_deg: yawDeg,
-          pitch_deg: pitchDeg,
-          roll_deg: rollDeg,
-        });
-        onApplyState(state);
-      } catch (error) {
-        setError(errorMessage(error));
-      }
-    },
-    [onApplyState, setError],
-  );
-
-  const commitCrop = React.useCallback(
-    async (rect: { x: number; y: number; width: number; height: number } | null) => {
-      try {
-        const state = await appInvoke<ProjectStateResponse>(
-          rect ? "editor_set_crop_rect" : "editor_reset_crop",
-          rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined,
-        );
-        onApplyState(state);
-      } catch (error) {
-        setError(errorMessage(error));
-      }
-    },
-    [onApplyState, setError],
-  );
-
-  const commitRectHfov = React.useCallback(
-    async (hfovDeg: number) => {
-      try {
-        const state = await appInvoke<ProjectStateResponse>("editor_set_rectilinear_hfov", {
-          hfov_deg: hfovDeg,
-        });
-        onApplyState(state);
-      } catch (error) {
-        setError(errorMessage(error));
-      }
-    },
-    [onApplyState, setError],
-  );
-
-  const toggleOverlay = async (key: "grid_enabled" | "horizon_enabled", value: boolean) => {
-    if (!overlays || !projectState) return;
-    try {
-      const state = await appInvoke<ProjectStateResponse>("editor_set_overlays", {
-        grid_enabled: key === "grid_enabled" ? value : overlays.grid_enabled,
-        grid_density: overlays.grid_density,
-        horizon_enabled: key === "horizon_enabled" ? value : overlays.horizon_enabled,
-        seam_overlay_enabled: overlays.seam_overlay_enabled,
-        seam_overlay_mode: overlays.seam_overlay_mode,
-        mask_overlay_enabled: overlays.mask_overlay_enabled,
-        exposure_overlay_enabled: overlays.exposure_overlay_enabled,
-        exposure_overlay_mode: overlays.exposure_overlay_mode,
-        ghost_overlay_enabled: overlays.ghost_overlay_enabled,
-        cost_overlay_enabled: overlays.cost_overlay_enabled,
-        parallax_overlay_enabled: overlays.parallax_overlay_enabled ?? false,
-        parallax_overlay_mode: overlays.parallax_overlay_mode ?? "axis",
-      });
-      onApplyState(state);
-    } catch (error) {
-      setError(errorMessage(error));
-    }
-  };
-
-  const togglePreviewMode = async () => {
-    try {
-      const state = await appInvoke<ProjectStateResponse>("editor_set_post_process_preview_mode", {
-        preview_mode:
-          projectState?.editor_preview_mode === "true_hdr" ? "display_referred" : "true_hdr",
-      });
-      onApplyState(state);
-    } catch (error) {
-      setError(errorMessage(error));
-    }
-  };
 
   const hasImages = (projectState?.project.images.length ?? 0) > 0;
   const rectilinear = (projectState?.project.editor.projection ?? "")
@@ -667,38 +552,20 @@ export function PanoramaEditorWindow() {
           title={tr("Reset the global roll to level the horizon.")}
           onClick={() => {
             const rot = projectState.project.editor;
-            void commitGlobalRotation(rot.global_yaw_deg, rot.global_pitch_deg, 0);
+            void commits.rotation(rot.global_yaw_deg, rot.global_pitch_deg, 0);
           }}
         />
         <PtToolbarButton
           glyph={ToolbarRerunPlayIcon}
           label={tr("Auto center")}
           title={tr("Auto-center the panorama yaw (analyzes the seam).")}
-          onClick={() => {
-            void (async () => {
-              try {
-                const state = await appInvoke<ProjectStateResponse>("editor_auto_center");
-                onApplyState(state);
-              } catch (error) {
-                setError(errorMessage(error));
-              }
-            })();
-          }}
+          onClick={() => void commits.run("editor_auto_center")}
         />
         <PtToolbarButton
           glyph={ToolbarPanoramaEditorIcon}
           label={tr("Reset view")}
           title={tr("Reset the global rotation and view shift.")}
-          onClick={() => {
-            void (async () => {
-              try {
-                const state = await appInvoke<ProjectStateResponse>("editor_reset_view");
-                onApplyState(state);
-              } catch (error) {
-                setError(errorMessage(error));
-              }
-            })();
-          }}
+          onClick={() => void commits.run("editor_reset_view")}
         />
         <PtToolbarSeparator />
         <PtToolbarButton
@@ -708,22 +575,13 @@ export function PanoramaEditorWindow() {
           title={tr(
             "Drag the crop rect handles on the canvas; double-click outside clears the crop.",
           )}
-          onClick={() => void commitCrop(null)}
+          onClick={() => void commits.crop(null)}
         />
         <PtToolbarButton
           glyph={SidebarControlPointsIcon}
           label={tr("Auto crop")}
           title={tr("Fit the crop rectangle to the panorama content.")}
-          onClick={() => {
-            void (async () => {
-              try {
-                const state = await appInvoke<ProjectStateResponse>("editor_auto_crop");
-                onApplyState(state);
-              } catch (error) {
-                setError(errorMessage(error));
-              }
-            })();
-          }}
+          onClick={() => void commits.run("editor_auto_crop")}
         />
         <PtToolbarSeparator />
         <PtToolbarButton
@@ -745,7 +603,7 @@ export function PanoramaEditorWindow() {
           label={tr("Preview mode")}
           active={projectState.editor_preview_mode === "true_hdr"}
           title={tr("Toggle the post-process preview mode (display referred / true HDR).")}
-          onClick={() => void togglePreviewMode()}
+          onClick={() => void commits.previewMode()}
         />
         <PtToolbarSeparator />
         <PtToolbarButton
@@ -782,7 +640,7 @@ export function PanoramaEditorWindow() {
           label={tr("Grid")}
           active={!!overlays?.grid_enabled}
           title={tr("Toggle the alignment grid overlay.")}
-          onClick={() => void toggleOverlay("grid_enabled", !overlays?.grid_enabled)}
+          onClick={() => void commits.overlay("grid_enabled", !overlays?.grid_enabled)}
         />
         <PtToolbarButton
           glyph={LayersGlyph}
@@ -884,10 +742,10 @@ export function PanoramaEditorWindow() {
               controlPoints: cpListPoints,
               gridMissing,
             }}
-            onPoseCommit={(id, y, p, r) => void commitPose(id, y, p, r)}
-            onGlobalRotationCommit={(y, p, r) => void commitGlobalRotation(y, p, r)}
-            onCropCommit={(rect) => void commitCrop(rect)}
-            onRectHfovCommit={(hfov) => void commitRectHfov(hfov)}
+            onPoseCommit={(id, y, p, r) => void commits.pose(id, y, p, r)}
+            onGlobalRotationCommit={(y, p, r) => void commits.rotation(y, p, r)}
+            onCropCommit={(rect) => void commits.crop(rect)}
+            onRectHfovCommit={(hfov) => void commits.rectHfov(hfov)}
             onSamplePick={onSamplePick}
             seamTool={seamPaintState}
             onSeamStrokeCommit={(stroke) => void commitSeamStroke(stroke)}

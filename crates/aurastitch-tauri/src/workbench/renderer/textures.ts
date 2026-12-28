@@ -13,6 +13,10 @@ export type TextureRequest = {
   imageId: number;
   /** Bounded long edge for the proxy upload (interaction default). */
   maxDimension: number;
+  /** Show a smaller picture first; the full one replaces it. */
+  firstDimension?: number;
+  /** Called when the full picture replaced the small one. */
+  onReplaced?: () => void;
 };
 
 type ResidentTexture = {
@@ -28,6 +32,10 @@ const DEFAULT_BUDGET_BYTES = 1024 * 1024 * 1024; // ~1 GiB proxy budget (§8)
 export class TextureCache {
   private resident = new Map<number, ResidentTexture>();
   private pending = new Map<number, Promise<WebGLTexture | null>>();
+  /** Counts how often an id changed its photo; an older load is thrown away. */
+  private generations = new Map<number, number>();
+  private fullLoads: Promise<void> = Promise.resolve();
+  private disposed = false;
   private clock = 0;
   private bytes = 0;
 
@@ -91,28 +99,46 @@ export class TextureCache {
     }
     const inflight = this.pending.get(request.imageId);
     if (inflight) return inflight;
-    const load = this.loadAndUpload(request);
+    const load = this.loadInSteps(request);
     this.pending.set(request.imageId, load);
     try {
       return await load;
     } finally {
-      this.pending.delete(request.imageId);
+      if (this.pending.get(request.imageId) === load) this.pending.delete(request.imageId);
     }
   }
 
+  /** Resolves with the first texture; the full one follows on its own. */
+  private async loadInSteps(request: TextureRequest): Promise<WebGLTexture | null> {
+    const { imageId, maxDimension, firstDimension, onReplaced } = request;
+    if (!firstDimension || firstDimension >= maxDimension) return this.loadAndUpload(request);
+    const first = await this.loadAndUpload({ imageId, maxDimension: firstDimension });
+    // One after the other: the small pictures of all photos come first, and
+    // the decoding of the full ones does not take every core at once.
+    const generation = this.generation(imageId);
+    this.fullLoads = this.fullLoads.then(async () => {
+      if (this.disposed || generation !== this.generation(imageId)) return;
+      if (await this.loadAndUpload({ imageId, maxDimension })) onReplaced?.();
+    });
+    return first;
+  }
+
   private async loadAndUpload(request: TextureRequest): Promise<WebGLTexture | null> {
+    const generation = this.generation(request.imageId);
+    const outdated = () => this.disposed || generation !== this.generation(request.imageId);
     try {
       const { url, revoke, originalWidth, originalHeight } = await this.fetchPreview(
         request.imageId,
         request.maxDimension,
       );
       try {
+        if (outdated()) return null;
         if (originalWidth && originalHeight) {
           this.onImageSize?.(request.imageId, originalWidth, originalHeight);
         }
         if (!this.residentAvailable()) return null;
         const image = await this.decode(url);
-        if (!image) return null;
+        if (!image || outdated()) return null;
         const gl = this.gl;
         const texture = gl.createTexture();
         if (!texture) return null;
@@ -139,6 +165,7 @@ export class TextureCache {
           bytes: width * height * 4 * 1.33, // + mip chain
           lastUse: ++this.clock,
         };
+        this.evict(request.imageId);
         this.resident.set(request.imageId, entry);
         this.bytes += entry.bytes;
         this.evictOverBudget(request.imageId);
@@ -161,7 +188,15 @@ export class TextureCache {
   } | null> {
     return new Promise((resolve) => {
       const image = new Image();
-      image.onload = () => resolve(image);
+      image.onload = () => {
+        // Decode off the main thread, or the upload below stalls a frame.
+        if (typeof image.decode !== "function") resolve(image);
+        else
+          image.decode().then(
+            () => resolve(image),
+            () => resolve(image),
+          );
+      };
       image.onerror = () => resolve(null);
       image.src = url;
     });
@@ -187,6 +222,17 @@ export class TextureCache {
     }
   }
 
+  /** The id now means another photo: drop its texture and any load under way. */
+  forget(imageId: number): void {
+    this.evict(imageId);
+    this.pending.delete(imageId);
+    this.generations.set(imageId, this.generation(imageId) + 1);
+  }
+
+  private generation(imageId: number): number {
+    return this.generations.get(imageId) ?? 0;
+  }
+
   private evict(imageId: number): void {
     const entry = this.resident.get(imageId);
     if (!entry) return;
@@ -196,6 +242,7 @@ export class TextureCache {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const id of [...this.resident.keys()]) this.evict(id);
   }
 }

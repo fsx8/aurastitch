@@ -38,6 +38,7 @@ import {
   markDirty,
   updateProjectState,
 } from "./mutations";
+import { createPictureScenario, type MockDispatch } from "./pictureScenario";
 import type { ProfileScenario } from "./types";
 
 export type { MockDialogFake } from "./types";
@@ -74,11 +75,16 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
     };
   }
 
+  // `&window=picture`: a small photo set for the new main window.
+  const picture =
+    searchParams.get("window") === "picture" ? createPictureScenario(searchParams, data) : null;
+  const around = picture?.around ?? ((dispatch: MockDispatch) => dispatch);
+
   installStorageSeed(selectedTab, data.state);
   mockWindows("main");
   mockConvertFileSrc(inferMockOsName());
   mockIPC(
-    (cmd, rawArgs) => {
+    around((cmd, rawArgs) => {
       const args = (rawArgs ?? {}) as Record<string, unknown>;
 
       if (glParityFixture) {
@@ -916,9 +922,10 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
 
       console.warn(`[browser-mock] no mock registered for command ${cmd}`);
       return null;
-    },
+    }),
     { shouldMockEvents: true },
   );
+  picture?.show();
 
   window.__AURASTITCH_PROFILE__ = {
     scenario,

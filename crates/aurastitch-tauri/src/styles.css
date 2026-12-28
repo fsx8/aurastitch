@@ -8,14 +8,15 @@
 /* ---------------------------------------------------------------------------
    DaisyUI theme for the surfaces that are not built from the workbench
    widgets. It uses the workbench colors (src/workbench/theme.css), so both
-   read as one app: neutral grey layers, one violet accent, soft corners.
-   Status hues (info/success/warning/error) carry workflow readiness only.
+   read as one app: neutral grey layers, the chosen accent, soft corners.
+   Status hues (success/warning/error) carry workflow readiness only; info is
+   grey, because blue may be the accent.
 
    Token roles (both themes):
    - base-100      window background
    - base-200      panel surface: cards, inspector sections, tables
    - base-300      elevated/inset: hover pills, wells, active rows
-   - primary       the single accent
+   - primary       the chosen accent, in the step that reads as text
    --------------------------------------------------------------------------- */
 @plugin "daisyui/theme" {
   name: "dark";
@@ -24,16 +25,16 @@
   --color-base-200: #2b2b2b;
   --color-base-300: #393939;
   --color-base-content: #ececec;
-  --color-primary: #b592f2;
-  --color-primary-content: #1a1424;
+  --color-primary: var(--pt-active-mark);
+  --color-primary-content: #1f1f1f;
   --color-secondary: #a8a8a8;
   --color-secondary-content: #191919;
-  --color-accent: #b592f2;
-  --color-accent-content: #1a1424;
+  --color-accent: var(--pt-active-mark);
+  --color-accent-content: #1f1f1f;
   --color-neutral: #191919;
   --color-neutral-content: #ececec;
-  --color-info: oklch(68% 0.085 232);
-  --color-info-content: oklch(88% 0.03 232);
+  --color-info: oklch(74% 0 0);
+  --color-info-content: oklch(90% 0 0);
   --color-success: oklch(72% 0.12 165);
   --color-success-content: oklch(86% 0.04 165);
   --color-warning: oklch(78% 0.115 85);
@@ -57,16 +58,16 @@
   --color-base-200: #ffffff;
   --color-base-300: #e1e1e1;
   --color-base-content: #1f1f1f;
-  --color-primary: #7438bf;
-  --color-primary-content: #ffffff;
+  --color-primary: var(--pt-active-mark);
+  --color-primary-content: #fafafa;
   --color-secondary: #5b5b5b;
   --color-secondary-content: #ffffff;
-  --color-accent: #7438bf;
-  --color-accent-content: #ffffff;
+  --color-accent: var(--pt-active-mark);
+  --color-accent-content: #fafafa;
   --color-neutral: #393939;
   --color-neutral-content: #fafafa;
-  --color-info: oklch(50% 0.1 240);
-  --color-info-content: oklch(96% 0.01 240);
+  --color-info: oklch(48% 0 0);
+  --color-info-content: oklch(96% 0 0);
   --color-success: oklch(48% 0.1 160);
   --color-success-content: oklch(96% 0.01 160);
   --color-warning: oklch(55% 0.115 82);
@@ -81,6 +82,24 @@
   --border: 1px;
   --depth: 0;
   --noise: 0;
+}
+
+/* A state never looks like the accent (see "Accents" in theme.css). */
+html[data-accent="pink"] {
+  --color-error: oklch(70% 0.17 42);
+  --color-error-content: oklch(89% 0.03 42);
+}
+html[data-theme="light"][data-accent="pink"] {
+  --color-error: oklch(50% 0.15 42);
+  --color-error-content: oklch(96% 0.01 42);
+}
+html[data-accent="orange"] {
+  --color-warning: oklch(86% 0.15 104);
+  --color-warning-content: oklch(90% 0.06 104);
+}
+html[data-theme="light"][data-accent="orange"] {
+  --color-warning: oklch(52% 0.11 104);
+  --color-warning-content: oklch(25% 0.03 104);
 }
 
 @theme {

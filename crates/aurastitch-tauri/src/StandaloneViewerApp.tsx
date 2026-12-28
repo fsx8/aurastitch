@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTr } from "./i18n";
 import { appInvoke, appOnCurrentWindowDragDrop } from "./runtime";
+import { useAppTheme } from "./theme";
 import { loadAuraViewerRuntime } from "./viewer/runtime";
 import {
   resolveViewerOpenRequest,
@@ -39,6 +40,7 @@ function firstDroppedPath(files: FileList | File[] | null | undefined): string |
 
 export default function StandaloneViewerApp({ initialPath = null }: Props) {
   const tr = useTr();
+  useAppTheme();
 
   const mountRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<ViewerInstance | null>(null);

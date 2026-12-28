@@ -1,5 +1,6 @@
 import React from "react";
 import type { DialogApi } from "../../components/dialogs/useDialogs";
+import type { AddPhotosPolicy } from "../addPhotosPolicy";
 import { appInvoke, appOnCurrentWindowDragDrop, hasDesktopRuntime } from "../runtime";
 import type { BatchListDetailResponse, OpenPathPlanResponse, ProjectStateResponse } from "../types";
 
@@ -21,6 +22,7 @@ type UseProjectDropHandlingArgs = {
   setPathsText: (value: string) => void;
   setTab: (tab: "source_images" | "batch_stitcher") => void;
   setDropActive: (value: boolean) => void;
+  addPolicyRef: React.RefObject<AddPhotosPolicy>;
 };
 
 function mergePaths(existing: string, added: string[]) {
@@ -44,6 +46,7 @@ export function useProjectDropHandling({
   setPathsText,
   setTab,
   setDropActive,
+  addPolicyRef,
 }: UseProjectDropHandlingArgs) {
   const addPathsToProject = React.useCallback(
     async (paths: string[]) => {
@@ -51,8 +54,9 @@ export function useProjectDropHandling({
       try {
         setBatchListDetails([]);
         const existingImageCount = stateRef.current?.project?.images?.length ?? 0;
+        const policy = addPolicyRef.current;
         const keepExisting =
-          existingImageCount > 0
+          existingImageCount > 0 && !policy
             ? await dialogs.confirm({
                 title: tr("Keep existing alignment?"),
                 message: tr(
@@ -69,7 +73,8 @@ export function useProjectDropHandling({
         });
         applyProjectState(projectState);
         setSelectedImageIds(new Set());
-        if (projectState.project.images.length > 0) {
+        if (policy) policy.added(projectState);
+        else if (projectState.project.images.length > 0) {
           setTab("source_images");
         }
       } catch (error) {
@@ -77,6 +82,7 @@ export function useProjectDropHandling({
       }
     },
     [
+      addPolicyRef,
       applyProjectState,
       dialogs,
       setBatchListDetails,

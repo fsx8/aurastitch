@@ -119,7 +119,9 @@ commit functions now inside `PanoramaEditorWindow.tsx` move to
 **Switch:** `PreferencesV1.picture_window: bool`, serde default false, in
 `src-tauri/src/settings.rs` and `src/app/types/preferences.ts`; `AppShell`
 renders `PictureWindow` or `MainShell`, never both (both would set
-`window.__peEngine`). In the browser harness: `?window=picture&mode=frame`.
+`window.__peEngine`). In the browser harness: `?window=picture`, with
+`scene=start|loose|aligning|finished|problem`, `view=<mode>`, `photos=<n>` and
+`language=`. `mode=` was taken by the harness itself.
 
 ### Two faults the new window would inherit
 
@@ -261,6 +263,14 @@ parameters), `src/refactorGuardrails.test.ts`.
   drop, cancel, all rows of Frame. Modes and groups without content yet open
   the old panel in the column's place through `registry.ts`, so nothing is
   missing with the switch on. Export opens the old Create panel likewise.
+- Clean edges are computed in the frontend from the photo outlines, so that they
+  follow a drag; masks and lens profiles do not count there. The command of
+  slice 2 replaces it where the exact result matters (export).
+- The first alignment crops to clean edges in the undo step of its framing. A
+  choice of projection and the crop it brings are one undo step. "Clean edges"
+  stays true when photos are left out, taken back or aligned again.
+- Seams shows the old Panorama Editor until slice 5; Colour and Blending both
+  show the old Exposure panel.
 - Done: with the switch on, drop six photos, see the panorama, change
   projection, horizon and crop, export. With it off, nothing has changed.
 - Tests: unit tests of `viewport.ts` (fit, round trip of points, crop on a
@@ -363,10 +373,13 @@ Files: `picture/folder/`, `src-tauri/src/commands/batch_builder.rs`,
 ## 5. Look
 
 - **Tokens:** only `--pt-*` from `src/workbench/theme.css`, mirrored in
-  `tokens.ts`. The greys are already neutral; keep them. Violet only for
-  selection, focus, links and the Export button. Remove what still tints or
-  bypasses them: `--pt-selection-soft` as a fill behind text or large areas
-  (use `--pt-bg-field` plus a violet edge), the bluish `#9aa4ad` and `#d7dde2`
+  `tokens.ts`. The greys are already neutral; keep them. One accent, only
+  for selection, focus, links and the Export button: blue, pink or orange, the
+  three photos of the logo, set in the preferences (blue when unset). Each has
+  its steps for dark and light in `theme.css`, text on it is `--pt-on-accent`.
+  No violet anywhere; `src/a11y/hue.test.ts` checks it. Remove what still tints
+  or bypasses the tokens: `--pt-selection-soft` as a fill behind text or large
+  areas (use `--pt-bg-field` plus an accent edge), the bluish `#9aa4ad` and `#d7dde2`
   in `theme.css`, daisyUI and `as-*` classes in everything that is moved. No
   checkerboard behind the stage: plain `--pt-canvas-bg`.
 - **Components:** `PtButton`, `PtCheckbox`, `PtDropdown`, `PtField`,
@@ -375,8 +388,10 @@ Files: `picture/folder/`, `src-tauri/src/commands/batch_builder.rs`,
   slider with number field, group header, card. Values that only exist at run
   time (viewport, strip) need `style=`: add those files to the allow list in
   `refactorGuardrails.test.ts` with a reason.
-- **Sizes:** 13 px text, 28 px controls, 44 px title bar, 96 px strip; column
-  320 px, 280 px below 1100 px width. Usable at 1000x700, the start size.
+- **Sizes:** 13 px text, 28 px controls, 48 px title bar, 92 px strip; column
+  288 px, 264 px below 1100 px width; 46 px around the framed picture. Usable at 1000x700, the start size.
+- **Theme:** dark or light, by default as the system has it. The window opens
+  in the right one.
 - **Both themes** and `prefers-reduced-motion`; no transition above 150 ms.
 - **Accessibility:** `pnpm run lint` prints 43 warnings today, 24 of them
   `jsx-a11y` and 19 about e2e tests. New files: none. Slice 7 removes the rest

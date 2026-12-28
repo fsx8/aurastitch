@@ -1,5 +1,5 @@
 import React from "react";
-import { JOB_KINDS } from "../../app/jobKinds";
+import { isAlignJobKind, JOB_KINDS } from "../../app/jobKinds";
 import { appInvoke } from "../../app/runtime";
 import { useAppStore } from "../../app/store";
 import type { JobSummary } from "../../app/types";
@@ -93,8 +93,12 @@ function formatElapsed(ms: number): string {
   return `${minutes} m ${String(seconds).padStart(2, "0")} s`;
 }
 
-export function JobProgressDialog() {
+export function JobProgressDialog(props: {
+  /** The Picture window shows alignment on its stage. */
+  withoutAlign?: boolean;
+}) {
   const tr = useTr();
+  const { withoutAlign } = props;
   const jobs = useAppStore((store) => store.jobs);
   const setJobs = useAppStore((store) => store.setJobs);
   const setAuraDialogOpen = useAppStore((store) => store.setAuraDialogOpen);
@@ -127,6 +131,7 @@ export function JobProgressDialog() {
     const fresh = jobs.find(
       (job) =>
         isProgressJob(job) &&
+        !(withoutAlign && isAlignJobKind(job.kind)) &&
         Date.parse(job.started_at ?? "") >= mountMs &&
         !openedIdsRef.current.has(job.id) &&
         job.id !== dismissedJobId,
@@ -135,7 +140,7 @@ export function JobProgressDialog() {
       openedIdsRef.current.add(fresh.id);
       setTrackedJobId(fresh.id);
     }
-  }, [jobs, dismissedJobId]);
+  }, [withoutAlign, jobs, dismissedJobId]);
 
   const trackedJob = React.useMemo(
     () => jobs.find((job) => job.id === trackedJobId) ?? null,

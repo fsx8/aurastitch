@@ -929,7 +929,7 @@ pub fn render_vignetting_curve_preview(params: &VignettingParams) -> image::Rgba
     let h = 64u32;
     let mut img = image::RgbaImage::new(w, h);
 
-    // The desktop app's plot colors: neutral canvas, accent curve.
+    // The desktop app's plot colors: neutral, because the accent is the user's choice.
     for p in img.pixels_mut() {
         *p = image::Rgba([22, 22, 22, 255]);
     }
@@ -956,7 +956,7 @@ pub fn render_vignetting_curve_preview(params: &VignettingParams) -> image::Rgba
         let corr = values[x as usize];
         let py = (h as f64 - 5.0 - corr * y_scale) as i32;
         if py >= 0 && py < h as i32 {
-            img.put_pixel(x, py as u32, image::Rgba([195, 164, 247, 255]));
+            img.put_pixel(x, py as u32, image::Rgba([224, 224, 224, 255]));
         }
 
         // Draw baseline (1.0)

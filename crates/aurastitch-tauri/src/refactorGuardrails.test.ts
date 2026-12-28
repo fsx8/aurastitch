@@ -46,7 +46,7 @@ describe("React refactor guardrails", () => {
       // height are arbitrary pixel values computed at runtime; inline `style`
       // is the only way to express them (same rationale as the table spacer).
       path.join("workbench", "widgets", "PtWindow.tsx"),
-      path.join("workbench", "shell", "MainShell.tsx"),
+      path.join("workbench", "shell", "CpTableRow.tsx"),
       // The crop rect overlay scales runtime output-space pixel
       // coords into the rendered preview, and the zoom/EV stage carries
       // computed widths and the view-only brightness filter.

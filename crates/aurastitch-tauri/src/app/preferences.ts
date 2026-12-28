@@ -1,9 +1,13 @@
 import { normalizeLocale } from "../i18n";
 import { normalizeUiMode } from "../uiMode";
-import type { PreferencesV1, ThemePref } from "./types";
+import type { PreferencesV1, AccentPref, ThemePref } from "./types";
 
 function normalizeThemePref(value: unknown): ThemePref | null {
   return value === "dark" || value === "light" || value === "system" ? value : null;
+}
+
+function normalizeAccentPref(value: unknown): AccentPref | null {
+  return value === "blue" || value === "pink" || value === "orange" ? value : null;
 }
 
 function defaultPreferences(): PreferencesV1 {
@@ -11,7 +15,9 @@ function defaultPreferences(): PreferencesV1 {
     version: 1,
     language: "en",
     ui_mode: "simple",
+    picture_window: false,
     theme: null,
+    accent: null,
     warning_acknowledgements: {},
     close_batch_stitcher_when_done: null,
     gpu_default: "if_available",
@@ -57,7 +63,9 @@ export function normalizePreferences(
           ? "advanced"
           : defaults.ui_mode,
     ),
+    picture_window: prefs?.picture_window === true,
     theme: normalizeThemePref(prefs?.theme),
+    accent: normalizeAccentPref(prefs?.accent),
     warning_acknowledgements: {
       ...(prefs?.warning_acknowledgements ?? {}),
     },

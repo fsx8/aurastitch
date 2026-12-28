@@ -3,6 +3,50 @@ use std::sync::{Arc, Mutex};
 use tauri::menu::{AboutMetadata, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{Emitter, Manager as _};
 
+/// Opens the main window in the theme of the preferences. The window shows
+/// itself once the page is there, so neither a white window nor the wrong theme
+/// flashes up. A page that does not load is shown after a moment as well.
+fn open_main_window(
+    app: &tauri::App,
+    theme: Option<crate::settings::ThemePrefV1>,
+) -> tauri::Result<()> {
+    use crate::settings::ThemePrefV1;
+    let Some(config) = app.config().app.windows.first() else {
+        return Ok(());
+    };
+    let theme = match theme {
+        Some(ThemePrefV1::Dark) => Some(tauri::Theme::Dark),
+        Some(ThemePrefV1::Light) => Some(tauri::Theme::Light),
+        Some(ThemePrefV1::System) | None => None,
+    };
+    let shown = Arc::new(std::sync::Once::new());
+    let first = shown.clone();
+    let window = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?
+        .theme(theme)
+        .visible(false)
+        .on_page_load(move |window, load| {
+            if load.event() == tauri::webview::PageLoadEvent::Finished {
+                first.call_once(|| {
+                    let _ = window.show();
+                });
+            }
+        })
+        .build()?;
+    // The colors of `--pt-bg-window` in src/workbench/theme.css.
+    let ground = match window.theme() {
+        Ok(tauri::Theme::Light) => tauri::window::Color(0xfa, 0xfa, 0xfa, 0xff),
+        _ => tauri::window::Color(0x23, 0x23, 0x23, 0xff),
+    };
+    let _ = window.set_background_color(Some(ground));
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        shown.call_once(|| {
+            let _ = window.show();
+        });
+    });
+    Ok(())
+}
+
 /// Native application menu. Command-backed
 /// items carry a `cmd/` id prefix and are routed to the frontend command
 /// system through the `menu://command` event (handled in
@@ -532,6 +576,8 @@ pub fn run() {
         &settings.preferences,
     );
 
+    let theme = settings.preferences.theme;
+
     let app = tauri::Builder::default()
         .setup(move |app| {
             app.set_menu(build_app_menu(app)?)?;
@@ -554,6 +600,7 @@ pub fn run() {
                     }
                 }
             }
+            open_main_window(app, theme)?;
             Ok(())
         })
         .on_menu_event(|app, event| {

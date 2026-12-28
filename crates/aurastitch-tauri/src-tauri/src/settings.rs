@@ -216,13 +216,32 @@ pub enum UiMode {
 }
 
 /// UI theme preference. `None` until the user (or a managed default)
-/// picks one; the frontend then defaults to dark (the darkroom palette).
+/// picks one; the app then follows the system, as with `System`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ThemePrefV1 {
     Dark,
     Light,
     System,
+}
+
+/// The accent color: one of the three photos in the logo.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AccentPrefV1 {
+    Blue,
+    Pink,
+    Orange,
+}
+
+/// A color that this version does not know counts as unset; it must not make
+/// the whole preferences unreadable.
+fn known_accent<'de, D>(deserializer: D) -> Result<Option<AccentPrefV1>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).ok())
 }
 
 /// One acknowledged "do not show this again" warning (`PtAlert`).
@@ -281,9 +300,16 @@ pub struct PreferencesV1 {
     pub language: String,
     #[serde(default)]
     pub ui_mode: UiMode,
-    /// UI theme; unset means the frontend default (dark) applies.
+    /// The new main window in place of the panels. Off until it can do
+    /// everything the panels do.
+    #[serde(default)]
+    pub picture_window: bool,
+    /// UI theme; unset follows the system.
     #[serde(default)]
     pub theme: Option<ThemePrefV1>,
+    /// Accent color; unset is blue.
+    #[serde(default, deserialize_with = "known_accent")]
+    pub accent: Option<AccentPrefV1>,
     /// Acknowledged "do not show again" warnings keyed by warning id.
     #[serde(default)]
     pub warning_acknowledgements: WarningAcknowledgementsV1,
@@ -353,7 +379,9 @@ impl Default for PreferencesV1 {
             version: 1,
             language: default_language(),
             ui_mode: Default::default(),
+            picture_window: false,
             theme: None,
+            accent: None,
             warning_acknowledgements: BTreeMap::new(),
             close_batch_stitcher_when_done: None,
             gpu_default: Default::default(),
@@ -801,6 +829,7 @@ mod tests {
         let mut settings: UserSettingsV1 = serde_json::from_value(raw.clone()).unwrap();
         apply_legacy_preferences_compat(&raw, &mut settings);
         assert!(matches!(settings.preferences.ui_mode, UiMode::Advanced));
+        assert!(!settings.preferences.picture_window);
     }
 
     #[test]
@@ -1189,6 +1218,21 @@ mod tests {
                 .get("cp_modified_warning"),
             Some(&"fp-1".to_string())
         );
+    }
+
+    #[test]
+    fn accent_roundtrips_and_an_unknown_one_is_unset() {
+        let accent = |value: serde_json::Value| {
+            let raw = serde_json::json!({ "version": 1, "language": "fr", "accent": value });
+            let prefs: PreferencesV1 = serde_json::from_value(raw).unwrap();
+            assert_eq!(prefs.language, "fr");
+            prefs.accent
+        };
+        assert_eq!(accent("orange".into()), Some(AccentPrefV1::Orange));
+        assert_eq!(accent("violet".into()), None);
+        assert_eq!(accent(7.into()), None);
+        assert_eq!(accent(serde_json::Value::Null), None);
+        assert_eq!(PreferencesV1::default().accent, None);
     }
 
     #[test]

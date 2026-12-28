@@ -52,6 +52,8 @@ export type OverlayData = {
     yawStepDeg: number;
     pitchStepDeg: number;
   }> | null;
+  /** Leaves out the crosshair and its handle (the fitted stage has none). */
+  plain?: boolean;
   /** Seam-constraint raster overlay (ADR-0032): the tinted
    * base-canvas PNG (from `seam_constraint_get_overlay`) placed through the
    * engine's base→canvas affine map. Drawn UNDER the other overlay layers so
@@ -366,22 +368,24 @@ export class PeOverlayRenderer {
     }
 
     // ---- center crosshair + triangle handle ----
-    const cx = W / 2;
-    const cy = H / 2;
-    line(cx - 14, cy, cx + 14, cy, "pe-overlay-crosshair");
-    line(cx, cy - 14, cx, cy + 14, "pe-overlay-crosshair");
-    const ring = document.createElementNS(SVG_NS, "circle");
-    ring.setAttribute("cx", String(cx));
-    ring.setAttribute("cy", String(cy));
-    ring.setAttribute("r", "5");
-    ring.setAttribute("class", "pe-overlay-crosshair");
-    add(ring);
-    // Triangle handle below the crosshair (the yaw/center drag target).
-    const tri = document.createElementNS(SVG_NS, "polygon");
-    const ty = H - 8;
-    tri.setAttribute("points", `${cx - 5},${ty - 7} ${cx + 5},${ty - 7} ${cx},${ty}`);
-    tri.setAttribute("class", "pe-overlay-triangle");
-    add(tri);
+    if (!data.plain) {
+      const cx = W / 2;
+      const cy = H / 2;
+      line(cx - 14, cy, cx + 14, cy, "pe-overlay-crosshair");
+      line(cx, cy - 14, cx, cy + 14, "pe-overlay-crosshair");
+      const ring = document.createElementNS(SVG_NS, "circle");
+      ring.setAttribute("cx", String(cx));
+      ring.setAttribute("cy", String(cy));
+      ring.setAttribute("r", "5");
+      ring.setAttribute("class", "pe-overlay-crosshair");
+      add(ring);
+      // Triangle handle below the crosshair (the yaw/center drag target).
+      const tri = document.createElementNS(SVG_NS, "polygon");
+      const ty = H - 8;
+      tri.setAttribute("points", `${cx - 5},${ty - 7} ${cx + 5},${ty - 7} ${cx},${ty}`);
+      tri.setAttribute("class", "pe-overlay-triangle");
+      add(tri);
+    }
 
     // ---- crop rect + handles ----
     if (data.showCropRect && engine.scene.cropRect) {

@@ -101,6 +101,7 @@ export function useAppCommandSystem(props: {
   uiModeGateRef: React.MutableRefObject<(mode: UiMode) => Promise<UiMode | null>>;
   /** Stale-solution gate (AppShell owns the PtAlert UI). */
   staleGateRef: React.MutableRefObject<import("./useAppCommandActions").StaleGate>;
+  addPolicyRef: React.RefObject<import("../addPhotosPolicy").AddPhotosPolicy>;
   keymapOverrides: KeymapOverridesV1;
   setKeymapOverrides: AppStoreActions["setKeymapOverrides"];
 }) {
@@ -155,6 +156,7 @@ export function useAppCommandSystem(props: {
     setAboutOpen,
     uiModeGateRef,
     staleGateRef,
+    addPolicyRef,
     keymapOverrides,
     setKeymapOverrides,
   } = props;
@@ -362,6 +364,7 @@ export function useAppCommandSystem(props: {
     setAboutOpen,
     uiModeGateRef,
     staleGateRef,
+    addPolicyRef,
   });
 
   const commandCtx = React.useMemo<CommandContext>(

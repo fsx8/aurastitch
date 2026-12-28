@@ -7,6 +7,7 @@ import "./styles.css";
 import "./workbench/theme.css";
 import { I18nProvider, normalizeLocale, useI18n } from "./i18n";
 import { appInvoke, hasDesktopRuntime } from "./runtime";
+import { applyStartTheme } from "./theme";
 
 const App = React.lazy(() => import("./App"));
 const StandaloneViewerApp = React.lazy(() => import("./StandaloneViewerApp"));
@@ -136,6 +137,7 @@ async function installBrowserMockMode() {
 
 async function bootstrap() {
   await installBrowserMockMode();
+  applyStartTheme();
 
   const rootElement = document.getElementById("root")!;
   const root = ((window as unknown as { __aurastitchRoot?: ReactDOM.Root }).__aurastitchRoot ??=

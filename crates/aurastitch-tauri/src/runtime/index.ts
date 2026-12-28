@@ -31,6 +31,15 @@ export function appGetCurrentWindow(): AppWindow {
   return getCurrentWindow();
 }
 
+/** Set the theme of the native window: title bar, menus, and what the page gets
+ * as the system scheme. `null` follows the system. No-op without the Tauri
+ * window API. */
+export function appSetWindowTheme(theme: "light" | "dark" | null): void {
+  if (!hasDesktopRuntime()) return;
+  const current = appGetCurrentWindow() as { setTheme?: (theme: string | null) => Promise<void> };
+  current.setTheme?.(theme).catch(() => {});
+}
+
 /**
  * Set the OS window title (dirty `*` marker). No-op where the Tauri
  * window API is unavailable (browser harness, tests).

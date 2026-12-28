@@ -71,6 +71,7 @@
   "app": {
     "windows": [
       {
+        "create": false,
         "title": "AuraStitch",
         "width": 1000,
         "height": 700

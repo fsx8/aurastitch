@@ -20,7 +20,13 @@ import { appPreviewImage, revokePreviewUrl } from "../../runtime";
 import { probeRendererCapability } from "../renderer/capability";
 import { seamMapIsValid, type DisplayMode } from "../renderer/core/Scene";
 import type { RenderExtras } from "../renderer/interop";
-import { PeEngine, type PeSettledState, type PeTool } from "../renderer/PeEngine";
+import {
+  PeEngine,
+  type CropRect,
+  type PeSettledState,
+  type PeTool,
+  type StageFraming,
+} from "../renderer/PeEngine";
 import { PeOverlayRenderer, type OverlayData } from "../renderer/PeOverlays";
 import {
   applyPhotometricStages,
@@ -52,10 +58,24 @@ export type PeCanvasProps = {
   tool: PeTool;
   overlay: Omit<OverlayData, "project">;
   cropEditable: boolean;
+  /** Fits the crop (and its surroundings) into the element in true
+   * proportions, engine frame included. Without it the whole base canvas fills
+   * the element. */
+  framing?: StageFraming | null;
+  /** Whether the engine may render the finished picture; off while the photos
+   * have no valid positions. On by default. */
+  engineFrames?: boolean;
+  /** Runs after every drawn frame, outside React: place what lies over the
+   * picture here. */
+  onStageDraw?: (engine: PeEngine) => void;
   /** Commits (debounced inside the engine). */
   onPoseCommit: (imageId: number, yawDeg: number, pitchDeg: number, rollDeg: number) => void;
-  onGlobalRotationCommit: (yawDeg: number, pitchDeg: number, rollDeg: number) => void;
-  onCropCommit: (rect: { x: number; y: number; width: number; height: number } | null) => void;
+  onGlobalRotationCommit: (
+    yawDeg: number,
+    pitchDeg: number,
+    rollDeg: number,
+  ) => Promise<void> | void;
+  onCropCommit: (rect: CropRect | null) => Promise<void> | void;
   onRectHfovCommit: (hfovDeg: number) => void;
   /** Color sampler pick (output uv; the sampler tool's click). */
   onSamplePick?: (u: number, v: number) => void;
@@ -110,6 +130,8 @@ export function PeCanvas(props: PeCanvasProps) {
   const photometricCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const decodedFrameRef = React.useRef<DecodedPreviewFrame | null>(null);
   const decodeAttemptedUrlRef = React.useRef<string | null>(null);
+  // Fitted stage: the crop (base pixels) that the shown engine frame covers.
+  const frameCropRef = React.useRef<CropRect | null>(null);
 
   const [rendererMode, setRendererMode] = React.useState<"probing" | "webgl2" | "compat">(
     "probing",
@@ -206,6 +228,34 @@ export function PeCanvas(props: PeCanvasProps) {
     [redrawPhotometricPreview],
   );
 
+  /** Fitted stage: puts the engine frame where its crop lies in the live
+   * picture. Runs with every drawn frame and touches only the DOM. */
+  const placeEngineFrame = React.useCallback((): void => {
+    const engine = engineRef.current;
+    const canvas = canvasRef.current;
+    const crop = frameCropRef.current;
+    if (!engine || !canvas || !crop || !propsRef.current.framing) return;
+    const { baseW, baseH } = engine.scene.view;
+    const [u0, v0] = engine.viewModel.baseToStageUv(crop.x / baseW, crop.y / baseH);
+    const [u1, v1] = engine.viewModel.baseToStageUv(
+      (crop.x + crop.width) / baseW,
+      (crop.y + crop.height) / baseH,
+    );
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    for (const layer of [
+      frameHostRef.current,
+      photometricCanvasRef.current,
+      compatImgRef.current,
+    ]) {
+      if (!layer) continue;
+      layer.style.left = `${u0 * w}px`;
+      layer.style.top = `${v0 * h}px`;
+      layer.style.width = `${(u1 - u0) * w}px`;
+      layer.style.height = `${(v1 - v0) * h}px`;
+    }
+  }, []);
+
   // The backend cannot cancel a stitch and uses try_lock. Serialize requests
   // and retain only the newest waiting frame.
   React.useEffect(() => {
@@ -214,7 +264,7 @@ export function PeCanvas(props: PeCanvasProps) {
       const job = previewQueuedRef.current;
       previewQueuedRef.current = null;
       if (!job || job.generation !== previewGenerationRef.current) return;
-      if (job.mode === "webgl2" && !engineRef.current?.viewModel.isIdentity) {
+      if (job.mode === "webgl2" && !engineRef.current?.engineFrameFits) {
         propsRef.current.onSettleFrameSettled?.();
         return;
       }
@@ -223,6 +273,15 @@ export function PeCanvas(props: PeCanvasProps) {
       const base: StageBase = project
         ? stageStateFromProject(project.photometric, project.editor_ui.post_process?.preview_mode)
         : { wb: { kelvin: 5500, tint: 0 }, tm: null };
+      const editor = project?.editor;
+      const frameCrop: CropRect | null = editor
+        ? (editor.crop_rect ?? {
+            x: 0,
+            y: 0,
+            width: editor.output_width,
+            height: editor.output_height,
+          })
+        : null;
       beginPreviewRender();
       void (async () => {
         let errorMessage: string | undefined;
@@ -235,7 +294,7 @@ export function PeCanvas(props: PeCanvasProps) {
             previewMountedRef.current &&
             job.generation === previewGenerationRef.current &&
             capabilityRef.current === job.mode &&
-            (job.mode !== "webgl2" || engineRef.current?.viewModel.isIdentity);
+            (job.mode !== "webgl2" || engineRef.current?.engineFrameFits);
           const host = frameHostRef.current;
           const img = compatImgRef.current;
           if (!current || (job.mode === "webgl2" ? !host : !img)) {
@@ -244,6 +303,8 @@ export function PeCanvas(props: PeCanvasProps) {
           }
           const previous = settleUrlRef.current;
           settleUrlRef.current = frame.url;
+          frameCropRef.current = frameCrop;
+          placeEngineFrame();
           if (job.mode === "compat") img!.src = frame.url;
           else {
             host!.style.backgroundImage = `url("${frame.url}")`;
@@ -268,7 +329,7 @@ export function PeCanvas(props: PeCanvasProps) {
   });
 
   const fetchCompatFrame = React.useCallback(() => {
-    if (capabilityRef.current !== "compat") return;
+    if (capabilityRef.current !== "compat" || propsRef.current.engineFrames === false) return;
     const generation = ++previewGenerationRef.current;
     if (compatTimerRef.current !== null) window.clearTimeout(compatTimerRef.current);
     compatTimerRef.current = window.setTimeout(() => {
@@ -285,12 +346,13 @@ export function PeCanvas(props: PeCanvasProps) {
   }, []);
 
   const fetchSettleFrame = React.useCallback((): void => {
+    if (propsRef.current.engineFrames === false) return;
     if (capabilityRef.current !== "webgl2") {
       fetchCompatFrame();
       return;
     }
     const generation = ++previewGenerationRef.current;
-    if (!engineRef.current?.viewModel.isIdentity) {
+    if (!engineRef.current?.engineFrameFits) {
       propsRef.current.onSettleFrameSettled?.();
       return;
     }
@@ -429,6 +491,7 @@ export function PeCanvas(props: PeCanvasProps) {
     });
     engine.attach(canvas, gl);
     engineRef.current = engine;
+    engine.setFraming(propsRef.current.framing ?? null);
     propsRef.current.engineRef?.(engine);
     if (gl) {
       const overlays = new PeOverlayRenderer();
@@ -447,6 +510,8 @@ export function PeCanvas(props: PeCanvasProps) {
             pendingSeamStroke: engine.activeSeamStroke,
           };
           overlays.render(engine, overlayData);
+          placeEngineFrame();
+          p.onStageDraw?.(engine);
         };
       }
     } else {
@@ -487,7 +552,11 @@ export function PeCanvas(props: PeCanvasProps) {
     // The engine lives for the component lifetime; callbacks read latest
     // props through propsRef. fetchCompatFrame/fetchSettleFrame are stable
     // (ref-only deps), so this still mounts exactly once.
-  }, [fetchCompatFrame, fetchSettleFrame]);
+  }, [fetchCompatFrame, fetchSettleFrame, placeEngineFrame]);
+
+  React.useEffect(() => {
+    engineRef.current?.setFraming(props.framing ?? null);
+  }, [props.framing]);
 
   // Settled prop sync (project state, mode, exposure, layers).
   React.useEffect(() => {
@@ -529,7 +598,11 @@ export function PeCanvas(props: PeCanvasProps) {
     const tick = () => {
       const engine = engineRef.current;
       const img = compatImgRef.current;
-      if (engine && img) {
+      if (engine && propsRef.current.framing) {
+        engine.updateFit();
+        placeEngineFrame();
+        propsRef.current.onStageDraw?.(engine);
+      } else if (engine && img) {
         const vm = engine.viewModel;
         const next = `translate(${(vm.panU * 100).toFixed(3)}%, ${(vm.panV * 100).toFixed(3)}%) scale(${vm.zoom.toFixed(4)}) rotate(${vm.rollDeg.toFixed(3)}deg)`;
         if (next !== last) {
@@ -541,7 +614,33 @@ export function PeCanvas(props: PeCanvasProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [rendererMode]);
+  }, [rendererMode, placeEngineFrame]);
+
+  // Fitted stage: the wheel zooms at the pointer, two fingers move the picture.
+  // React's wheel listeners are passive, and the page must not scroll.
+  const fitted = Boolean(props.framing);
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement;
+    if (!canvas || !host || !fitted) return;
+    const wheel = (event: WheelEvent) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+      event.preventDefault();
+      const lines = event.deltaMode === 1 ? 16 : 1;
+      const wheelNotch = event.deltaX === 0 && Math.abs(event.deltaY) >= 100;
+      if (event.ctrlKey || event.metaKey || wheelNotch || event.deltaMode === 1) {
+        const rect = canvas.getBoundingClientRect();
+        const speed = event.ctrlKey ? 0.01 : 0.002;
+        const step = Math.min(0.4, Math.max(-0.4, -event.deltaY * lines * speed));
+        engine.zoomAt(event.clientX - rect.left, event.clientY - rect.top, Math.exp(step));
+      } else {
+        engine.panBy(event.deltaX * lines, event.deltaY * lines);
+      }
+    };
+    host.addEventListener("wheel", wheel, { passive: false });
+    return () => host.removeEventListener("wheel", wheel);
+  }, [fitted]);
 
   // Pointer → engine (no React state on this path).
   const toLocal = (event: React.PointerEvent | React.MouseEvent): { x: number; y: number } => {
@@ -569,17 +668,25 @@ export function PeCanvas(props: PeCanvasProps) {
     if (!engine) return;
     const local = toLocal(event);
     engine.onPointerMove(local.x, local.y);
+    if (propsRef.current.framing) {
+      event.currentTarget.dataset.cursor = engine.cursorAt(
+        local.x,
+        local.y,
+        propsRef.current.tool === "frame",
+      );
+    }
   };
   const onPointerUp = () => {
     engineRef.current?.onPointerUp();
   };
   const onDoubleClick = (event: React.MouseEvent) => {
+    if (propsRef.current.framing) return;
     const local = toLocal(event);
     engineRef.current?.onDoubleClick(local.x, local.y, propsRef.current.cropEditable);
   };
   const onWheel = (event: React.WheelEvent) => {
     const engine = engineRef.current;
-    if (!engine) return;
+    if (!engine || propsRef.current.framing) return;
     event.preventDefault();
     const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
     engine.onWheel(factor);
@@ -590,6 +697,7 @@ export function PeCanvas(props: PeCanvasProps) {
       className="pe-canvas-host"
       data-testid="pe-canvas"
       data-pe-renderer={rendererMode}
+      data-fitted={fitted ? "" : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

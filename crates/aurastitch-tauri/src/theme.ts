@@ -1,4 +1,6 @@
 import React from "react";
+import type { AccentPref } from "./app/types/preferences";
+import { appSetWindowTheme } from "./runtime";
 
 export type AppTheme = "light" | "dark";
 export type AppThemePreference = AppTheme | "system";
@@ -7,7 +9,7 @@ const STORAGE_KEY = "aurastitch.theme";
 
 function preferredTheme(): AppTheme {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return "dark";
+    return "light";
   }
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -40,8 +42,8 @@ function applyTheme(theme: AppTheme) {
 
 /**
  * Theme resolution: the persisted `PreferencesV1.theme` wins, then
- * the pre-preference localStorage value, then the dark default.
- * "system" follows the OS scheme.
+ * the pre-preference localStorage value, then "system", which follows the
+ * OS scheme.
  */
 export function resolveAppThemePreference(
   preferred: AppThemePreference | null | undefined,
@@ -49,10 +51,52 @@ export function resolveAppThemePreference(
   if (preferred === "light" || preferred === "dark" || preferred === "system") {
     return preferred;
   }
-  return readStoredThemePreference() ?? "dark";
+  return readStoredThemePreference() ?? "system";
 }
 
-export function useAppTheme(preferred?: AppThemePreference | null) {
+/** Themes the page before the first render, while the preferences are not read
+ * yet. In the app the window already has the chosen theme then, so the system
+ * scheme of the page is the right answer. */
+export function applyStartTheme(): void {
+  applyAccent(storedAccent());
+  const preference = resolveAppThemePreference(null);
+  applyTheme(preference === "system" ? preferredTheme() : preference);
+}
+
+const ACCENT_KEY = "aurastitch.accent";
+
+/** The accent of the last start, for the time before the preferences are read. */
+function storedAccent(): AccentPref {
+  try {
+    const stored = localStorage.getItem(ACCENT_KEY);
+    if (stored === "pink" || stored === "orange") return stored;
+  } catch {
+    // ignore storage failures
+  }
+  return "blue";
+}
+
+function applyAccent(accent: AccentPref) {
+  document.documentElement.setAttribute("data-accent", accent);
+}
+
+/** `known`: the preferences are read. */
+export function useAppAccent(preferred: AccentPref | null, known: boolean) {
+  React.useEffect(() => {
+    if (!known) return;
+    const accent = preferred ?? "blue";
+    applyAccent(accent);
+    try {
+      localStorage.setItem(ACCENT_KEY, accent);
+    } catch {
+      // ignore storage failures
+    }
+  }, [preferred, known]);
+}
+
+/** `known`: the preferences are read, so the native window (title bar, menus)
+ * can follow the choice as well. */
+export function useAppTheme(preferred?: AppThemePreference | null, known = false) {
   const [systemTheme, setSystemTheme] = React.useState<AppTheme>(() => preferredTheme());
   const preference = resolveAppThemePreference(preferred);
   const theme = preference === "system" ? systemTheme : preference;
@@ -60,6 +104,10 @@ export function useAppTheme(preferred?: AppThemePreference | null) {
   React.useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  React.useEffect(() => {
+    if (known) appSetWindowTheme(preference === "system" ? null : preference);
+  }, [known, preference]);
 
   React.useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
