@@ -245,424 +245,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
-name = "aurastitch-batch"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-engine",
- "aurastitch-metrics",
- "aurastitch-paths",
- "aurastitch-pipeline",
- "aurastitch-project",
- "chrono",
- "clap",
- "globset",
- "hex",
- "image",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tiff 0.10.3",
- "time",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "aurastitch-cabi"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-engine",
- "aurastitch-project",
- "aurastitch-sdk",
- "libc",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aurastitch-cache"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-paths",
- "flate2",
- "hex",
- "libc",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "aurastitch-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-batch",
- "aurastitch-cache",
- "aurastitch-core",
- "aurastitch-diagnostics",
- "aurastitch-engine",
- "aurastitch-metrics",
- "aurastitch-pipeline",
- "aurastitch-project",
- "aurastitch-roundtrip",
- "clap",
- "globset",
- "hex",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tiff 0.10.3",
- "time",
- "tracing",
- "tracing-subscriber",
- "uuid",
- "walkdir",
- "zip",
-]
-
-[[package]]
-name = "aurastitch-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "approx",
- "aurastitch-gpu",
- "aurastitch-storage",
- "bytemuck",
- "chrono",
- "crc32fast",
- "exr",
- "flate2",
- "half",
- "hex",
- "image",
- "jpeg-decoder",
- "jpeg-encoder",
- "jpeg2k",
- "jpegxl-rs",
- "jpegxl-sys",
- "jxl-oxide",
- "kamadak-exif",
- "memmap2",
- "moxcms 0.7.11",
- "nalgebra",
- "openjpeg-sys",
- "pollster 0.3.0",
- "proptest",
- "rawloader",
- "rayon",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "tiff 0.10.3",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "aurastitch-diagnostics"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-project",
- "image",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "time",
-]
-
-[[package]]
-name = "aurastitch-engine"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-metrics",
- "aurastitch-pipeline",
- "aurastitch-plugins",
- "aurastitch-project",
- "aurastitch-storage",
- "clap",
- "hex",
- "image",
- "libc",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "thiserror 2.0.21",
- "time",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aurastitch-gpu"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "bytemuck",
- "image",
- "naga 0.20.0",
- "pollster 0.3.0",
- "wgpu",
-]
-
-[[package]]
-name = "aurastitch-metrics"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "time",
-]
-
-[[package]]
-name = "aurastitch-paths"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "tempfile",
-]
-
-[[package]]
-name = "aurastitch-pipeline"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-cache",
- "aurastitch-core",
- "aurastitch-diagnostics",
- "aurastitch-metrics",
- "aurastitch-paths",
- "aurastitch-plugins",
- "aurastitch-preview",
- "aurastitch-project",
- "chrono",
- "hex",
- "image",
- "libc",
- "rayon",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tiff 0.10.3",
- "time",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aurastitch-plugins"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-metrics",
- "image",
- "libc",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "aurastitch-preview"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "aurastitch-project"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-metrics",
- "directories-next",
- "flate2",
- "hex",
- "image",
- "proptest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "aurastitch-py"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-engine",
- "aurastitch-project",
- "aurastitch-sdk",
- "pyo3",
- "pyo3-build-config",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "aurastitch-roundtrip"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-project",
- "hex",
- "image",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tiff 0.10.3",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "aurastitch-sdk"
-version = "1.0.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-engine",
- "aurastitch-pipeline",
- "aurastitch-project",
- "image",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aurastitch-storage"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "lru",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aurastitch-tauri"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-batch",
- "aurastitch-cache",
- "aurastitch-core",
- "aurastitch-diagnostics",
- "aurastitch-engine",
- "aurastitch-gpu",
- "aurastitch-metrics",
- "aurastitch-paths",
- "aurastitch-pipeline",
- "aurastitch-plugins",
- "aurastitch-project",
- "aurastitch-roundtrip",
- "base64 0.22.1",
- "directories-next",
- "globset",
- "hex",
- "image",
- "libc",
- "nalgebra",
- "objc2 0.6.5",
- "proptest",
- "rfd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tempfile",
- "tiff 0.10.3",
- "time",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "aurastitch-tests"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-core",
- "aurastitch-pipeline",
- "aurastitch-project",
- "clap",
- "hex",
- "image",
- "libc",
- "nalgebra",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aurastitch-wgpu-plugin"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "naga 0.20.0",
- "wgpu",
-]
-
-[[package]]
-name = "aurastitch-wgpu-preview"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "aurastitch-wgpu-plugin",
- "bytemuck",
- "clap",
- "image",
- "pollster 0.3.0",
- "serde",
- "serde_json",
- "tempfile",
- "wgpu",
- "winit",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4286,6 +3868,424 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
+]
+
+[[package]]
+name = "panobella-batch"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "globset",
+ "hex",
+ "image",
+ "panobella-core",
+ "panobella-engine",
+ "panobella-metrics",
+ "panobella-paths",
+ "panobella-pipeline",
+ "panobella-project",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+ "walkdir",
+]
+
+[[package]]
+name = "panobella-cabi"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "libc",
+ "panobella-core",
+ "panobella-engine",
+ "panobella-project",
+ "panobella-sdk",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "panobella-cache"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "hex",
+ "libc",
+ "panobella-paths",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tracing",
+ "walkdir",
+]
+
+[[package]]
+name = "panobella-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "globset",
+ "hex",
+ "image",
+ "panobella-batch",
+ "panobella-cache",
+ "panobella-core",
+ "panobella-diagnostics",
+ "panobella-engine",
+ "panobella-metrics",
+ "panobella-pipeline",
+ "panobella-project",
+ "panobella-roundtrip",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "walkdir",
+ "zip",
+]
+
+[[package]]
+name = "panobella-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "approx",
+ "bytemuck",
+ "chrono",
+ "crc32fast",
+ "exr",
+ "flate2",
+ "half",
+ "hex",
+ "image",
+ "jpeg-decoder",
+ "jpeg-encoder",
+ "jpeg2k",
+ "jpegxl-rs",
+ "jpegxl-sys",
+ "jxl-oxide",
+ "kamadak-exif",
+ "memmap2",
+ "moxcms 0.7.11",
+ "nalgebra",
+ "openjpeg-sys",
+ "panobella-gpu",
+ "panobella-storage",
+ "pollster 0.3.0",
+ "proptest",
+ "rawloader",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+]
+
+[[package]]
+name = "panobella-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "panobella-core",
+ "panobella-project",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
+name = "panobella-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "hex",
+ "image",
+ "libc",
+ "panobella-core",
+ "panobella-metrics",
+ "panobella-pipeline",
+ "panobella-plugins",
+ "panobella-project",
+ "panobella-storage",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "panobella-gpu"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "image",
+ "naga 0.20.0",
+ "panobella-core",
+ "pollster 0.3.0",
+ "wgpu",
+]
+
+[[package]]
+name = "panobella-metrics"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "time",
+]
+
+[[package]]
+name = "panobella-paths"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "tempfile",
+]
+
+[[package]]
+name = "panobella-pipeline"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hex",
+ "image",
+ "libc",
+ "panobella-cache",
+ "panobella-core",
+ "panobella-diagnostics",
+ "panobella-metrics",
+ "panobella-paths",
+ "panobella-plugins",
+ "panobella-preview",
+ "panobella-project",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "panobella-plugins"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "libc",
+ "panobella-core",
+ "panobella-metrics",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "panobella-preview"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "panobella-project"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "directories-next",
+ "flate2",
+ "hex",
+ "image",
+ "panobella-core",
+ "panobella-metrics",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "time",
+ "tracing",
+]
+
+[[package]]
+name = "panobella-py"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "panobella-core",
+ "panobella-engine",
+ "panobella-project",
+ "panobella-sdk",
+ "pyo3",
+ "pyo3-build-config",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "panobella-roundtrip"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "image",
+ "panobella-core",
+ "panobella-project",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+]
+
+[[package]]
+name = "panobella-sdk"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "panobella-core",
+ "panobella-engine",
+ "panobella-pipeline",
+ "panobella-project",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "panobella-storage"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "lru",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "panobella-tauri"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "directories-next",
+ "globset",
+ "hex",
+ "image",
+ "libc",
+ "nalgebra",
+ "objc2 0.6.5",
+ "panobella-batch",
+ "panobella-cache",
+ "panobella-core",
+ "panobella-diagnostics",
+ "panobella-engine",
+ "panobella-gpu",
+ "panobella-metrics",
+ "panobella-paths",
+ "panobella-pipeline",
+ "panobella-plugins",
+ "panobella-project",
+ "panobella-roundtrip",
+ "proptest",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tempfile",
+ "tiff 0.10.3",
+ "time",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "panobella-tests"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "hex",
+ "image",
+ "libc",
+ "nalgebra",
+ "panobella-core",
+ "panobella-pipeline",
+ "panobella-project",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "panobella-wgpu-plugin"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "naga 0.20.0",
+ "wgpu",
+]
+
+[[package]]
+name = "panobella-wgpu-preview"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "clap",
+ "image",
+ "panobella-wgpu-plugin",
+ "pollster 0.3.0",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "wgpu",
+ "winit",
 ]
 
 [[package]]

@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-renderer",
+  "description": "Baseline capabilities for the primary Panobella renderer. Sensitive app IPC is separately enumerated by ipc_command_policy and must not be added implicitly.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "core:window:allow-set-theme",
+    "core:window:allow-destroy"
+  ]
+}

@@ -5,7 +5,7 @@ This repository ships a minimal container build suitable for running headless st
 ## Build
 
 ```bash
-docker build -f docker/headless/Dockerfile -t aurastitch-headless .
+docker build -f docker/headless/Dockerfile -t panobella-headless .
 ```
 
 `rust-toolchain.toml` pins the compiler. `--build-arg RUST_IMAGE=…` changes the
@@ -19,7 +19,7 @@ Mount a working directory containing your inputs/projects:
 docker run --rm \
   -v "$(pwd)":/work \
   -w /work \
-  aurastitch-headless \
+  panobella-headless \
   --input images/*.jpg \
   --output out/pano.png \
   --force
@@ -30,12 +30,12 @@ Engine daemon mode:
 ```bash
 docker run --rm \
   -p 9876:9876 \
-  --entrypoint aurastitch-engine \
-  aurastitch-headless \
+  --entrypoint panobella-engine \
+  panobella-headless \
   daemon --bind 0.0.0.0:9876
 ```
 
-If you change AuraStitch and let others use it over a network, section 13 of its
+If you change Panobella and let others use it over a network, section 13 of its
 [licence](../LICENSE) asks you to offer them the source of your version.
 
 ## Shared cache mode

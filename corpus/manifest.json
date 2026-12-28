@@ -12,7 +12,7 @@
           "mean_reprojection_px": 1.5943266153335571
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4419,
         "sha256": "076b18bbd2a813128e41a9df4456ce215e3311b9f48e31db0fde786d54ad1063",
         "width": 8346
@@ -20,7 +20,7 @@
       "id": "Brava",
       "images": 3,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 4.07,
       "references": [
@@ -78,7 +78,7 @@
           "mean_reprojection_px": 0.8116384148597717
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 542,
         "sha256": "8c7690aa3a2df754fdc833c8dec50d7e2120992e985c641d61ba975749536de8",
         "width": 2149
@@ -86,7 +86,7 @@
       "id": "Boat",
       "images": 6,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 0.36,
       "references": [
@@ -162,7 +162,7 @@
           "mean_reprojection_px": 3.8920204639434814
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 6376,
         "sha256": "077925b3567183e260f8e151a0a7db580380031f60060a2df966b9fcef403d13",
         "width": 5750
@@ -174,7 +174,7 @@
         "thin antenna mast slightly bent"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 7.24,
       "references": [
@@ -281,7 +281,7 @@
           "mean_reprojection_px": 4.425144672393799
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3549,
         "sha256": "43a73dc829a7b07d532952023313966f85475cd6dce5a300386c3ee8881f2dfe",
         "width": 5100
@@ -289,7 +289,7 @@
       "id": "Malaga",
       "images": 2,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 2.59,
       "references": [
@@ -349,7 +349,7 @@
           "mean_reprojection_px": 2.4309945106506348
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 7128,
         "sha256": "ff4620e6fed1baa5d3a4e75b54fca76bb6c6f6d6a69584a58e38015a287ca32b",
         "width": 7209
@@ -357,7 +357,7 @@
       "id": "Slovenia",
       "images": 14,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 10.68,
       "references": [
@@ -483,22 +483,22 @@
           "mean_reprojection_px": 0.8116384148597717
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 542,
         "sha256": "8e4e16266673da868baa9dc2d85b6cf76cb2ca9517cd43e630f83296ebcab27b",
         "width": 2149
       },
       "id": "real-boat",
       "images": 6,
-      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
-      "project": "project.aurastitch.json",
+      "origin": "repo licensed sample (crates/panobella-tests/datasets)",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 0.35,
       "references": [
         {
           "file": "references/ptgui-12.27.tif",
           "kind": "ptgui",
-          "made_by": "PTGui 12.27, default blend; project crates/aurastitch-tests/fixtures/ptgui_projects/real_boat.pts",
+          "made_by": "PTGui 12.27, default blend; project crates/panobella-tests/fixtures/ptgui_projects/real_boat.pts",
           "sha256": "8652e8a7319a3912f71f5af204611e21410b217892d0bdeb0a686f7dabe00be3",
           "version": "12.27"
         }
@@ -561,15 +561,15 @@
           "mean_reprojection_px": 0.7528870701789856
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 811,
         "sha256": "291305a789904d0bbd58aaac2feed873890f2edac73c80086e82b5ba77e9b77e",
         "width": 1274
       },
       "id": "real-newspaper",
       "images": 4,
-      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
-      "project": "project.aurastitch.json",
+      "origin": "repo licensed sample (crates/panobella-tests/datasets)",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 0.34,
       "references": [
@@ -627,15 +627,15 @@
           "mean_reprojection_px": 2.1460607051849365
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 1228,
         "sha256": "a9430d25bf17b35da8072c99bf2b5775560894c3f2a9dc1794f9ee65ee941b06",
         "width": 679
       },
       "id": "real-prague",
       "images": 2,
-      "origin": "repo licensed sample (crates/aurastitch-tests/datasets)",
-      "project": "project.aurastitch.json",
+      "origin": "repo licensed sample (crates/panobella-tests/datasets)",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 0.26,
       "references": [
@@ -688,7 +688,7 @@
           "mean_reprojection_px": 8.421276092529297
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3781,
         "sha256": "56ff75262e80a81c70a2591ba6e49075cc7374ff562c47b0cb3b3b5fe6481b32",
         "width": 6088
@@ -696,7 +696,7 @@
       "id": "VV-004",
       "images": 25,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 16.35,
       "references": [
@@ -886,7 +886,7 @@
           "mean_reprojection_px": 3.2324576377868652
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4893,
         "sha256": "30eeef88e4648fadb459ec665813c1310c47a3f8dfb3fde964107a9a84d29208",
         "width": 9112
@@ -894,7 +894,7 @@
       "id": "VV-006",
       "images": 6,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 6.78,
       "references": [
@@ -985,7 +985,7 @@
           "mean_reprojection_px": 4.04344367980957
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4881,
         "sha256": "f53c87a268ee68e7965cc31f998f05f88322c3e10acf1a1596238c8e365c6274",
         "width": 7723
@@ -993,7 +993,7 @@
       "id": "VV-008",
       "images": 7,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 5.65,
       "references": [
@@ -1082,7 +1082,7 @@
           "mean_reprojection_px": 8.238380432128906
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4847,
         "sha256": "96b8ed36333d040353d395157f9aa0fa441aede53c8fbc6d27016575c01953dd",
         "width": 7321
@@ -1090,7 +1090,7 @@
       "id": "VV-012",
       "images": 12,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 8.12,
       "references": [
@@ -1201,7 +1201,7 @@
           "mean_reprojection_px": 2.7933173179626465
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3978,
         "sha256": "fe60a9b3624c54e6e3c8a74c53903f1c9359195c72c1e063fda26932e3e631b8",
         "width": 10467
@@ -1209,7 +1209,7 @@
       "id": "VV-013",
       "images": 4,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 5.52,
       "references": [
@@ -1288,7 +1288,7 @@
           "mean_reprojection_px": 3.99776554107666
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 6665,
         "sha256": "9be8c5c3c432a3b34aa1766f03916f82e4a55bb118c6c3cf9cb0ea8d263440a0",
         "width": 8197
@@ -1300,7 +1300,7 @@
         "hard-edged bright sky patch cut into the crown on the left"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 9.95,
       "references": [
@@ -1417,7 +1417,7 @@
           "mean_reprojection_px": 7.760254859924316
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 6463,
         "sha256": "0267b43d25aac8acdb895e118d6e5e508e08c90cad739aaa19a6d2afd5364e7c",
         "width": 6902
@@ -1446,7 +1446,7 @@
         "one passer-by without legs"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 11.33,
       "references": [
@@ -1569,7 +1569,7 @@
           "mean_reprojection_px": 2.0473647117614746
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4260,
         "sha256": "176828f87319182dc23b62f5904bf4209197024ee0645634b41c5e4122837197",
         "width": 9560
@@ -1577,7 +1577,7 @@
       "id": "VV-024",
       "images": 11,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 8.4,
       "references": [
@@ -1683,7 +1683,7 @@
           "mean_reprojection_px": 1.96981942653656
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3277,
         "sha256": "b682f2c26994891dbcaab433cb650185fc7894501d957bd31e0e0f0e72dabd17",
         "width": 9220
@@ -1691,7 +1691,7 @@
       "id": "VV-035",
       "images": 7,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 8.64,
       "references": [
@@ -1772,7 +1772,7 @@
           "mean_reprojection_px": 2.556363821029663
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3276,
         "sha256": "b737ab66106a0e12fcd96ca18664f801bdc5390bca8c5cea5387bb7488161cbf",
         "width": 7338
@@ -1780,7 +1780,7 @@
       "id": "VV-037",
       "images": 4,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 3.69,
       "references": [
@@ -1843,7 +1843,7 @@
           "mean_reprojection_px": 3.545863389968872
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3655,
         "sha256": "6fcd6908cda461083f7394ff7eb3968f03814da9dc0f999421eaf70f27179817",
         "width": 7757
@@ -1851,7 +1851,7 @@
       "id": "Waves-Calpe-01",
       "images": 3,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 3.78,
       "references": [],
@@ -1896,7 +1896,7 @@
           "mean_reprojection_px": 3.168539047241211
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 3816,
         "sha256": "513212c26c250bb5e5d418d4c3cd5e9bdc3876ecd3b82a9ff5d18b9184927aed",
         "width": 10090
@@ -1908,7 +1908,7 @@
         "a breaker dissolves where two frames meet"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 10.71,
       "references": [],
@@ -1977,7 +1977,7 @@
           "mean_reprojection_px": 3.264995813369751
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4824,
         "sha256": "dea5ae920989e1a084481b9a6c3da693643658eaa4eae80443169f63efb88df6",
         "width": 7749
@@ -1989,7 +1989,7 @@
         "diagonal brightness step across the sand"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 19.81,
       "references": [],
@@ -2096,7 +2096,7 @@
           "mean_reprojection_px": 3.092719793319702
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 5689,
         "sha256": "87d83aa411f7e1d04554bf32c7c0a1dbf07a30fd49cb69271cf662dd0f30efa1",
         "width": 10749
@@ -2109,7 +2109,7 @@
         "cyclist cut at the left edge"
       ],
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 19.86,
       "references": [],
@@ -2240,7 +2240,7 @@
           "mean_reprojection_px": 5.423308849334717
         },
         "camera_solution_reused_at_render": true,
-        "file": "golden/aurastitch.png",
+        "file": "golden/panobella.png",
         "height": 4281,
         "sha256": "28cba0cf947ee1df60aef87fa1fffece7b16fcc4599676331a57585c52ab638d",
         "width": 6308
@@ -2248,7 +2248,7 @@
       "id": "Waves-CoastSun-01",
       "images": 6,
       "origin": "owner capture (all rights reserved; not yet licensed for redistribution)",
-      "project": "project.aurastitch.json",
+      "project": "project.panobella.json",
       "ptgui_12_27_stitch_note": "PTGui 12.27 -stitchnogui median wall time of 3 runs on 2026-12-25 on the reference machine (Apple M1, 8 cores), our geometry and output size (docs/review/tools/speed_vs_ptgui.py)",
       "ptgui_12_27_stitch_s": 4.46,
       "references": [],

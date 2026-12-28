@@ -13,11 +13,11 @@ jobs:
 
     env:
       # Always write parity artifacts under target/gpu_parity/...
-      AURASTITCH_GPU_PARITY_ARTIFACTS: "1"
+      PANOBELLA_GPU_PARITY_ARTIFACTS: "1"
       # Keep the runtime parity gate enabled (default), but make it explicit.
-      AURASTITCH_GPU_PARITY: "on"
+      PANOBELLA_GPU_PARITY: "on"
       # The tests skip themselves without a GPU; here that must fail.
-      AURASTITCH_REQUIRE_GPU: "1"
+      PANOBELLA_REQUIRE_GPU: "1"
       RUST_LOG: info
       # wgpu/egl can complain if missing; /tmp is fine for CI.
       XDG_RUNTIME_DIR: /tmp
@@ -33,8 +33,8 @@ jobs:
 
       - name: Build + test GPU crates
         run: |
-          cargo test -p aurastitch-gpu --features wgpu
-          cargo test -p aurastitch-core --features gpu --test gpu_parity
+          cargo test -p panobella-gpu --features wgpu
+          cargo test -p panobella-core --features gpu --test gpu_parity
 
       - name: Upload parity artifacts
         if: always()

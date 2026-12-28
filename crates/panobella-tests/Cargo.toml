@@ -1,0 +1,37 @@
+[package]
+name = "panobella-tests"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# pe_math_fixtures is a second bin; keep the documented
+# `cargo run -p panobella-tests -- --dataset …` interface pointed at the
+# regression runner.
+default-run = "panobella-tests"
+
+[features]
+default = ["mock"]
+mock = ["panobella-core/mock"]
+
+[dependencies]
+anyhow.workspace = true
+panobella-core = { path = "../panobella-core", default-features = false }
+panobella-pipeline = { path = "../panobella-pipeline" }
+panobella-project = { path = "../panobella-project" }
+clap.workspace = true
+# big_pano_stress harness: RSS sampling (proc_pidinfo/statm) and
+# free-disk preflight (statvfs). Already a workspace dependency.
+libc.workspace = true
+image.workspace = true
+nalgebra.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# corpus gate: manifest SHA-256 verification.
+sha2.workspace = true
+hex.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,4 +1,4 @@
-# AuraStitch Decision Log
+# Panobella Decision Log
 
 A lightweight record of significant architectural decisions and findings. Each
 entry: context, decision/finding, consequences. Append-only; never edit a
@@ -25,7 +25,7 @@ test could detect this because the entire image-fidelity test suite ran on
 synthetic fixtures (10x5px solid-color PPMs) or the mock side-by-side backend.
 
 **Root cause:** the feature detectors in
-`crates/aurastitch-core/src/alignment/features.rs` (`detect_orb` :577,
+`crates/panobella-core/src/alignment/features.rs` (`detect_orb` :577,
 `detect_akaze` :657, `detect_sift` :723 — the last literally calls AKAZE) are
 mock grid-samplers. They place a keypoint every 32 pixels regardless of image
 content and synthesize a descriptor from a fixed seed. A regular grid is
@@ -46,10 +46,10 @@ The `boat` set is the de-facto standard benchmark handled by every stitcher.
 
 - The default `stitch_images()` entry point (renamed
   `stitch_images_mock_only()` on 2026-11-08 so the mock routing is visible
-  at the call site; `aurastitch-core/Cargo.toml`, `default = ["mock"]`)
+  at the call site; `panobella-core/Cargo.toml`, `default = ["mock"]`)
   dispatches to a side-by-side compositor (`stitcher_mock.rs:78`) — no
   alignment, no BA, no warp, no seam.
-- `aurastitch-pipeline`'s observation builder
+- `panobella-pipeline`'s observation builder
   (`pipeline/src/lib.rs:2064-2120`) builds bundle-adjustment tracks *only* from
   manual control points; otherwise it returns empty tracks and BA runs on
   identity cameras. The `AlignmentPipeline` is never invoked from the
@@ -67,7 +67,7 @@ is the one change that makes the rest usable.
 
 ---
 
-## ADR-0002 — Use OpenCV for feature detection + matching, feeding AuraStitch's own Rust downstream pipeline
+## ADR-0002 — Use OpenCV for feature detection + matching, feeding Panobella's own Rust downstream pipeline
 
 - **Date:** 2026-08-06
 - **Status:** Accepted
@@ -85,7 +85,7 @@ considered:
   Preserves the Rust-first vision but is ~weeks of work with validation risk,
   delaying a working product.
 - **C. Ship the full OpenCV backend (`stitcher_opencv.rs`) as default.** Works
-  fast but means shipping "OpenCV's stitcher with an AuraStitch UI" — the
+  fast but means shipping "OpenCV's stitcher with a Panobella UI" — the
   existing Rust BA/warp/seam/blend would go unused, defeating the project's
   purpose.
 - **D. Defer — build the harness first, decide later.**
@@ -95,7 +95,7 @@ considered:
 **Option A.** Add an OpenCV-backed `FeatureExtractor` implementation (real
 AKAZE/ORB/SIFT detection + descriptor matching) behind the existing `opencv`
 Cargo feature. Feed the resulting correspondences into `AlignmentPipeline`,
-which converts them to control points that drive AuraStitch's **own** Rust
+which converts them to control points that drive Panobella's **own** Rust
 bundle adjustment, warping, seam finding, and blending. The `FeatureExtractor`
 trait is the seam.
 
@@ -211,7 +211,7 @@ Measured on the canonical OpenCV `boat1-6.jpg` benchmark (downscaled to 768px):
 
 ### Build note
 
-- Requires the `opencv` feature (`cargo build -p aurastitch-cli --features
+- Requires the `opencv` feature (`cargo build -p panobella-cli --features
   opencv --release`) and OpenCV 4.x (`opencv@4` via Homebrew). The default
   (`mock`) feature build still uses the mock detectors for deterministic unit
   tests.
@@ -229,7 +229,7 @@ Measured on the canonical OpenCV `boat1-6.jpg` benchmark (downscaled to 768px):
 ADR-0001 noted a second structural problem beyond the mock detectors: the
 pipeline's observation builder (`compute_observations_graph`) returned empty
 tracks whenever a project had no manual control points, so the render/preview/
-export path never ran alignment. This forced a separate `aurastitch align` step
+export path never ran alignment. This forced a separate `panobella align` step
 and left the desktop preview non-functional on raw images.
 
 ### Decision
@@ -242,7 +242,7 @@ and left the desktop preview non-functional on raw images.
 2. Auto-alignment is gated on the `opencv` feature (mock grid detectors cannot
    match real photos, so under the default mock build it is a no-op and the
    existing warning fires). A new `opencv` feature was added to
-   `aurastitch-pipeline`, and the cli/tests `opencv` features now enable it --
+   `panobella-pipeline`, and the cli/tests `opencv` features now enable it --
    previously the `cfg(not(opencv))` no-op stub was silently selected even in
    opencv CLI builds because the feature was not propagated.
 3. **Auto-framing is deliberately NOT in the render path.** `align` computes
@@ -265,7 +265,7 @@ and left the desktop preview non-functional on raw images.
 - Follow-up (low priority): a one-shot `stitch` command or render-path
   auto-framing gated on a "was-auto-aligned" marker could give framed output
   from raw images in one step without breaking baselines.
-  *(Done: the one-shot `stitch` command exists — `aurastitch-cli stitch -i
+  *(Done: the one-shot `stitch` command exists — `panobella-cli stitch -i
   imgs... --out pano.png` = align + auto-frame + export.)*
 
 
@@ -330,10 +330,10 @@ per-image yaw/pitch/roll editing. Verified state: `ProjectImageV1` has **no**
 pose fields; solved poses live only in `camera_solution.poses`; when the
 solution's inputs fingerprint matches, the render path skips bundle
 adjustment and uses the stored poses verbatim
-(`aurastitch-pipeline/src/lib.rs:6821-6828`); the fingerprint hashes control
+(`panobella-pipeline/src/lib.rs:6821-6828`); the fingerprint hashes control
 points + image content hashes + viewpoint flags + lens groups + stereo +
 metadata placement — structurally never poses
-(`aurastitch-project/src/lib.rs:1381-1417`). Therefore adding pose fields to
+(`panobella-project/src/lib.rs:1381-1417`). Therefore adding pose fields to
 images would be **silently ignored** at render whenever a matching solution
 exists — the warm-cache-hides-regression hazard.
 
@@ -379,7 +379,7 @@ direction is closed-form — output-pixel→bearing for all 13 projections
 (`render/warp.rs:155-333`), bearing→source-pixel via radtan
 (`lens/model.rs:288-304`); the iterative `undistort_radtan` is never needed
 on this path. Only the Spherical case exists on GPU today
-(`aurastitch-gpu/src/shaders/warp_sample.wgsl`).
+(`panobella-gpu/src/shaders/warp_sample.wgsl`).
 
 ### Decision
 
@@ -406,7 +406,7 @@ independent approximation:
   CI parity oracle (golden math fixtures + frame fixtures per projection ×
   lens, SSIM-gated), and settle path.
 - WebGPU and GPU multiband porting are excluded; the native WGPU path
-  (`aurastitch-wgpu-preview`) remains a later option with the same math.
+  (`panobella-wgpu-preview`) remains a later option with the same math.
 
 ### Consequences
 
@@ -542,7 +542,7 @@ gauge-safe path.
 
 ### Decision
 
-Implemented the LM direction: `aurastitch-core/src/ba_lm.rs`
+Implemented the LM direction: `panobella-core/src/ba_lm.rs`
 (`joint_lm_polish`), invoked at the end of `solve_observations_tracks_v2`
 only when `self_calib ∈ {focal+dist, full}` AND the scene is not pure-focal
 (pure-focal keeps its exact closed-form path untouched). Formulation:
@@ -566,7 +566,7 @@ only when `self_calib ∈ {focal+dist, full}` AND the scene is not pure-focal
   by construction (fixed parameter order, sequential evaluation).
 - ADOPTION GATE (the load-bearing safety): the polish result replaces the
   alternation's state only when the real `objective_tracks_v2` AND the plain
-  mean reprojection error both improve. `AURASTITCH_DISABLE_LM_POLISH=1`
+  mean reprojection error both improve. `PANOBELLA_DISABLE_LM_POLISH=1`
   disables the pass for A/B measurement.
 
 ### Results (honest, both fixtures)
@@ -605,7 +605,7 @@ or the difference becomes the failure mode.
 
 ## ADR-0011 — Solver world frame is y-up: the engine-wide vertical-flip root cause, fixed at the pixel/bearing boundary (2026-10-08)
 
-**Context.** A side-by-side comparison with PTGui (3 real sets stitched through both UIs) found every AuraStitch panorama — app Create, `export`, and
+**Context.** A side-by-side comparison with PTGui (3 real sets stitched through both UIs) found every Panobella panorama — app Create, `export`, and
 the canonical `stitch` path — vertically mirrored (sky at the bottom, content
 v-flipped), while all internal metrics looked healthy and every dataset gate
 was green. The stored baselines carried the same flip (dark water band on
@@ -657,7 +657,7 @@ anyway. A repeat of the comparison on the same photos confirms that the orientat
 ## ADR-0012 — High-DR tonal handling: auto exposure-fusion, coverage-fit framing, and the measured anatomy of the "dark render" gap (2026-10-09)
 
 **Context.** The second comparison with PTGui (brava/malaga1/slovenia, real
-handheld phone-RAW sets, 16-bit TIF sources) reported AuraStitch renders
+handheld phone-RAW sets, 16-bit TIF sources) reported Panobella renders
 "running dark with a crushed-shadow tail": per-source exposure p5 down to
 −5.8 stops vs PTGui's +0.07…+0.11, and 16–31% of auto-framed canvases fully
 transparent. Exposure-fusion blending fixed most of it but was opt-in.
@@ -858,7 +858,7 @@ uncompressed Linear DNG, XMP embedded in JPEG only.
   scaling as tiff16; the desktop Create flow renders native rgb16 verbatim.
   16-bit outputs are never dithered (ADR-0014).
 - **DNG UniqueCameraModel** = first RAW input's normalized `"<make> <model>"`,
-  else the fixed default `"AuraStitch Linear DNG"` (byte-identical default;
+  else the fixed default `"Panobella Linear DNG"` (byte-identical default;
   ColorMatrix1 always present so color apps never see an unresolvable key).
 - **Partial-pano GPano** (no output-FOV data available): 2:1 canvas = full
   pano unchanged; aspect ≥2:1 → horizontally-full (FullPano=(w, ⌈w/2⌉), crop
@@ -928,7 +928,7 @@ Proven on synthetic captures only: no local photo carries tilt data.
 **Context.** The auto-match machinery (`lens_db.rs`, `camera_db.rs`) shipped
 empty; PTGui carries named fisheye/360-rig profiles recognized from EXIF and
 updated per release. Note: core has no lens-DB references — the shared
-implementation lives in `aurastitch-project` (invoked from CLI/Tauri
+implementation lives in `panobella-project` (invoked from CLI/Tauri
 commands), which is where the merge is wired.
 
 **Decision.**
@@ -1254,7 +1254,7 @@ stage; feature-gated code rotted invisibly.
   byte-identical everywhere (real-boat-fullres at its recorded 1.769px).
 - **The shipped desktop default is GPU-prefer** — the honest default
   requires the feature edge: `src-tauri` previously pulled
-  `aurastitch-pipeline` WITHOUT the `gpu` feature, so the warp stage was
+  `panobella-pipeline` WITHOUT the `gpu` feature, so the warp stage was
   compiled out of the shipped app and any preference silently rendered
   CPU. The app now ships the GPU stage on, resolves the preference through
   one point (`resolved_gpu_runtime() -> (enabled, device_id)`) with the
@@ -1276,7 +1276,7 @@ stage; feature-gated code rotted invisibly.
   macOS hosted runner — ubuntu ships libjxl 0.7 which cannot build
   `jxl-encode`) clippy-gates and tests the gpu/wgpu and jxl-encode
   surfaces; GPU execution tests self-skip without an adapter (contract in
-  aurastitch-gpu/src/lib.rs), so build+lint always gate and execution gates
+  panobella-gpu/src/lib.rs), so build+lint always gate and execution gates
   where an adapter exists; real-GPU parity remains the self-hosted
   gpu-parity workflow. The gate immediately caught real in-flight rot —
   it works.
@@ -1333,7 +1333,7 @@ of the hard kernels — which overturned three assumptions.
   score planes feed the GPU blender as extra weights (CPU-precomputed);
   out-of-core/disk-spill blending and the planar-mosaic path stay CPU
   (boundary noted).
-- **Per-pixel kernel library** (`aurastitch-gpu/src/render_kernels/`,
+- **Per-pixel kernel library** (`panobella-gpu/src/render_kernels/`,
   built as a tested library with wiring tickets; integration is the
   fast-follow): tonemap (full ToneMapOperator chain incl. ExposureOnly —
   measured ≤5e-7 vs f64 mirror), fill diffusion (Jacobi ping-pong, one
@@ -1454,7 +1454,7 @@ no SFU, no fma-contraction surface, adapter-independent by construction.
 Validation: exhaustive sweep **0 flips** (chunked 2^24, ~200 MB peak RSS)
 on both arms; every threshold of every phase swept ±8 ulp; sRGB branch
 ±4096 ulp; 1M randoms; NaN/±Inf/denormals. The sweep is repeatable via
-`cargo test -p aurastitch-core --features gpu --test gpu_encode_sweep --
+`cargo test -p panobella-core --features gpu --test gpu_encode_sweep --
 --ignored` (candidate for the self-hosted gpu-parity workflow).
 
 **Fused kernel.** One dispatch per crop window: tonemap (verbatim
@@ -1491,7 +1491,7 @@ and *lent* to the optimizer (`objective_tracks_v2_with_pairs`,
 `v1_refit_rotations_with_schema`); accepted steps are bit-identical (probe
 dumps identical f64 bit patterns; objective bit-pinned), ~10-11% faster on
 the reference fixture in DEBUG. Template saves and tile-store meta.json
-writes are atomic (temp + fsync + rename; aurastitch-storage implements
+writes are atomic (temp + fsync + rename; panobella-storage implements
 its own atomic helper — project→storage layering forbids reuse, semantics
 mirrored). QTVR's trailing unwrap replaced with explicit errors (happy
 path byte-identical).
@@ -1552,7 +1552,7 @@ full-360 render coverage 98.45% up to the rig's geometric blind band.
 ## ADR-0033 — Hygiene batch: the atomic-replace cargo cult, a deghost panic guard, and the forbid sweep (2026-10-16)
 
 - **`std::fs::rename` replaces existing files on Windows** (MoveFileExW +
-  MOVEFILE_REPLACE_EXISTING). The aurastitch-cache remove-then-rename
+  MOVEFILE_REPLACE_EXISTING). The panobella-cache remove-then-rename
   fallback built on "Windows can't replace" was cargo-cult — and worse, it
   was not Windows-gated: it fired on any rename error anywhere and could
   delete the destination then fail the second rename (a non-atomic
@@ -1568,9 +1568,9 @@ full-360 render coverage 98.45% up to the rig's geometric blind band.
   canonical skip state (all-zero maps + `u16::MAX` preferred) regardless
   of the minimum; the guard floors the cull check at 1 view. The GPU
   runner's Err-reject at the same boundary remains a strict contract.
-- **`forbid(unsafe_code)`**: added to aurastitch-diagnostics,
-  aurastitch-metrics, aurastitch-storage (all suites green).
-  aurastitch-tests is infeasible crate-wide (the big-pano harness's RSS/
+- **`forbid(unsafe_code)`**: added to panobella-diagnostics,
+  panobella-metrics, panobella-storage (all suites green).
+  panobella-tests is infeasible crate-wide (the big-pano harness's RSS/
   disk preflight needs libc FFI with no std surface) — recorded rather
   than forced.
 
@@ -1665,9 +1665,9 @@ option". Reasons for the retirement (2026-10-18):
 
 Remove the optional `opencv` feature entirely:
 
-- Cargo: the `opencv` feature + optional dependency in `aurastitch-core`
+- Cargo: the `opencv` feature + optional dependency in `panobella-core`
   and every forwarding feature (cli/pipeline/diagnostics/tests/tauri); the
-  workspace dep entry; `aurastitch-opencv-probe` deleted.
+  workspace dep entry; `panobella-opencv-probe` deleted.
 - Source: `stitcher_opencv.rs` deleted; `Error::OpenCv` removed;
   `stitch_images` dispatches to the mock backend unconditionally;
   `features.rs` loses the `detect_opencv` branch (the `FeatureDetector`
@@ -1729,12 +1729,12 @@ surface at all.
 
 ### Decision
 
-`aurastitch-core`'s `render_quality_to_output_inner` takes an optional
+`panobella-core`'s `render_quality_to_output_inner` takes an optional
 `tile_progress: Option<&mut dyn FnMut(usize, usize)>` (tiles completed,
 tiles scheduled) and reports between chunk iterations; the
 `*_with_diagnostics` / `*_filtered_with_diagnostics` /
 `*_ordered_tiles_with_cancel_and_diagnostics` entry points gained the
-trailing parameter (all callers are in-repo). `aurastitch-pipeline` maps
+trailing parameter (all callers are in-repo). `panobella-pipeline` maps
 the fraction onto the existing stage id's band —
 `p = (stage_base + frac) / total_stages` for `render_final`
 (`run_final_render_stages`) and `render_preview` (`compute_preview_render`)
@@ -1774,7 +1774,7 @@ without ever consulting the unsaved-changes guard.
 
 ### Decision
 
-`crates/aurastitch-tauri/src-tauri/src/macos_terminate.rs` adds
+`crates/panobella-tauri/src-tauri/src/macos_terminate.rs` adds
 `applicationShouldTerminate:` to the existing Tao delegate class at runtime
 (objc2 0.6, `class_addMethod`, installed right after builder construction before
 the event loop runs). The IMP **always declines** AppKit's termination
@@ -1800,7 +1800,7 @@ idempotence, missing-class reporting, and the no-app-handle IMP fallback
 
 ### Consequences
 
-- Verified natively (dev bundle, isolated `AURASTITCH_CONFIG_DIR`, quit driven by
+- Verified natively (dev bundle, isolated `PANOBELLA_CONFIG_DIR`, quit driven by
   the real AppleEvent — the same `terminate:` entry the Dock Quit uses):
   dirty project + quit → guard blocks, dialog shows; Cancel preserves the dirty
   project; repeated quit re-prompts (no stacked dialogs); confirm exits cleanly;
@@ -1836,7 +1836,7 @@ can.
 ### Decision
 
 A per-lens valid domain, documented in the module-level notes of
-`crates/aurastitch-core/src/lens/model.rs` and mirrored verbatim on every
+`crates/panobella-core/src/lens/model.rs` and mirrored verbatim on every
 surface (the guard contract comment travels with each copy):
 
 1. **Radial invertibility:** the two radial Jacobian factors must stay
@@ -2093,7 +2093,7 @@ unless it loses more than `COMPACT_PERSPECTIVE_COVERAGE_SLACK` (0.05) of the
 spherical coverage. Wider sets keep the old rule: rectilinear only for a
 measurable coverage gain, then cylindrical. (2) The workspace serde_json
 dependency enables `float_roundtrip`, so f64 values survive a JSON round
-trip bit-exactly; `aurastitch-project` pins this with
+trip bit-exactly; `panobella-project` pins this with
 `camera_solution_inputs_hash_survives_a_json_round_trip`.
 
 **Measured** (scorecard rerun 2026-12-07, all 17 established projects
@@ -2617,7 +2617,7 @@ from the benchmark (battery) and were not re-timed.
   New hard-capture dataset `real-multirow-handheld` (Slovenia, 14 developed
   1024 px frames). It gates a 70-pair floor (37 verified pairs before, 89
   now) at 1.58 px, in the every-push and weekly CI jobs.
-- A warm `.aurastitch-cache` in the quality-lab artifacts dir served the old
+- A warm `.panobella-cache` in the quality-lab artifacts dir served the old
   BA during baseline regeneration. The `ba:lm-v4` bump invalidates such
   entries, and the baselines above were regenerated cold.
 - Measured NO-GOs: sRGB-encoded detection luma
@@ -3051,3 +3051,26 @@ same picture). A wider blend: it also mixes what does not line up.
 planes, the gradient blend and capture passes with highlight offsets of their
 own (ADR-0046). Clouds that moved between the shots still show a soft border.
 Layer exports are not evened out.
+
+## ADR-0066 — The project is called Panobella (2026-12-28)
+
+**Context.** The project was called AuraStitch until 2026-12-28. The name is too
+close to AutoStitch, a well-known panorama stitcher. Nothing had been released.
+
+**Decision.** Everything is renamed to Panobella: crates, programs, packages,
+bundle identifier, settings folder, environment variables and file endings.
+
+Still read, so the owner's earlier work opens:
+
+- project files `.aurastitch.json`, `.aurastitch` and `.aurastitch-project`, and
+  batch lists `.aurastitch-batch`; saving keeps a file's own name;
+- preferences, `lens_db.json` and `camera_sensor_db.json` from the old settings
+  folder `dev.aurastitch.AuraStitch`, copied by the first program that needs the
+  settings folder while the new one does not exist; the old folder stays;
+- the theme in the frontend's storage under `aurastitch.theme`;
+- cache folders whose marker names `aurastitch`.
+
+Kept under the old name, because they are stored values: the batch job and group
+keys, the schema identifiers of crash records, deep-zoom manifests, the corpus
+manifest and local benchmark files, and the lens profile source `aura_exchange`.
+The camera solution's inputs hash and the content hashes never held the name.

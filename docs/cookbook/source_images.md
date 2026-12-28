@@ -18,4 +18,4 @@ In Advanced mode, you can configure rigs and stereo parameters. In Simple mode, 
 
 ## Metadata placement
 
-If your images contain heading/pitch/roll or GPS, AuraStitch can use those as an initial placement prior to optimization.
+If your images contain heading/pitch/roll or GPS, Panobella can use those as an initial placement prior to optimization.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Align-vs-align benchmark: AuraStitch `align` against PTGui "Align Images".
+"""Align-vs-align benchmark: Panobella `align` against PTGui "Align Images".
 
 PTGui 12.27 (standard licence) has no headless alignment, so its side is driven
 in the GUI. `align_bench_watch.swift` samples the PTGui process while it runs.
@@ -34,7 +34,7 @@ def load(path):
 def setup(bench, scorecard, cases):
     out = {}
     for case in cases:
-        project = load(f"{scorecard}/{case}/project.aurastitch.json")
+        project = load(f"{scorecard}/{case}/project.panobella.json")
         originals = [os.path.normpath(os.path.join(scorecard, case, i["image"]["path"]))
                      for i in project["images"] if i.get("enabled", True)]
         src = f"{bench}/{case}/src"

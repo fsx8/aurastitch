@@ -10,7 +10,7 @@ import tempfile
 import time
 
 helper = Path(__file__).with_name('benchmark.py')
-with tempfile.TemporaryDirectory(prefix='aurastitch-benchmark-check-') as tmp:
+with tempfile.TemporaryDirectory(prefix='panobella-benchmark-check-') as tmp:
     root = Path(tmp)
     # Output encodes whether this pair's cache was already populated.
     work = ('import pathlib,sys; c=pathlib.Path(sys.argv[1])/"marker"; '

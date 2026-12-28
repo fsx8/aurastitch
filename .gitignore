@@ -7,11 +7,11 @@ node_modules/
 *.log
 
 # Tauri
-crates/aurastitch-tauri/src-tauri/target/
-crates/aurastitch-tauri/src-tauri/gen/
+crates/panobella-tauri/src-tauri/target/
+crates/panobella-tauri/src-tauri/gen/
 
 # Runtime caches and local output dirs
-.aurastitch-cache/
+.panobella-cache/
 out/
 
 # Personal AI-tooling lockfile (untracked)
@@ -27,6 +27,6 @@ out/
 __pycache__/
 
 # Test photos downloaded by `fetch-photos` (see photos.json next to them)
-/crates/aurastitch-tests/datasets/real-library/*.jpg
-/crates/aurastitch-tests/datasets/real-lookout/*.jpg
+/crates/panobella-tests/datasets/real-library/*.jpg
+/crates/panobella-tests/datasets/real-lookout/*.jpg
 *.part

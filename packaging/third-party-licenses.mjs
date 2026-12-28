@@ -11,8 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const ui = path.join(root, "crates/aurastitch-tauri");
-const shipped = ["aurastitch-tauri", "aurastitch-cli"];
+const ui = path.join(root, "crates/panobella-tauri");
+const shipped = ["panobella-tauri", "panobella-cli"];
 
 const run = (command, args, cwd) =>
   execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 1 << 28 });

@@ -1,0 +1,25 @@
+[package]
+name = "panobella-cabi"
+publish = false
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "panobella_cabi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+anyhow.workspace = true
+libc.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+panobella-sdk = { path = "../panobella-sdk" }
+panobella-engine = { path = "../panobella-engine" }
+panobella-project = { path = "../panobella-project" }
+panobella-core = { path = "../panobella-core" }
+
+[dev-dependencies]
+tempfile = "3"

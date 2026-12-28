@@ -6,7 +6,7 @@ to `docs/` or `DECISIONS.md` and the brief is deleted.
 
 - [`MAIN_WINDOW.md`](MAIN_WINDOW.md): one main window built around the panorama,
   in place of the panels and the separate Panorama Editor.
-- [`CORE_SPLIT.md`](CORE_SPLIT.md): split `aurastitch-core` into smaller
+- [`CORE_SPLIT.md`](CORE_SPLIT.md): split `panobella-core` into smaller
   crates.
 - [`GRADIENT_SEAM.md`](GRADIENT_SEAM.md): finish the gradient-domain seam
   blend (`photometric.blend = "gradient"`).

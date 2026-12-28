@@ -1,13 +1,18 @@
 <!-- APP WINDOW: a picture or a short clip of the app goes here, above the title,
      once the new main window exists. The stitch graphic then stays further down. -->
 
-# AuraStitch
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/panobella-wordmark-on-dark.svg">
+    <img src="docs/images/panobella-wordmark.svg" alt="Panobella" width="441">
+  </picture>
+</h1>
 
-AuraStitch is a panorama stitcher with a desktop app and a command line tool,
+Panobella is a panorama stitcher with a desktop app and a command line tool,
 written in Rust. You give it overlapping photos. It lines them up, evens out the
 exposure and blends them into one picture.
 
-[![CI](https://github.com/fsx8/aurastitch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fsx8/aurastitch/actions/workflows/ci.yml)
+[![CI](https://github.com/fsx8/panobella/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fsx8/panobella/actions/workflows/ci.yml)
 [![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 
 ![Four overlapping photos of a field with a tree, and below them the panorama made from them](docs/images/stitch.webp)
@@ -48,13 +53,13 @@ Known problems and plans are in the [list of open work](improvement_backlog.md).
 <!-- HOMEBREW: uncomment with the first release (docs/release/RELEASING.md).
 
 On a Mac with Apple silicon and macOS 13 or newer you can use
-[Homebrew](https://brew.sh). AuraStitch is not notarized: Apple has not checked it.
+[Homebrew](https://brew.sh). Panobella is not notarized: Apple has not checked it.
 The Homebrew package removes the download mark from the app, so macOS does not check
 it either and opens it without a warning. You have to trust this project instead.
 
 ```bash
-brew install --cask fsx8/tap/aurastitch   # the desktop app
-brew install fsx8/tap/aurastitch-cli      # the command line tool
+brew install --cask fsx8/tap/panobella   # the desktop app
+brew install fsx8/tap/panobella-cli      # the command line tool
 ```
 
 `brew upgrade` installs new versions. The
@@ -69,22 +74,22 @@ compiler; the app also needs [Node](https://nodejs.org) 26 and
 compiler. For Linux packages see [developer setup](docs/dev.md#linux).
 
 ```bash
-git clone https://github.com/fsx8/aurastitch.git
-cd aurastitch
+git clone https://github.com/fsx8/panobella.git
+cd panobella
 ```
 
 For the command line tool:
 
 ```bash
-cargo build -p aurastitch-cli --release
+cargo build -p panobella-cli --release
 ```
 
-The program is then `target/release/aurastitch-cli`.
+The program is then `target/release/panobella-cli`.
 
 For the desktop app:
 
 ```bash
-cd crates/aurastitch-tauri
+cd crates/panobella-tauri
 pnpm install
 pnpm tauri dev
 ```
@@ -100,15 +105,15 @@ the panorama.
 For the command line, the repository contains six small photos to try:
 
 ```bash
-./target/release/aurastitch-cli stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out boat.png
+./target/release/panobella-cli stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out boat.png
 ```
 
 This writes a panorama of a river with drifting ice, and a project file next to it
-(`boat.aurastitch.json`). The edges are uneven because the photos end there; crop them
+(`boat.panobella.json`). The edges are uneven because the photos end there; crop them
 in the app or in a photo editor. With your own photos:
 
 ```bash
-./target/release/aurastitch-cli stitch -i ~/Pictures/valley/*.jpg --out valley.jpg
+./target/release/panobella-cli stitch -i ~/Pictures/valley/*.jpg --out valley.jpg
 ```
 
 It works best when neighbouring photos overlap by about a third, exposure and focus
@@ -141,7 +146,7 @@ picture shows up.
 - [All documentation](docs/README.md)
 - [Command line guide](docs/cli.md)
 - [Cookbook for the desktop app](docs/cookbook/README.md)
-- [Questions, bugs and bad stitches](https://github.com/fsx8/aurastitch/issues/new/choose)
+- [Questions, bugs and bad stitches](https://github.com/fsx8/panobella/issues/new/choose)
 - [Reporting a security problem](SECURITY.md)
 
 ## Contribute
@@ -152,12 +157,12 @@ request needs.
 
 ## Licence
 
-AuraStitch is free software under the
+Panobella is free software under the
 [GNU Affero General Public License, version 3 or later](LICENSE). If you change it
 and let others use it over a network, you have to offer them your source code.
 Third-party data and its terms are listed in the
 [third-party notices](docs/reference/third_party_notices.md).
 
-AuraStitch is an independent project, not connected to the makers of PTGui,
+Panobella is an independent project, not connected to the makers of PTGui,
 Hugin or Lightroom; their names appear only to describe file formats and
 comparisons.

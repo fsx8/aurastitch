@@ -11,7 +11,7 @@ Diagnostics keeps validation, compatibility, and exportable troubleshooting deta
 
 ## Validation Reports
 
-- Open `aurastitch-cli validate` JSON reports.
+- Open `panobella-cli validate` JSON reports.
 - Filter and group warnings/errors by category.
 - Copy individual paths/issues and review suggested next steps inline.
 

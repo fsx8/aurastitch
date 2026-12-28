@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Minimal headless build for AuraStitch (engine + CLI).
+# Minimal headless build for Panobella (engine + CLI).
 #
 # Notes:
 # - Builds the default features (no GPU) for portability.
@@ -18,7 +18,7 @@ RUN apt-get update \
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates ./crates
 
-RUN cargo build --release -p aurastitch-cli -p aurastitch-engine
+RUN cargo build --release -p panobella-cli -p panobella-engine
 
 FROM debian:bookworm-slim AS runtime
 WORKDIR /work
@@ -27,7 +27,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /work/target/release/aurastitch-cli /usr/local/bin/aurastitch-cli
-COPY --from=builder /work/target/release/aurastitch-engine /usr/local/bin/aurastitch-engine
+COPY --from=builder /work/target/release/panobella-cli /usr/local/bin/panobella-cli
+COPY --from=builder /work/target/release/panobella-engine /usr/local/bin/panobella-engine
 
-ENTRYPOINT ["aurastitch-cli"]
+ENTRYPOINT ["panobella-cli"]

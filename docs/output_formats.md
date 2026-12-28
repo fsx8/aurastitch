@@ -1,6 +1,6 @@
 # Output Formats
 
-AuraStitch supports a small, production-focused output matrix. The CLI
+Panobella supports a small, production-focused output matrix. The CLI
 `--output-format` / SDK / batch surfaces enumerate:
 `png|png16|jpg|tiff16|tiff16f|tiff32f|exr|dng|jxl|jxl16|jp2|psd|psd16|psb|psb16`.
 
@@ -47,7 +47,7 @@ Notes:
 Compatibility notes:
 
 - `tiff16` / `tiff16f` / `tiff32f`: best fit for general raster editors and lossless interchange.
-- `dng`: intended for AuraStitch round-trip and linear HDR interchange; it is intentionally minimal, not a full camera-raw DNG.
+- `dng`: intended for Panobella round-trip and linear HDR interchange; it is intentionally minimal, not a full camera-raw DNG.
 - `dng`: writes deterministic identification and linear-color tags (`DNGVersion`, `UniqueCameraModel`, `CalibrationIlluminant1`, `ColorMatrix1`, `AsShotNeutral`) for safer interchange, but it remains a linear HDR container rather than a camera-raw DNG. The 13.4-style f16 `BaselineExposure` auto policy applies on f16 DNGs.
 - `exr`: preferred for very large HDR outputs and compositor/VFX pipelines.
 
@@ -72,7 +72,7 @@ png/png16 XMP arms.
 ## Source camera EXIF
 
 Outputs carry the source camera's EXIF, taken from the first
-source image with EXIF (`export/exif.rs`, `aurastitch_engine::embed_output_exif`):
+source image with EXIF (`export/exif.rs`, `panobella_engine::embed_output_exif`):
 IFD0 `Make`, `Model`, `Software`, resolution (`metadata.resolution_ppi`,
 default 300 ppi); an EXIF IFD with `FNumber`, ISO, `ExifVersion` 0230,
 `DateTimeOriginal`/`DateTimeDigitized` (+ `OffsetTimeOriginal` when known);
@@ -92,14 +92,14 @@ date/time/satellites (the project stores only a position).
 
 ## Layered Workflows
 
-Primary layered deliverable is folder-based layers via `aurastitch-cli export-layers`:
+Primary layered deliverable is folder-based layers via `panobella-cli export-layers`:
 
 - per-input warped layers (RGB + alpha)
 - optional patch layers
 - `manifest.json` describing render/editor settings and deterministic pixel hashes (for round-trip)
 - optional `masks/` folder with copied user masks (listed in the manifest)
 
-Round-trip reimport is supported via `aurastitch-cli layers-reimport`:
+Round-trip reimport is supported via `panobella-cli layers-reimport`:
 
 - detects modified layer assets using the manifest pixel hashes
 - ingests edited layers as non-destructive patches (`PatchSource::ExternalLayer`)
@@ -112,16 +112,16 @@ Round-trip reimport is supported via `aurastitch-cli layers-reimport`:
   2 GB; use PSB above that.
 - `export-layers --layered-psd psd|psb` adds a layered document to the exported
   folder: one layer per photo, then patches and blend planes.
-- A script can also assemble the exported folder in Photoshop: generate it with `aurastitch-cli layers-bridge-photoshop`, then run it inside Photoshop.
+- A script can also assemble the exported folder in Photoshop: generate it with `panobella-cli layers-bridge-photoshop`, then run it inside Photoshop.
 
 Compatibility notes:
 
 - Best supported bridge target today is `export-layers --format png --layers-mode rgba` (embedded alpha).
-- Separate alpha files (`--layers-mode rgb+alpha`) can be round-tripped back into AuraStitch via `layers-reimport`.
+- Separate alpha files (`--layers-mode rgb+alpha`) can be round-tripped back into Panobella via `layers-reimport`.
 
 ## Stereo Panoramas
 
-When `project.stereo.enabled=true`, `aurastitch-cli export` supports three stereoscopic packaging layouts:
+When `project.stereo.enabled=true`, `panobella-cli export` supports three stereoscopic packaging layouts:
 
 - `separate` (default): write `<stem>_L.<ext>` and `<stem>_R.<ext>`.
 - `sbs`: side-by-side combined image written to `--out` (left eye on the left, right eye on the right).
@@ -134,16 +134,16 @@ Determinism:
 
 Viewer support:
 
-- `aurastitch-cli export-web` (viewer bundle) exports a mono `assets/panorama.jpg` plus stereo per-eye assets
+- `panobella-cli export-web` (viewer bundle) exports a mono `assets/panorama.jpg` plus stereo per-eye assets
   (`assets/panorama_L.jpg` / `assets/panorama_R.jpg`) and includes a `stereo` block in `config.json`.
-- `aurastitch-wgpu-preview preview` can open `stereo_export.json`, separate L/R files, or combined SBS/OU.
+- `panobella-wgpu-preview preview` can open `stereo_export.json`, separate L/R files, or combined SBS/OU.
   In `--layout auto`, it also detects combined exports from a neighboring `stereo_export.json` or common filename hints such as `_sbs` / `_ou`.
 
 Compatibility matrix (expected consumers):
 
 - Release-scoped compatibility details: `docs/compatibility/compatibility_matrix.md`
 
-- `separate`: AuraStitch viewers and tooling that accepts a left/right pair.
+- `separate`: Panobella viewers and tooling that accepts a left/right pair.
 - `sbs`: common VR players and platforms that accept "Side-by-side" equirectangular stereo.
 - `ou`: common VR players and platforms that accept "Over-under" (top/bottom) equirectangular stereo.
 
@@ -154,18 +154,18 @@ Known limitations:
 
 ## Metadata Repair / Injection
 
-AuraStitch can repair metadata on already-rendered JPEG and TIFF outputs without re-stitching:
+Panobella can repair metadata on already-rendered JPEG and TIFF outputs without re-stitching:
 
-- `aurastitch-cli output-metadata inject` writes Photo Sphere / GPano XMP into an existing file.
-- `aurastitch-cli output-metadata repair` fixes heading, GPS, and orientation tags on one file.
-- `aurastitch-cli output-metadata batch-repair` applies the same repair plan to a folder and verifies the read-back.
-- `aurastitch-cli output-metadata verify` prints the supported metadata subset as JSON.
+- `panobella-cli output-metadata inject` writes Photo Sphere / GPano XMP into an existing file.
+- `panobella-cli output-metadata repair` fixes heading, GPS, and orientation tags on one file.
+- `panobella-cli output-metadata batch-repair` applies the same repair plan to a folder and verifies the read-back.
+- `panobella-cli output-metadata verify` prints the supported metadata subset as JSON.
 
 Compatibility / viewer expectations:
 
 - External 360 viewers typically recognize Photo Sphere metadata only when `GPano:ProjectionType=equirectangular` and the full/cropped pano dimensions match the actual image size.
-- AuraStitch's bundled web viewer uses `metadata.heading_deg` as the default yaw when no explicit scene initial view is present, and it can fall back to embedded JPEG/TIFF XMP heading metadata when scene JSON metadata is absent.
-- Metadata repair only updates AuraStitch's supported subset (GPS, heading, pitch, roll, and core GPano tags); unrelated JPEG/TIFF metadata is preserved.
+- Panobella's bundled web viewer uses `metadata.heading_deg` as the default yaw when no explicit scene initial view is present, and it can fall back to embedded JPEG/TIFF XMP heading metadata when scene JSON metadata is absent.
+- Metadata repair only updates Panobella's supported subset (GPS, heading, pitch, roll, and core GPano tags); unrelated JPEG/TIFF metadata is preserved.
 - Repeated metadata repairs create numbered sibling backups (`.bak`, `.bak.1`, ...) instead of overwriting the first rollback copy.
 
 ## Standalone Viewer App
@@ -173,7 +173,7 @@ Compatibility / viewer expectations:
 Supported standalone viewer inputs:
 
 - Local equirect panorama rasters: `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.png`.
-- AuraStitch viewer bundle folders that contain `tour.json` or `config.json`.
+- Panobella viewer bundle folders that contain `tour.json` or `config.json`.
 - Direct viewer/deep-zoom manifest JSON paths, including `tour.json`, `config.json`, `manifest.json`, and schema-compatible `*.json` viewer manifests.
 
 Viewer behavior and limitations:
@@ -185,11 +185,11 @@ Viewer behavior and limitations:
 
 ## Legacy QTVR `.mov`
 
-AuraStitch can optionally write a legacy QuickTime `.mov` intended for QTVR-era workflows.
+Panobella can optionally write a legacy QuickTime `.mov` intended for QTVR-era workflows.
 
 - The current implementation is a strict, deterministic subset: a single JPEG sample in a QuickTime movie container.
 - Preferred modern output is still `equirect.jpg` (Photo Sphere / GPano XMP); treat QTVR as compatibility-only.
 - Desktop UI: Advanced Create can also write legacy `.qtvr.mov` / `.equirect.jpg` sidecars when the current output is spherical 2:1.
 - CLI:
-  - `aurastitch-cli export360 --qtvr ...` writes `qtvr.mov` alongside `equirect.jpg`.
-  - `aurastitch-cli qtvr-convert --input in.mov --out-dir out --mode equirect|cubemap|both` converts/extracts deterministically.
+  - `panobella-cli export360 --qtvr ...` writes `qtvr.mov` alongside `equirect.jpg`.
+  - `panobella-cli qtvr-convert --input in.mov --out-dir out --mode equirect|cubemap|both` converts/extracts deterministically.

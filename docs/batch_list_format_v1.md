@@ -1,6 +1,6 @@
 # Batch List Format v1
 
-AuraStitch batch lists are stored as JSON files (commonly `batch_state.json`, `*.aurastitch-batch`, or `*.batch.json`).
+Panobella batch lists are stored as JSON files (commonly `batch_state.json`, `*.panobella-batch`, or `*.batch.json`).
 
 ## Top-level
 
@@ -41,7 +41,7 @@ Each entry in `jobs` is a `JobState`:
   job finishes successfully, the shared batch engines (`run_batch` /
   `run_batch_workers`) delete the job's generated project file — best-effort;
   deletion failures and refusals are warnings and never retroactively fail
-  the `Done` job. Provenance policy (`aurastitch-paths`): only project files
+  the `Done` job. Provenance policy (`panobella-paths`): only project files
   inside the job's own `output_dir` (the batch-managed folder where the
   wizard generate step and `batch scan`/`batch watch` write
   `<job>/project.json`) are eligible; the file is deleted through the
@@ -52,7 +52,7 @@ Each entry in `jobs` is a `JobState`:
 
 ## Runner alignment-only mode
 
-The runner supports an `--align-only` mode (CLI `aurastitch-batch`): instead
+The runner supports an `--align-only` mode (CLI `panobella-batch`): instead
 of rendering, it reuses the alignment artifacts + camera-solution build and
 writes `<stem>.aligned.project.json` next to each project, leaving inputs
 untouched. Jobs honor the same queue/locking/resume machinery.
@@ -102,11 +102,11 @@ against new jobs. The file format version stays `1`.
 
 Batch list writes are atomic via a sibling temp file (`<state>.tmp`) and a rolling backup (`<state>.bak`) when overwriting an existing file.
 
-On load, AuraStitch recovers from newer valid snapshots after interrupted saves:
+On load, Panobella recovers from newer valid snapshots after interrupted saves:
 
 - if `<state>.tmp` is newer than the primary file and parses cleanly, it is preferred over the primary file,
 - otherwise the primary file is used when valid,
-- if the primary file is invalid, AuraStitch attempts recovery from:
+- if the primary file is invalid, Panobella attempts recovery from:
 
 1. `<state>.tmp`
 2. `<state>.bak`
@@ -123,11 +123,11 @@ UI/CLI surfaces a recovery note when a temp/backup snapshot was used.
 
 Batch list files are recognized by:
 
-- filename suffix: `*.aurastitch-batch` or `*.batch.json`
+- filename suffix: `*.panobella-batch` or `*.batch.json`
 - JSON sniffing (when the extension is `.json`)
 
 Platform notes:
 
 - Windows: file paths may include drive letters; identity canonicalization lower-cases the drive (`C:` -> `c:`).
 - macOS/Linux: paths are treated case-sensitive for identity; keep consistent casing when sharing batch lists.
-- When multiple batch lists are dropped together, AuraStitch loads each valid queue and reports invalid lists without discarding the valid ones.
+- When multiple batch lists are dropped together, Panobella loads each valid queue and reports invalid lists without discarding the valid ones.

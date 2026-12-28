@@ -11,7 +11,7 @@ equirectangular master, without its resampling blur.
 
 Frames are written as 16-bit RGB TIFFs carrying EXIF (focal length, 35 mm
 equivalent, focal-plane resolution = 36x24 mm sensor, exposure time,
-f-number, ISO), so Lightroom, PTGui, Hugin and AuraStitch all accept them.
+f-number, ISO), so Lightroom, PTGui, Hugin and Panobella all accept them.
 
 Probe sets (each a folder of NFRAMES frames):
   control    plain scene, equal exposure
@@ -408,7 +408,7 @@ def generate(args):
             'yaws_deg': yaws, 'overlap_frac': args.overlap, 'overlap_px_center_row': ov_px,
             'baseline_m_parallax': 0.06, 'a_amp': args.a_amp, 'a_bands': a_bands(H),
             'b_objects': b_objects(W, H, ov_px), 'room_half_m': ROOM, 'poles_xz_m': POLES, 'sets': {}}
-    base_exif = {'make': 'AuraStitchProbe', 'model': 'SynthCam 36x24', 'width': W, 'focal_mm': focal_mm,
+    base_exif = {'make': 'PanobellaProbe', 'model': 'SynthCam 36x24', 'width': W, 'focal_mm': focal_mm,
                  'fnumber': 8.0, 'iso': 100, 'exposure_time': 1 / 125}
 
     def frames(name, poles=False, baseline=0.0):

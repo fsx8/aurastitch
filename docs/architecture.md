@@ -33,9 +33,9 @@ flowchart LR
    photos into place and `blend/` joins them.
 7. **Write.** `export/` writes the file with its colour profile and metadata.
 
-All of these folders are in `crates/aurastitch-core/src/`.
+All of these folders are in `crates/panobella-core/src/`.
 
-Steps 4 to 7 run through `crates/aurastitch-pipeline`, which stores the result of
+Steps 4 to 7 run through `crates/panobella-pipeline`, which stores the result of
 each stage and only repeats the ones whose input changed. The command line tool,
 the desktop app and the batch runner all use this pipeline.
 
@@ -53,71 +53,71 @@ ADR-0001 to ADR-0005 before you work on alignment.
 
 | You want to change | Start in |
 | --- | --- |
-| Matching and solving | `crates/aurastitch-core/src/alignment/`, `ba/` |
-| Seams, ghosts | `crates/aurastitch-core/src/seam/`, `deghost/` |
-| Exposure, white balance, vignetting | `crates/aurastitch-core/src/photometric/` |
-| Blending | `crates/aurastitch-core/src/blend/` |
-| File formats | `crates/aurastitch-core/src/export/`, `input.rs`, `raw/` |
-| A project setting | `crates/aurastitch-project/src/`, and its cache key in `crates/aurastitch-pipeline/src/cache_keys.rs` |
-| A command or an option | `crates/aurastitch-cli/src/args/` and the `*_cmd.rs` file of the command |
-| The interface | `crates/aurastitch-tauri/src/` |
-| What the interface calls | `crates/aurastitch-tauri/src-tauri/src/commands/` |
-| A translation | `crates/aurastitch-tauri/src/i18n/locales/`, see `LOCALIZATION.md` in the app folder |
-| Test pictures | `crates/aurastitch-tests/` |
+| Matching and solving | `crates/panobella-core/src/alignment/`, `ba/` |
+| Seams, ghosts | `crates/panobella-core/src/seam/`, `deghost/` |
+| Exposure, white balance, vignetting | `crates/panobella-core/src/photometric/` |
+| Blending | `crates/panobella-core/src/blend/` |
+| File formats | `crates/panobella-core/src/export/`, `input.rs`, `raw/` |
+| A project setting | `crates/panobella-project/src/`, and its cache key in `crates/panobella-pipeline/src/cache_keys.rs` |
+| A command or an option | `crates/panobella-cli/src/args/` and the `*_cmd.rs` file of the command |
+| The interface | `crates/panobella-tauri/src/` |
+| What the interface calls | `crates/panobella-tauri/src-tauri/src/commands/` |
+| A translation | `crates/panobella-tauri/src/i18n/locales/`, see `LOCALIZATION.md` in the app folder |
+| Test pictures | `crates/panobella-tests/` |
 
 ## Crates
 
 Core stitching:
 
-- `crates/aurastitch-core`: stitching engine (alignment, bundle adjustment, warp, seam,
+- `crates/panobella-core`: stitching engine (alignment, bundle adjustment, warp, seam,
   blend, photometric, HDR, color, export) — CPU reference path with an optional `gpu`
   (WGPU compute acceleration) feature. Also hosts the
-  `aurastitch-ba-proto` example binary (external bundle-adjuster protocol).
-- `crates/aurastitch-gpu`: WGPU compute kernels (acceleration only; CPU remains
+  `panobella-ba-proto` example binary (external bundle-adjuster protocol).
+- `crates/panobella-gpu`: WGPU compute kernels (acceleration only; CPU remains
   reference): warp (pinhole + equidistant fisheye), multiband blend, fill/tonemap/
   dither pixel stages, fused sRGB encode, and the measured-not-wired `deghost_bias`
   library — each quality-render stage carries per-stage telemetry + CPU fallback.
-- `crates/aurastitch-wgpu-plugin`, `crates/aurastitch-wgpu-preview`: GPU preview utilities.
+- `crates/panobella-wgpu-plugin`, `crates/panobella-wgpu-preview`: GPU preview utilities.
 
 Projects, interop, data:
 
-- `crates/aurastitch-project`: project schema + migrations, lens/camera databases,
+- `crates/panobella-project`: project schema + migrations, lens/camera databases,
   templates, review/support bundles, managed config.
-- `crates/aurastitch-roundtrip`: layered round-trip manifests + Photoshop bridge.
-- `crates/aurastitch-paths`: type-level path-provenance policy shared across
+- `crates/panobella-roundtrip`: layered round-trip manifests + Photoshop bridge.
+- `crates/panobella-paths`: type-level path-provenance policy shared across
   crates (`ProvenancePath<P>` + `AutoDeletableMarker`); used by cache/pipeline
   and the Tauri IPC intake.
-- `crates/aurastitch-storage`: disk-backed tile/scratch primitives (out-of-core):
+- `crates/panobella-storage`: disk-backed tile/scratch primitives (out-of-core):
   tile stores, `scratch` file pool, `vchunk` virtual chunk descriptors.
-- `crates/aurastitch-cache`: on-disk cache store + stats/pruning.
+- `crates/panobella-cache`: on-disk cache store + stats/pruning.
 
 Orchestration and entrypoints:
 
-- `crates/aurastitch-pipeline`: cached preview + final render orchestration
+- `crates/panobella-pipeline`: cached preview + final render orchestration
   (invalidation, checkpoints, preflight, support bundles).
-- `crates/aurastitch-engine`: headless engine/daemon entrypoints.
-- `crates/aurastitch-batch`: batch runner, queue, watch folders.
-- `crates/aurastitch-cli`: CLI entry point + project/cache/batch/export utilities
+- `crates/panobella-engine`: headless engine/daemon entrypoints.
+- `crates/panobella-batch`: batch runner, queue, watch folders.
+- `crates/panobella-cli`: CLI entry point + project/cache/batch/export utilities
   (includes web viewer assets).
-- `crates/aurastitch-tauri`: React UI + Tauri v2 backend (`src-tauri/`).
-- `crates/aurastitch-preview`: preview scheduler (headless).
+- `crates/panobella-tauri`: React UI + Tauri v2 backend (`src-tauri/`).
+- `crates/panobella-preview`: preview scheduler (headless).
 
 Extensibility and outputs:
 
-- `crates/aurastitch-plugins`: plugin interfaces/registry hooks.
-- `crates/aurastitch-diagnostics`: diagnostic artifacts (reports, overlays, support bundles).
-- `crates/aurastitch-metrics`: metrics schemas/helpers.
-- `crates/aurastitch-sdk`: stable Rust SDK; `crates/aurastitch-cabi`: C ABI;
-  `crates/aurastitch-py`: Python bindings (maturin).
+- `crates/panobella-plugins`: plugin interfaces/registry hooks.
+- `crates/panobella-diagnostics`: diagnostic artifacts (reports, overlays, support bundles).
+- `crates/panobella-metrics`: metrics schemas/helpers.
+- `crates/panobella-sdk`: stable Rust SDK; `crates/panobella-cabi`: C ABI;
+  `crates/panobella-py`: Python bindings (maturin).
 
 Quality and tooling:
 
-- `crates/aurastitch-tests`: baseline-driven dataset runner + SSIM regression checks
-  (datasets gated behind `AURASTITCH_RUN_DATASETS=1`).
+- `crates/panobella-tests`: baseline-driven dataset runner + SSIM regression checks
+  (datasets gated behind `PANOBELLA_RUN_DATASETS=1`).
 
 ## Backends
 
-`aurastitch-core::stitch_images_mock_only(...)` is the deterministic mock compositor
+`panobella-core::stitch_images_mock_only(...)` is the deterministic mock compositor
 (side-by-side, no detection/matching/BA/warping) for tests and placeholder previews —
 it is NOT a real stitch and must not be presented as one. Real stitching is:
 
@@ -128,20 +128,20 @@ it is NOT a real stitch and must not be presented as one. Real stitching is:
 
 Bundle adjustment goes through the `BundleAdjuster` trait
 (`BaBackend::InProcess | Noop | ExternalProcess { cmd, timeout_ms }`); the
-`aurastitch-ba-proto` binary is a protocol echo implementation for tests/fixtures,
+`panobella-ba-proto` binary is a protocol echo implementation for tests/fixtures,
 keeping a stable boundary for a future Ceres-backed process.
 
 ## Quality render pipeline shape
 
 `final_render_quality/` renders in tiles scheduled by
-`render::RenderChunkSchedule` (built on `aurastitch-storage::vchunk::ChunkPlan`):
+`render::RenderChunkSchedule` (built on `panobella-storage::vchunk::ChunkPlan`):
 row-band chunks with halo-expanded work rects; per tile it samples sources, applies
 vignetting/gain, computes seam/feather weights, and blends via
 `blend::FeatherBlender` or `blend::MultiBandBlender` (optional exposure-fusion
 score channels; feather radius = weight softening radius). Seams come from
 `seam::OptimumSeamFinder` with optional band-limited graph-cut refinement
 (`SeamParams::mincut_band`, using `seam::graphcut::GridGraph`). Out-of-core scratch
-files go through `aurastitch_storage::scratch::ScratchPool`.
+files go through `panobella_storage::scratch::ScratchPool`.
 
 ## Older entry points that still work
 

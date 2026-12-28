@@ -6,13 +6,13 @@ runs:
   steps:
     - uses: pnpm/action-setup@v4
       with:
-        package_json_file: crates/aurastitch-tauri/package.json
+        package_json_file: crates/panobella-tauri/package.json
     - uses: actions/setup-node@v4
       with:
-        node-version-file: crates/aurastitch-tauri/.nvmrc
+        node-version-file: crates/panobella-tauri/.nvmrc
         cache: pnpm
-        cache-dependency-path: crates/aurastitch-tauri/pnpm-lock.yaml
+        cache-dependency-path: crates/panobella-tauri/pnpm-lock.yaml
     - name: Install frontend dependencies
       shell: bash
-      working-directory: crates/aurastitch-tauri
+      working-directory: crates/panobella-tauri
       run: pnpm install --frozen-lockfile

@@ -1,10 +1,10 @@
 # Round-Trip Layered Workflows
 
-AuraStitch's layered export is designed to be round-trip capable.
+Panobella's layered export is designed to be round-trip capable.
 
 ## Export
 
-Use `aurastitch-cli export-layers` to export a folder containing:
+Use `panobella-cli export-layers` to export a folder containing:
 
 - `manifest.json` (machine-readable, versioned)
 - `layer_###.*` warped per-input layers (RGB + alpha)
@@ -16,7 +16,7 @@ for each exported layer asset.
 
 ## Reimport
 
-Use `aurastitch-cli layers-reimport` to ingest external edits:
+Use `panobella-cli layers-reimport` to ingest external edits:
 
 - Modified layers are detected by comparing current pixel hashes against the manifest.
 - Modified layers are ingested as non-destructive patches using `PatchSource::ExternalLayer`.
@@ -37,7 +37,7 @@ To assemble an export folder inside Photoshop instead, for example after changin
 single layer files, generate a JSX bridge script:
 
 ```bash
-aurastitch-cli layers-bridge-photoshop --layers-dir /path/to/exported_layers
+panobella-cli layers-bridge-photoshop --layers-dir /path/to/exported_layers
 ```
 
 Then run the generated `photoshop_import.jsx` inside Photoshop.

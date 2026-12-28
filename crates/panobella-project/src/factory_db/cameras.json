@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "notes": [
+    "Panobella bundled factory camera database: one-shot 360 rigs the",
+    "Oneshot360Config presets already know (Ricoh Theta, Insta360, GoPro MAX",
+    "families). CLEAN-ROOM data: sensor dimensions are the published optical",
+    "format sizes from manufacturer specification pages (see `source`);",
+    "nothing was extracted from PTGui binaries or databases.",
+    "",
+    "Dual-sensor 360 rigs record the per-eye sensor format; the sensor size",
+    "feeds the EXIF sensor-database path (35mm-equivalent derivation) exactly",
+    "like user camera DB entries. Unknown values stay null."
+  ],
+  "cameras": [
+    {
+      "stable_id": "factory:cam-ricoh-theta-v",
+      "make": "Ricoh",
+      "model": "THETA V",
+      "aliases": [
+        { "make": "RICOH", "model": "RICOH THETA V" },
+        { "make": "RICOH", "model": "THETA V" }
+      ],
+      "sensor_width_mm": 6.17,
+      "sensor_height_mm": 4.55,
+      "sensor_format": "1/2.3-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "Ricoh THETA V specifications (support.ricoh360.com, theta360.com); 1/2.3-inch CMOS x2"
+    },
+    {
+      "stable_id": "factory:cam-ricoh-theta-z1",
+      "make": "Ricoh",
+      "model": "THETA Z1",
+      "aliases": [
+        { "make": "RICOH", "model": "RICOH THETA Z1" },
+        { "make": "RICOH", "model": "THETA Z1" }
+      ],
+      "sensor_width_mm": 13.2,
+      "sensor_height_mm": 8.8,
+      "sensor_format": "1.0-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "Ricoh THETA Z1 specifications (thetaz1.com, support.ricoh360.com); 1.0-inch back-illuminated CMOS x2 (13.2 x 8.8 mm)"
+    },
+    {
+      "stable_id": "factory:cam-ricoh-theta-x",
+      "make": "Ricoh",
+      "model": "THETA X",
+      "aliases": [
+        { "make": "RICOH", "model": "RICOH THETA X" },
+        { "make": "RICOH", "model": "THETA X" }
+      ],
+      "sensor_width_mm": 6.4,
+      "sensor_height_mm": 4.8,
+      "sensor_format": "1/2.0-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "Ricoh THETA X manual specifications (support.ricoh360.com); image sensor 1/2.0-inch x2"
+    },
+    {
+      "stable_id": "factory:cam-insta360-one-x",
+      "make": "Insta360",
+      "model": "ONE X",
+      "aliases": [
+        { "make": "Insta360", "model": "Insta360 ONE X" },
+        { "make": "Arashi Vision", "model": "ONE X" }
+      ],
+      "sensor_width_mm": 6.17,
+      "sensor_height_mm": 4.55,
+      "sensor_format": "1/2.3-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "Insta360 ONE X specifications (insta360.com); dual 1/2.3-inch CMOS sensors"
+    },
+    {
+      "stable_id": "factory:cam-insta360-one-x2",
+      "make": "Insta360",
+      "model": "ONE X2",
+      "aliases": [
+        { "make": "Insta360", "model": "Insta360 ONE X2" },
+        { "make": "Arashi Vision", "model": "ONE X2" }
+      ],
+      "sensor_width_mm": 6.17,
+      "sensor_height_mm": 4.55,
+      "sensor_format": "1/2.3-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "Insta360 ONE X2 specifications (insta360.com); dual 1/2.3-inch Sony CMOS sensors"
+    },
+    {
+      "stable_id": "factory:cam-gopro-max",
+      "make": "GoPro",
+      "model": "GoPro MAX",
+      "aliases": [{ "make": "GoPro", "model": "MAX" }],
+      "sensor_width_mm": 6.17,
+      "sensor_height_mm": 4.55,
+      "sensor_format": "1/2.3-inch x2",
+      "lens_type": "dual_fisheye_oneshot",
+      "fov_deg": 360.0,
+      "source": "GoPro MAX tech specifications (gopro.com/en/us/news/max-tech-specs-stitching-resolution); 1/2.3-type CMOS x2"
+    }
+  ]
+}

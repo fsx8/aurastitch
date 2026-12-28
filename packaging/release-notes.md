@@ -9,8 +9,8 @@ download mark from the app, so macOS opens it without its Gatekeeper check. You
 trust this project instead.
 
 ```sh
-brew install --cask fsx8/tap/aurastitch    # desktop app
-brew install fsx8/tap/aurastitch-cli       # command-line tool
+brew install --cask fsx8/tap/panobella    # desktop app
+brew install fsx8/tap/panobella-cli       # command-line tool
 ```
 
 If you would rather have macOS ask you, or do not use Homebrew, download the
@@ -18,5 +18,5 @@ If you would rather have macOS ask you, or do not use Homebrew, download the
 click **Done**, then allow it under **System Settings > Privacy & Security >
 Open Anyway**.
 
-`gh attestation verify <file> --repo fsx8/aurastitch` checks that a download was
+`gh attestation verify <file> --repo fsx8/panobella` checks that a download was
 built by GitHub from this repository.

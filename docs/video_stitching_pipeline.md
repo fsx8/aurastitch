@@ -1,6 +1,6 @@
 # Panoramic video stitching
 
-AuraStitch supports stitching a short panoramic video (or pre-extracted frame sequences) by reusing a locked alignment from a reference frame.
+Panobella supports stitching a short panoramic video (or pre-extracted frame sequences) by reusing a locked alignment from a reference frame.
 
 This workflow is frame-sequence-first: you stitch frames deterministically and optionally encode the stitched frames back into a video.
 
@@ -9,7 +9,7 @@ This workflow is frame-sequence-first: you stitch frames deterministically and o
 If you already have per-camera frame folders (recommended for determinism):
 
 ```bash
-aurastitch-cli video ingest \
+panobella-cli video ingest \
   --camera-dir /path/to/cam0_frames \
   --camera-dir /path/to/cam1_frames \
   --out-dir /path/to/ingest_out
@@ -25,7 +25,7 @@ If you pass `--fps`, the manifest will also include a best-effort `pts_ms` times
 If you have camera videos and `ffmpeg` installed:
 
 ```bash
-aurastitch-cli video ingest \
+panobella-cli video ingest \
   --camera-video /path/to/cam0.mp4 \
   --camera-video /path/to/cam1.mp4 \
   --out-dir /path/to/ingest_out \
@@ -36,12 +36,12 @@ This extracts frames under `/path/to/ingest_out/extracted_frames/` and builds th
 
 ## 2) Prepare a reference project
 
-Create/alignment a reference project from a single representative frame (typically frame 1). The reference project should be a normal AuraStitch project that renders correctly.
+Create/alignment a reference project from a single representative frame (typically frame 1). The reference project should be a normal Panobella project that renders correctly.
 
 You can also embed a sequence lock into your reference template/project using:
 
 ```bash
-aurastitch-cli template lock-alignment-from-project --template template.json --project reference_project.json
+panobella-cli template lock-alignment-from-project --template template.json --project reference_project.json
 ```
 
 If the reference project already contains `sequence.enabled=true` and an `alignment_lock`, `video stitch` reuses it directly.
@@ -49,7 +49,7 @@ If the reference project already contains `sequence.enabled=true` and an `alignm
 ## 3) Stitch frames (locked alignment reuse)
 
 ```bash
-aurastitch-cli video stitch \
+panobella-cli video stitch \
   --manifest /path/to/ingest_out/frames_manifest.json \
   --reference-project /path/to/reference_project.json \
   --out-dir /path/to/stitch_out \
@@ -70,7 +70,7 @@ By default, `video stitch` uses `--ba-backend noop` to enforce strict parameter 
 ## 4) Optional: encode frames back to video
 
 ```bash
-aurastitch-cli video encode \
+panobella-cli video encode \
   --frames-dir /path/to/stitch_out/frames \
   --out /path/to/stitch_out/out.mp4 \
   --fps 30

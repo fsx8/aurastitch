@@ -1,6 +1,6 @@
 # Third-party notices
 
-Third-party data AuraStitch uses and its terms; add new entries on top.
+Third-party data Panobella uses and its terms; add new entries on top.
 
 ## Test photos from Wikimedia Commons (not included)
 
@@ -8,7 +8,7 @@ Third-party data AuraStitch uses and its terms; add new entries on top.
   McNeil and 11 photos from the Klucanina lookout tower by Dezidor.
 - **Terms**: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The
   repository contains only our stitched, reduced reference panoramas of them
-  (`crates/aurastitch-tests/baseline/real_photo/real-library` and
+  (`crates/panobella-tests/baseline/real_photo/real-library` and
   `real-lookout`), under the same licence.
 - **Use**: regression tests. `fetch-photos` downloads the originals; each
   photo's page is listed in the dataset's `photos.json`.
@@ -24,4 +24,4 @@ Third-party data AuraStitch uses and its terms; add new entries on top.
   this repository.
 - **Use**: only `--photometric-response emor` needs them. Download both from
   <https://www.cs.columbia.edu/CAVE/software/softlib/dorf.php> and set
-  `AURASTITCH_EMOR_DIR` to their folder. Their SHA-256 is checked.
+  `PANOBELLA_EMOR_DIR` to their folder. Their SHA-256 is checked.

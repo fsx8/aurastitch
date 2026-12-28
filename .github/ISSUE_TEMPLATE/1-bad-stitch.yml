@@ -44,7 +44,7 @@ body:
     attributes:
       label: Project file (optional)
       description: |
-        The `.aurastitch.json` file lets us repeat your settings. It contains file names and can contain a location. Rename it to `.txt` or put it in a zip so that GitHub accepts it.
+        The `.panobella.json` file lets us repeat your settings. It contains file names and can contain a location. Rename it to `.txt` or put it in a zip so that GitHub accepts it.
   - type: input
     id: version
     attributes:

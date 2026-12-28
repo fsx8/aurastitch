@@ -1,6 +1,6 @@
-# AuraStitch agent notes
+# Panobella agent notes
 
-AuraStitch is a panorama stitcher written in Rust, with a command-line tool and
+Panobella is a panorama stitcher written in Rust, with a command-line tool and
 a desktop app.
 
 - `DECISIONS.md`: decision log. Read ADR-0001 to ADR-0005 before touching
@@ -21,27 +21,27 @@ internals of a closed program.
 
 ## Workspace layout
 
-- `crates/aurastitch-core/`: core stitching logic (CPU reference) + render pipeline, photometric, seam/blend, warp, deghost, lens, color. Bundle adjustment lives in `src/ba/`; its modules depend on each other in one direction, from `geometry` and `pair_obs` up to `v2_solver` (`lm.rs` is the joint polish).
-- `crates/aurastitch-pipeline/`: cached pipeline orchestration (preview + final render), invalidation, checkpoints/resume. `lib.rs` holds the `Pipeline` type and cache version constants; stages live in `inputs.rs`, `alignment_stage.rs`, `photometric_stage.rs` (incl. seam), `preview.rs`, `final_render.rs`, keys in `cache_keys.rs`.
-- `crates/aurastitch-project/`: project schema + helpers (migrations, templates, review/support bundle schemas). `lib.rs` only lists modules and re-exports: `project.rs` holds `AuraProjectV1`, each settings struct sits with its serde defaults in a module of its subject, and the methods are in `io.rs`, `validation.rs`, `camera_solution.rs`, `lens_binding.rs` and `response_curve.rs`.
-- `crates/aurastitch-cache/`: on-disk cache store + stats/pruning.
-- `crates/aurastitch-paths/`: type-level path-provenance policy (`ProvenancePath<P>` + `AutoDeletableMarker`) shared across crates; deleting user-picked/project paths is a compile error.
-- `crates/aurastitch-storage/`: disk-backed tiled storage primitives (out-of-core): tile stores, `scratch` temp-file pool, `vchunk` virtual chunk descriptors.
-- `crates/aurastitch-gpu/`: WGPU compute kernels (acceleration only; CPU remains reference).
-- `crates/aurastitch-preview/`: preview scheduler (headless).
-- `crates/aurastitch-engine/`: headless orchestration entrypoints (engine/daemon mode).
-- `crates/aurastitch-batch/`: batch runner + queue integration.
-- `crates/aurastitch-cli/`: CLI entry point + project/cache/batch/export utilities (includes web viewer assets). `args/` defines every command; `main.rs` only dispatches to `*_cmd.rs` modules (one per command family).
-- `crates/aurastitch-tauri/`: React UI + Tauri v2 backend (`crates/aurastitch-tauri/src-tauri/`).
-- `crates/aurastitch-plugins/`: plugin interfaces/registry hooks.
-- `crates/aurastitch-diagnostics/`: diagnostic artifacts (reports, overlays, support bundles) + the shared redaction helpers (`src/redact.rs` — hook/crash/project redaction used by the support-bundle builders).
-- `crates/aurastitch-roundtrip/`: external-editor handoff + layered round-trip helpers (backs the `handoff-reimport`/`export-layers`/`layers-bridge-photoshop` CLI commands; shared by CLI + desktop).
-- `crates/aurastitch-metrics/`: metrics schemas/helpers (timings, perf reports).
-- `crates/aurastitch-sdk/`: stable Rust SDK API for embedding/automation.
-- `crates/aurastitch-cabi/`: C ABI wrapper around SDK/engine.
-- `crates/aurastitch-py/`: Python bindings (maturin).
-- `crates/aurastitch-tests/`: baseline-driven regression runner + datasets + baselines.
-- `crates/aurastitch-wgpu-preview/`, `crates/aurastitch-wgpu-plugin/`: GPU preview + small GPU tools.
+- `crates/panobella-core/`: core stitching logic (CPU reference) + render pipeline, photometric, seam/blend, warp, deghost, lens, color. Bundle adjustment lives in `src/ba/`; its modules depend on each other in one direction, from `geometry` and `pair_obs` up to `v2_solver` (`lm.rs` is the joint polish).
+- `crates/panobella-pipeline/`: cached pipeline orchestration (preview + final render), invalidation, checkpoints/resume. `lib.rs` holds the `Pipeline` type and cache version constants; stages live in `inputs.rs`, `alignment_stage.rs`, `photometric_stage.rs` (incl. seam), `preview.rs`, `final_render.rs`, keys in `cache_keys.rs`.
+- `crates/panobella-project/`: project schema + helpers (migrations, templates, review/support bundle schemas). `lib.rs` only lists modules and re-exports: `project.rs` holds `PanobellaProjectV1`, each settings struct sits with its serde defaults in a module of its subject, and the methods are in `io.rs`, `validation.rs`, `camera_solution.rs`, `lens_binding.rs` and `response_curve.rs`.
+- `crates/panobella-cache/`: on-disk cache store + stats/pruning.
+- `crates/panobella-paths/`: type-level path-provenance policy (`ProvenancePath<P>` + `AutoDeletableMarker`) shared across crates; deleting user-picked/project paths is a compile error.
+- `crates/panobella-storage/`: disk-backed tiled storage primitives (out-of-core): tile stores, `scratch` temp-file pool, `vchunk` virtual chunk descriptors.
+- `crates/panobella-gpu/`: WGPU compute kernels (acceleration only; CPU remains reference).
+- `crates/panobella-preview/`: preview scheduler (headless).
+- `crates/panobella-engine/`: headless orchestration entrypoints (engine/daemon mode).
+- `crates/panobella-batch/`: batch runner + queue integration.
+- `crates/panobella-cli/`: CLI entry point + project/cache/batch/export utilities (includes web viewer assets). `args/` defines every command; `main.rs` only dispatches to `*_cmd.rs` modules (one per command family).
+- `crates/panobella-tauri/`: React UI + Tauri v2 backend (`crates/panobella-tauri/src-tauri/`).
+- `crates/panobella-plugins/`: plugin interfaces/registry hooks.
+- `crates/panobella-diagnostics/`: diagnostic artifacts (reports, overlays, support bundles) + the shared redaction helpers (`src/redact.rs` — hook/crash/project redaction used by the support-bundle builders).
+- `crates/panobella-roundtrip/`: external-editor handoff + layered round-trip helpers (backs the `handoff-reimport`/`export-layers`/`layers-bridge-photoshop` CLI commands; shared by CLI + desktop).
+- `crates/panobella-metrics/`: metrics schemas/helpers (timings, perf reports).
+- `crates/panobella-sdk/`: stable Rust SDK API for embedding/automation.
+- `crates/panobella-cabi/`: C ABI wrapper around SDK/engine.
+- `crates/panobella-py/`: Python bindings (maturin).
+- `crates/panobella-tests/`: baseline-driven regression runner + datasets + baselines.
+- `crates/panobella-wgpu-preview/`, `crates/panobella-wgpu-plugin/`: GPU preview + small GPU tools.
 
 ## Local development (Ubuntu 24.04 / arm64)
 
@@ -49,11 +49,11 @@ The full workspace includes the Tauri crate, which requires GLib/GTK/WebKitGTK s
 
 UI prerequisites:
 
-- `crates/aurastitch-tauri/` uses React 19 (with the React Compiler) and Vite+ (`vp`), which runs dev server, build, tests, formatter and linter from `vite.config.ts`. It needs Node 26 (`.nvmrc`) and pnpm 12; install with `pnpm install`.
+- `crates/panobella-tauri/` uses React 19 (with the React Compiler) and Vite+ (`vp`), which runs dev server, build, tests, formatter and linter from `vite.config.ts`. It needs Node 26 (`.nvmrc`) and pnpm 12; install with `pnpm install`.
 
 Python bindings:
 
-- `crates/aurastitch-py/` builds with `maturin` (see `crates/aurastitch-py/README.md`).
+- `crates/panobella-py/` builds with `maturin` (see `crates/panobella-py/README.md`).
 
 ## Git workflow
 
@@ -78,21 +78,21 @@ Python bindings:
 cargo test --workspace
 
 # Workspace tests without the UI crate
-cargo test --workspace --exclude aurastitch-tauri
+cargo test --workspace --exclude panobella-tauri
 
 # Faster subset (core + CLI + baseline runner)
-cargo test -p aurastitch-core -p aurastitch-cli -p aurastitch-tests
+cargo test -p panobella-core -p panobella-cli -p panobella-tests
 
 # Scoped edit loop (measured 2026-12-11 on M1: core --lib check ~1.8s warm,
 # --all-targets ~6x that, --workspace multiplies again; dev debuginfo is
 # line-tables-only per the workspace [profile.dev], which cut warm core
 # builds 16.4s -> 2.8s). Aliases live in .cargo/config.toml:
-cargo check-core      # check -p aurastitch-core --lib
-cargo check-cli       # check -p aurastitch-cli
-cargo clippy-core     # clippy -p aurastitch-core --lib -- -D warnings
-cargo test-core       # test -p aurastitch-core --lib
+cargo check-core      # check -p panobella-core --lib
+cargo check-cli       # check -p panobella-cli
+cargo clippy-core     # clippy -p panobella-core --lib -- -D warnings
+cargo test-core       # test -p panobella-core --lib
 # Parallel test execution (installed locally; CI uses it too):
-cargo nextest run -p aurastitch-core --lib
+cargo nextest run -p panobella-core --lib
 # Cold/feature-variant builds benefit from sccache when configured
 # (RUSTC_WRAPPER=sccache); warm incremental dev checks pass through it.
 # The slow image tests run about ten times faster lightly optimised, which is
@@ -102,12 +102,12 @@ cargo nextest run -p aurastitch-core --lib
 gh workflow run ci.yml --ref <branch> -f scope=linux   # or all, windows, weekly
 
 # Baseline runner / datasets
-cargo run -p aurastitch-tests
-AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests
-cargo run -p aurastitch-tests -- --dataset <dataset>
-cargo run -p aurastitch-tests -- --update-baseline
+cargo run -p panobella-tests
+PANOBELLA_RUN_DATASETS=1 cargo test -p panobella-tests
+cargo run -p panobella-tests -- --dataset <dataset>
+cargo run -p panobella-tests -- --update-baseline
 
-# UI (from crates/aurastitch-tauri/)
+# UI (from crates/panobella-tauri/)
 pnpm install
 pnpm test
 pnpm run check   # format, lint and types; `pnpm run format` fixes the format
@@ -116,54 +116,54 @@ pnpm tauri dev
 pnpm run browser:dev
 
 # GPU kernels + GPU-accelerated render path (optional; requires a working WGPU adapter)
-cargo test -p aurastitch-gpu --features wgpu
-cargo test -p aurastitch-core --features gpu
-cargo test -p aurastitch-cli --features gpu
+cargo test -p panobella-gpu --features wgpu
+cargo test -p panobella-core --features gpu
+cargo test -p panobella-cli --features gpu
 
 # Real-image alignment works in ALL builds via the pure-Rust ORB detector
 # (`alignment/features_orb.rs`, `--detector orb_rust`, the `align` default;
 # the only real detector — the orb/akaze/sift names are deterministic grid
 # fixtures). Its correspondences feed the real bundle-adjustment solver (`ba/`).
 # See DECISIONS.md ADR-0001..0005, ADR-0034.
-cargo build -p aurastitch-cli --release
-./target/release/aurastitch-cli align -i crates/aurastitch-tests/datasets/real-boat/*.jpg -o /tmp/boat.json
-./target/release/aurastitch-cli export --project /tmp/boat.json --out /tmp/boat.png --format png
+cargo build -p panobella-cli --release
+./target/release/panobella-cli align -i crates/panobella-tests/datasets/real-boat/*.jpg -o /tmp/boat.json
+./target/release/panobella-cli export --project /tmp/boat.json --out /tmp/boat.png --format png
 # One-shot alternative (align + auto-frame + export):
-./target/release/aurastitch-cli stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out /tmp/boat.png
+./target/release/panobella-cli stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out /tmp/boat.png
 # Real-image regression gate (the keystone CI suite for the alignment path).
 # Single canonical baselines (panorama.png, pure-Rust ORB pixels).
-cargo run -p aurastitch-tests --release -- --dataset real-boat
+cargo run -p panobella-tests --release -- --dataset real-boat
 
 # Full-resolution real-photo gate (same suite, native 3888x2592 inputs; ~10s).
 # Its 2.7px limit (`quality_lab.json`): ORB 1.71px, catches the historical
 # frozen-focal-sweep failure mode (13.7px) with margin.
-cargo run -p aurastitch-tests --release -- --dataset real-boat-fullres
+cargo run -p panobella-tests --release -- --dataset real-boat-fullres
 
 # Two sets use public photos that are not in the repository: fetch them once
 # (11 MB, checked against photos.json). Never commit them.
-cargo run -p aurastitch-tests --release --bin fetch-photos
+cargo run -p panobella-tests --release --bin fetch-photos
 # Hard-capture gate (ADR-0049): handheld multi-row set; gates the
 # overlap-guided pair expansion with a verified-pair floor.
-cargo run -p aurastitch-tests --release -- --dataset real-library
+cargo run -p panobella-tests --release -- --dataset real-library
 # Wide-sweep gate: 265 degrees, also gates the automatic framing.
-cargo run -p aurastitch-tests --release -- --dataset real-lookout
+cargo run -p panobella-tests --release -- --dataset real-lookout
 
 # Second-opinion differential gate (ADR-0034): same real-boat capture, materially perturbed ORB FeatureConfig
 # (`datasets/real-boat-orb-perturbed/` + the quality_lab feature_config /
 # ssim_reference harness knobs); must still converge (reprojection + loose
 # gross-geometry SSIM vs the canonical real-boat baseline). Every-push CI.
-cargo run -p aurastitch-tests --release -- --dataset real-boat-orb-perturbed
+cargo run -p panobella-tests --release -- --dataset real-boat-orb-perturbed
 
 # Real-photo corpus gate (heavy tier; local payload, see corpus/README.md):
 # full-resolution captures, each with a PTGui reference render and an accepted golden. Fresh align must reproduce the golden
 # camera solution, export must reproduce the golden render, and wall times
 # must stay within 15% of this machine's baseline. Run before pushing
 # alignment/render changes; intentional output changes go through `accept`.
-cargo run -p aurastitch-tests --release --bin corpus -- run
+cargo run -p panobella-tests --release --bin corpus -- run
 
 # Compatibility / validation spot checks
-cargo test -p aurastitch-cli --test qtvr_export_cli_tests --test managed_config_cli_tests --test validate_cli_tests
-cargo run -p aurastitch-cli -- validate --input <file-or-dir> --out validation_report.json
+cargo test -p panobella-cli --test qtvr_export_cli_tests --test managed_config_cli_tests --test validate_cli_tests
+cargo run -p panobella-cli -- validate --input <file-or-dir> --out validation_report.json
 
 # Format
 cargo fmt
@@ -174,24 +174,24 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Browser UI inspection notes:
 
-- Use `cd crates/aurastitch-tauri && pnpm run browser:dev` when you want to inspect the React frontend in Chrome, Playwright MCP, or Chrome MCP without launching the Tauri shell.
+- Use `cd crates/panobella-tauri && pnpm run browser:dev` when you want to inspect the React frontend in Chrome, Playwright MCP, or Chrome MCP without launching the Tauri shell.
 - The browser harness opens `http://127.0.0.1:1420/?mode=browser-mock&tab=source_images` by default; switch tabs by changing the `tab=` query parameter.
-- The `tab=` parameter selects the panel/workspace 1:1 (`normalizeUiTabId` in `crates/aurastitch-tauri/src/uiMode.ts`); `?tab=source_images` opens the Source Images panel.
+- The `tab=` parameter selects the panel/workspace 1:1 (`normalizeUiTabId` in `crates/panobella-tauri/src/uiMode.ts`); `?tab=source_images` opens the Source Images panel.
 - This mode is only for frontend debugging and inspection with mocked native APIs. It is not a supported browser product runtime and should not drive architectural assumptions about shipping the app on the web.
 
 ## Determinism + rendering notes
 
-- Canonical observations live in `crates/aurastitch-core/src/observations/` and must remain deterministic for fixtures.
+- Canonical observations live in `crates/panobella-core/src/observations/` and must remain deterministic for fixtures.
 - Every dataset kind needs an entry in `dataset_suites!`
-  (`crates/aurastitch-tests/src/main.rs`). Image gates check luma SSIM, color
+  (`crates/panobella-tests/src/main.rs`). Image gates check luma SSIM, color
   shift and alpha (`ssim.rs`). Sets with a reduced baseline also have a
   `native_detail.json` that catches blur at full size; `--update-baseline`
   rewrites both.
-- Final render profiles live in `crates/aurastitch-core/src/final_render_baseline.rs` and `crates/aurastitch-core/src/final_render_quality/` (`render.rs` runs a render, `plan.rs` decides blend and tiles, `tile_loop.rs` runs the tiles, `tile.rs` is one tile).
+- Final render profiles live in `crates/panobella-core/src/final_render_baseline.rs` and `crates/panobella-core/src/final_render_quality/` (`render.rs` runs a render, `plan.rs` decides blend and tiles, `tile_loop.rs` runs the tiles, `tile.rs` is one tile).
 - CLI selects profile via `--final-render-profile baseline|quality`.
-- Dataset/baseline suites are gated behind `AURASTITCH_RUN_DATASETS=1`; if a change affects pixels, update or add a dataset in `crates/aurastitch-tests/` intentionally. Run `AURASTITCH_RUN_DATASETS=1 cargo test -p aurastitch-tests --release` after any render-default change — CI runs every dataset on a push that touches Rust code (job `datasets`), and the suites with their slow tests weekly (`baseline-suites`). Without the variable `cargo test` lists the suites as ignored.
+- Dataset/baseline suites are gated behind `PANOBELLA_RUN_DATASETS=1`; if a change affects pixels, update or add a dataset in `crates/panobella-tests/` intentionally. Run `PANOBELLA_RUN_DATASETS=1 cargo test -p panobella-tests --release` after any render-default change — CI runs every dataset on a push that touches Rust code (job `datasets`), and the suites with their slow tests weekly (`baseline-suites`). Without the variable `cargo test` lists the suites as ignored.
 - The weekly/manual `feature-gates` CI job clippy-gates and tests the optional feature surfaces (`gpu`/`wgpu`, `jxl-encode`) that default-feature builds never compile. GPU execution tests self-skip without a wgpu adapter, so that job always gates build+lint and gates execution only where an adapter exists. `jxl-encode` needs system libjxl >= 0.12 (macOS: `brew install jpeg-xl`; ubuntu runners ship 0.7 and cannot build it). Any new feature-gated crate must be added to that job explicitly.
-- The weekly/manual `big-pano-stress` CI job (`workflow_dispatch` + weekly cron only) runs the `big_pano_stress` harness (`crates/aurastitch-tests/src/bin/big_pano_stress.rs`, env-gated `AURASTITCH_STRESS=1`: out-of-core stress, RSS ceiling, SIGKILL-resume byte-equivalence). The full dataset/baseline catalog with per-dataset gates lives in `crates/aurastitch-tests/README.md` .
+- The weekly/manual `big-pano-stress` CI job (`workflow_dispatch` + weekly cron only) runs the `big_pano_stress` harness (`crates/panobella-tests/src/bin/big_pano_stress.rs`, env-gated `PANOBELLA_STRESS=1`: out-of-core stress, RSS ceiling, SIGKILL-resume byte-equivalence). The full dataset/baseline catalog with per-dataset gates lives in `crates/panobella-tests/README.md` .
 - `ci.yml` runs what the changed files can affect; the rules are in `.github/scripts/plan.sh`, which compares a push with the last commit that passed. A new top-level path runs everything until it gets a rule there. Every push checks Linux and macOS (in a private copy macOS only runs by hand). GitHub sometimes has no free Mac and cancels the job after 15 minutes ("not acquired by Runner"): run `gh run rerun <run> --failed`. Windows only runs by hand (`scope=windows`).
 - Baselines are single canonical files shared cross-platform (macOS aarch64 and Linux x86_64 render close enough for the SSIM gates; verified on the real-photo gates). Do not introduce per-platform baseline variants — they would hide platform-specific render bugs. Revisit only if a fresh baseline ever passes on one platform and fails on another; preferred escalations in order: tolerance-based comparison, structural-only checks locally with canonical baselines in CI, platform-suffixed variants with fallback + a manifest (last resort).
 
@@ -261,7 +261,7 @@ Browser UI inspection notes:
   images in place (EMoR bake, chromatic aberration) must call
   `mark_images_changed` on the project copy handed to later stages. Add a row to
   the table in `cache_key_tests.rs` when a stage starts reading a new field.
-- Files from outside are read through `aurastitch_core::input_guard` (ordinary
+- Files from outside are read through `panobella_core::input_guard` (ordinary
   files only, checked ranges, announced size against file length). Adapter
   settings are combined only in `load_effective_adapters`; a project must never
   choose a program or loosen a check (ADR-0058). C ABI project slots are never
@@ -273,10 +273,10 @@ Browser UI inspection notes:
   deghost cache key and bump render compatibility when cached pixels change.
 
 - Builds and renders need a lot of disk space (`target/` alone passes 10 GB,
-  and the sidecar build in `crates/aurastitch-tauri/src-tauri/gen/cli-target/`
+  and the sidecar build in `crates/panobella-tauri/src-tauri/gen/cli-target/`
   takes about 12 GB). Check the free space before large renders, and delete
   your own probe renders and caches afterwards.
-- Clear `<project_dir>/.aurastitch-cache` when iterating on BA/render: stale
+- Clear `<project_dir>/.panobella-cache` when iterating on BA/render: stale
   entries can mask changes, and a warm cache can make a regression look
   "fixed". Measure cold when benchmarking.
 - `align` relativizes image paths to the project dir; keep the project where
@@ -293,7 +293,7 @@ Project camera solutions:
 - A solution covers the included photos only (ADR-0063). Test it with
   `camera_solution_is_current` on the whole project: a project cut down to its
   included photos has other positions and another hash. Saved projects must stay
-  aligned: `tests/saved_projects_stay_aligned.rs` in `aurastitch-project`.
+  aligned: `tests/saved_projects_stay_aligned.rs` in `panobella-project`.
 - The desktop stores matched points as `auto_<n>` (ADR-0064), and stored points
   switch automatic matching off, so an align job matches new photos itself. A
   photo that did not connect is excluded and carries `unplaced`.
@@ -322,7 +322,7 @@ Project camera solutions:
   80 KB-JPEG project ~1.5 ms, a 9x25 MB DNG set ~0.7 s per full pass.
 - Metadata vs bytes policy: filesystem metadata
   (mtime + size) is a PERFORMANCE HINT, never proof of content. The refresh
-  (`refresh_image_hash_identities` in `aurastitch-project`; the pipeline's
+  (`refresh_image_hash_identities` in `panobella-project`; the pipeline's
   `refresh_stale_image_hashes` is a thin wrapper) reuses the recorded digest
   without reading bytes only when the recorded algorithm is v2 AND the
   recorded mtime AND the recorded size (`ImageRef::hash_size`) all match the
@@ -355,7 +355,7 @@ Blend and seams:
 - EMoR photometric response (`photometric.response = "emor"` /
   `--photometric-response emor`, `epics/EMOR_FITTING.md`, `photometric/response_fit.rs`): opt-in joint
   deterministic-LM fit of EMoR inverse-response coefficients (published
-  tables read from `AURASTITCH_EMOR_DIR`, not in the repo: no licence) + per-image
+  tables read from `PANOBELLA_EMOR_DIR`, not in the repo: no licence) + per-image
   exposure/WB/flare + per-lens-group vignetting; residuals are moved to
   pixel units (divided by `d ln g/dp`: the log-space objective collapsed
   developed-set curves into a plateau); linearizes inputs
@@ -417,7 +417,7 @@ Blend and seams:
   Seam tool paints/erases with one undo entry per stroke. Golden dataset:
   `seam-constraints-2`; `validate` knows the sidecar. A GPU fast seam solve is a measured NO-GO (ADR-0032 addendum) — do not reopen
   without new evidence.
-- Quality render tiles are scheduled exclusively through `render::RenderChunkSchedule` (built on `aurastitch-storage::vchunk::ChunkPlan`); do not reintroduce hand-rolled tile loops.
+- Quality render tiles are scheduled exclusively through `render::RenderChunkSchedule` (built on `panobella-storage::vchunk::ChunkPlan`); do not reintroduce hand-rolled tile loops.
 - Final-render output bytes do not depend on the tile size (multiband halo + lattice-aligned work tiles); the default is `final_render_tile_size_for(out_w, out_h)` (1024, or 512 for outputs with fewer than twelve 1024 tiles) because the halo overdraw dominates small tiles. Renders whose low-texture halo exceeds 0.3 of that default take 1536 px tiles instead (`wide_halo_tile_size`), with fewer workers and the warp/blend parallel inside each tile; pools that already fill the cores run those nested loops inline (`inline_rayon_pool`). Re-verify identity across tile sizes on a real set after any change to halos or work-tile placement.
 - The capture-pass blend (`MultibandShadowLimit`, automatic for RAW sets with a > 2x exposure spread and capture-pass motion) corrects bright handoffs BEFORE the blend (ADR-0046): `capture_highlight_offsets` estimates one highlight exposure offset per source from a 760 px spherical analysis, and `capture_highlight_boost` applies it per warped source sample (`bright_handoff::apply_highlight_offset`, fading in over luma 0.14..0.29); after the blend only `limit_blend_shadow_undershoot` runs. It needs no tile context, so these renders keep the plain pyramid halo. The old per-tile handoff (`correct`, sky fits, 448 px halo, ~2/3 of VV-015's render time) and the capture-pass low-texture softening are gone; do not reintroduce wide per-tile fields without measuring first.
 - The CPU quality warp interpolates source coordinates on a canvas-aligned 8 px grid (`render/warp_grid.rs`, ADR-0043) with exact fallbacks: cells that fail the 0.05 px check, coordinates near an image edge, localwarp and per-pixel parallax planes. A cell that would project exactly is skipped when it lies wholly outside a pinhole image's viewing frustum (no lens model, no translation): the exact projections there all miss the frame, which is most off-axis cells on wide cylindrical canvases. Keep it canvas-aligned (tile/resume invariance), and verify any change against the exact warp (`grid_matches_the_exact_warp_and_ignores_the_tiling`, `off_axis_cells_of_a_wide_cylinder_skip_with_exact_coverage`). The grid warp visits (cell, image, pixel) in cell-major order (`WarpGrid::cell` + `cell_source_xy`, pinned to the per-pixel lookup by `cell_major_lookup_matches_the_pixel_lookup`); the per-sample body may only write its own pixel, or the order would start to matter. Tiles copy their warp out of a per-pass cache of 256 px canvas blocks (`WarpBlockCache` in `final_render_quality/warp_cache.rs`, `warp_rect_cpu` in `warp.rs` per block), so halo pixels are warped once instead of once per overlapping tile; this is byte-identical only because every warp output depends on the canvas pixel alone — keep `warp_rect_cpu` free of tile-dependent state. The cache stays off when its estimated live memory exceeds 1.2 GB (sets with many images per pixel, where the memory pressure cost more than it saved), and a block's one-time warp must not run rayon work (a waiting tile could deadlock on it).
@@ -439,10 +439,10 @@ Blend and seams:
 
 Legacy outputs:
 
-- Legacy QTVR-style `.mov` helpers live in `crates/aurastitch-core/src/export/qtvr.rs` and are intentionally a strict, deterministic subset.
+- Legacy QTVR-style `.mov` helpers live in `crates/panobella-core/src/export/qtvr.rs` and are intentionally a strict, deterministic subset.
 - Constraints: single `jpeg` sample track, `stco` offsets (file must be <4GiB).
 - Desktop Create can optionally emit legacy QTVR sidecars, but only when the current output is spherical 2:1 equirectangular.
-- Focused tests: `cargo test -p aurastitch-core --lib export::qtvr`.
+- Focused tests: `cargo test -p panobella-core --lib export::qtvr`.
 
 Masks and patches:
 
@@ -475,12 +475,12 @@ GPU acceleration:
 
 Color management:
 
-- OCIO config parsing and view transforms live in `crates/aurastitch-core/src/color/`.
+- OCIO config parsing and view transforms live in `crates/panobella-core/src/color/`.
 - The project field `color_management.ocio_config` is a path to an `.ocio` config (absolute or relative to the project directory).
 
 Diagnostics artifacts:
 
-- Prefer using `crates/aurastitch-diagnostics/` and schemas in `crates/aurastitch-project/` when adding new reports/support bundle content.
+- Prefer using `crates/panobella-diagnostics/` and schemas in `crates/panobella-project/` when adding new reports/support bundle content.
 - Round-trip reimports store imported assets and audit JSON under `assets/roundtrip/`; preserve that layout when extending external editor workflows.
 - Hooks write structured diagnostics under `<out_dir>/hooks/`; support bundles should keep including those artifacts.
 - Compatibility artifacts/docs live under `docs/compatibility/`; keep the machine-readable matrix and validation checklist in sync with code/tests.
@@ -492,6 +492,6 @@ Interop / automation notes:
 - Adapter programs and pins live in the user's `adapters.json`; a project's file only constrains them; treat invalid adapter config as an error rather than silently ignoring it.
 - External adapters (`blend:*`, `cpgen:*`) are outside core determinism unless the backing tool version is pinned and verified.
 - Per-project CP generator adapter selection persists in `control_point_assistant.generator_plugin`; unset means the built-in deterministic generator path.
-- PTO / PTS support is a strict subset: parser validation is wider than the currently mapped Aura project bridge for image geometry, so do not assume full-fidelity PTGui/Hugin roundtrip.
-- `.pts`-shaped JSON has a dedicated schema-pinned interop module: `aurastitch-core/src/interop/pts_json.rs` (`$schema` = `https://www.ptgui.com/schemas/project_v<NN>.schema.json`, read ceiling 55 (PTGui 13.x), write version 33 (PTGui 12.27); the writer emits the header fields `software` ("AuraStitch <crate version>"), `fileversion` (= the written schema N), `compatibleversion` (int 6), `compatibleapplication` ("PTGui 11") — types verified against PTGui 12.10/12.18-written files; `contenttype` = `com.ptgui.project[_pro]`). The CLI `pto --input <file>` command validates/inspects through it. PTGui project write-back: `export-ptgui` (`aurastitch-project/src/ptgui_project_writer.rs`, the inverse of `ptgui_pose_bridge`) writes an aligned project as a PTGui 12.27-loadable v33 project (poses incl. the editor global rotation as `Ry(yaw)·Rx(−pitch)·Rz(−roll)` (the order matters on pitched sets and output size does not test it; check geometry), lenses on a full-frame diagonal, control points, framing as `outputcrop`); PTGui 12 rejects fractional control-point coordinates, so they are rounded. Verified by PTGui 12.27 `-stitchnogui` stitching eight exports at exactly our output size. Rectilinear and equidistant fisheye lenses (`circularfisheye`/`fullframefisheye` with `cropcircleradius` in source pixels; verified by PTGui stitching the synthetic fisheye set, 0.96 correlation with our render); `align` frames and persists fisheye sets from the model-aware pipeline solve; radial `k1`/`k2` on pinhole lenses (the alignment's global refinement, ADR-0049) are written as fitted PTGui `a`/`b`/`c` (within 3 px over the frame; not yet verified by a PTGui stitch), `k3`/tangential terms are refused; exposure is not written; a manual white balance is written as per-image `photometric.whitepoint = {"temperature": K}` (the form PTGui 12.27's editor saves; as-shot stays `null`), which PTGui 12.27 standard displays but does not apply, GUI or headless; source masks are written as PTGui mask assets (`ptgui_mask.rs`, PTGui's own format), but masking is a PTGui Pro feature (PTGui FAQ 6.31), so PTGui 12.27 standard can neither show nor apply them (the separate `export-pto`/`import-pto` commands go through the legacy `.pto` text parser in `interop/pto`, not this module). 
-- Managed defaults are resolved from the global config search path (including `AURASTITCH_GLOBAL_CONFIG_DIR`); use `cargo run -p aurastitch-cli -- config show` when diagnosing fleet config behavior.
+- PTO / PTS support is a strict subset: parser validation is wider than the currently mapped Panobella project bridge for image geometry, so do not assume full-fidelity PTGui/Hugin roundtrip.
+- `.pts`-shaped JSON has a dedicated schema-pinned interop module: `panobella-core/src/interop/pts_json.rs` (`$schema` = `https://www.ptgui.com/schemas/project_v<NN>.schema.json`, read ceiling 55 (PTGui 13.x), write version 33 (PTGui 12.27); the writer emits the header fields `software` ("Panobella <crate version>"), `fileversion` (= the written schema N), `compatibleversion` (int 6), `compatibleapplication` ("PTGui 11") — types verified against PTGui 12.10/12.18-written files; `contenttype` = `com.ptgui.project[_pro]`). The CLI `pto --input <file>` command validates/inspects through it. PTGui project write-back: `export-ptgui` (`panobella-project/src/ptgui_project_writer.rs`, the inverse of `ptgui_pose_bridge`) writes an aligned project as a PTGui 12.27-loadable v33 project (poses incl. the editor global rotation as `Ry(yaw)·Rx(−pitch)·Rz(−roll)` (the order matters on pitched sets and output size does not test it; check geometry), lenses on a full-frame diagonal, control points, framing as `outputcrop`); PTGui 12 rejects fractional control-point coordinates, so they are rounded. Verified by PTGui 12.27 `-stitchnogui` stitching eight exports at exactly our output size. Rectilinear and equidistant fisheye lenses (`circularfisheye`/`fullframefisheye` with `cropcircleradius` in source pixels; verified by PTGui stitching the synthetic fisheye set, 0.96 correlation with our render); `align` frames and persists fisheye sets from the model-aware pipeline solve; radial `k1`/`k2` on pinhole lenses (the alignment's global refinement, ADR-0049) are written as fitted PTGui `a`/`b`/`c` (within 3 px over the frame; not yet verified by a PTGui stitch), `k3`/tangential terms are refused; exposure is not written; a manual white balance is written as per-image `photometric.whitepoint = {"temperature": K}` (the form PTGui 12.27's editor saves; as-shot stays `null`), which PTGui 12.27 standard displays but does not apply, GUI or headless; source masks are written as PTGui mask assets (`ptgui_mask.rs`, PTGui's own format), but masking is a PTGui Pro feature (PTGui FAQ 6.31), so PTGui 12.27 standard can neither show nor apply them (the separate `export-pto`/`import-pto` commands go through the legacy `.pto` text parser in `interop/pto`, not this module). 
+- Managed defaults are resolved from the global config search path (including `PANOBELLA_GLOBAL_CONFIG_DIR`); use `cargo run -p panobella-cli -- config show` when diagnosing fleet config behavior.

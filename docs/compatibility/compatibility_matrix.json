@@ -50,13 +50,13 @@
             "c_tokens": ["n", "N", "x", "y", "X", "Y", "t"],
             "notes": [
               "Unsupported line kinds/tokens are rejected with a clear error.",
-              "AuraStitch export is a minimal subset intended for downstream re-optimization."
+              "Panobella export is a minimal subset intended for downstream re-optimization."
             ]
           }
         }
       },
       "validation": {
-        "cli_command": "aurastitch validate",
+        "cli_command": "panobella validate",
         "report_schema": "ValidationReportV1",
         "checks": [
           "structural decode/parse",
@@ -68,9 +68,9 @@
         ]
       },
       "desktop_shell": {
-        "ui": "AuraStitch desktop shell",
+        "ui": "Panobella desktop shell",
         "window_model": "single OS window; PE/DV in-app emulated windows (ADR-0008)",
-        "extensions_home": "Tools > AuraStitch dialogs + panel extras sections",
+        "extensions_home": "Tools > Panobella dialogs + panel extras sections",
         "locales": ["en", "es", "fr"],
         "note": "The UI does not change the project schema, engine output or the IPC surface."
       }

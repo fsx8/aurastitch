@@ -1,4 +1,4 @@
-# AuraStitch desktop threat model
+# Panobella desktop threat model
 
 Status: living document, first revision 2026-10-14; findings F1/F2/F3/F6 closed
 2026-10-15 (see the register for pointers). 2026-10-17 security round 2: **F4
@@ -7,7 +7,7 @@ closed (updater gate now pinned by tests), O5 closed (crash backtraces
 path-redacted in bundles; `--redact-paths` project redaction extended to
 seam-constraint refs + GPS; residual `project.json` exposure documented in the
 pre-share checklist), and the bundle-redaction helpers were hoisted out of the
-CLI into the shared `aurastitch-diagnostics::redact` module (see §5.1).
+CLI into the shared `panobella-diagnostics::redact` module (see §5.1).
 2026-12-26: project folders can no longer choose which adapter program runs, or
 run hooks because the user enabled their own (F7, F8); received files, export
 folders and C ABI handles are covered (§3.11, §3.12, F9 to F13). It says what the enforcement defends against and what it does not. Every mechanism below is anchored to the
@@ -16,7 +16,7 @@ source at writing time. Line numbers will drift — re-verify against the named
 symbol when an anchor looks stale.
 
 This document describes the **desktop app** (Tauri shell in
-`crates/aurastitch-tauri/`) plus the process surfaces it reaches (bundled CLI,
+`crates/panobella-tauri/`) plus the process surfaces it reaches (bundled CLI,
 hook executables, external editors, adapter tools). The CLI/SDK/engine have no
 renderer and no IPC policy layer; where their behavior differs (notably the
 external-editor fingerprint check, §3.7) the difference is called out.
@@ -66,7 +66,7 @@ external-editor fingerprint check, §3.7) the difference is called out.
   and identity (pins/fingerprints), not containment. The hook runner at least
   strips the environment and confines its working directory (§3.4).
 - **App ↔ project directories.** A project folder can carry
-  `.aurastitch/hooks.json` and `.aurastitch/adapters.json`. These are
+  `.panobella/hooks.json` and `.panobella/adapters.json`. These are
   *untrusted input*: opening or rendering a hostile project must neither
   choose a program to run nor weaken a check on one (§3.4, §3.6).
 - **App ↔ received files.** Photographs, RAW files, ICC profiles, OCIO
@@ -76,8 +76,8 @@ external-editor fingerprint check, §3.7) the difference is called out.
   any native caller, but its likeliest mistakes, a stale handle or a double
   free, must be errors (§3.12).
 - **Machine-level config.** `managed_defaults.json` under the global config
-  dir (`/etc/aurastitch`, `%PROGRAMDATA%\AuraStitch`,
-  `/Library/Application Support/AuraStitch`, or `$AURASTITCH_GLOBAL_CONFIG_DIR`)
+  dir (`/etc/panobella`, `%PROGRAMDATA%\Panobella`,
+  `/Library/Application Support/Panobella`, or `$PANOBELLA_GLOBAL_CONFIG_DIR`)
   is trusted *administrative* input: whoever can write it sets default
   preferences for every user on the machine (§3.10).
 - **Network.** The app is local-first and contacts no server by itself. It has
@@ -123,9 +123,9 @@ kernel/native RCE in dependencies, social engineering the human into clicking
 
 ### 3.1 IPC command classification + call-site symmetry
 
-**Files:** `crates/aurastitch-tauri/src-tauri/src/ipc.rs`,
-`crates/aurastitch-tauri/src-tauri/src/app_runtime.rs` (registry),
-command bodies under `crates/aurastitch-tauri/src-tauri/src/commands/`.
+**Files:** `crates/panobella-tauri/src-tauri/src/ipc.rs`,
+`crates/panobella-tauri/src-tauri/src/app_runtime.rs` (registry),
+command bodies under `crates/panobella-tauri/src-tauri/src/commands/`.
 
 **Mechanism.** Every command registered in the single `generate_handler!`
 (`app_runtime.rs:579`) must appear in exactly one of two static tables:
@@ -168,8 +168,8 @@ nonexistent policy) fails CI.
 ### 3.1.2 Per-window capability grants, persistence, AppAdmin gating
 
 **Files:** `ipc.rs:894-1115` (baseline, `GrantStore`, `WindowGrants`),
-`crates/aurastitch-tauri/src-tauri/src/commands/grants.rs`,
-`crates/aurastitch-tauri/src-tauri/src/settings.rs:405`,
+`crates/panobella-tauri/src-tauri/src/commands/grants.rs`,
+`crates/panobella-tauri/src-tauri/src/settings.rs:405`,
 `app_runtime.rs:476-480`.
 
 **Mechanism.**
@@ -218,9 +218,9 @@ grant state is introspectable (`grants_list`, `ipc_command_policy` —
 
 ### 3.2 Typed path provenance — deletion integrity
 
-**Files:** `crates/aurastitch-paths/src/lib.rs`,
-`crates/aurastitch-tauri/src-tauri/src/paths.rs` (IPC intake),
-`crates/aurastitch-tauri/src-tauri/src/services/fs.rs` (canonicalization).
+**Files:** `crates/panobella-paths/src/lib.rs`,
+`crates/panobella-tauri/src-tauri/src/paths.rs` (IPC intake),
+`crates/panobella-tauri/src-tauri/src/services/fs.rs` (canonicalization).
 
 **Mechanism.** `ProvenancePath<P>` (`lib.rs:78`) tags every path with one of
 `UserPicked` / `ProjectOwned` / `AppCache` / `AppScratch`
@@ -259,10 +259,10 @@ strings, empty paths) are rejected at the boundary.
 
 ### 3.3 Renderer path intake (`user_picked_*`) and dialog commands
 
-**Files:** `crates/aurastitch-tauri/src-tauri/src/paths.rs`,
-`crates/aurastitch-tauri/src-tauri/src/dialog_picks.rs` (per-window dialog
+**Files:** `crates/panobella-tauri/src-tauri/src/paths.rs`,
+`crates/panobella-tauri/src-tauri/src/dialog_picks.rs` (per-window dialog
 provenance registry),
-`crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs`.
+`crates/panobella-tauri/src-tauri/src/commands/dialogs_system.rs`.
 
 **Mechanism.** Native pickers (`dialog_open_files`/`dialog_open_folder`/
 `dialog_save_file`, `dialogs_system.rs:157/:189/:220`) are the intended source
@@ -291,16 +291,16 @@ intent. See Finding F2 for the closure scope.
 
 ### 3.4 Hooks — arbitrary command execution behind a double opt-in
 
-**Files:** `crates/aurastitch-project/src/hooks.rs` (schema),
-`crates/aurastitch-engine/src/hooks.rs` (runner),
-`crates/aurastitch-tauri/src-tauri/src/services/hooks.rs` (desktop gate),
+**Files:** `crates/panobella-project/src/hooks.rs` (schema),
+`crates/panobella-engine/src/hooks.rs` (runner),
+`crates/panobella-tauri/src-tauri/src/services/hooks.rs` (desktop gate),
 `settings.rs:191-220` (preferences), `commands/jobs.rs:1181-1216` (wiring),
 `commands/integrations.rs:198-360` (status/validate/preview/test surface).
 
 **Mechanism.** Two independent switches must both be on:
 1. **Config file** `hooks.json` (user scope: config dir, overridable via
-   `AURASTITCH_HOOKS_CONFIG` — `project/hooks.rs:8-13`; project scope:
-   `<project>/.aurastitch/hooks.json` — `:15-18`) must set `enabled: true`
+   `PANOBELLA_HOOKS_CONFIG` — `project/hooks.rs:8-13`; project scope:
+   `<project>/.panobella/hooks.json` — `:15-18`) must set `enabled: true`
    (defaults to `false`, `project/hooks.rs:74-75`).
 2. **Runtime enable** in desktop preferences: `hooks.enabled &&
    hooks.acknowledged_risks` (`services/hooks.rs:17-19`; both default
@@ -315,16 +315,16 @@ opened later. The create job says so in its log when it leaves out a project's
 `hooks.json`.
 
 Because these are required, *opening a hostile project* that ships
-`.aurastitch/hooks.json` executes nothing by itself (test:
+`.panobella/hooks.json` executes nothing by itself (test:
 `hooks_are_disabled_by_default_even_if_config_is_enabled`,
-`crates/aurastitch-engine/tests/hooks_integration.rs:369`). The desktop
+`crates/panobella-engine/tests/hooks_integration.rs:369`). The desktop
 create job additionally warns instead of running when the preference toggle is
 on but risks were never acknowledged (`jobs.rs:1213-1216`), and the
 `job_start_hooks_test` job refuses outright (`integrations.rs:352-354`).
 
 Hardening inside the runner (defense against *hook bugs* more than hook
 malice): the child environment is cleared to a `PATH`/`TMPDIR` allowlist plus
-explicit `AURASTITCH_*` context variables (`apply_minimal_env`,
+explicit `PANOBELLA_*` context variables (`apply_minimal_env`,
 `engine/hooks.rs:145-159`, applied at `:374-388`; env-leak test at `:580-639`);
 `work_dir` selectors cannot escape the project directory
 (`resolve_hook_work_dir`, `engine/hooks.rs:107-127`, escape test `:669-678`);
@@ -354,7 +354,7 @@ include the events, §5.1).
   user can write. Managed defaults cannot pre-set them (Finding F6).
 - The IPC `Hooks` capability protects the *desktop* toggles; the CLI/engine
   have their own flag plumbing with no acknowledgment concept — a scripted
-  `aurastitch-engine` run enables hooks purely by flags. That is consistent
+  `panobella-engine` run enables hooks purely by flags. That is consistent
   with CLI automation trust (same user), but the "double opt-in" property is
   a desktop-app property, not a product-wide one.
 - On the command line, `--hooks` covers the user's and the project's file at
@@ -363,7 +363,7 @@ include the events, §5.1).
 
 ### 3.5 Desktop Create in-memory envelope guard
 
-**Files:** `crates/aurastitch-tauri/src-tauri/src/commands/jobs.rs:1231-1277`.
+**Files:** `crates/panobella-tauri/src-tauri/src/commands/jobs.rs:1231-1277`.
 
 **Mechanism.** Wide-depth formats (EXR f32, 16-bit PNG/JXL/TIFF) render
 fully in memory (no out-of-core spill). Before rendering, the job computes
@@ -385,16 +385,16 @@ swap by a render under the cap.
 
 ### 3.6 Adapter pins (`adapters.json`)
 
-**Files:** `crates/aurastitch-project/src/adapters.rs` (schema and
+**Files:** `crates/panobella-project/src/adapters.rs` (schema and
 `load_effective_adapters`, the only place where the two files are combined),
-`crates/aurastitch-plugins/src/lib.rs` (`query_tool_version`,
-`verify_tool_pin`), `crates/aurastitch-pipeline/src/lib.rs`
+`crates/panobella-plugins/src/lib.rs` (`query_tool_version`,
+`verify_tool_pin`), `crates/panobella-pipeline/src/lib.rs`
 (`load_adapters_config`), `commands/integrations.rs` (desktop status, inventory
 and the editor of the user's file).
 
 **Mechanism.** The user's `adapters.json` sets a tool up as
 `ToolPinV1 { executable, pinned_version, version_args }`. The project's
-`<project>/.aurastitch/adapters.json` can only tighten that:
+`<project>/.panobella/adapters.json` can only tighten that:
 
 - it may require a version of a tool the user has set up, on top of the user's
   own pin;
@@ -425,11 +425,11 @@ the `ExternalTools` grant could name a program there (§4.1).
 
 ### 3.7 External editors — approval + SHA-256 fingerprint
 
-**Files:** `crates/aurastitch-project/src/external_tools.rs:17-36` (schema;
+**Files:** `crates/panobella-project/src/external_tools.rs:17-36` (schema;
 the shared invariant `validate_editor_launch_approval` at `:284`),
 `commands/integrations.rs:930-1090` (desktop approval/launch),
-`crates/aurastitch-cli/src/main.rs:7896` (CLI enforcement),
-`crates/aurastitch-cli/src/main.rs:14167` (handoff launch path).
+`crates/panobella-cli/src/main.rs:7896` (CLI enforcement),
+`crates/panobella-cli/src/main.rs:14167` (handoff launch path).
 
 **Mechanism.** An `ExternalEditorV1` carries `approved`, `approved_at`,
 `last_verified_version`, and `executable_sha256` (`external_tools.rs:28-35`).
@@ -450,7 +450,7 @@ launches go through this check (`cli/src/main.rs:14167`).
 Since the F1 closure (2026-10-15) the desktop "open path with editor" flow
 enforces the same invariant: `validate_external_editor_launch`
 (`integrations.rs:954`) delegates to the shared
-`aurastitch_project::external_tools::validate_editor_launch_approval`
+`panobella_project::external_tools::validate_editor_launch_approval`
 (`external_tools.rs:284`), so CLI, handoff, and direct desktop launch all
 refuse a swapped binary with the same error.
 
@@ -470,14 +470,14 @@ the direct desktop launch path (`external_tools_open_path` →
 only `approved` + absolute-existing-file, without comparing the stored
 `executable_sha256` at launch time — diverging from the CLI invariant.
 **Closed:** the shared
-`aurastitch_project::external_tools::validate_editor_launch_approval`
+`panobella_project::external_tools::validate_editor_launch_approval`
 invariant now backs every launch path (CLI, handoff, and direct desktop —
 see the mechanism above); the "cheap fix" this paragraph suggested is
 exactly what shipped.
 
 ### 3.8 OS-open commands (`open_path`, `open_containing_folder`, `open_external`)
 
-**Files:** `crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs:12-46`,
+**Files:** `crates/panobella-tauri/src-tauri/src/commands/dialogs_system.rs:12-46`,
 `:228-263`, `:266-280`.
 
 **Mechanism.** `open_external` allows only `http`/`https`/`mailto` with a
@@ -509,15 +509,15 @@ pinned in the tap; release files carry a build attestation.
 mark, so macOS does not run its Gatekeeper check on it. Users trust the tap and
 the release (`docs/release/RELEASING.md`).
 
-### 3.10 Global config search path (`AURASTITCH_GLOBAL_CONFIG_DIR`)
+### 3.10 Global config search path (`PANOBELLA_GLOBAL_CONFIG_DIR`)
 
-**Files:** `crates/aurastitch-project/src/managed_config.rs`,
-`crates/aurastitch-tauri/src-tauri/src/settings.rs:65-76`, `:469-517`.
+**Files:** `crates/panobella-project/src/managed_config.rs`,
+`crates/panobella-tauri/src-tauri/src/settings.rs:65-76`, `:469-517`.
 
 **Mechanism.** `managed_defaults.json` is searched in exactly one place:
-`$AURASTITCH_GLOBAL_CONFIG_DIR` or the per-OS global dir
-(`managed_config.rs:78-108`; Windows `%PROGRAMDATA%\AuraStitch`, macOS
-`/Library/Application Support/AuraStitch`, Linux `/etc/aurastitch`).
+`$PANOBELLA_GLOBAL_CONFIG_DIR` or the per-OS global dir
+(`managed_config.rs:78-108`; Windows `%PROGRAMDATA%\Panobella`, macOS
+`/Library/Application Support/Panobella`, Linux `/etc/panobella`).
 Loading is **best-effort and non-executable**: missing is fine, invalid is a
 warning + ignore (`managed_config.rs:118-170`), and the JSON is deep-merged
 as the *base* preference layer under user overrides
@@ -533,19 +533,19 @@ and `hooks.allow_project_config` are removed from the managed JSON before the me
 preference can still be given a default by whoever can write the directory.
 
 Related config-scope notes: individual config files have their own env
-overrides (`AURASTITCH_HOOKS_CONFIG` `project/hooks.rs:9`,
-`AURASTITCH_ADAPTERS_CONFIG` `adapters.rs:12`,
-`AURASTITCH_EXTERNAL_TOOLS_CONFIG` `external_tools.rs:9`, and the desktop
-`AURASTITCH_CONFIG_DIR`/`AURASTITCH_CACHE_DIR`
+overrides (`PANOBELLA_HOOKS_CONFIG` `project/hooks.rs:9`,
+`PANOBELLA_ADAPTERS_CONFIG` `adapters.rs:12`,
+`PANOBELLA_EXTERNAL_TOOLS_CONFIG` `external_tools.rs:9`, and the desktop
+`PANOBELLA_CONFIG_DIR`/`PANOBELLA_CACHE_DIR`
 `src-tauri/src/paths.rs:44-72`). All are environment-scoped — they inherit
 the trust of the process environment, which is user-owned on desktop.
 
 ### 3.11 Received files: sizes, offsets and file kinds
 
-**Files:** `crates/aurastitch-core/src/input_guard.rs` and its callers in
+**Files:** `crates/panobella-core/src/input_guard.rs` and its callers in
 `input.rs`, `raw/dng.rs`, `dng_opcodes.rs`, `export/metadata.rs`,
 `export/formats/jp2.rs`, `color/`, and `hashing.rs`, `io.rs` and `template.rs` in
-`crates/aurastitch-project/src/`.
+`crates/panobella-project/src/`.
 
 **Mechanism.**
 - Whole-file reads accept ordinary files only, so a link to a pipe or a device
@@ -574,7 +574,7 @@ in the app's process, without a sandbox.
 
 ### 3.12 C ABI handles
 
-**Files:** `crates/aurastitch-cabi/src/lib.rs`.
+**Files:** `crates/panobella-cabi/src/lib.rs`.
 
 **Mechanism.** The slot behind an `as_project_t` handle is never freed.
 `as_project_free` takes the project out of it under a lock, and every other call
@@ -649,7 +649,7 @@ recommended one-time follow-up — see register F3).
 - **Native memory corruption** in the Rust core or its dependencies. Out of
   scope for this document. Twelve crates forbid `unsafe`. Outside tests,
   our own `unsafe` code is in:
-  - the C ABI (`aurastitch-cabi`, §3.12);
+  - the C ABI (`panobella-cabi`, §3.12);
   - calls into C and system libraries: the JPEG 2000 encoder
     (`export/formats/jp2.rs`), HEIF decoding on macOS (`input_heif_macos.rs`),
     the free-space query (`pipeline/preflight.rs`), and on the desktop
@@ -659,7 +659,7 @@ recommended one-time follow-up — see register F3).
   - memory-mapped scratch files (`render/tiled_output.rs`,
     `export/deepzoom.rs`): both map files the app writes itself, never a file
     the user picked;
-  - plain-data casts for shader parameters in `aurastitch-gpu`.
+  - plain-data casts for shader parameters in `panobella-gpu`.
 
   Decoders written in C (OpenJPEG) see hostile input directly.
 - **Crate/npm supply chain.** `cargo deny` checks advisories, licences and sources, and the toolchain is pinned, but the dependencies themselves are trusted, not reviewed.
@@ -668,7 +668,7 @@ recommended one-time follow-up — see register F3).
   being granted by a confused user. We make grants *visible and revocable*
   (roadmap), not foolproof.
 - **The bundled CLI as a bypass.** The desktop app shells out to
-  `aurastitch-cli` for handoffs (`integrations.rs:1146`). The CLI has its own
+  `panobella-cli` for handoffs (`integrations.rs:1146`). The CLI has its own
   flag surface with no IPC policy layer; a renderer compromise could not
   reach it directly (the desktop wrapper fixes the arguments), but any local
   process can invoke the CLI with arbitrary flags. That is equivalent to any
@@ -725,7 +725,7 @@ shipping an in-window file viewer without a provenance-stamped grant system.
 ### 5.1 Support bundles — the exfiltration channel
 
 `write_support_bundle_zip` / `write_minimal_support_bundle`
-(`crates/aurastitch-cli/src/main.rs` — `write_support_bundle_zip` :4026,
+(`crates/panobella-cli/src/main.rs` — `write_support_bundle_zip` :4026,
 `write_minimal_support_bundle` :7367) include, in the failure
 path:
 
@@ -743,7 +743,7 @@ path:
   records (`hooks/` directory, `:7396-7424`),
 - cache stats and captured CLI logs (`:7427-7441`),
 - crash reports when included (`bundle_entries`,
-  `crates/aurastitch-diagnostics/src/crash.rs:165`) — crash reports
+  `crates/panobella-diagnostics/src/crash.rs:165`) — crash reports
   contain full captured backtraces (`crash.rs:83`), which routinely include
   absolute paths,
 - the authored seam-constraint sidecar (`seam_constraints/<file>.png`,
@@ -752,7 +752,7 @@ path:
   (canonical only, capped at that one file, best-effort).
 
 Redaction state as of 2026-10-17 (the redaction helpers were hoisted out of
-the CLI into the shared `crates/aurastitch-diagnostics/src/redact.rs`
+the CLI into the shared `crates/panobella-diagnostics/src/redact.rs`
 module — one implementation behind CLI bundles and any future desktop
 bundle path):
 
@@ -793,7 +793,7 @@ records are the redacted copies (they are, by construction, in the bundle
 path). Crash reports are local-only by design (`crash.rs:1-6`) and
 leave the machine only via bundles or the copy-report button — so the bundle
 *is* the exfiltration moment. The redaction cluster was consolidated into the
-shared `aurastitch-diagnostics::redact` module on 2026-10-17 (one
+shared `panobella-diagnostics::redact` module on 2026-10-17 (one
 implementation, `basename_if_pathlike` as the single path-collapse primitive
 behind hook + crash redaction; the keyword pass stays hook-only). Any
 remaining ad-hoc redaction call sites (CLI args) are listed in `improvement_backlog.md`.
@@ -831,32 +831,32 @@ string literals in that script.
 
 | Primitive | Test (file → test name) |
 |---|---|
-| Command classification completeness | `crates/aurastitch-tauri/src-tauri/src/ipc.rs` → `every_ipc_command_is_classified` (:1517), `every_tauri_command_attribute_is_classified` (:1476, source-tree walker, `#[cfg(test)]`-stripped), `no_orphan_classifications` (:1552), `policies_and_safe_list_are_disjoint` (:1184), uniqueness (:1196/:1209) |
+| Command classification completeness | `crates/panobella-tauri/src-tauri/src/ipc.rs` → `every_ipc_command_is_classified` (:1517), `every_tauri_command_attribute_is_classified` (:1476, source-tree walker, `#[cfg(test)]`-stripped), `no_orphan_classifications` (:1552), `policies_and_safe_list_are_disjoint` (:1184), uniqueness (:1196/:1209) |
 | Call-site/policy symmetry | `ipc.rs` → `every_policy_has_matching_authorize_call_in_shell_source` (:1609, with the `cache_check` carve-out :1619), `every_authorize_call_targets_a_real_policy` (:1638) |
 | Risk→grant mapping + baseline completeness | `ipc.rs` → `risk_levels_classify_grant_requirement` (:1663), `baseline_grants_cover_high_risk_capabilities` (:1674) |
 | Per-window isolation / fail-closed | `ipc.rs` → `per_window_isolation_main_baseline_other_fail_closed` (:1748), `spawned_window_does_not_inherit_baseline_grants` (:2017), `authorize_rejects_when_grant_is_revoked` (:1695), `authorize_succeeds_for_low_risk_even_when_grant_revoked` (:1717), full matrix `every_capability_matrix_revoked_then_granted_in_non_main_window` (:1880) |
 | Grant persistence / baseline immutability | `ipc.rs` → `window_grants_snapshot_roundtrip_restores_non_main` (:1791), `grant_snapshot_roundtrip_preserves_windows_and_main_baseline` (:1957), `apply_snapshot_cannot_alter_main_baseline` (:1992) |
 | Capability enum coverage | `ipc.rs` → `all_capabilities_are_enumerated` (:1851) + compile-time `capability_exhaustiveness_guard` (:1834); desktop-flow spot check `ipc_policy_covers_dangerous_desktop_flows` (:2063) |
-| Deletion-integrity typing | `crates/aurastitch-paths/src/lib.rs` → `auto_deletable_marker_impl_matrix` (:213), `safe_remove_dir_all_accepts_app_cache_path` (:180); intake: `crates/aurastitch-tauri/src-tauri/src/paths.rs` → `path_provenance_distinguishes_user_picked_and_internal_markers` (:122, includes URL rejection) |
-| Hooks double opt-in | `crates/aurastitch-engine/tests/hooks_integration.rs` → `hooks_are_disabled_by_default_even_if_config_is_enabled` (:370); desktop acknowledgment gate: `crates/aurastitch-tauri/src-tauri/src/services/hooks.rs` → `hooks_runtime_enabled_requires_risk_acknowledgement` (:26) |
+| Deletion-integrity typing | `crates/panobella-paths/src/lib.rs` → `auto_deletable_marker_impl_matrix` (:213), `safe_remove_dir_all_accepts_app_cache_path` (:180); intake: `crates/panobella-tauri/src-tauri/src/paths.rs` → `path_provenance_distinguishes_user_picked_and_internal_markers` (:122, includes URL rejection) |
+| Hooks double opt-in | `crates/panobella-engine/tests/hooks_integration.rs` → `hooks_are_disabled_by_default_even_if_config_is_enabled` (:370); desktop acknowledgment gate: `crates/panobella-tauri/src-tauri/src/services/hooks.rs` → `hooks_runtime_enabled_requires_risk_acknowledgement` (:26) |
 | Hook runner hardening | `engine/src/hooks.rs` → `hook_version_query_times_out_and_env_is_minimal` (:580, env allowlist asserted), `hook_work_dir_rejects_project_escape` (:669), `hook_version_query_drains_large_stdout_without_deadlock` (:643); event recording: `hooks_integration.rs` → `hooks_run_pre_and_post_and_record_events` (:160), `hook_spawn_failures_are_recorded_in_events` (:417), `hook_events_capture_reported_version` (:477); output purity: `hooks_do_not_change_output_hash_when_they_only_log` (:245) |
-| External editor fingerprint (all launch paths; F1 closed) | CLI: `crates/aurastitch-cli/src/main.rs` → `external_editor_approval_rejects_unapproved_and_changed_fingerprint` (:16401); shared invariant: `crates/aurastitch-project/src/external_tools.rs` → `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint` (:388); desktop launch: `commands/integrations.rs` → `validate_external_editor_launch_refuses_swapped_binary` (:1363) |
-| Project hooks need their own switch | `src-tauri/src/settings.rs` → `managed_defaults_cannot_pre_set_security_class_preferences` and the default asserted there; `crates/aurastitch-engine/tests/hooks_integration.rs` for the scopes |
-| Adapter files: the project only constrains | `crates/aurastitch-project/src/adapters.rs` → `a_project_cannot_choose_programs_arguments_or_allow_unverified_tools`, `a_project_can_forbid_unverified_tools_and_leave_the_choice_open`; end to end: `crates/aurastitch-pipeline/src/tests/adapters.rs` → `project_adapters_config_cannot_run_programs`; version comparison: `crates/aurastitch-plugins/src/lib.rs` → `version_pin_verification_is_token_safe_and_query_gated` |
-| Received files | `crates/aurastitch-core/src/input_guard.rs` tests; `input.rs` → `jpeg2000_sizes_the_file_cannot_hold_are_refused`, `jpeg_xl_sizes_the_file_cannot_hold_are_refused`, `jpeg2000_box_lengths_cannot_overflow`, `a_device_is_not_an_image`; `raw/dng.rs` → `sizes_the_file_cannot_hold_are_refused_up_front`; `dng_opcodes.rs` → `offsets_near_the_end_of_the_address_space_are_errors` |
-| Export manifests stay in their folder | `crates/aurastitch-roundtrip/src/manifest_paths.rs` tests; `crates/aurastitch-cli/tests/external_editor_roundtrip_cli_tests.rs` → `manifests_cannot_name_files_outside_their_folder` |
-| C ABI handles | `crates/aurastitch-cabi/src/lib.rs` → `a_handle_can_be_used_and_freed_from_several_threads`, `freed_project_handle_fails_cleanly_and_last_error_clears_on_read` |
-| Config-scope URL/scheme validation | `crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs` → `external_url_validation_allows_only_safe_schemes` (:320; URL-shaped intake rejection is also asserted inside the F2 read tests below) |
-| Dialog-picked read enforcement (F2 closed) | `crates/aurastitch-tauri/src-tauri/src/commands/dialogs_system.rs` → `read_text_file_refuses_paths_not_picked_in_a_dialog` (:349), `read_text_file_accepts_dialog_picked_paths` (:370), `read_text_file_accepts_paths_stamped_by_the_save_dialog` (:404); registry: `src-tauri/src/dialog_picks.rs`; batch side: `commands/batch.rs` (`batch_builder_manifest_read` refuses unstamped paths, :879) |
-| Crash report handling | `crates/aurastitch-diagnostics/src/crash.rs` → `write_read_prune_and_bundle_roundtrip` (:180, includes traversal-safe read assertions :206) |
-| Bundle crash-backtrace redaction | `crates/aurastitch-diagnostics/src/redact.rs` (hoisted from the CLI, 2026-10-17) → `crash_report_paths_are_token_redacted_in_bundle_entries` (:249; machine tree basenamed, code locations + keyword-bearing frames + prose kept), `basename_if_pathlike_collapses_windows_separators` (:305), `hook_json_redaction_removes_paths_and_secrets` (:211), `hook_jsonl_redaction_preserves_jsonl_shape` (:229) |
-| Bundle project.json redaction (GPS/asset refs) | `crates/aurastitch-diagnostics/src/redact.rs` → `redacted_project_drops_gps_and_basenames_asset_refs` (:318) |
-| Seam-constraint sidecar in bundles | `crates/aurastitch-cli/src/main.rs` → `collect_seam_constraint_bundle_entries_includes_canonical_sidecar` (:4169; canonical only; constraint-free/unparsable projects contribute nothing) |
-| Managed defaults layering | `crates/aurastitch-project/src/managed_config.rs` → `missing_managed_defaults_is_not_an_error` (:192), `invalid_managed_defaults_are_ignored_with_warning` (:204); desktop merge: `crates/aurastitch-tauri/src-tauri/src/settings.rs` → `managed_defaults_apply_when_settings_file_is_missing` (:835), `user_overrides_win_over_managed_defaults` (:967), security-class exclusion: `managed_defaults_cannot_pre_set_security_class_preferences` (:872) |
-| Asset-protocol viewer grants (F4) | `crates/aurastitch-tauri/src-tauri/src/app_runtime.rs` → `viewer_asset_scope_grant_policy` (pins the per-target-shape grant set: dir → dir recursive, JSON → file + parent recursive, raster → file only); static scope is config, not code — `tauri.conf.json` `app.security.assetProtocol.scope` is the reviewed artifact (`$HOME` + `$TEMP` only) |
+| External editor fingerprint (all launch paths; F1 closed) | CLI: `crates/panobella-cli/src/main.rs` → `external_editor_approval_rejects_unapproved_and_changed_fingerprint` (:16401); shared invariant: `crates/panobella-project/src/external_tools.rs` → `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint` (:388); desktop launch: `commands/integrations.rs` → `validate_external_editor_launch_refuses_swapped_binary` (:1363) |
+| Project hooks need their own switch | `src-tauri/src/settings.rs` → `managed_defaults_cannot_pre_set_security_class_preferences` and the default asserted there; `crates/panobella-engine/tests/hooks_integration.rs` for the scopes |
+| Adapter files: the project only constrains | `crates/panobella-project/src/adapters.rs` → `a_project_cannot_choose_programs_arguments_or_allow_unverified_tools`, `a_project_can_forbid_unverified_tools_and_leave_the_choice_open`; end to end: `crates/panobella-pipeline/src/tests/adapters.rs` → `project_adapters_config_cannot_run_programs`; version comparison: `crates/panobella-plugins/src/lib.rs` → `version_pin_verification_is_token_safe_and_query_gated` |
+| Received files | `crates/panobella-core/src/input_guard.rs` tests; `input.rs` → `jpeg2000_sizes_the_file_cannot_hold_are_refused`, `jpeg_xl_sizes_the_file_cannot_hold_are_refused`, `jpeg2000_box_lengths_cannot_overflow`, `a_device_is_not_an_image`; `raw/dng.rs` → `sizes_the_file_cannot_hold_are_refused_up_front`; `dng_opcodes.rs` → `offsets_near_the_end_of_the_address_space_are_errors` |
+| Export manifests stay in their folder | `crates/panobella-roundtrip/src/manifest_paths.rs` tests; `crates/panobella-cli/tests/external_editor_roundtrip_cli_tests.rs` → `manifests_cannot_name_files_outside_their_folder` |
+| C ABI handles | `crates/panobella-cabi/src/lib.rs` → `a_handle_can_be_used_and_freed_from_several_threads`, `freed_project_handle_fails_cleanly_and_last_error_clears_on_read` |
+| Config-scope URL/scheme validation | `crates/panobella-tauri/src-tauri/src/commands/dialogs_system.rs` → `external_url_validation_allows_only_safe_schemes` (:320; URL-shaped intake rejection is also asserted inside the F2 read tests below) |
+| Dialog-picked read enforcement (F2 closed) | `crates/panobella-tauri/src-tauri/src/commands/dialogs_system.rs` → `read_text_file_refuses_paths_not_picked_in_a_dialog` (:349), `read_text_file_accepts_dialog_picked_paths` (:370), `read_text_file_accepts_paths_stamped_by_the_save_dialog` (:404); registry: `src-tauri/src/dialog_picks.rs`; batch side: `commands/batch.rs` (`batch_builder_manifest_read` refuses unstamped paths, :879) |
+| Crash report handling | `crates/panobella-diagnostics/src/crash.rs` → `write_read_prune_and_bundle_roundtrip` (:180, includes traversal-safe read assertions :206) |
+| Bundle crash-backtrace redaction | `crates/panobella-diagnostics/src/redact.rs` (hoisted from the CLI, 2026-10-17) → `crash_report_paths_are_token_redacted_in_bundle_entries` (:249; machine tree basenamed, code locations + keyword-bearing frames + prose kept), `basename_if_pathlike_collapses_windows_separators` (:305), `hook_json_redaction_removes_paths_and_secrets` (:211), `hook_jsonl_redaction_preserves_jsonl_shape` (:229) |
+| Bundle project.json redaction (GPS/asset refs) | `crates/panobella-diagnostics/src/redact.rs` → `redacted_project_drops_gps_and_basenames_asset_refs` (:318) |
+| Seam-constraint sidecar in bundles | `crates/panobella-cli/src/main.rs` → `collect_seam_constraint_bundle_entries_includes_canonical_sidecar` (:4169; canonical only; constraint-free/unparsable projects contribute nothing) |
+| Managed defaults layering | `crates/panobella-project/src/managed_config.rs` → `missing_managed_defaults_is_not_an_error` (:192), `invalid_managed_defaults_are_ignored_with_warning` (:204); desktop merge: `crates/panobella-tauri/src-tauri/src/settings.rs` → `managed_defaults_apply_when_settings_file_is_missing` (:835), `user_overrides_win_over_managed_defaults` (:967), security-class exclusion: `managed_defaults_cannot_pre_set_security_class_preferences` (:872) |
+| Asset-protocol viewer grants (F4) | `crates/panobella-tauri/src-tauri/src/app_runtime.rs` → `viewer_asset_scope_grant_policy` (pins the per-target-shape grant set: dir → dir recursive, JSON → file + parent recursive, raster → file only); static scope is config, not code — `tauri.conf.json` `app.security.assetProtocol.scope` is the reviewed artifact (`$HOME` + `$TEMP` only) |
 
-Run the desktop shell suites with `cargo test -p aurastitch-tauri`; the
-hook-engine suites with `cargo test -p aurastitch-engine --test
+Run the desktop shell suites with `cargo test -p panobella-tauri`; the
+hook-engine suites with `cargo test -p panobella-engine --test
 hooks_integration`.
 
 ---
@@ -867,8 +867,8 @@ Known gaps, in order of severity.
 
 | ID | Severity | Finding |
 |---|---|---|
-| **F1** | **Medium — CLOSED 2026-10-15** | Desktop `validate_external_editor_launch` did not verify the stored `executable_sha256` at launch. **Closed:** launch validation is now the shared `aurastitch_project::external_tools::validate_editor_launch_approval` invariant (CLI + desktop delegate to it; swapped binaries refuse with the CLI's error). Tests: `validate_external_editor_launch_refuses_swapped_binary`, `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint`. |
-| **F2** | **Medium — CLOSED 2026-10-15** | `requires_user_path` is now enforced for the content-read-back class: the three native dialog commands stamp every returned path in a per-window session registry (`crates/aurastitch-tauri/src-tauri/src/dialog_picks.rs`), and `read_text_file` / `batch_builder_manifest_read` refuse unstamped paths. Survey of all 49 `requires_user_path` commands recorded per-command decisions (reads returning typed projections, launch/mutation commands, and write paths keep their existing controls). Tests: `read_text_file_refuses_paths_not_picked_in_a_dialog`, `read_text_file_accepts_dialog_picked_paths`, per-window isolation. |
+| **F1** | **Medium — CLOSED 2026-10-15** | Desktop `validate_external_editor_launch` did not verify the stored `executable_sha256` at launch. **Closed:** launch validation is now the shared `panobella_project::external_tools::validate_editor_launch_approval` invariant (CLI + desktop delegate to it; swapped binaries refuse with the CLI's error). Tests: `validate_external_editor_launch_refuses_swapped_binary`, `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint`. |
+| **F2** | **Medium — CLOSED 2026-10-15** | `requires_user_path` is now enforced for the content-read-back class: the three native dialog commands stamp every returned path in a per-window session registry (`crates/panobella-tauri/src-tauri/src/dialog_picks.rs`), and `read_text_file` / `batch_builder_manifest_read` refuse unstamped paths. Survey of all 49 `requires_user_path` commands recorded per-command decisions (reads returning typed projections, launch/mutation commands, and write paths keep their existing controls). Tests: `read_text_file_refuses_paths_not_picked_in_a_dialog`, `read_text_file_accepts_dialog_picked_paths`, per-window isolation. |
 | **F3** | **Low-Medium — CLOSED 2026-10-15** | `app.security.csp` (+ devCsp for Vite HMR) is configured per Tauri v2 guidance; the production dist bundle verified to mount with zero `securitypolicyviolation` events under the exact CSP string in Chromium. NOT yet verified in the native WKWebView shell (nonce-injected IPC bootstrap, `asset:` loads) — one-time `npm run tauri dev` smoke check recommended. |
 | **F4** | **Low — CLOSED 2026-10-17 (narrowed + accepted)** | Asset-protocol scope was `$HOME/**` + seven redundant standard-dir variables, plus runtime widening to any viewer target's *parent* recursively. **Closed:** static scope narrowed to the behavior-preserving set (`$HOME/**` + `$TEMP/**` — every dropped variable is a `$HOME` subtree on all three platforms); widening made target-shape-derived and strictly tighter (dir targets: the dir itself; JSON manifests: file + parent recursive; raster: file only), pinned by `viewer_asset_scope_grant_policy`. Full verdict in §4.3: the static scope cannot shrink to nothing because in-window drag-drop/recent-file opens depend on it; the residual "renderer reads `$HOME` without IPC" exposure is an accepted product cost of the in-window viewer. |
 | **F5** | **Low — CLOSED** | Dependencies were not checked. `deny.toml` + `cargo deny check` now cover advisories, licences and sources, and `rust-toolchain.toml` pins the toolchain. |
@@ -887,4 +887,4 @@ Known gaps, in order of severity.
 | **O2** | Note | `requires_user_path` is enforced at runtime only for the commands that return file contents (F2). For the others it documents intent, and their own path checks apply (§3.1, §3.3). |
 | **O3** | Note | Adapter pins compare the version a program reports, not a hash (§3.6) — weaker than the editor fingerprint model; a hash pin option would close the gap. |
 | **O4** | Note — CLOSED | Was about the test of the updater's off switch. The updater itself is gone since 2026-12-27 (§3.9). |
-| **O5** | Note — CLOSED 2026-10-17 | Support-bundle redaction covered hook records only. Closed (layered): crash backtraces are path-redacted unconditionally in both bundle builders (token-wise, code locations kept, `crash_report_paths_are_token_redacted_in_bundle_entries`); `--redact-paths` project redaction now also basenames seam-constraint refs and drops `metadata.gps`; the failure-path minimal bundle keeps `project.json` verbatim by documented design (reproducibility) with the pre-share checklist as the compensating control (§5.1). Residual: captured CLI logs and render/report JSONs remain unredacted — checklist item (2). Post-close follow-through (2026-10-17): the redaction helper cluster was hoisted out of the CLI into the shared `crates/aurastitch-diagnostics/src/redact.rs` module (one implementation for hook/crash/project redaction; §5.1); remaining ad-hoc call sites (CLI args) are still open. |
+| **O5** | Note — CLOSED 2026-10-17 | Support-bundle redaction covered hook records only. Closed (layered): crash backtraces are path-redacted unconditionally in both bundle builders (token-wise, code locations kept, `crash_report_paths_are_token_redacted_in_bundle_entries`); `--redact-paths` project redaction now also basenames seam-constraint refs and drops `metadata.gps`; the failure-path minimal bundle keeps `project.json` verbatim by documented design (reproducibility) with the pre-share checklist as the compensating control (§5.1). Residual: captured CLI logs and render/report JSONs remain unredacted — checklist item (2). Post-close follow-through (2026-10-17): the redaction helper cluster was hoisted out of the CLI into the shared `crates/panobella-diagnostics/src/redact.rs` module (one implementation for hook/crash/project redaction; §5.1); remaining ad-hoc call sites (CLI args) are still open. |

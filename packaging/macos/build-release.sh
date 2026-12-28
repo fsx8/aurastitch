@@ -11,14 +11,14 @@
 #
 # Usage: build-release.sh <output-dir>
 # Needs the toolchain of rust-toolchain.toml, and Node and pnpm as in
-# crates/aurastitch-tauri/package.json. Runs the same way locally and in
+# crates/panobella-tauri/package.json. Runs the same way locally and in
 # .github/workflows/release.yml.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 mkdir -p "${1:?usage: build-release.sh <output-dir>}"
 out=$(cd "$1" && pwd -P)
-ui=$root/crates/aurastitch-tauri
+ui=$root/crates/panobella-tauri
 source "$root/packaging/names.env"
 
 conf() { node -p "require('$ui/src-tauri/tauri.conf.json').$1"; }

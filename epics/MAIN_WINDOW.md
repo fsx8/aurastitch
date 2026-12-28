@@ -151,7 +151,7 @@ renders `PictureWindow` or `MainShell`, never both (both would set
 | seams, masks | `seam_constraint_*`, `mask_*` |
 | settings | `project_set_photometric`, `project_set_optimize`, `project_lens_*` |
 | pictures | `editor_render_preview`, `editor_get_render_extras`, `load_image_preview_by_id`, `sample_pixel_color`, `detail_view_render` |
-| jobs | `job_start_align`, `job_start_create`, `job_cancel`, `job_get`, event `aurastitch://job` (the renaming may change it) |
+| jobs | `job_start_align`, `job_start_create`, `job_cancel`, `job_get`, event `panobella://job` (the renaming may change it) |
 
 ### Backend: missing (all in slice 2)
 

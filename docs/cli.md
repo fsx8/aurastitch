@@ -1,7 +1,7 @@
 # Command line
 
-The command line tool is called `aurastitch-cli`. This page lists the common
-tasks. `aurastitch-cli --help` and `aurastitch-cli <command> --help` list every
+The command line tool is called `panobella-cli`. This page lists the common
+tasks. `panobella-cli --help` and `panobella-cli <command> --help` list every
 option.
 
 - [Build it](#build-it)
@@ -23,9 +23,9 @@ option.
 You need Rust and a C compiler. In a clone of the repository:
 
 ```bash
-cargo build -p aurastitch-cli --release
+cargo build -p panobella-cli --release
 export PATH="$PWD/target/release:$PATH"
-aurastitch-cli --help
+panobella-cli --help
 ```
 
 Use a release build for real photos. A debug build is many times slower.
@@ -39,17 +39,17 @@ Use a release build for real photos. A debug build is many times slower.
 One command aligns the photos, chooses the projection and the crop, and renders:
 
 ```bash
-aurastitch-cli stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out boat.png
+panobella-cli stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out boat.png
 ```
 
-It also writes a project file next to the picture (`boat.aurastitch.json`), so
+It also writes a project file next to the picture (`boat.panobella.json`), so
 that you can change settings and render again without a new alignment.
 
 The same in two steps:
 
 ```bash
-aurastitch-cli align -i crates/aurastitch-tests/datasets/real-boat/*.jpg -o boat.json
-aurastitch-cli export --project boat.json --out boat.png --format png
+panobella-cli align -i crates/panobella-tests/datasets/real-boat/*.jpg -o boat.json
+panobella-cli export --project boat.json --out boat.png --format png
 ```
 
 Useful options of `stitch` and `align`:
@@ -73,7 +73,7 @@ Without a subcommand the tool also aligns and renders, and every stage has its
 own options. With `--final-render` you give the size of the output:
 
 ```bash
-aurastitch-cli \
+panobella-cli \
   --input a.png b.png \
   --control-points cps.json \
   --final-render --final-render-profile quality \
@@ -133,7 +133,7 @@ Add `--write-project project.json` to save the photos and all settings of the
 call as a project file:
 
 ```bash
-aurastitch-cli --input a.png b.png --output out.png --write-project project.json
+panobella-cli --input a.png b.png --output out.png --write-project project.json
 ```
 
 ## Control points
@@ -173,7 +173,7 @@ The examples show one pair each. A real file needs at least two pairs, and more
 give a better result.
 
 ```bash
-aurastitch-cli --input a.png b.png --output out.png --control-points cps.json
+panobella-cli --input a.png b.png --output out.png --control-points cps.json
 ```
 
 ### Another solver
@@ -186,7 +186,7 @@ standard input and writes the result to standard output.
 --ba-backend external --ba-cmd /path/to/ba-binary --flag1 --flag2
 ```
 
-`aurastitch-ba-proto` in `crates/aurastitch-core` is a small example of such a
+`panobella-ba-proto` in `crates/panobella-core` is a small example of such a
 program. It shows the JSON format (`ObservationsV1` in, `BundleResultV1` out) and
 does not solve anything.
 
@@ -198,7 +198,7 @@ A mask is an RGB picture of the same size as the photo:
 - green: prefer this part (255 = strongly)
 
 ```bash
-aurastitch-cli \
+panobella-cli \
   --input a.png b.png \
   --final-render --final-width 4096 --final-height 2048 \
   --mask 0=mask0.png --mask 1=mask1.png \
@@ -218,7 +218,7 @@ photos that look like fisheye photos according to their metadata. It is not a
 calibrated lens model:
 
 ```bash
-aurastitch-cli --input a.jpg b.jpg --output out.png --allow-fisheye
+panobella-cli --input a.jpg b.jpg --output out.png --allow-fisheye
 ```
 
 ## Bracketed exposures
@@ -226,7 +226,7 @@ aurastitch-cli --input a.jpg b.jpg --output out.png --allow-fisheye
 Merge exposures of the same view into one picture:
 
 ```bash
-aurastitch-cli \
+panobella-cli \
   --hdr-merge \
   --input dark.png bright.png \
   --exposure 1.0 4.0 \
@@ -241,7 +241,7 @@ The desktop app uses the GPU when it can. In the command line tool it is
 optional, both when you build it and when you run it:
 
 ```bash
-cargo run -p aurastitch-cli --release --features gpu -- \
+cargo run -p panobella-cli --release --features gpu -- \
   --input a.png b.png \
   --control-points cps.json \
   --final-render --final-render-profile quality \
@@ -264,29 +264,29 @@ These commands start from a project file.
 
 ```bash
 # Panorama and extra files (settings, seams, control points)
-aurastitch-cli export --project project.json --out pano.png --bundle pro
+panobella-cli export --project project.json --out pano.png --bundle pro
 
 # One warped layer per photo; --layered-psd psd also writes a Photoshop document
-aurastitch-cli export-layers --project project.json --out-dir layers/
+panobella-cli export-layers --project project.json --out-dir layers/
 
 # 360 degree outputs: equirect.png, equirect.jpg with Photo Sphere metadata, and six cube faces
-aurastitch-cli export360 --project project.json --out-dir out360/ --mode both
+panobella-cli export360 --project project.json --out-dir out360/ --mode both
 
 # Also write an old QuickTime VR file, and convert one back
-aurastitch-cli export360 --project project.json --out-dir out360/ --mode equirect --qtvr
-aurastitch-cli qtvr-convert --input out360/qtvr.mov --out-dir converted/ --mode both
+panobella-cli export360 --project project.json --out-dir out360/ --mode equirect --qtvr
+panobella-cli qtvr-convert --input out360/qtvr.mov --out-dir converted/ --mode both
 
 # Check exported files and write a JSON report
-aurastitch-cli validate --input out360/equirect.jpg --expect-photosphere --expect-icc --out validation_report.json
+panobella-cli validate --input out360/equirect.jpg --expect-photosphere --expect-icc --out validation_report.json
 
 # Set position and heading, which later exports embed
-aurastitch-cli metadata --project project.json --lat-deg 37.5 --lon-deg -122.25 --heading-deg 90
+panobella-cli metadata --project project.json --lat-deg 37.5 --lon-deg -122.25 --heading-deg 90
 
 # Show which settings files are in use
-aurastitch-cli config show
+panobella-cli config show
 
 # Collect a project and its reports in a zip for a bug report
-aurastitch-cli support-bundle --project project.json --out support.zip
+panobella-cli support-bundle --project project.json --out support.zip
 ```
 
 `export360` needs a project with spherical projection and an output twice as wide
@@ -302,11 +302,11 @@ format.
 
 ```bash
 # Write an aligned project as a PTGui 12 project
-aurastitch-cli export-ptgui --project project.json --out pano.pts
+panobella-cli export-ptgui --project project.json --out pano.pts
 
 # A small, strict subset of the PanoTools format
-aurastitch-cli export-pto --project project.json --out pano.pto
-aurastitch-cli import-pto --input pano.pto --out imported.project.json
+panobella-cli export-pto --project project.json --out pano.pto
+panobella-cli import-pto --input pano.pto --out imported.project.json
 ```
 
 The `.pto` commands keep the size, file names, control points and basic poses.
@@ -317,17 +317,17 @@ They do not carry the full lens geometry. Details:
 
 ```bash
 # Write a starter configuration, then see what a preset would do
-aurastitch-cli external-tools init
-aurastitch-cli external-tools handoff --project project.json --preset lightroom_dng --dry-run
+panobella-cli external-tools init
+panobella-cli external-tools handoff --project project.json --preset lightroom_dng --dry-run
 
 # Export with a manifest, edit the file elsewhere, and bring it back as a patch
-aurastitch-cli export --project project.json --out out.dng --format dng --handoff-manifest handoff.json
-aurastitch-cli handoff-reimport --project project.json --manifest handoff.json
+panobella-cli export --project project.json --out out.dng --format dng --handoff-manifest handoff.json
+panobella-cli handoff-reimport --project project.json --manifest handoff.json
 
 # The same with layers; the second command writes a script for Photoshop
-aurastitch-cli export-layers --project project.json --out-dir layers/
-aurastitch-cli layers-bridge-photoshop --layers-dir layers/
-aurastitch-cli layers-reimport --project project.json --layers-dir layers/
+panobella-cli export-layers --project project.json --out-dir layers/
+panobella-cli layers-bridge-photoshop --layers-dir layers/
+panobella-cli layers-reimport --project project.json --layers-dir layers/
 ```
 
 - `handoff-reimport` accepts only the file named in the manifest. Name it with
@@ -346,7 +346,7 @@ Details: [layers and round trips](interop_layers_roundtrip.md).
 | `adapters.json` | External blenders and control point generators (for example `blend:enblend-v1` and `cpgen:external-json-v1`), with their pinned versions. |
 
 Programs in `adapters.json` come only from your own file. A file in a project
-folder (`.aurastitch/adapters.json`) can require a version of a tool that you
+folder (`.panobella/adapters.json`) can require a version of a tool that you
 have set up, or forbid unverified tools. It cannot add a program.
 
 The desktop app shows the same settings in its Preferences. Defaults for many
@@ -356,28 +356,28 @@ computers: [managed configuration](managed_configuration.md).
 
 ```bash
 # Create a project (another name for align)
-aurastitch-cli create-project --input a.png b.png --output project.json --template template.json
+panobella-cli create-project --input a.png b.png --output project.json --template template.json
 
 # Render without a window; an interrupted render continues where it stopped
-aurastitch-cli headless --project project.json --out-dir out/ \
+panobella-cli headless --project project.json --out-dir out/ \
   --tile-size 512 --checkpoint-every-tiles 32 --resume
 
 # Turn every folder below jobs_root/ into a job, then run (or continue) the queue
-aurastitch-cli batch scan --template template.json --input-dir jobs_root/ \
+panobella-cli batch scan --template template.json --input-dir jobs_root/ \
   --output-dir batch_out/ --pattern "*.jpg" --state batch_out/state.json
-aurastitch-cli batch run --state batch_out/state.json --cache-dir batch_out/.aurastitch-cache
+panobella-cli batch run --state batch_out/state.json --cache-dir batch_out/.panobella-cache
 
 # Write and list hooks, then render with them
-aurastitch-cli hooks init --project project.json
-aurastitch-cli hooks list --project project.json
-aurastitch-cli headless --project project.json --out-dir out/ --hooks
+panobella-cli hooks init --project project.json
+panobella-cli hooks list --project project.json
+panobella-cli headless --project project.json --out-dir out/ --hooks
 ```
 
-`aurastitch-cli template new --out template.json --name my-template` writes an
+`panobella-cli template new --out template.json --name my-template` writes an
 empty template to start from.
 
 `--hooks` runs your own hooks and those in the project folder
-(`.aurastitch/hooks.json`). Read that file before you use `--hooks` on a project
+(`.panobella/hooks.json`). Read that file before you use `--hooks` on a project
 that somebody else made.
 
 Records of the hooks that ran are in `<out-dir>/hooks/`. See
@@ -390,23 +390,23 @@ Records of the hooks that ran are in `<out-dir>/hooks/`. See
 `export-web` writes a folder with a viewer that needs no other files:
 
 ```bash
-aurastitch-cli export-web --project project.json --out-dir web_bundle/ --mode auto
+panobella-cli export-web --project project.json --out-dir web_bundle/ --mode auto
 python3 -m http.server --directory web_bundle/ 8000
 ```
 
 Then open `http://localhost:8000`.
 
-Your pictures stay yours. The viewer is part of AuraStitch and under its
+Your pictures stay yours. The viewer is part of Panobella and under its
 [licence](../LICENSE): keep the notice at the top of `viewer.js`, and if you
 change the viewer, keep its code readable or offer the source.
 
 ## Developer tools
 
-`aurastitch-wgpu-preview` is a small separate program that shows an
+`panobella-wgpu-preview` is a small separate program that shows an
 equirectangular panorama so that you can look around in it:
 
 ```bash
-cargo run -p aurastitch-wgpu-preview -- preview --image pano.png
+cargo run -p panobella-wgpu-preview -- preview --image pano.png
 ```
 
 It also has a `blend` command (two pictures and a mask) and a

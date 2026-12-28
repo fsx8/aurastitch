@@ -8,10 +8,10 @@ This checklist is designed to be repeatable and largely headless.
 mkdir -p out/m24_validate
 
 # Generate a tiny deterministic sample project.
-cargo run -p aurastitch-cli -- sample smoke-pack-tiny --out-dir out/m24_validate
+cargo run -p panobella-cli -- sample smoke-pack-tiny --out-dir out/m24_validate
 
 # Export a Photo Sphere-friendly JPEG (2:1 spherical) with embedded XMP + ICC.
-cargo run -p aurastitch-cli -- export \
+cargo run -p panobella-cli -- export \
   --project out/m24_validate/tutorial_tiny/project.json \
   --out out/m24_validate/tutorial_tiny/equirect.jpg \
   --format jpg
@@ -20,32 +20,32 @@ cargo run -p aurastitch-cli -- export \
 ## 2) Run the validation script
 
 ```bash
-cargo run -p aurastitch-cli -- validate \
+cargo run -p panobella-cli -- validate \
   --input out/m24_validate/tutorial_tiny/equirect.jpg \
   --expect-photosphere \
   --expect-icc \
-  --policy aura-export \
+  --policy panobella-export \
   --out out/m24_validate/validation_report.json
 ```
 
 ## 3) Validate interchange fixtures
 
 ```bash
-cargo run -p aurastitch-cli -- validate \
-  --input crates/aurastitch-core/tests/fixtures/pto/minimal.pto \
+cargo run -p panobella-cli -- validate \
+  --input crates/panobella-core/tests/fixtures/pto/minimal.pto \
   --out out/m24_validate/pto_report.json
 ```
 
 ## 4) Validate a BigTIFF / tiled-friendly output path
 
 ```bash
-cargo run -p aurastitch-cli -- export \
+cargo run -p panobella-cli -- export \
   --project out/m24_validate/tutorial_tiny/project.json \
   --out out/m24_validate/equirect.tiff \
   --format tiff16 \
   --bigtiff on
 
-cargo run -p aurastitch-cli -- validate \
+cargo run -p panobella-cli -- validate \
   --input out/m24_validate/equirect.tiff \
   --out out/m24_validate/tiff_report.json
 ```

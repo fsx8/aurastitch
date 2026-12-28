@@ -2,7 +2,7 @@
 
 `photometric.blend = "gradient"` (`--blend gradient`) cuts hard at the seam and
 then removes the colour step with one smooth correction field per image. The
-code and its design notes are in `aurastitch-core/src/blend/gradient.rs`.
+code and its design notes are in `panobella-core/src/blend/gradient.rs`.
 
 It works for in-memory 8-bit renders and previews, on the CPU, and is opt-in.
 
@@ -32,7 +32,7 @@ Multiband stays the default until the work below is done.
 
 ## Open
 
-1. **Tiled renders.** Stream the composite through `aurastitch-storage`, solve
+1. **Tiled renders.** Stream the composite through `panobella-storage`, solve
    on a reduced grid and apply per tile, for 16-bit and out-of-core output.
    Check: kill and resume gives identical bytes, and memory follows the tile
    budget.

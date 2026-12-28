@@ -1,8 +1,8 @@
 # Automation Hooks
 
-AuraStitch supports opt-in pre/post stitch hooks for studio automation.
+Panobella supports opt-in pre/post stitch hooks for studio automation.
 
-Hooks are external commands. They are *outside* AuraStitch's determinism guarantees.
+Hooks are external commands. They are *outside* Panobella's determinism guarantees.
 If a hook edits files (including outputs), it can change results.
 
 ## Safety model
@@ -11,7 +11,7 @@ If a hook edits files (including outputs), it can change results.
 - Hooks execute only when the runner explicitly enables them (e.g. `--hooks`).
 - Hook config files have their own `enabled` switch; configs are ignored unless `enabled: true`.
 - The desktop app adds a second opt-in on top: the runner-level enable fires only when Preferences has both `hooks.enabled` and `hooks.acknowledged_risks` set. Those are security-class keys that managed defaults cannot pre-set (see `docs/managed_configuration.md` and `docs/security/threat_model.md` §3.4).
-- A project's `hooks.json` travels with the project folder, so it can come from anyone. The desktop app runs it only when Preferences also has `hooks.allow_project_config` ("Allow project hooks.json"), which is off by default. On the command line `--hooks` covers both the user's and the project's file: look at `<project_dir>/.aurastitch/hooks.json` before using it on a project you did not make.
+- A project's `hooks.json` travels with the project folder, so it can come from anyone. The desktop app runs it only when Preferences also has `hooks.allow_project_config` ("Allow project hooks.json"), which is off by default. On the command line `--hooks` covers both the user's and the project's file: look at `<project_dir>/.panobella/hooks.json` before using it on a project you did not make.
 - Hooks run with per-hook timeouts.
 - Hooks run with a minimal, explicit environment (no inherited secrets).
 
@@ -19,12 +19,12 @@ If a hook edits files (including outputs), it can change results.
 
 Per-user (default):
 
-- `$AURASTITCH_CONFIG_DIR/hooks.json`
-- Or override with `$AURASTITCH_HOOKS_CONFIG`
+- `$PANOBELLA_CONFIG_DIR/hooks.json`
+- Or override with `$PANOBELLA_HOOKS_CONFIG`
 
 Per-project (default):
 
-- `<project_dir>/.aurastitch/hooks.json`
+- `<project_dir>/.panobella/hooks.json`
 
 Both are optional; when both are allowed, user hooks and project hooks run together.
 
@@ -53,16 +53,16 @@ Each hook spec:
 
 ## Hook context contract
 
-AuraStitch writes a schema-versioned JSON context file and passes its path in:
+Panobella writes a schema-versioned JSON context file and passes its path in:
 
-- `AURASTITCH_HOOK_CONTEXT_PATH`
-- `AURASTITCH_HOOK_STAGE` ("pre" or "post")
+- `PANOBELLA_HOOK_CONTEXT_PATH`
+- `PANOBELLA_HOOK_STAGE` ("pre" or "post")
 
 Additional env vars:
 
-- `AURASTITCH_PROJECT_PATH`
-- `AURASTITCH_OUTPUT_DIR`
-- `AURASTITCH_OUTPUT_PATH`
+- `PANOBELLA_PROJECT_PATH`
+- `PANOBELLA_OUTPUT_DIR`
+- `PANOBELLA_OUTPUT_PATH`
 
 The context JSON includes (v1): project path/dir, output paths, status ("starting"/"done"/"failed"),
 and on post hooks the engine report path and output sha256 when available.

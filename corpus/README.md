@@ -1,11 +1,11 @@
-# AuraStitch real-photo corpus
+# Panobella real-photo corpus
 
 One place for every real-photo test case: the source frames, the reference
-renders other stitchers made from them, AuraStitch's accepted ("golden")
+renders other stitchers made from them, Panobella's accepted ("golden")
 render, and the gate that keeps those stitches working and fast.
 
-The small in-repo regression datasets (`crates/aurastitch-tests/datasets/`,
-run by `cargo run -p aurastitch-tests`) stay where they are: they are the
+The small in-repo regression datasets (`crates/panobella-tests/datasets/`,
+run by `cargo run -p panobella-tests`) stay where they are: they are the
 every-push CI tier. This corpus is the heavy tier: full-resolution captures,
 minutes per full run.
 
@@ -18,13 +18,13 @@ corpus/
                              references, golden, gate limits  (committed)
   timings/<machine>.json     accepted wall times per machine  (committed)
   cases/<id>/
-    project.aurastitch.json  case settings + golden camera solution (committed)
+    project.panobella.json  case settings + golden camera solution (committed)
     source/                  the frames                       (local payload)
     references/              ptgui-13.10-trial.tif (+ .pts, execution.json),
                              ptgui-12.27.tif for real-boat,
                              library-<producer>-N.* merges,
                              lightroom-classic-*.tif
-    golden/aurastitch.png    accepted AuraStitch render
+    golden/panobella.png    accepted Panobella render
     history/                 earlier versions of the project
   incoming/                  drop new sets here before importing
   runs/<stamp>/              gate outputs; passing cases are deleted
@@ -37,11 +37,11 @@ Without the payload, only the every-push datasets can run.
 ## Running the gate
 
 ```bash
-cargo build -p aurastitch-cli --release
-cargo run -p aurastitch-tests --release --bin corpus -- verify            # hashes
-cargo run -p aurastitch-tests --release --bin corpus -- run               # all active cases
-cargo run -p aurastitch-tests --release --bin corpus -- run --case VV-004 --keep
-cargo run -p aurastitch-tests --release --bin corpus -- run --tag dng --skip-align
+cargo build -p panobella-cli --release
+cargo run -p panobella-tests --release --bin corpus -- verify            # hashes
+cargo run -p panobella-tests --release --bin corpus -- run               # all active cases
+cargo run -p panobella-tests --release --bin corpus -- run --case VV-004 --keep
+cargo run -p panobella-tests --release --bin corpus -- run --tag dng --skip-align
 ```
 
 Per case `run` checks:
@@ -77,7 +77,7 @@ machine's baselines (median of three cold runs; refuses on a busy machine,
 and baselines recorded busy are never used as a gate):
 
 ```bash
-cargo run -p aurastitch-tests --release --bin corpus -- record-timings [--case VV-004]
+cargo run -p panobella-tests --release --bin corpus -- record-timings [--case VV-004]
 ```
 
 `record-timings` also prints PTGui 12.27's stitch time for each case
@@ -90,8 +90,8 @@ A change that intentionally moves pixels or geometry fails the gate. That is the
 point: accept it deliberately, after looking at the new render.
 
 ```bash
-cargo run -p aurastitch-tests --release --bin corpus -- accept --case VV-004          # re-align + re-render
-cargo run -p aurastitch-tests --release --bin corpus -- accept --case VV-004 --render-only
+cargo run -p panobella-tests --release --bin corpus -- accept --case VV-004          # re-align + re-render
+cargo run -p panobella-tests --release --bin corpus -- accept --case VV-004 --render-only
 ```
 
 `accept` re-aligns from the frames, merges the new geometry (control points,
@@ -110,12 +110,12 @@ they were.
 2. Import it as a candidate (default settings, fresh align):
 
    ```bash
-   cargo run -p aurastitch-tests --release --bin corpus -- import \
+   cargo run -p panobella-tests --release --bin corpus -- import \
      --from corpus/incoming/<name> --id <Name> --tags waves,buildings,parallax
    ```
 
 3. Look at the result. If you want non-default settings (projection, seams,
-   exposure), edit `cases/<Name>/project.aurastitch.json`.
+   exposure), edit `cases/<Name>/project.panobella.json`.
 4. `accept --case <Name>` renders the golden and makes the case active.
 5. Optional references: put PTGui / Lightroom renders in
    `cases/<Name>/references/` and list them in the case's `references`

@@ -2,7 +2,7 @@
 
 App version: 0.1.0
 
-AuraStitch supports a small, documented set of output color profiles for deterministic exports.
+Panobella supports a small, documented set of output color profiles for deterministic exports.
 
 ## Supported profiles
 
@@ -37,8 +37,8 @@ Notes:
 
 - `output.ldr_profile` applies to SDR / 8-16 bit outputs.
 - `output.hdr_profile` applies to float HDR outputs (`exr`, `tiff16f`, `tiff32f`, `dng`). HDR profiles must be linear (the ACES presets count: they are scene-linear by definition).
-- If `ldr_profile` is not set, AuraStitch falls back to the legacy `output.colorspace` field.
-- If `hdr_profile` is not set, AuraStitch defaults to `linear` for backwards compatibility.
+- If `ldr_profile` is not set, Panobella falls back to the legacy `output.colorspace` field.
+- If `hdr_profile` is not set, Panobella defaults to `linear` for backwards compatibility.
 
 ## Auto policy
 
@@ -48,11 +48,11 @@ Notes:
 - LDR + `png`/`tiff16` => `display_p3`
 - HDR (float) => `linear_rec2020`
 
-If an unsupported profile is requested, or a non-linear profile is requested for HDR, AuraStitch falls back to `auto` and records the decision in the `.color.json` sidecar.
+If an unsupported profile is requested, or a non-linear profile is requested for HDR, Panobella falls back to `auto` and records the decision in the `.color.json` sidecar.
 
 ## Compatibility matrix
 
-AuraStitch embeds color metadata where the format supports it, otherwise it writes a sidecar.
+Panobella embeds color metadata where the format supports it, otherwise it writes a sidecar.
 
 | Format | Kind | Pixel encoding | Embedded metadata | Sidecar |
 | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ AuraStitch embeds color metadata where the format supports it, otherwise it writ
 
 ## Read-back validation
 
-For AuraStitch-produced outputs, unit tests validate profile embedding by reading back:
+For Panobella-produced outputs, unit tests validate profile embedding by reading back:
 
 - PNG `iCCP`
 - JPEG APP2 `ICC_PROFILE`

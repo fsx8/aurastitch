@@ -2,7 +2,7 @@
 
 This page covers the setup, the tests and what a pull request needs. If something
 here does not work, please
-[open an issue](https://github.com/fsx8/aurastitch/issues/new/choose).
+[open an issue](https://github.com/fsx8/panobella/issues/new/choose).
 
 - [Ways to help](#ways-to-help)
 - [Set up](#set-up)
@@ -19,7 +19,7 @@ here does not work, please
 
 - Send a photo set that goes wrong, with the "bad stitch" form.
 - Translate the app. It has English, Spanish and French texts so far, see
-  [LOCALIZATION.md](crates/aurastitch-tauri/LOCALIZATION.md).
+  [LOCALIZATION.md](crates/panobella-tauri/LOCALIZATION.md).
 - Work on an issue with the label `good first issue`, or on something from the
   [list of open work](improvement_backlog.md).
 
@@ -32,9 +32,9 @@ You need [Rust](https://rustup.rs) and a C compiler. The desktop app also needs
 Node 26 and pnpm 12.
 
 ```bash
-git clone https://github.com/fsx8/aurastitch.git
-cd aurastitch
-cargo run -p aurastitch-cli --release -- stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out boat.png
+git clone https://github.com/fsx8/panobella.git
+cd panobella
+cargo run -p panobella-cli --release -- stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out boat.png
 ```
 
 `boat.png` should show a wide river with ice and an old sailing ship. The packages
@@ -47,11 +47,11 @@ table that says where to start for which change. In short:
 
 | Folder | What is in it |
 | --- | --- |
-| `crates/aurastitch-core` | The stitching itself. |
-| `crates/aurastitch-pipeline` | Runs the stages and stores their results. |
-| `crates/aurastitch-cli` | The command line tool. |
-| `crates/aurastitch-tauri` | The desktop app: React in `src/`, Rust in `src-tauri/`. |
-| `crates/aurastitch-tests` | Test photos and reference panoramas. |
+| `crates/panobella-core` | The stitching itself. |
+| `crates/panobella-pipeline` | Runs the stages and stores their results. |
+| `crates/panobella-cli` | The command line tool. |
+| `crates/panobella-tauri` | The desktop app: React in `src/`, Rust in `src-tauri/`. |
+| `crates/panobella-tests` | Test photos and reference panoramas. |
 
 [DECISIONS.md](DECISIONS.md) explains why things are the way they are. Search it
 before you change how something works.
@@ -72,7 +72,7 @@ as well.
 3. For the interface, start it in a browser with a simulated backend:
 
    ```bash
-   cd crates/aurastitch-tauri
+   cd crates/panobella-tauri
    pnpm install
    pnpm run browser:dev
    ```
@@ -86,15 +86,15 @@ as well.
 | --- | --- |
 | Any Rust code | `cargo fmt` and `cargo clippy --workspace --all-targets -- -D warnings` |
 | The core library | `cargo test-core` |
-| Alignment, seams, blending or exposure | The same, and `cargo run -p aurastitch-tests --release` |
+| Alignment, seams, blending or exposure | The same, and `cargo run -p panobella-tests --release` |
 | The command line tool | `cargo test-cli` |
-| The interface | `pnpm run check` and `pnpm test` in `crates/aurastitch-tauri/` |
-| The app's backend, or anything in `docs/` | `AURASTITCH_SIDECAR_STUB=1 cargo test -p aurastitch-tauri` |
+| The interface | `pnpm run check` and `pnpm test` in `crates/panobella-tauri/` |
+| The app's backend, or anything in `docs/` | `PANOBELLA_SIDECAR_STUB=1 cargo test -p panobella-tauri` |
 | Only Markdown in the root folder | Nothing |
 
 Before you open the pull request, `cargo test --workspace` should pass. It builds
 the desktop app too. If you cannot build that, run
-`cargo test --workspace --exclude aurastitch-tauri` and say so. CI runs the rest
+`cargo test --workspace --exclude panobella-tauri` and say so. CI runs the rest
 on Linux and macOS.
 
 ## Changes to the picture
@@ -102,16 +102,16 @@ on Linux and macOS.
 Many tests stitch a small set of photos and compare the result with a stored
 panorama.
 
-1. Run the sets: `cargo run -p aurastitch-tests --release`, or one of them with
+1. Run the sets: `cargo run -p panobella-tests --release`, or one of them with
    `-- --dataset real-boat`.
 2. If a set fails and you did not mean to change the picture, look for the bug.
 3. If you did mean to, compare both pictures at full size. The new render is in
-   `target/aurastitch-tests/`, the stored one in
-   `crates/aurastitch-tests/baseline/`.
+   `target/panobella-tests/`, the stored one in
+   `crates/panobella-tests/baseline/`.
 4. If the new one is better or equal everywhere, store it:
 
    ```bash
-   cargo run -p aurastitch-tests --release -- --dataset real-boat --update-baseline
+   cargo run -p panobella-tests --release -- --dataset real-boat --update-baseline
    ```
 
 5. In the pull request, say why the picture changes and show a detail before and
@@ -169,7 +169,7 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
-AuraStitch is licensed under the GNU Affero General Public License, version
+Panobella is licensed under the GNU Affero General Public License, version
 3 or later. Contributions are accepted under the same licence.
 
 By opening a pull request you confirm that:

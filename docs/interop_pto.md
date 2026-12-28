@@ -2,7 +2,7 @@
 
 ## PTGui project write-back (`export-ptgui`)
 
-`aurastitch-cli export-ptgui --project p.aurastitch.json --out p.pts
+`panobella-cli export-ptgui --project p.panobella.json --out p.pts
 [--panorama-file pano.tif]` writes an aligned project as a PTGui 12 project
 (JSON schema v33, `com.ptgui.project`) that PTGui opens as optimized:
 
@@ -16,11 +16,11 @@
   view and the editor crop as `outputcrop`; output file format from
   `output.format`; seam finding on/off.
 
-Radial `k1`/`k2` become PTGui `a`/`b`/`c`, source masks become PTGui mask assets, and a manual white balance becomes a temperature per image. Not written: `k3` and tangential distortion, camera translations, view offsets, exposure (PTGui optimizes it) and white-balance tint. PTGui 12.27 `-stitchnogui` stitched exports of eight real sets (JPEG, TIFF and DNG sources) at exactly AuraStitch's output size, and a set with pitched cameras was checked by eye.
+Radial `k1`/`k2` become PTGui `a`/`b`/`c`, source masks become PTGui mask assets, and a manual white balance becomes a temperature per image. Not written: `k3` and tangential distortion, camera translations, view offsets, exposure (PTGui optimizes it) and white-balance tint. PTGui 12.27 `-stitchnogui` stitched exports of eight real sets (JPEG, TIFF and DNG sources) at exactly Panobella's output size, and a set with pitched cameras was checked by eye.
 
 ## Legacy line formats
 
-AuraStitch supports a strict, minimum-viable subset of the PanoTools / PTGui / Hugin interchange formats.
+Panobella supports a strict, minimum-viable subset of the PanoTools / PTGui / Hugin interchange formats.
 
 - `.pto` and `.pts` are treated as the same subset-compatible line format.
 
@@ -45,27 +45,27 @@ Strict parser / validator subset:
 
 Other line kinds and tokens are rejected with a clear, line-numbered error.
 
-Aura project bridge subset (`aurastitch-cli export-pto` / `aurastitch-cli import-pto`):
+Panobella project bridge subset (`panobella-cli export-pto` / `panobella-cli import-pto`):
 
 - Panorama line: preserves `w`, `h`, `f`, `v`
 - Image lines:
   - export always preserves `n`, `y`, `p`, `r`
   - export also writes `w`/`h` when the source image file is available on disk
-  - import preserves `n`, `y`, `p`, `r` into the Aura project
-  - import records an audit note when `w`/`h`/`f`/`v` are present because per-image lens geometry is not yet fully mapped into the Aura project schema
+  - import preserves `n`, `y`, `p`, `r` into the Panobella project
+  - import records an audit note when `w`/`h`/`f`/`v` are present because per-image lens geometry is not yet fully mapped into the Panobella project schema
 - Control points: preserved as above
 
 ## `.pts`-shaped JSON (library module)
 
 PTGui can also save projects as JSON instead of the line format. The `interop::pts_json` module
-(`aurastitch-core/src/interop/pts_json.rs`) parses and round-trips such `.pts`-shaped JSON documents
+(`panobella-core/src/interop/pts_json.rs`) parses and round-trips such `.pts`-shaped JSON documents
 in a schema-pinned way:
 
 - requires a `$schema` of the form `https://www.ptgui.com/schemas/project_v<NN>.schema.json`; schema versions newer than the supported current version are rejected,
 - requires the `contenttype` marker (`com.ptgui.project` / `com.ptgui.project_pro`),
 - unknown fields are preserved on round-trip.
 
-The CLI `aurastitch-cli pto --input <file> [--fields]` validates + inspects a
+The CLI `panobella-cli pto --input <file> [--fields]` validates + inspects a
 `.pts`-shaped JSON file through this module (envelope, content type, schema
 version, field inventory). `export-ptgui` writes such files and `import-ptgui-poses` reads their geometry; the `export-pto`/`import-pto` commands go through the
 strict-subset `.pto` line format described above.
@@ -84,7 +84,7 @@ strict-subset `.pto` line format described above.
 ## Limitations
 
 - This is not a full-fidelity PTGui/Hugin import/export.
-- AuraStitch does not currently map every `.pto` parameter into the Aura project schema.
+- Panobella does not currently map every `.pto` parameter into the Panobella project schema.
 - Unsupported tokens are rejected by the strict parser instead of being silently accepted.
 - Parsed-but-not-fully-mapped image geometry tokens are called out during import; keep the original `.pto/.pts` files as the source of truth if you rely on advanced features.
 

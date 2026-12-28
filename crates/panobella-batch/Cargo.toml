@@ -1,0 +1,32 @@
+[package]
+name = "panobella-batch"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tracing.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+globset.workspace = true
+walkdir.workspace = true
+sha2.workspace = true
+hex.workspace = true
+chrono = { version = "0.4", features = ["serde"] }
+
+panobella-core = { path = "../panobella-core" }
+panobella-metrics = { path = "../panobella-metrics" }
+panobella-paths = { path = "../panobella-paths" }
+panobella-pipeline = { path = "../panobella-pipeline" }
+panobella-project = { path = "../panobella-project" }
+
+[dev-dependencies]
+tempfile = "3"
+tiff = "0.10"
+panobella-engine = { path = "../panobella-engine" }

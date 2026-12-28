@@ -1,21 +1,21 @@
 # Lens Profile Interop
 
-AuraStitch supports **reusable lens profiles** that can be embedded in a project and applied to lens groups.
+Panobella supports **reusable lens profiles** that can be embedded in a project and applied to lens groups.
 
-## Aura exchange format
+## Panobella exchange format
 
-- File: `*.aura-lens-profile.json`
+- File: `*.panobella-lens-profile.json`
 - Schema: `LensProfileExchangeFileV1` (versioned)
 - Purpose: portable, migration-safe sharing of calibrated lens defaults.
 
 Notes:
 
 - Exchange files are versioned independently from project files.
-- AuraStitch stores *render-affecting* fields (intrinsics/distortion + optional vignetting/CA) and keeps extra metadata minimal.
+- Panobella stores *render-affecting* fields (intrinsics/distortion + optional vignetting/CA) and keeps extra metadata minimal.
 
 ## OpenCV calibration JSON import/export
 
-AuraStitch can import/export a subset of OpenCV camera calibration JSON.
+Panobella can import/export a subset of OpenCV camera calibration JSON.
 
 Supported mapping:
 
@@ -24,7 +24,7 @@ Supported mapping:
   - `fy = K[1][1]`
   - `cx = K[0][2]`
   - `cy = K[1][2]`
-- `dist_coeffs` (`D`): AuraStitch uses the first five coefficients as:
+- `dist_coeffs` (`D`): Panobella uses the first five coefficients as:
   - `k1 = D[0]`
   - `k2 = D[1]`
   - `p1 = D[2]`
@@ -45,4 +45,4 @@ Compatibility matrix:
 
 ## Privacy notes
 
-- When exporting to the Aura exchange format, AuraStitch strips any local `source.path` fields so exchange files are safe to share.
+- When exporting to the Panobella exchange format, Panobella strips any local `source.path` fields so exchange files are safe to share.

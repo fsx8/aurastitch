@@ -9,7 +9,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(cd "$here/../.." && pwd -P)
 dist=$(cd "${1:?usage: test-install.sh <dist-dir> [<empty app folder>]}" && pwd -P)
-version=$(node -p "require('$root/crates/aurastitch-tauri/src-tauri/tauri.conf.json').version")
+version=$(node -p "require('$root/crates/panobella-tauri/src-tauri/tauri.conf.json').version")
 tap=release-test/local
 source "$root/packaging/names.env"
 cask=$app formula=$cli
@@ -57,7 +57,7 @@ downloads+=("$(brew --cache --formula "$tap/$formula")")
 brew audit --formula "$tap/$formula"
 brew test "$tap/$formula"
 "$(brew --prefix "$formula")/bin/$formula" stitch \
-  -i "$root"/crates/aurastitch-tests/datasets/real-boat/*.jpg --out "$work/boat.png"
+  -i "$root"/crates/panobella-tests/datasets/real-boat/*.jpg --out "$work/boat.png"
 [[ -s "$work/boat.png" ]]
 
 echo "== desktop app"

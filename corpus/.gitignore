@@ -9,4 +9,4 @@
 !timings/*.json
 !cases/
 !cases/*/
-!cases/*/project.aurastitch.json
+!cases/*/project.panobella.json

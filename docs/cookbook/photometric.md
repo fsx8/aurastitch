@@ -27,14 +27,14 @@ An explicit reference keeps the selected gain limits.
   - `--seam-level off|on` (project `photometric.seam_level`; on for new projects, absent = off): one gain per photo cannot line up the skies of photos whose tone or light differs, which leaves a soft step. This solves one smooth gain per photo and colour channel over a coarse grid: at the seam it takes up the difference, away from it it fades out over about a fifth of a frame's long side. Smooth places such as sky decide; textured places, clipped white and places where the photos show different things have little or no say. It works with the multiband and feather blends and a seam, and has no effect with exposure fusion, a local warp, per-pixel parallax planes, the gradient blend or bracketed capture passes. Layer exports are not evened out.
   - `--seam-init greedy|watershed` (project `photometric.seam_init`, default `greedy`): initial labeling of the optimum seam solver. `watershed` seeds a deterministic marker-based watershed (markers = local cost minima with a fixed 5x5 window-prominence filter, plus constraint pins) over the same per-pixel data cost and grows basins with a cost-ordered priority queue instead of taking the cheapest image per pixel. Both feed the same ICM/cleanup/min-cut pipeline.
 
-These are flags of `aurastitch-cli` without a subcommand (the `stitch` command takes only the exposure-fusion ones); they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
+These are flags of `panobella-cli` without a subcommand (the `stitch` command takes only the exposure-fusion ones); they override the matching `photometric.*` project settings (`blend`, `multiband_levels`, `feather_radius`, `exposure_fusion`, `exposure_fusion_single`), which also apply to desktop exports.
 
 **Motion deghosting** in Seam Placement defaults to **Automatic** for new desktop projects. It
 steers seams around a region of disagreement by favoring one source that covers the whole
 region. It needs at least three overlapping views to detect motion. Coverage, exclusion masks,
 and painted seam constraints still govern which source may contribute. Existing projects keep
 their saved setting. Use **Off** to disable the analysis or **Per-pixel** to use the earlier
-deghosting controls. The command line equivalent is `aurastitch-cli --seam on --seam-mode graphcut --deghost auto`, without a subcommand.
+deghosting controls. The command line equivalent is `panobella-cli --seam on --seam-mode graphcut --deghost auto`, without a subcommand.
 
 **Align photos along seams** and **Even out brightness along seams** in the same place switch
 `photometric.seam_align` and `photometric.seam_level`. Both need a seam finder and are on for new
@@ -82,7 +82,7 @@ random selection, so two runs over the same inputs sample identically.
 The exposure, vignetting and EMoR fits skip overlap samples with near-clipped
 contributors. `--saturation-threshold` (project
 `photometric.saturation_threshold`, default 0.999) compares RAW sensor values
-after black-level subtraction to their sensor white level. AuraStitch carries
+after black-level subtraction to their sensor white level. Panobella carries
 those flags through highlight recovery, demosaic, and resampling. Other inputs
 use the working RGB threshold. Opt-in RAW HDR motion rejection uses the same
 flags when deciding which observations can provide motion evidence.
@@ -99,7 +99,7 @@ input decode with a **joint EMoR response + radiometric fit** (see `epics/EMOR_F
 
 - the EMoR inverse-response coefficients (mean curve + up to 5 PCA basis vectors; default 3;
   the tables come from the Columbia CAVE lab, are not included, and are read
-  from `AURASTITCH_EMOR_DIR`; see `docs/reference/third_party_notices.md`),
+  from `PANOBELLA_EMOR_DIR`; see `docs/reference/third_party_notices.md`),
 - per-image exposure (log EV; the reference image is pinned at exactly 0 — the gauge),
 - per-image white balance and flare (solver-supported, default off; flare is a per-image
   additive offset in raw pixel space applied before the curve inverse), and

@@ -1,6 +1,6 @@
 # Documentation
 
-New here? The [main README](../README.md) shows what AuraStitch does and how to
+New here? The [main README](../README.md) shows what Panobella does and how to
 run it.
 
 ## Use it
@@ -35,10 +35,10 @@ run it.
 - [Architecture](architecture.md): how the code fits together and where to look.
 - [Decisions](../DECISIONS.md): why larger things are the way they are.
 - [Open work](../improvement_backlog.md) and [larger plans](../epics/README.md)
-- [Regression pictures](../crates/aurastitch-tests/README.md) and the
+- [Regression pictures](../crates/panobella-tests/README.md) and the
   [real-photo corpus](../corpus/README.md)
-- [Desktop app](../crates/aurastitch-tauri/README.md), its
-  [translations](../crates/aurastitch-tauri/LOCALIZATION.md) and
+- [Desktop app](../crates/panobella-tauri/README.md), its
+  [translations](../crates/panobella-tauri/LOCALIZATION.md) and
   [how it uses the system](desktop_runtime_integration.md)
 - [Threat model](security/threat_model.md): what the app treats as untrusted.
 - [How a release is made](release/RELEASING.md)

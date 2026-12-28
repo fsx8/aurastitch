@@ -40,7 +40,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   # Lints and tests of the desktop crate do not need the command line tool it
   # bundles, which is a second full compile (see its build.rs).
-  AURASTITCH_SIDECAR_STUB: "1"
+  PANOBELLA_SIDECAR_STUB: "1"
 
 jobs:
   plan:
@@ -99,7 +99,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-frontend
@@ -129,7 +129,7 @@ jobs:
             browser: chromium
     defaults:
       run:
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-frontend
@@ -150,7 +150,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-frontend
@@ -170,7 +170,7 @@ jobs:
         with:
           retention-days: 7
           name: gl-parity-failures
-          path: crates/aurastitch-tauri/test-results/gl-parity/
+          path: crates/panobella-tauri/test-results/gl-parity/
           if-no-files-found: ignore
 
   rust-lint:
@@ -219,7 +219,7 @@ jobs:
       - name: Compatibility validation harness
         if: matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
         run: |
-          cli=target/debug/aurastitch-cli
+          cli=target/debug/panobella-cli
           mkdir -p out/validate
           $cli sample smoke-pack-tiny --out-dir out/validate
           $cli export \
@@ -230,10 +230,10 @@ jobs:
             --input out/validate/equirect.jpg \
             --expect-photosphere \
             --expect-icc \
-            --policy aura-export \
+            --policy panobella-export \
             --out out/validate/validation_report.json
           $cli validate \
-            --input crates/aurastitch-core/tests/fixtures/pto/minimal.pto \
+            --input crates/panobella-core/tests/fixtures/pto/minimal.pto \
             --out out/validate/pto_report.json
           $cli export \
             --project out/validate/tutorial_tiny/project.json \
@@ -258,8 +258,8 @@ jobs:
       - name: Native smoke stitch
         if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
         run: |
-          target/debug/aurastitch-cli \
-            stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
+          target/debug/panobella-cli \
+            stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/native.png
       - uses: actions/cache/save@v4
         if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
@@ -276,15 +276,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build headless container
-        run: docker build -f docker/headless/Dockerfile -t aurastitch-headless .
+        run: docker build -f docker/headless/Dockerfile -t panobella-headless .
       - name: Container smoke stitch
         run: |
           mkdir -p out
           docker run --rm \
             -v "$PWD":/work \
             -w /work \
-            aurastitch-headless \
-            stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
+            panobella-headless \
+            stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/container.png
       # The rust-test job of the command line tool draws this one meanwhile.
       - uses: actions/cache/restore@v4
@@ -295,8 +295,8 @@ jobs:
       - name: Native smoke stitch (when that job has not)
         if: steps.native.outputs.cache-hit != 'true'
         run: |
-          cargo run -p aurastitch-cli -- \
-            stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg \
+          cargo run -p panobella-cli -- \
+            stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/native.png
       - name: Compare native and container output
         # Nearly equal, not byte-equal: the image has another libm.
@@ -336,13 +336,13 @@ jobs:
       # repository; the cache keeps CI from downloading them every time.
       - uses: actions/cache@v4
         with:
-          path: crates/aurastitch-tests/datasets/real-l*/*.jpg
-          key: test-photos-${{ hashFiles('crates/aurastitch-tests/datasets/*/photos.json') }}
+          path: crates/panobella-tests/datasets/real-l*/*.jpg
+          key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
       - name: Fetch test photos
-        run: cargo run -p aurastitch-tests --release --bin fetch-photos
+        run: cargo run -p panobella-tests --release --bin fetch-photos
       # Runs all of them, then fails if one did.
       - name: Regression datasets
-        run: cargo run -p aurastitch-tests --release -- --artifacts-dir target/quality-lab-ci
+        run: cargo run -p panobella-tests --release -- --artifacts-dir target/quality-lab-ci
       - name: Upload quality-lab review artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -370,8 +370,8 @@ jobs:
       - name: Check GPU-enabled crates and their tests
         run: |
           cargo check --tests \
-            -p aurastitch-gpu -p aurastitch-core -p aurastitch-pipeline -p aurastitch-cli \
-            --features aurastitch-gpu/wgpu,aurastitch-core/gpu,aurastitch-pipeline/gpu,aurastitch-cli/gpu
+            -p panobella-gpu -p panobella-core -p panobella-pipeline -p panobella-cli \
+            --features panobella-gpu/wgpu,panobella-core/gpu,panobella-pipeline/gpu,panobella-cli/gpu
 
   feature-gates:
     # Optional feature surfaces (gpu/wgpu, jxl-encode) are invisible to the
@@ -384,7 +384,7 @@ jobs:
     # brew (ubuntu-latest ships libjxl 0.7, below the pkg-config >= 0.12 the
     # jxl-encode build requires) and may expose a Metal adapter. The GPU test
     # wrappers self-skip when no wgpu adapter is available (message contract
-    # in aurastitch-gpu/src/lib.rs and aurastitch-core/tests/gpu_parity.rs),
+    # in panobella-gpu/src/lib.rs and panobella-core/tests/gpu_parity.rs),
     # so BUILD+LINT gate unconditionally and EXECUTION gates wherever an
     # adapter exists. Real-GPU parity execution remains the self-hosted
     # gpu-parity workflow. Weekly + manual like baseline-suites.
@@ -403,22 +403,22 @@ jobs:
         run: brew install jpeg-xl
       - name: Clippy gates (feature-gated code, zero warnings)
         run: |
-          cargo clippy -p aurastitch-gpu --features wgpu --all-targets -- -D warnings
-          cargo clippy -p aurastitch-core --features gpu --all-targets -- -D warnings
-          cargo clippy -p aurastitch-core --features jxl-encode --all-targets -- -D warnings
-          cargo clippy -p aurastitch-wgpu-plugin --features wgpu --all-targets -- -D warnings
-          cargo clippy -p aurastitch-cli --features gpu --all-targets -- -D warnings
-      - name: Compile gate (aurastitch-tauri ships wgpu via aurastitch-gpu)
+          cargo clippy -p panobella-gpu --features wgpu --all-targets -- -D warnings
+          cargo clippy -p panobella-core --features gpu --all-targets -- -D warnings
+          cargo clippy -p panobella-core --features jxl-encode --all-targets -- -D warnings
+          cargo clippy -p panobella-wgpu-plugin --features wgpu --all-targets -- -D warnings
+          cargo clippy -p panobella-cli --features gpu --all-targets -- -D warnings
+      - name: Compile gate (panobella-tauri ships wgpu via panobella-gpu)
         # With the bundled command line tool, which the other jobs leave out.
         env:
-          AURASTITCH_SIDECAR_STUB: ""
-        run: cargo check -p aurastitch-tauri
+          PANOBELLA_SIDECAR_STUB: ""
+        run: cargo check -p panobella-tauri
       - name: Tests — jxl-encode (CPU feature; executes fully)
-        run: cargo test -p aurastitch-core --features jxl-encode
+        run: cargo test -p panobella-core --features jxl-encode
       - name: Tests — gpu (build always; execution self-skips without an adapter)
         run: |
-          cargo test -p aurastitch-gpu --features wgpu
-          cargo test -p aurastitch-core --features gpu
+          cargo test -p panobella-gpu --features wgpu
+          cargo test -p panobella-core --features gpu
 
   baseline-suites:
     # The same datasets as `cargo test` runs them, with the stricter SSIM
@@ -434,18 +434,18 @@ jobs:
           cache-key: release
       - uses: actions/cache@v4
         with:
-          path: crates/aurastitch-tests/datasets/real-l*/*.jpg
-          key: test-photos-${{ hashFiles('crates/aurastitch-tests/datasets/*/photos.json') }}
+          path: crates/panobella-tests/datasets/real-l*/*.jpg
+          key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
       - name: Fetch test photos
-        run: cargo run -p aurastitch-tests --release --bin fetch-photos
+        run: cargo run -p panobella-tests --release --bin fetch-photos
       - name: Gated dataset suites, real photos included
         env:
-          AURASTITCH_RUN_DATASETS: "1"
-          AURASTITCH_TEST_ARTIFACTS_DIR: ${{ github.workspace }}/target/quality-lab
-        run: cargo test -p aurastitch-tests --release
+          PANOBELLA_RUN_DATASETS: "1"
+          PANOBELLA_TEST_ARTIFACTS_DIR: ${{ github.workspace }}/target/quality-lab
+        run: cargo test -p panobella-tests --release
       - name: Full-resolution stitch through the command line tool
         if: ${{ !cancelled() }}
-        run: cargo test -p aurastitch-cli --release --test stitch_fullres_cli_tests -- --ignored
+        run: cargo test -p panobella-cli --release --test stitch_fullres_cli_tests -- --ignored
       - name: Upload baseline diff artifacts (if any)
         if: always()
         uses: actions/upload-artifact@v4
@@ -459,8 +459,8 @@ jobs:
 
   big-pano-stress:
     # The out-of-core big-panorama stress harness
-    # (crates/aurastitch-tests/src/bin/big_pano_stress.rs) is env-gated
-    # behind AURASTITCH_STRESS=1 precisely so plain CI never fires it; this
+    # (crates/panobella-tests/src/bin/big_pano_stress.rs) is env-gated
+    # behind PANOBELLA_STRESS=1 precisely so plain CI never fires it; this
     # weekly job is its dedicated scheduled slot (manual via
     # workflow_dispatch). The harness self-guards: its disk preflight (two
     # full-canvas raw spills + cache allowance + margin, ~6 GiB for the
@@ -471,7 +471,7 @@ jobs:
     # requirement; the preflight is the honest backstop). --max-minutes 30
     # bounds each of the three worker runs under the job timeout so the
     # harness's own report — not GitHub's kill — decides a slow runner.
-    name: rust (big-pano stress, AURASTITCH_STRESS) / macos-latest
+    name: rust (big-pano stress, PANOBELLA_STRESS) / macos-latest
     runs-on: macos-latest
     needs: plan
     if: needs.plan.outputs.weekly == 'true'
@@ -483,7 +483,7 @@ jobs:
           cache-key: release
       - name: Big-panorama stress run (release, default canvas)
         run: |
-          AURASTITCH_STRESS=1 cargo run -j 2 --release -p aurastitch-tests --bin big_pano_stress \
+          PANOBELLA_STRESS=1 cargo run -j 2 --release -p panobella-tests --bin big_pano_stress \
             -- --out-dir target/big-pano-stress --max-minutes 30
       - name: Upload stress report
         if: always()

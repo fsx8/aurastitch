@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-dimension scorecard: AuraStitch renders against the PTGui
+"""Per-dimension scorecard: Panobella renders against the PTGui
 references of the real-photo corpus (`corpus/manifest.json`).
 
 Each dimension is measured on its own; nothing is folded into one score, and
@@ -7,7 +7,7 @@ the PTGui references are comparison targets, not byte truth:
 
 - registration: SIFT matches between thumbnails, best similarity transform
   (rotation, scale, residual p50/p90 in thumbnail px);
-- framing: share of PTGui's content AuraStitch covers, and AuraStitch content
+- framing: share of PTGui's content Panobella covers, and Panobella content
   outside PTGui's;
 - exposure / white balance: signed luma and RGB differences at matched patches;
 - fine structure: local patch contrast ratio;
@@ -159,8 +159,8 @@ def measure(case, png, ref):
     images = [srgb(p) for p in (png, ref)]
     a, q = [thumb(z, (1450, 1080)) for z in images]
     pairs = match(a, q)
-    out = {'case': case, 'aura_png': str(png), 'reference': str(ref),
-           'aura_size': list(images[0].size), 'reference_size': list(images[1].size)}
+    out = {'case': case, 'panobella_png': str(png), 'reference': str(ref),
+           'panobella_size': list(images[0].size), 'reference_size': list(images[1].size)}
     if len(pairs) < 12:
         out['registration'] = {'matched_patches': len(pairs), 'note': 'too few matches to register'}
         return out, None
@@ -187,7 +187,7 @@ def measure(case, png, ref):
     hole = holes(an[..., 3])
     out.update({
         'registration': {'matched_patches': len(pairs), **sim},
-        'framing': {'reference_content_covered': round(covered, 4), 'aura_content_outside_reference': round(extra, 4),
+        'framing': {'reference_content_covered': round(covered, 4), 'panobella_content_outside_reference': round(extra, 4),
                     'relative_scale': sim['scale']},
         'exposure_white_balance': {'signed_luma_mean': round(float(((am - qm) @ WEIGHTS).mean()), 3),
                                    'signed_rgb_mean': [round(float(v), 3) for v in signed.mean(0)],
@@ -195,7 +195,7 @@ def measure(case, png, ref):
                                    'abs_error_luma_chroma_rgb': err(am, qm)},
         'fine_structure': {'contrast_ratio': round(float(np.median(ca) / max(np.median(cq), 1e-6)), 3)},
         'alpha': hole,
-        'sky': {'aura': sky_step(an[..., :3]), 'reference': sky_step(np.asarray(images[1].convert('RGB')))},
+        'sky': {'panobella': sky_step(an[..., :3]), 'reference': sky_step(np.asarray(images[1].convert('RGB')))},
     })
     return out, (a, q)
 
@@ -203,7 +203,7 @@ def measure(case, png, ref):
 def board(case, out, images, path):
     b = Image.new('RGB', (1500, 600), '#171a1e')
     dr = ImageDraw.Draw(b)
-    for i, (name, im) in enumerate(zip(('AuraStitch', 'PTGui reference'), images)):
+    for i, (name, im) in enumerate(zip(('Panobella', 'PTGui reference'), images)):
         x = i * 500 + 10
         dr.text((x, 8), f'{case} · {name}', fill='white')
         t = Image.fromarray(im)
@@ -213,7 +213,7 @@ def board(case, out, images, path):
     if 'rotation_deg' in r:
         lines = [f"rotation {r['rotation_deg']} deg, scale {r['scale']}, residual p50/p90 {r['residual_px_median_p90']} px",
                  f"PTGui content covered {out['framing']['reference_content_covered']:.1%}, "
-                 f"outside {out['framing']['aura_content_outside_reference']:.1%}",
+                 f"outside {out['framing']['panobella_content_outside_reference']:.1%}",
                  f"signed luma {out['exposure_white_balance']['signed_luma_mean']}, "
                  f"R-B {out['exposure_white_balance']['signed_red_minus_blue']}",
                  f"contrast ratio {out['fine_structure']['contrast_ratio']}, holes {out['alpha']['enclosed_hole_pixels']}"]
@@ -226,7 +226,7 @@ def board(case, out, images, path):
 
 def row(case, v, old=None):
     r, f, e = (v.get(k) or {} for k in ('registration', 'framing', 'exposure_white_balance'))
-    sk = (v.get('sky') or {}).get('aura') or {}
+    sk = (v.get('sky') or {}).get('panobella') or {}
     res = r.get('residual_px_median_p90')
     o = (old or {}).get('registration', {}).get('residual_px_median_p90') if old else None
     of = (old or {}).get('framing', {}).get('reference_content_covered') if old else None
@@ -234,7 +234,7 @@ def row(case, v, old=None):
     return (f"{case:15} {cell(r.get('matched_patches'), '>5')} {cell(r.get('rotation_deg'), '>6.2f')} "
             f"{cell(r.get('scale'), '>6.3f')} {('/'.join(map(str, res)) if res else 'n/a'):>12} "
             f"{('/'.join(map(str, o)) if o else ''):>12} {cell(f.get('reference_content_covered'), '>6.3f')} "
-            f"{cell(of, '>6.3f') if of is not None else '':>6} {cell(f.get('aura_content_outside_reference'), '>7.4f')} "
+            f"{cell(of, '>6.3f') if of is not None else '':>6} {cell(f.get('panobella_content_outside_reference'), '>7.4f')} "
             f"{cell(e.get('signed_luma_mean'), '>6.2f')} {cell((v.get('fine_structure') or {}).get('contrast_ratio'), '>6.3f')} "
             f"{cell((v.get('alpha') or {}).get('enclosed_hole_pixels'), '>5')} {cell(sk.get('p999'), '>6.2f')}")
 

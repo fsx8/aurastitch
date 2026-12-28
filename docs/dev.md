@@ -1,6 +1,6 @@
 # Developer setup
 
-How to build AuraStitch, run it and test it. For the way a change gets merged,
+How to build Panobella, run it and test it. For the way a change gets merged,
 see [CONTRIBUTING.md](../CONTRIBUTING.md). For how the code fits together, see
 [architecture](architecture.md).
 
@@ -50,10 +50,10 @@ packages is missing. Without the desktop app you only need `build-essential`.
 
 ```bash
 # Command line
-cargo run -p aurastitch-cli --release -- stitch -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out boat.png
+cargo run -p panobella-cli --release -- stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out boat.png
 
 # Desktop app
-cd crates/aurastitch-tauri
+cd crates/panobella-tauri
 pnpm install
 pnpm tauri dev
 ```
@@ -62,7 +62,7 @@ pnpm tauri dev
 
 For work on the interface alone, `pnpm run browser:dev` opens it in a browser with
 a simulated backend. That is much quicker to start. See the
-[desktop app README](../crates/aurastitch-tauri/README.md).
+[desktop app README](../crates/panobella-tauri/README.md).
 
 ## Edit loop
 
@@ -85,10 +85,10 @@ To run one test, add a part of its name: `cargo test-core seam_align`.
 
 ```bash
 # Everything except the desktop app
-cargo test --workspace --exclude aurastitch-tauri
+cargo test --workspace --exclude panobella-tauri
 
 # The parts that most changes touch
-cargo test -p aurastitch-core -p aurastitch-cli -p aurastitch-tests
+cargo test -p panobella-core -p panobella-cli -p panobella-tests
 
 # Everything
 cargo test --workspace
@@ -103,7 +103,7 @@ is about ten times faster. It needs
 ```
 
 The desktop crate builds the command line tool a second time, to bundle it. For
-lints and tests, `AURASTITCH_SIDECAR_STUB=1` puts a placeholder there instead.
+lints and tests, `PANOBELLA_SIDECAR_STUB=1` puts a placeholder there instead.
 Release builds refuse the variable.
 
 ### Regression pictures
@@ -113,26 +113,26 @@ picture. The limits are stored next to each set:
 
 ```bash
 # All sets
-cargo run -p aurastitch-tests --release
+cargo run -p panobella-tests --release
 
 # One set of real photos
-cargo run -p aurastitch-tests --release -- --dataset real-boat
+cargo run -p panobella-tests --release -- --dataset real-boat
 
 # Examples for one stage: exposure, masks, parallax, blending
-cargo run -p aurastitch-tests --release -- --dataset final-quality-exposure-mismatch
-cargo run -p aurastitch-tests --release -- --dataset final-quality-ghosting-mask
-cargo run -p aurastitch-tests --release -- --dataset final-quality-parallax-edge
-cargo run -p aurastitch-tests --release -- --dataset final-quality-blend-feather-radius
-cargo run -p aurastitch-tests --release -- --dataset final-quality-blend-exposure-fusion
+cargo run -p panobella-tests --release -- --dataset final-quality-exposure-mismatch
+cargo run -p panobella-tests --release -- --dataset final-quality-ghosting-mask
+cargo run -p panobella-tests --release -- --dataset final-quality-parallax-edge
+cargo run -p panobella-tests --release -- --dataset final-quality-blend-feather-radius
+cargo run -p panobella-tests --release -- --dataset final-quality-blend-exposure-fusion
 ```
 
-The new render is written to `target/aurastitch-tests/`, so that you can look at
+The new render is written to `target/panobella-tests/`, so that you can look at
 it. The list of all sets is in the
-[test README](../crates/aurastitch-tests/README.md).
+[test README](../crates/panobella-tests/README.md).
 
 ### Desktop app
 
-In `crates/aurastitch-tauri/`:
+In `crates/panobella-tauri/`:
 
 ```bash
 pnpm run check   # format, lint and types
@@ -146,26 +146,26 @@ The GPU code is optional and tested separately. The tests skip themselves when
 there is no usable GPU:
 
 ```bash
-cargo test -p aurastitch-gpu --features wgpu
-cargo test -p aurastitch-core --features gpu
-cargo test -p aurastitch-cli --features gpu
+cargo test -p panobella-gpu --features wgpu
+cargo test -p panobella-core --features gpu
+cargo test -p panobella-cli --features gpu
 ```
 
 ## Optional data that is not in the repository
 
 Two variables in `.cargo/config.toml` say where this data is expected. Git ignores
 those folders. Tests that need the data are ignored by default: run them with
-`cargo test -p aurastitch-core -- --ignored <name>`. The other tests of the EMoR
+`cargo test -p panobella-core -- --ignored <name>`. The other tests of the EMoR
 response use a small synthetic model.
 
-- `AURASTITCH_EMOR_DIR`: the published EMoR tables, needed by
+- `PANOBELLA_EMOR_DIR`: the published EMoR tables, needed by
   `--photometric-response emor`. See
   [third-party notices](reference/third_party_notices.md).
-- `AURASTITCH_LOCAL_FIXTURES`: reference renders of another
+- `PANOBELLA_LOCAL_FIXTURES`: reference renders of another
   program for the two fusion comparison tests. They cannot be published.
 
 Two test sets use public photos that are downloaded, not committed:
-`cargo run -p aurastitch-tests --release --bin fetch-photos`. Tests over all
+`cargo run -p panobella-tests --release --bin fetch-photos`. Tests over all
 datasets skip them when they are missing.
 
 The photos of the real-photo corpus are not in the repository either; see

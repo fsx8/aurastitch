@@ -12,46 +12,46 @@ Two shapes:
 **Bare binary** (fastest; no bundle):
 
 ```bash
-cd crates/aurastitch-tauri
+cd crates/panobella-tauri
 pnpm install
 pnpm run build            # frontend → dist (embedded via tauri.conf frontendDist)
-cargo build --release -p aurastitch-tauri
+cargo build --release -p panobella-tauri
 ```
 
-Binary: `target/release/aurastitch-tauri` (workspace target dir). Run it
+Binary: `target/release/panobella-tauri` (workspace target dir). Run it
 directly — it serves the embedded frontend assets.
 
 **Bundled `.app`** (recommended for install):
 
 ```bash
-cd crates/aurastitch-tauri
+cd crates/panobella-tauri
 pnpm install
 pnpm run build
 pnpm tauri build --bundles app
 
 cd ../..
-app=target/release/bundle/macos/AuraStitch.app
+app=target/release/bundle/macos/Panobella.app
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --deep --strict "$app"
-"$app/Contents/Resources/gen/resources/aurastitch-cli" --help
+"$app/Contents/Resources/gen/resources/panobella-cli" --help
 ```
 
 The ad-hoc signature seals the app's resources for local verification.
 
 Artifacts:
 
-- App bundle: `target/release/bundle/macos/AuraStitch.app` — this is the
+- App bundle: `target/release/bundle/macos/Panobella.app` — this is the
   install artifact; copy it to `/Applications`.
-- Disk image: `target/release/bundle/dmg/AuraStitch_0.1.0_aarch64.dmg` —
+- Disk image: `target/release/bundle/dmg/Panobella_0.1.0_aarch64.dmg` —
   optional convenience; the `bundle_dmg.sh` step (AppleScript-driven) can
   fail without an interactive GUI session. The `.app` is all local install
   needs.
 
 Note: `pnpm tauri build` only bundles when `bundle.active` is `true` in
 `tauri.conf.json` (Tauri 2 defaults it off — without it the
-build stops at the bare binary in `target/release/aurastitch-tauri`).
+build stops at the bare binary in `target/release/panobella-tauri`).
 
-Install: copy `AuraStitch.app` to `/Applications`. An app you built on the same
+Install: copy `Panobella.app` to `/Applications`. An app you built on the same
 Mac opens without a warning. A copy that arrived by download or AirDrop is
 quarantined, and macOS blocks it, because it is not notarized: open it, click
 **Done**, then click **Open Anyway** under System Settings ▸ Privacy & Security
@@ -63,48 +63,48 @@ packs the files of a release.
 ### Where the app finds its config
 
 Config dir is resolved in `src-tauri/src/paths.rs::config_dir`:
-`AURASTITCH_CONFIG_DIR` env override, else the OS convention for identifier
-`dev.aurastitch.desktop` — `~/Library/Application Support/dev.aurastitch.desktop/`
+`PANOBELLA_CONFIG_DIR` env override, else the OS convention for identifier
+`com.panobella.desktop` — `~/Library/Application Support/com.panobella.desktop/`
 on macOS (`settings.json` lives there; crash reports under `crashes/`).
-Cache/scratch dirs: `AURASTITCH_CACHE_DIR` / `AURASTITCH_SCRATCH_DIR`
-override, else `~/Library/Caches/dev.aurastitch.desktop/`. Per-project
-caches live in `<project_dir>/.aurastitch-cache/`.
+Cache/scratch dirs: `PANOBELLA_CACHE_DIR` / `PANOBELLA_SCRATCH_DIR`
+override, else `~/Library/Caches/com.panobella.desktop/`. Per-project
+caches live in `<project_dir>/.panobella-cache/`.
 
 ## Linux
 
 WebKitGTK comes from the distro (`./setup_env.sh` at the repo root installs
-the full set; see `crates/aurastitch-tauri/OS_INTEGRATION.md` and its distribution policy — jammy/22.04 is best-effort, 24.04 is the supported base).
+the full set; see `crates/panobella-tauri/OS_INTEGRATION.md` and its distribution policy — jammy/22.04 is best-effort, 24.04 is the supported base).
 
 **Deb / rpm** (recommended):
 
 ```bash
-cd crates/aurastitch-tauri
+cd crates/panobella-tauri
 pnpm install
 pnpm run build
 pnpm tauri build --bundles deb,rpm
 ```
 
-- `target/release/bundle/deb/aurastitch_0.1.0_amd64.deb` → `sudo dpkg -i <deb>`
+- `target/release/bundle/deb/panobella_0.1.0_amd64.deb` → `sudo dpkg -i <deb>`
   (or `apt install ./…` to pull WebKitGTK deps automatically)
-- `target/release/bundle/rpm/aurastitch-0.1.0-1.x86_64.rpm` → `sudo rpm -i <rpm>`
+- `target/release/bundle/rpm/panobella-0.1.0-1.x86_64.rpm` → `sudo rpm -i <rpm>`
 
-The binary lands as `aurastitch-tauri` on PATH via the package; config dir is
-`~/.config/dev.aurastitch.desktop/` (same `AURASTITCH_CONFIG_DIR` override).
+The binary lands as `panobella-tauri` on PATH via the package; config dir is
+`~/.config/com.panobella.desktop/` (same `PANOBELLA_CONFIG_DIR` override).
 
 **Bare binary** works too (`pnpm install && pnpm run build && cargo build --release
--p aurastitch-tauri`), provided the WebKitGTK libs are installed.
+-p panobella-tauri`), provided the WebKitGTK libs are installed.
 
 ## Windows
 
 After `pnpm install` and `pnpm run build`, build the NSIS installer with
 `pnpm tauri build --bundles nsis`.
-`target/release/bundle/nsis/AuraStitch_0.1.0_x64-setup.exe`. Unsigned local
+`target/release/bundle/nsis/Panobella_0.1.0_x64-setup.exe`. Unsigned local
 builds trigger a SmartScreen "more info → run anyway" step.
 
 ## Version bumping (local releases)
 
 Edit `src-tauri/tauri.conf.json` `version`, then `pnpm run sync-version` (from
-`crates/aurastitch-tauri/`) to keep `package.json` in lockstep. Tag-push
+`crates/panobella-tauri/`) to keep `package.json` in lockstep. Tag-push
 releases are not part of the local flow.
 
 ## Smoke test after install

@@ -1,0 +1,26 @@
+[package]
+name = "panobella-project"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+image.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+hex.workspace = true
+time.workspace = true
+tempfile = "3"
+directories-next = "2"
+
+panobella-core = { path = "../panobella-core" }
+panobella-metrics = { path = "../panobella-metrics" }
+
+[dev-dependencies]
+proptest.workspace = true

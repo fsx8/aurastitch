@@ -1,13 +1,13 @@
-# Split `aurastitch-core` into smaller crates
+# Split `panobella-core` into smaller crates
 
 No crate has been extracted yet. Prepared: `ba` and `final_render_quality` are
 directories of modules without cycles, the y-up bearing functions are in
-`lens/model.rs`, and `aurastitch-project/src/lib.rs` is split into modules. Each
+`lens/model.rs`, and `panobella-project/src/lib.rs` is split into modules. Each
 slice can ship alone and leaves the workspace green.
 
 ## Why
 
-`crates/aurastitch-core` has about 129k lines of `src/` in one
+`crates/panobella-core` has about 129k lines of `src/` in one
 crate. Measured on Apple M1 (2026-12-11, warm incremental): a one-line
 body edit in core rechecks dependents of the CLI in 7.3s vs 2.3s for a
 CLI-local edit, and core test/clippy units are the largest single-crate
@@ -15,7 +15,7 @@ compile/link units in the workspace. Splitting foundational modules into
 their own crates lets Cargo recompile only the edited subcrate plus
 metadata-only dependents, and parallelizes cold builds across crates.
 
-Note the limits: warm `cargo check -p aurastitch-core --lib` is already
+Note the limits: warm `cargo check -p panobella-core --lib` is already
 ~1.8s (incremental), and `[profile.dev] debug = "line-tables-only"`
 (2026-12-11) cut warm core builds 16.4s -> 2.8s. The split targets the
 remaining structural costs (dependent rechecks, clippy/test link units,
@@ -67,14 +67,14 @@ search for `crate::<module>::` alone misses both.
 ## Staged slices (in dependency order)
 
 Each slice: pure move, core re-exports the module (`pub use
-aurastitch_<name> as <name>;`) so `crate::<name>::…` and
-`aurastitch_core::<name>::…` paths keep working unchanged downstream;
+panobella_<name> as <name>;`) so `crate::<name>::…` and
+`panobella_core::<name>::…` paths keep working unchanged downstream;
 no logic changes; no pixel-affecting changes.
 
 1. **Foundations** — extract `error`, `input_guard` and the leaf types of
-   `types` (`Projection`, `FeatureDetector`, …) into `aurastitch-foundation`
+   `types` (`Projection`, `FeatureDetector`, …) into `panobella-foundation`
    (deps: serde, thiserror, image). `StitchParams`, `CameraPose` and the result
-   types that hold lenses stay in `aurastitch_core::types`, which re-exports the
+   types that hold lenses stay in `panobella_core::types`, which re-exports the
    leaf types.
 2. **Utility leaves** — `dither` and `euler`. Nothing else qualifies yet.
 3. **exif** — after slice 1; move the two extension predicates
@@ -94,21 +94,21 @@ no logic changes; no pixel-affecting changes.
 
 ## Per-slice gates
 
-- `cargo clippy -p <new crate> -p aurastitch-core -- -D warnings` clean;
+- `cargo clippy -p <new crate> -p panobella-core -- -D warnings` clean;
   `#![forbid(unsafe_code)]` on each new crate that does not need FFI.
-- `cargo test -p <new crate> -p aurastitch-core --lib` green.
-- Downstream spot check: `cargo check -p aurastitch-cli -p
-  aurastitch-pipeline -p aurastitch-project` (re-export paths).
+- `cargo test -p <new crate> -p panobella-core --lib` green.
+- Downstream spot check: `cargo check -p panobella-cli -p
+  panobella-pipeline -p panobella-project` (re-export paths).
 - No dataset/baseline regeneration: moves are behavior-identical; if a
   baseline moves, the slice touched logic — stop and investigate.
-- One commit per slice (`core: extract aurastitch-<name> from
-  aurastitch-core`).
+- One commit per slice (`core: extract panobella-<name> from
+  panobella-core`).
 
 ## Workspace wiring per slice
 
 - New member in root `Cargo.toml` `members` (and `default-members`
   unless Tauri-like opt-in), `edition.workspace = true`, version pinned
   to the workspace `0.1.0`.
-- `aurastitch-core` depends on it via workspace/path dep; remove now-
+- `panobella-core` depends on it via workspace/path dep; remove now-
   unused direct deps from core only when truly unreferenced (check with
   `cargo udeps` if available, else grep).

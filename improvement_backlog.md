@@ -76,7 +76,7 @@ git history; larger pieces have a brief in `epics/`.
 ## Tests
 
 - GPU tests return early and count as passed on a machine without a GPU, and so
-  does the ffmpeg test without ffmpeg. `AURASTITCH_REQUIRE_GPU=1` makes the GPU
+  does the ffmpeg test without ffmpeg. `PANOBELLA_REQUIRE_GPU=1` makes the GPU
   tests fail instead.
 - The GL parity check draws in software. On an Apple graphics chip 8 of its 45
   cases miss the limits (transverse and downward stereographic projections, and
@@ -120,13 +120,13 @@ quiet machine, with cold caches.
 
 ## Code
 
-- Split `aurastitch-core` into smaller crates (`epics/CORE_SPLIT.md`).
+- Split `panobella-core` into smaller crates (`epics/CORE_SPLIT.md`).
 - `kabsch_rotation` and `kabsch_rotation_weighted` are near copies, and so is
   the pose chaining in the two V1 solvers.
 - Collapse long parameter lists of the render and SDK entry points into one
   typed input struct.
 - Derive the cache keys from one typed stage input instead of hand-written key
-  structs (`aurastitch-pipeline/src/cache_keys.rs`).
+  structs (`panobella-pipeline/src/cache_keys.rs`).
 - The projection maths exists three times (Rust, TypeScript, WGSL/GLSL). Use
   one source or shared golden tables.
 - Derive the shapes of the browser mock from the Rust types.

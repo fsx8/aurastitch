@@ -5,7 +5,7 @@ This note captures the desktop resource/runtime behavior (cache and scratch defa
 ## Cache and scratch defaults
 
 - User settings can override both cache and scratch directories from the desktop Preferences panel.
-- Without overrides, AuraStitch uses the platform cache location from `directories-next`.
+- Without overrides, Panobella uses the platform cache location from `directories-next`.
 - Scratch defaults to a `scratch/` subdirectory inside the platform cache root.
 - The desktop final-render flow preflights output, cache, and scratch locations before work starts.
 
@@ -13,7 +13,7 @@ This note captures the desktop resource/runtime behavior (cache and scratch defa
 
 - Desktop final renders acquire a best-effort sleep inhibitor while the job is running.
 - The inhibitor is released automatically when the render completes, fails, or is canceled.
-- No elevated permissions are required; AuraStitch uses platform-native user-session mechanisms (`caffeinate`, `systemd-inhibit`, or `SetThreadExecutionState`).
+- No elevated permissions are required; Panobella uses platform-native user-session mechanisms (`caffeinate`, `systemd-inhibit`, or `SetThreadExecutionState`).
 
 ## GPU device selection
 

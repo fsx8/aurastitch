@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time cold stitches of corpus cases: AuraStitch `export` against PTGui.
+"""Time cold stitches of corpus cases: Panobella `export` against PTGui.
 
 PTGui stitches our own geometry at our output size: each case is written with
 `export-ptgui` and run through `-stitchnogui`. Runs alternate between the two
@@ -54,7 +54,7 @@ def correlation(a, b):
 
 
 def measure(case, args):
-    project = CASES / case / 'project.aurastitch.json'
+    project = CASES / case / 'project.panobella.json'
     work = args.work / case
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -72,7 +72,7 @@ def measure(case, args):
                  '--out', ours, '--cache-dir', cache], args.timeout))
         result['ptgui_size'], picture = thumbnail(theirs)
         result['ours_size'], _ = thumbnail(ours)
-        _, golden = thumbnail(CASES / case / 'golden' / 'aurastitch.png')
+        _, golden = thumbnail(CASES / case / 'golden' / 'panobella.png')
         result['correlation'] = correlation(picture, golden)
         result['valid'] = result['correlation'] >= MIN_CORRELATION
     finally:
@@ -86,7 +86,7 @@ def main():
     parser.add_argument('--case', action='append', help='default: every active case')
     parser.add_argument('--reps', type=int, default=3)
     parser.add_argument('--timeout', type=float, default=180)
-    parser.add_argument('--cli', type=Path, default=REPO / 'target/release/aurastitch-cli')
+    parser.add_argument('--cli', type=Path, default=REPO / 'target/release/panobella-cli')
     parser.add_argument('--out', type=Path, help='write the results as JSON')
     args = parser.parse_args()
     args.work = args.work.resolve()

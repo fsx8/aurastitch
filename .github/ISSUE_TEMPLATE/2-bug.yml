@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         If the panorama itself looks wrong, please use the "Bad stitch" form.
-        For a security problem, please [report it privately](https://github.com/fsx8/aurastitch/security/advisories/new).
+        For a security problem, please [report it privately](https://github.com/fsx8/panobella/security/advisories/new).
   - type: textarea
     id: what
     attributes:

@@ -2,7 +2,7 @@
 
 App version: 0.1.0
 
-AuraStitch can embed basic metadata for exported panoramas:
+Panobella can embed basic metadata for exported panoramas:
 
 - GPS (lat/lon/alt)
 - Heading/pitch/roll
@@ -10,7 +10,7 @@ AuraStitch can embed basic metadata for exported panoramas:
 ## CLI: edit metadata
 
 ```bash
-aurastitch-cli metadata --project project.json --lat-deg 37.0 --lon-deg -122.0 --heading-deg 90
+panobella-cli metadata --project project.json --lat-deg 37.0 --lon-deg -122.0 --heading-deg 90
 ```
 
 ## 360 utilities

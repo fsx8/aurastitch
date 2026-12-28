@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The tag and both version files must agree
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
         run: |
           app=$(node -p "require('./src-tauri/tauri.conf.json').version")
           package=$(node -p "require('./package.json').version")
@@ -81,7 +81,7 @@ jobs:
           source packaging/names.env
           tar -xzf dist/"$cli"-*.tar.gz -C "$RUNNER_TEMP/tool" --strip-components 1
           "$RUNNER_TEMP/tool/$cli" stitch \
-            -i crates/aurastitch-tests/datasets/real-boat/*.jpg --out "$RUNNER_TEMP/boat.png"
+            -i crates/panobella-tests/datasets/real-boat/*.jpg --out "$RUNNER_TEMP/boat.png"
       - name: Install with Homebrew and uninstall
         if: matrix.arch == 'arm64'
         run: packaging/homebrew/test-install.sh dist
@@ -152,7 +152,7 @@ jobs:
       - uses: ./.github/actions/setup-frontend
       - name: Build
         shell: bash
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
         env:
           BUNDLES: ${{ matrix.bundles }}
         run: |

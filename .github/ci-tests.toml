@@ -8,9 +8,9 @@
 opt-level = 1
 
 [profile.dev.package]
-aurastitch-batch = { opt-level = 0 }
-aurastitch-cli = { opt-level = 0 }
-aurastitch-engine = { opt-level = 0 }
-aurastitch-gpu = { opt-level = 0 }
-aurastitch-pipeline = { opt-level = 0 }
-aurastitch-project = { opt-level = 0 }
+panobella-batch = { opt-level = 0 }
+panobella-cli = { opt-level = 0 }
+panobella-engine = { opt-level = 0 }
+panobella-gpu = { opt-level = 0 }
+panobella-pipeline = { opt-level = 0 }
+panobella-project = { opt-level = 0 }

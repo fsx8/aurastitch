@@ -48,10 +48,10 @@ jobs:
       # Before pnpm, whose installer needs a Node and the container has none.
       - uses: actions/setup-node@v4
         with:
-          node-version-file: crates/aurastitch-tauri/.nvmrc
+          node-version-file: crates/panobella-tauri/.nvmrc
       - uses: pnpm/action-setup@v4
         with:
-          package_json_file: crates/aurastitch-tauri/package.json
+          package_json_file: crates/panobella-tauri/package.json
       - name: Install WebKitGTK + xvfb + tooling
         run: |
           sudo=$(command -v sudo || true) # the container is root without it
@@ -66,12 +66,12 @@ jobs:
             libglib2.0-dev \
             xvfb xauth xdotool imagemagick file
       - name: Build frontend bundle (embedded by the binary)
-        working-directory: crates/aurastitch-tauri
+        working-directory: crates/panobella-tauri
         run: pnpm install --frozen-lockfile && pnpm run build
       - name: Build the app binary (packaged shape)
         env:
-          AURASTITCH_SIDECAR_STUB: "1" # the shell starts without the bundled CLI
-        run: cargo build -p aurastitch-tauri --features tauri/custom-protocol
+          PANOBELLA_SIDECAR_STUB: "1" # the shell starts without the bundled CLI
+        run: cargo build -p panobella-tauri --features tauri/custom-protocol
       - name: Launch under xvfb and assert the shell came up
         run: |
           set -euo pipefail
@@ -86,18 +86,18 @@ jobs:
           fi
           cat > smoke.sh <<'EOS'
           set -euo pipefail
-          target/debug/aurastitch-tauri > "$PWD/app.log" 2>&1 &
+          target/debug/panobella-tauri > "$PWD/app.log" 2>&1 &
           APP_PID=$!
           found=""
           for i in $(seq 1 60); do
-            if xdotool search --onlyvisible --name '^AuraStitch$' >/dev/null 2>&1; then
+            if xdotool search --onlyvisible --name '^Panobella$' >/dev/null 2>&1; then
               found=yes
               break
             fi
             sleep 1
           done
           if [ -z "$found" ]; then
-            echo "::error::no visible window titled ^AuraStitch$ within 60s"
+            echo "::error::no visible window titled ^Panobella$ within 60s"
             cat app.log
             exit 1
           fi

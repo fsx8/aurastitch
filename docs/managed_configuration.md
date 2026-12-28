@@ -1,31 +1,31 @@
 # Managed configuration
 
-AuraStitch supports studio / fleet deployments by layering configuration sources:
+Panobella supports studio / fleet deployments by layering configuration sources:
 
 Precedence (lowest to highest):
 
 - Managed defaults (global)
 - User preferences
-- Per-project overrides (where supported, e.g. `.aurastitch/*.json` configs)
+- Per-project overrides (where supported, e.g. `.panobella/*.json` configs)
 
 This document describes the managed-defaults layer: application preferences plus template directories.
 
 ## Global managed config directory
 
-AuraStitch resolves a *global managed config directory* in this order:
+Panobella resolves a *global managed config directory* in this order:
 
-1. `AURASTITCH_GLOBAL_CONFIG_DIR` (when set)
+1. `PANOBELLA_GLOBAL_CONFIG_DIR` (when set)
 2. Platform default
 
 Platform defaults:
 
-- Linux: `/etc/aurastitch`
-- macOS: `/Library/Application Support/AuraStitch`
-- Windows: `%ProgramData%\AuraStitch` (typically `C:\ProgramData\AuraStitch`)
+- Linux: `/etc/panobella`
+- macOS: `/Library/Application Support/Panobella`
+- Windows: `%ProgramData%\Panobella` (typically `C:\ProgramData\Panobella`)
 
 ## Managed defaults file
 
-If present, AuraStitch reads managed defaults from:
+If present, Panobella reads managed defaults from:
 
 - `<global_config_dir>/managed_defaults.json`
 
@@ -48,7 +48,7 @@ normal defaults.
   },
   "template_dirs": [
     "templates",
-    "/mnt/studio/aurastitch/templates"
+    "/mnt/studio/panobella/templates"
   ]
 }
 ```
@@ -68,7 +68,7 @@ Notes:
 ## User preferences storage
 
 User preferences remain editable and are stored in the user config directory (`settings.json`).
-When managed defaults are in use, AuraStitch persists only *explicit user overrides* (so managed
+When managed defaults are in use, Panobella persists only *explicit user overrides* (so managed
 updates continue to apply to any preference the user has not overridden).
 
 ## Diagnostics
@@ -76,8 +76,8 @@ updates continue to apply to any preference the user has not overridden).
 CLI:
 
 ```bash
-aurastitch-cli config show
-aurastitch-cli config show --json
+panobella-cli config show
+panobella-cli config show --json
 ```
 
 The output includes:
@@ -97,8 +97,8 @@ Desktop UI:
 ### Linux (system-wide)
 
 ```bash
-sudo mkdir -p /etc/aurastitch
-sudo tee /etc/aurastitch/managed_defaults.json >/dev/null <<'EOF'
+sudo mkdir -p /etc/panobella
+sudo tee /etc/panobella/managed_defaults.json >/dev/null <<'EOF'
 {
   "version": 1,
   "preferences": {
@@ -108,23 +108,23 @@ sudo tee /etc/aurastitch/managed_defaults.json >/dev/null <<'EOF'
   "template_dirs": ["templates"]
 }
 EOF
-sudo mkdir -p /etc/aurastitch/templates
+sudo mkdir -p /etc/panobella/templates
 ```
 
 ### macOS (system-wide)
 
 ```bash
-sudo mkdir -p "/Library/Application Support/AuraStitch"
-sudo nano "/Library/Application Support/AuraStitch/managed_defaults.json"
+sudo mkdir -p "/Library/Application Support/Panobella"
+sudo nano "/Library/Application Support/Panobella/managed_defaults.json"
 ```
 
 ### Windows (system-wide)
 
-- Create `%ProgramData%\AuraStitch\managed_defaults.json`.
-- Optionally set `AURASTITCH_GLOBAL_CONFIG_DIR` via Group Policy / environment management tools
+- Create `%ProgramData%\Panobella\managed_defaults.json`.
+- Optionally set `PANOBELLA_GLOBAL_CONFIG_DIR` via Group Policy / environment management tools
   if you need a non-default location.
 
 ### Network/shared managed config
 
-Point `AURASTITCH_GLOBAL_CONFIG_DIR` at a read-only shared directory and deploy
+Point `PANOBELLA_GLOBAL_CONFIG_DIR` at a read-only shared directory and deploy
 `managed_defaults.json` there.

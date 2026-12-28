@@ -1,0 +1,64 @@
+[package]
+name = "panobella-tauri"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow.workspace = true
+panobella-gpu = { path = "../../panobella-gpu", features = ["wgpu"] }
+# Shipped desktop render default is GPU-prefer (with the automatic CPU
+# fallback): this edge enables panobella-core/gpu transitively. Without it
+# the warp-GPU stage is compiled out of core and the GPU preference would
+# silently render CPU (mirrors the cli crate's opt-in `gpu` feature, but
+# always on for the app).
+panobella-pipeline = { path = "../../panobella-pipeline", features = ["gpu"] }
+panobella-project = { path = "../../panobella-project" }
+panobella-cache = { path = "../../panobella-cache" }
+panobella-batch = { path = "../../panobella-batch" }
+panobella-plugins = { path = "../../panobella-plugins" }
+panobella-core = { path = "../../panobella-core", default-features = false, features = ["mock"] }
+panobella-diagnostics = { path = "../../panobella-diagnostics" }
+panobella-engine = { path = "../../panobella-engine" }
+panobella-metrics = { path = "../../panobella-metrics" }
+panobella-paths = { path = "../../panobella-paths" }
+panobella-roundtrip = { path = "../../panobella-roundtrip" }
+base64 = "0.22"
+directories-next = "2"
+image.workspace = true
+nalgebra.workspace = true
+rfd = "0.18"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+hex = "0.4"
+libc.workspace = true
+tracing.workspace = true
+tauri = { version = "2", features = ["protocol-asset"] }
+tempfile = "3"
+time.workspace = true
+uuid = { version = "1", features = ["v4"] }
+globset.workspace = true
+
+[features]
+default = []
+# JPEG XL (JXL) main-output encode (system libjxl >= 0.12; macOS:
+# `brew install jpeg-xl`). Mirrors the panobella-core/panobella-cli feature;
+# without it the Create panel's JPEG XL entry fails with an actionable
+# rebuild error at write time.
+jxl-encode = ["panobella-core/jxl-encode"]
+
+[dev-dependencies]
+proptest.workspace = true
+tiff = "0.10"
+
+# macOS terminate bridge — adds applicationShouldTerminate: to tao's delegate
+# class so Dock quit / logout / the quit AppleEvent pass the dirty-project guard.
+# Version-matched to the objc2 tauri/tao already resolve (no new versions in the lockfile).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"

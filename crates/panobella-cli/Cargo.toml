@@ -1,0 +1,44 @@
+[package]
+name = "panobella-cli"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["mock"]
+mock = ["panobella-core/mock"]
+gpu = ["panobella-core/gpu", "panobella-pipeline/gpu"]
+jxl-encode = ["panobella-core/jxl-encode"]
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+panobella-core = { path = "../panobella-core", default-features = false }
+panobella-cache = { path = "../panobella-cache" }
+panobella-batch = { path = "../panobella-batch" }
+panobella-engine = { path = "../panobella-engine" }
+panobella-pipeline = { path = "../panobella-pipeline" }
+panobella-project = { path = "../panobella-project" }
+panobella-diagnostics = { path = "../panobella-diagnostics" }
+panobella-metrics = { path = "../panobella-metrics" }
+panobella-roundtrip = { path = "../panobella-roundtrip" }
+clap.workspace = true
+image.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tiff = "0.10"
+tracing.workspace = true
+tracing-subscriber.workspace = true
+globset.workspace = true
+zip.workspace = true
+time.workspace = true
+uuid = { version = "1", features = ["v4"] }
+walkdir = "2"
+rayon = "1"
+
+[dev-dependencies]
+tempfile = "3"

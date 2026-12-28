@@ -1,0 +1,54 @@
+[package]
+name = "panobella-core"
+publish = false
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["mock"]
+mock = []
+gpu = ["dep:panobella-gpu", "panobella-gpu/wgpu", "dep:pollster"]
+# Optional JPEG XL (JXL) encoder via the system libjxl (see workspace deps).
+jxl-encode = ["dep:jpegxl-rs", "dep:jpegxl-sys"]
+
+[dependencies]
+anyhow.workspace = true
+image.workspace = true
+moxcms = "0.7.11"
+jpeg2k.workspace = true
+jpeg-encoder.workspace = true
+openjpeg-sys.workspace = true
+jpegxl-rs = { workspace = true, optional = true }
+jpegxl-sys = { workspace = true, optional = true }
+kamadak-exif.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tracing.workspace = true
+nalgebra.workspace = true
+bytemuck.workspace = true
+rayon = "1"
+chrono = { version = "0.4", features = ["serde"] }
+memmap2 = "0.9"
+tiff = "0.10"
+exr = "1.74"
+half = "2"
+rawloader.workspace = true
+jpeg-decoder = { version = "0.3.2", default-features = false }
+sha2.workspace = true
+hex.workspace = true
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+crc32fast = "1"
+
+panobella-gpu = { path = "../panobella-gpu", optional = true, default-features = false }
+panobella-storage = { path = "../panobella-storage" }
+pollster = { version = "0.3", optional = true }
+jxl-oxide = "0.12"
+
+[dev-dependencies]
+tempfile = "3"
+approx = "0.5"
+proptest.workspace = true

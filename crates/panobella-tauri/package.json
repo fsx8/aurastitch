@@ -1,0 +1,58 @@
+{
+  "name": "panobella-tauri",
+  "version": "0.1.0",
+  "private": true,
+  "homepage": "https://panobella.com",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "browser:dev": "vp dev --open \"/?mode=browser-mock&tab=source_images\"",
+    "build": "vp build",
+    "lint": "vp lint src/ e2e/",
+    "preview": "vp preview",
+    "tauri": "tauri",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "e2e": "playwright test",
+    "test:gl-parity": "node scripts/test-gl-parity.mjs",
+    "build:mock": "vp build --mode development",
+    "sync-version": "node scripts/sync-version.mjs",
+    "typecheck": "tsc --noEmit",
+    "i18n:extract": "node scripts/i18n-extract.mjs",
+    "format": "vp fmt . --write",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@tauri-apps/api": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "daisyui": "^5.8.3",
+    "eslint-plugin-playwright": "^2.12.3",
+    "jsdom": "^31.3.0",
+    "oxc-transform-react": "^0.164.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "26"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

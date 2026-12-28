@@ -6,7 +6,7 @@ Batch Queue Workspace is the desktop queue surface for batch lists, queue contro
 
 ## Open and Create Queues
 
-- Open one or more existing `*.batch.json` / `*.aurastitch-batch` files.
+- Open one or more existing `*.batch.json` / `*.panobella-batch` files.
 - Dragging a batch list into the app or opening one from Recent Files routes directly into the Batch Queue workspace.
 - Create a new empty batch queue file and save it to disk.
 
@@ -25,4 +25,4 @@ Batch Queue Workspace is the desktop queue surface for batch lists, queue contro
 
 ## Lock Conflicts and Read-Only Access
 
-If a batch state lock is held by another instance, AuraStitch shows the lock owner info, offers a read-only inspection mode, and writes a machine-readable conflict record next to the state file.
+If a batch state lock is held by another instance, Panobella shows the lock owner info, offers a read-only inspection mode, and writes a machine-readable conflict record next to the state file.

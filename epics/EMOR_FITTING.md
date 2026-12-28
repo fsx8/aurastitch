@@ -6,7 +6,7 @@ the overlaps. The curve model is the Empirical Model of Response by Grossberg
 and Nayar. Its tables are not part of the repository; see
 `docs/reference/third_party_notices.md`.
 
-The solver is `aurastitch-core/src/photometric/response_fit.rs`: a
+The solver is `panobella-core/src/photometric/response_fit.rs`: a
 deterministic Levenberg-Marquardt fit with weak priors. The fitted curve
 linearizes the inputs, the corrections are baked in, and the result goes back
 through the same curve. If the fit is degenerate, the render uses the exposure

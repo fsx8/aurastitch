@@ -12,7 +12,7 @@ The JSON is validated in CI so format/interop changes must update the matrix.
 
 ### Inputs (raster)
 
-Common supported raster inputs (best-effort; see `crates/aurastitch-core/src/input.rs` for codec details):
+Common supported raster inputs (best-effort; see `crates/panobella-core/src/input.rs` for codec details):
 
 - `jpg`/`jpeg`, `png`, `tif`/`tiff`, `ppm`
 - HDR inputs supported in the decode layer include `exr` and Radiance `hdr`.
@@ -60,7 +60,7 @@ Profile tags:
 Known limitations + workarounds:
 
 - DNG output is a minimal linear HDR container (not full camera-raw DNG); prefer `exr` for VFX pipelines.
-- PNG XMP rides the unified metadata gate (iTXt); for 360 viewers that only read JPEG/TIFF XMP, prefer JPEG/TIFF or run `aurastitch-cli output-metadata inject` post-export.
+- PNG XMP rides the unified metadata gate (iTXt); for 360 viewers that only read JPEG/TIFF XMP, prefer JPEG/TIFF or run `panobella-cli output-metadata inject` post-export.
 
 ### Interop
 
@@ -68,7 +68,7 @@ PanoTools / PTGui / Hugin project interchange:
 
 - Formats: `.pto`, `.pts` (treated as the same strict, subset-compatible line format)
 - Supported subset is documented in `docs/interop_pto.md` and versioned in `docs/compatibility/compatibility_matrix.json`.
-- Aura project bridge currently preserves panorama output size/projection, filenames, basic pose (`y/p/r`), and control points. The strict parser accepts a wider image-token subset for validation and explicit rejection of unsupported syntax.
+- Panobella project bridge currently preserves panorama output size/projection, filenames, basic pose (`y/p/r`), and control points. The strict parser accepts a wider image-token subset for validation and explicit rejection of unsupported syntax.
 
 Behavior:
 
@@ -79,8 +79,8 @@ Behavior:
 
 Validation is implemented as a CLI script:
 
-- `aurastitch-cli validate --input <file-or-dir> [--expect-photosphere] [--expect-icc] --out report.json`
-- Native `.aurastitch` and `.aurastitch-project` files receive project and seam-sidecar checks. Directory scans discover them according to `--recursive`.
+- `panobella-cli validate --input <file-or-dir> [--expect-photosphere] [--expect-icc] --out report.json`
+- Native `.panobella` and `.panobella-project` files receive project and seam-sidecar checks. Directory scans discover them according to `--recursive`.
 
 Report schema:
 
@@ -95,8 +95,8 @@ Repeatable checklist:
 
 Typical consumers covered by the matrix + validation harness:
 
-- AuraStitch Web Viewer bundle: expects equirectangular panoramas; uses embedded heading/orientation when present.
-- AuraStitch Standalone Viewer: opens common raster outputs; reads XMP heading when present.
+- Panobella Web Viewer bundle: expects equirectangular panoramas; uses embedded heading/orientation when present.
+- Panobella Standalone Viewer: opens common raster outputs; reads XMP heading when present.
 - External 360 viewers (Photo Sphere): require `GPano:ProjectionType=equirectangular` and correct dimension tags.
 - Raster editors: `png`/`jpeg`/`tiff16` are the safest; HDR workflows should prefer `exr`/`tiff32f`.
 
@@ -106,11 +106,11 @@ The desktop app uses a single OS window; the Panorama Editor and Detail
 Viewer are windows inside it (see `DECISIONS.md` ADR-0007/ADR-0008). Shell-level compatibility expectations:
 
 - The UI does not change project files or engine output (ADR-0004).
-- The shell surfaces its tooling through the native menu (Tools ▸ AuraStitch ▸
+- The shell surfaces its tooling through the native menu (Tools ▸ Panobella ▸
   Job History / Diagnostics / External Tools / Hooks / Plugins & Adapters /
   Cache / Fix Output Metadata), modal progress dialogs for
   align/optimize/create, and a Simple/Advanced sidebar mode. Job cancel maps
   to the same `job_cancel` command the CLI/engine paths use.
-- The browser-mock harness (`crates/aurastitch-tauri`, `?mode=browser-mock`)
+- The browser-mock harness (`crates/panobella-tauri`, `?mode=browser-mock`)
   remains a frontend debugging aid only — not a supported runtime.
 - Locales: `en` is authoritative; `es`/`fr` ship fully translated (extraction-sync + locale lint gates in CI).

@@ -1,55 +1,56 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/aurastitch-cache",
-  "crates/aurastitch-core",
-  "crates/aurastitch-diagnostics",
-  "crates/aurastitch-cli",
-  "crates/aurastitch-engine",
-  "crates/aurastitch-gpu",
-  "crates/aurastitch-paths",
-  "crates/aurastitch-plugins",
-  "crates/aurastitch-sdk",
-  "crates/aurastitch-cabi",
-  "crates/aurastitch-py",
-  "crates/aurastitch-preview",
-  "crates/aurastitch-metrics",
-  "crates/aurastitch-batch",
-  "crates/aurastitch-pipeline",
-  "crates/aurastitch-project",
-  "crates/aurastitch-roundtrip",
-  "crates/aurastitch-storage",
-  "crates/aurastitch-tests",
-  "crates/aurastitch-wgpu-plugin",
-  "crates/aurastitch-wgpu-preview",
-  "crates/aurastitch-tauri/src-tauri",
+  "crates/panobella-cache",
+  "crates/panobella-core",
+  "crates/panobella-diagnostics",
+  "crates/panobella-cli",
+  "crates/panobella-engine",
+  "crates/panobella-gpu",
+  "crates/panobella-paths",
+  "crates/panobella-plugins",
+  "crates/panobella-sdk",
+  "crates/panobella-cabi",
+  "crates/panobella-py",
+  "crates/panobella-preview",
+  "crates/panobella-metrics",
+  "crates/panobella-batch",
+  "crates/panobella-pipeline",
+  "crates/panobella-project",
+  "crates/panobella-roundtrip",
+  "crates/panobella-storage",
+  "crates/panobella-tests",
+  "crates/panobella-wgpu-plugin",
+  "crates/panobella-wgpu-preview",
+  "crates/panobella-tauri/src-tauri",
 ]
 default-members = [
-  "crates/aurastitch-cache",
-  "crates/aurastitch-core",
-  "crates/aurastitch-diagnostics",
-  "crates/aurastitch-cli",
-  "crates/aurastitch-engine",
-  "crates/aurastitch-paths",
-  "crates/aurastitch-plugins",
-  "crates/aurastitch-sdk",
-  "crates/aurastitch-cabi",
-  "crates/aurastitch-py",
-  "crates/aurastitch-preview",
-  "crates/aurastitch-metrics",
-  "crates/aurastitch-batch",
-  "crates/aurastitch-pipeline",
-  "crates/aurastitch-project",
-  "crates/aurastitch-roundtrip",
-  "crates/aurastitch-storage",
-  "crates/aurastitch-tests",
-  "crates/aurastitch-wgpu-plugin",
+  "crates/panobella-cache",
+  "crates/panobella-core",
+  "crates/panobella-diagnostics",
+  "crates/panobella-cli",
+  "crates/panobella-engine",
+  "crates/panobella-paths",
+  "crates/panobella-plugins",
+  "crates/panobella-sdk",
+  "crates/panobella-cabi",
+  "crates/panobella-py",
+  "crates/panobella-preview",
+  "crates/panobella-metrics",
+  "crates/panobella-batch",
+  "crates/panobella-pipeline",
+  "crates/panobella-project",
+  "crates/panobella-roundtrip",
+  "crates/panobella-storage",
+  "crates/panobella-tests",
+  "crates/panobella-wgpu-plugin",
 ]
 
 [workspace.package]
 edition = "2021"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/fsx8/aurastitch"
+homepage = "https://panobella.com"
+repository = "https://github.com/fsx8/panobella"
 
 [workspace.dependencies]
 anyhow = "1"
@@ -96,12 +97,12 @@ winit = "0.30"
 # Profile experiment 2026-12-05 (report: tried-and-reverted): thin LTO and
 # codegen-units=1 were both byte-identical but measured NO wall gain on the
 # benchmark replays - the hot tile-loop paths (warp, blend, pyramid, lens,
-# seam) all live inside aurastitch-core, so they were already eligible for
+# seam) all live inside panobella-core, so they were already eligible for
 # same-crate inlining; LTO only re-optimizes the cli/pipeline -> core
 # boundary, which carries no measurable render time.
 
 # Dev-profile debuginfo (DX experiment 2026-12-11): full debuginfo dominated
-# the edit-run loop - warm touch->rebuild of aurastitch-core measured 16.4s
+# the edit-run loop - warm touch->rebuild of panobella-core measured 16.4s
 # (build) / 6.4s (test binary) at the default debug=2 vs 3.4s / 3.5s at
 # debug="line-tables-only"; `cargo check` was unchanged (1.8s vs 1.5s).
 # Tradeoff: panic backtraces keep file:line, debugger variable inspection is

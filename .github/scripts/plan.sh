@@ -30,14 +30,14 @@ classify() {
         rust=true container=true deps=true ;;
       deny.toml) deps=true ;;
       # The version in here is part of the frontend build.
-      crates/aurastitch-tauri/src-tauri/tauri.conf.json) desktop=true frontend=true ;;
+      crates/panobella-tauri/src-tauri/tauri.conf.json) desktop=true frontend=true ;;
       # The help panel embeds these documents and checks their links.
-      crates/aurastitch-tauri/src-tauri/* | crates/aurastitch-tauri/docs/* | docs/*)
+      crates/panobella-tauri/src-tauri/* | crates/panobella-tauri/docs/* | docs/*)
         desktop=true ;;
       # Written by Rust, read by the frontend tests, compared by both.
-      crates/aurastitch-tauri/e2e/__fixtures__/* | crates/aurastitch-tauri/src/*/golden/*)
+      crates/panobella-tauri/e2e/__fixtures__/* | crates/panobella-tauri/src/*/golden/*)
         rust=true frontend=true ;;
-      crates/aurastitch-tauri/*) frontend=true ;;
+      crates/panobella-tauri/*) frontend=true ;;
       crates/*) rust=true ;;
       *.md | LICENSE | epics/* | corpus/* | setup_env.sh | .gitignore | *.svg) ;;
       *) all_linux ;;
