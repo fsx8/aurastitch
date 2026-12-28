@@ -268,7 +268,7 @@ fn manifest_project_ref(out_dir: &Path, project_path: &Path) -> String {
     project_path.display().to_string()
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub fn write_stereo_export_manifest(
     out_dir: &Path,

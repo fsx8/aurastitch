@@ -286,7 +286,7 @@ pub fn load_hooks_for_job(
     Ok(out)
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub fn run_hook_stage(
     loaded: &LoadedHooks,

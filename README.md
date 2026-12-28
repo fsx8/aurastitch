@@ -46,7 +46,7 @@ files can still change.
 | Linux | Built and tested automatically for every code change. |
 | Windows | Compiles, but nobody tests it regularly. Expect problems. |
 
-Known problems and plans are in the [list of open work](improvement_backlog.md).
+Known problems and plans are in the [roadmap](ROADMAP.md).
 
 ## Install
 

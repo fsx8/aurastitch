@@ -353,7 +353,7 @@ impl Pipeline {
 
     /// Like [`Pipeline::stitch_preview`], but emits coarse stage progress updates and supports
     /// best-effort cancellation between pipeline stages.
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn stitch_preview_with_job(
         &mut self,
@@ -1879,7 +1879,7 @@ impl Pipeline {
     ///
     /// This renders only one source image projected into the panorama output, with alpha=0 where
     /// the source does not see the direction (or is masked out).
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn render_detail_view_single_source_png(
         &mut self,
@@ -2151,7 +2151,7 @@ impl Pipeline {
         })
     }
 
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn render_detail_view_stitched_png(
         &mut self,

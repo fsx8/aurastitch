@@ -55,7 +55,7 @@ pub(crate) fn parse_straighten_constraint_flag_values(
     Ok(constraints)
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_align(
     input: Vec<PathBuf>,

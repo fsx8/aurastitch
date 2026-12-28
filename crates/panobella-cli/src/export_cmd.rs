@@ -36,7 +36,7 @@ pub(crate) fn run_pto_inspect(input: &Path, fields: bool) -> anyhow::Result<()> 
 }
 
 /// Render a saved project to an output image (the `export` command body).
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_export(
     project: &std::path::Path,

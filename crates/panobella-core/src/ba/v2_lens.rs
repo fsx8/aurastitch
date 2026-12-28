@@ -87,7 +87,7 @@ pub(super) fn optimize_lens_groups_v2(
             // diverge. (Distortion scenes tried two refit variants — V1 pinhole
             // and world-position — and both destabilized the strongly distorted
             // descent: folded bearings and focal/radial gauge coupling. They
-            // stay on the legacy scoring; see `improvement_backlog.md`.)
+            // stay on the legacy scoring; see `ROADMAP.md`.)
             let refit_rots = v1_refit_rotations_with_schema(
                 obs,
                 &mut schema_v1,
@@ -165,7 +165,7 @@ pub(super) fn optimize_lens_groups_v2(
             // pass walked a 650px initial focal to 853px past its 750px
             // truth). Focal precision beyond the coarse grid is the sweep's
             // job (closed-form, gauge-free); a joint lens+pose optimizer is
-            // the real fix for sub-grid precision (`improvement_backlog.md`).
+            // the real fix for sub-grid precision (`ROADMAP.md`).
             for f in candidates {
                 let mut trial = best;
                 if !locks.fx {

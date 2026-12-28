@@ -270,7 +270,7 @@ pub(crate) fn ensure_theme_defaults(mut theme: Option<WebThemeV1>) -> Option<Web
     Some(t)
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn export_web_scene_to_dir(
     project_path: &Path,

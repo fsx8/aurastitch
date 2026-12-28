@@ -1433,7 +1433,7 @@ impl AlignmentPipeline {
     }
 
     // Create success report
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     fn create_success_report(
         &self,
@@ -1605,7 +1605,7 @@ impl AlignmentPipeline {
     }
 
     // Create failure report
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     fn create_failure_report(
         &self,

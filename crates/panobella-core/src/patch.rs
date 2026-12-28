@@ -937,7 +937,7 @@ fn sample_image_patch(
     Some((rgb, src_alpha))
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 fn sample_clone_patch(
     ctx: &PatchContext,

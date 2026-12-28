@@ -256,7 +256,7 @@ type LayerArtifactPaths = (
     Option<String>,
 );
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 fn encode_layer_files(
     rgb_path: &Path,

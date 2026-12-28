@@ -782,7 +782,7 @@ pub(crate) fn key_for_ca(
     Ok(key_with_prefix("ca", CA_V1, &payload))
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn key_for_seam(
     project: &panobella_project::PanobellaProjectV1,
@@ -1140,7 +1140,7 @@ pub(crate) fn external_file_stamps(
         .collect()
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn key_for_preview(
     project: &panobella_project::PanobellaProjectV1,

@@ -796,7 +796,7 @@ leave the machine only via bundles or the copy-report button — so the bundle
 shared `panobella-diagnostics::redact` module on 2026-10-17 (one
 implementation, `basename_if_pathlike` as the single path-collapse primitive
 behind hook + crash redaction; the keyword pass stays hook-only). Any
-remaining ad-hoc redaction call sites (CLI args) are listed in `improvement_backlog.md`.
+remaining ad-hoc redaction call sites (CLI args) are listed in `ROADMAP.md`.
 
 ### 5.2 Hook execution
 

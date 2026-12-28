@@ -67,7 +67,7 @@ impl PyProject {
     }
 
     #[pyo3(signature = (out_dir, cache_dir, shared_cache=None, on_progress=None, cancel=None, tile_size=None, checkpoint_every_tiles=None, ba_backend=None))]
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     fn render<'py>(
         &self,

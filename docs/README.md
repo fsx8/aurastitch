@@ -34,7 +34,7 @@ run it.
 - [Developer setup](dev.md): build, run and test.
 - [Architecture](architecture.md): how the code fits together and where to look.
 - [Decisions](../DECISIONS.md): why larger things are the way they are.
-- [Open work](../improvement_backlog.md) and [larger plans](../epics/README.md)
+- [Roadmap](../ROADMAP.md) and [larger plans](../epics/README.md)
 - [Regression pictures](../crates/panobella-tests/README.md) and the
   [real-photo corpus](../corpus/README.md)
 - [Desktop app](../crates/panobella-tauri/README.md), its

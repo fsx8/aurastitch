@@ -207,7 +207,7 @@ impl WarpSampler {
         })
     }
 
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn sample_tile_spherical_rgba8(
         &self,
@@ -258,7 +258,7 @@ impl WarpSampler {
         )
     }
 
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn upload_rgba8_with_mask(
         &self,
@@ -399,7 +399,7 @@ impl WarpSampler {
         })
     }
 
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     //
     // Tile output alpha contract (source-alpha coverage): the returned
     // alpha is `mask × feather × source_alpha` where the sampled source alpha
@@ -601,7 +601,7 @@ impl WarpSampler {
     }
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub fn warp_sample_tile_spherical_pinhole_rgba8_srgb(
     device: &wgpu::Device,

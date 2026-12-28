@@ -138,7 +138,7 @@ pub type FinalRenderResult = (
 pub type StereoFinalRenderResult = (FinalRenderResult, FinalRenderResult);
 
 trait StereoFinalRenderWriter {
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     fn render(
         &mut self,
@@ -398,7 +398,7 @@ pub(crate) fn planar_stub_metrics(
     }
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_run_report(
     cache_before: &panobella_cache::CacheStats,

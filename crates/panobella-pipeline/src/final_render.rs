@@ -1144,7 +1144,7 @@ impl Pipeline {
     ///
     /// This is the public entrypoint needed by headless/engine resume mode, which must be able
     /// to skip already-rendered tiles and still report stage progress.
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub fn render_final_to_output_filtered_with_job<F>(
         &mut self,
@@ -1170,7 +1170,7 @@ impl Pipeline {
         )
     }
 
-    // (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+    // (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn render_final_to_output_with_job_inner(
         &mut self,

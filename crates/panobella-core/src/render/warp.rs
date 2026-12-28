@@ -172,7 +172,7 @@ fn world_dir_for_base_output(
     )
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 fn world_dir_for_base_output_f64_with_settings_and_offsets(
     projection: Projection,
@@ -451,7 +451,7 @@ fn bearing_from_pixel_for_projection_with_settings(
     )
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 fn bearing_from_pixel_for_projection_with_settings_and_offsets(
     projection: Projection,

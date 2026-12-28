@@ -12,6 +12,7 @@ here does not work, please
 - [Changes to the picture](#changes-to-the-picture)
 - [Style](#style)
 - [Open a pull request](#open-a-pull-request)
+- [AI-assisted contributions](#ai-assisted-contributions)
 - [What not to submit](#what-not-to-submit)
 - [Licence](#licence)
 
@@ -21,7 +22,7 @@ here does not work, please
 - Translate the app. It has English, Spanish and French texts so far, see
   [LOCALIZATION.md](crates/panobella-tauri/LOCALIZATION.md).
 - Work on an issue with the label `good first issue`, or on something from the
-  [list of open work](improvement_backlog.md).
+  [roadmap](ROADMAP.md).
 
 For a larger change, open an issue first and say what you plan, so that you do not
 build something that will not be merged.
@@ -147,6 +148,16 @@ early feedback.
 One person maintains this project, so an answer can take some days. Expect
 questions about edge cases, and a request for a test. Small pull requests with
 a test are the quickest to review.
+
+## AI-assisted contributions
+
+Panobella is built with AI assistance. The maintainer decides what goes in,
+reviews the code, and tests the result.
+
+You may use AI tools when contributing. You are responsible for every line you
+submit, must be able to explain it, and must test it like any other change.
+Please disclose significant AI assistance in the pull request description.
+Do not open pull requests you have not read and checked yourself.
 
 ## What not to submit
 

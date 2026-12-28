@@ -93,7 +93,7 @@ where
     Ok(())
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn encode_and_write_output_f32(
     output_path: &std::path::Path,
@@ -158,7 +158,7 @@ pub(crate) fn encode_and_write_output_f32(
     })
 }
 
-// (render/SDK entry point — parameter-struct collapse tracked in improvement_backlog.md)
+// (render/SDK entry point — parameter-struct collapse tracked in ROADMAP.md)
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn encode_and_write_output(
     output_path: &std::path::Path,
