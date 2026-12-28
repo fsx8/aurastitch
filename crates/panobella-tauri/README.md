@@ -46,9 +46,10 @@ Opening the plain Vite root URL in a browser is still not a supported runtime fo
 
 ## UI bits
 
-The UI has grown well past the MVP-B scaffold this README originally described:
-workflow workspaces (`src/app/`), a control point assistant, masking, export,
-diagnostics, and job center. `pnpm test` covers the components.
+The main window is the Picture window (`src/workbench/picture/`): Frame, Photos,
+Points, Seams, Masks and Export. The older panels (`src/workbench/panels/`) can be
+chosen in Preferences. In the browser harness, `?window=picture` opens the Picture
+window with a sample set. `pnpm test` covers the components.
 
 ### Linux dependencies
 

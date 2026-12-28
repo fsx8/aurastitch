@@ -34,8 +34,8 @@ View transforms live in `ColorManagement`:
 
 ## Tone-map operator selection
 
-The compression-curve operator is selectable (CLI `--tonemap-operator` / `--tm-white-point` on `stitch`, project
-`tonemap.operator` + `tonemap.white_point`, desktop Exposure panel):
+The compression-curve operator is selectable (CLI `--tonemap-operator` / `--tm-white-point` without a subcommand, project
+`tonemap.operator` + `tonemap.white_point`, desktop Colour and tone or, in the old panels, Exposure):
 
 - `classic` (default — the historical pipeline, byte-identical to builds
   predating the field),

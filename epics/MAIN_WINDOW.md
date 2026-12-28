@@ -4,6 +4,11 @@ Outcome: one main window in which the panorama itself is the workplace. It
 replaces the sidebar with 13 panels, the separate Panorama Editor window and
 the Simple/Advanced switch.
 
+**State (2026-12-28).** Slices 1 to 6 are done. Of slice 7 the first commit is
+done: the Picture window is the default. Left: its second commit, which removes
+the old window (waits for the owner), and slice 8 (a folder with several
+panoramas).
+
 Paths are relative to the desktop app folder. `core/`, `pipeline/`,
 `project/`, `batch/` and `tests/` stand for the sibling crates of those names.
 "Today" was read in the code on 2026-12-27, not measured, unless it says so.
@@ -476,8 +481,8 @@ Decided here:
 - Export during old positions aligns first: a wrong file is worse than a wait.
 - The switch is a preference, not a build flag: both windows stay tested.
 
-Open: nothing that blocks slices 1 to 6. Before the second commit of slice 7
-the owner says that the old window can go.
+Open: before the second commit of slice 7 the owner says that the old window can
+go.
 
 When this ships, move sections 1 and 2 to `docs/`, the decisions to
 `DECISIONS.md`, and delete this file.

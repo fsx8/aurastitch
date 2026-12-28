@@ -29,7 +29,9 @@ command line reference and the developer setup.
 
 ## UI terminology
 
-These pages use the same labels as the app tabs:
+The main window has the modes Frame, Photos, Points, Seams and Masks, and
+Export; see [`main_window.md`](main_window.md). Most other pages describe the old
+panels, with their labels:
 
 - Setup Workspace
 - Align Workspace

@@ -4,8 +4,8 @@ This document covers the desktop workflow behavior.
 
 ## File associations
 
-- Project files: packaged builds register Panobella project handlers for `.panobella` and `.panobella-project`.
-- Batch queue files: packaged builds register Panobella batch handlers for `.panobella-batch`.
+- Project files: packaged builds register Panobella project handlers for `.panobella` and `.panobella-project`, and for the earlier `.aurastitch` and `.aurastitch-project`.
+- Batch queue files: packaged builds register Panobella batch handlers for `.panobella-batch` (and the earlier `.aurastitch-batch`).
 - Panorama outputs: packaged builds advertise the viewer for common local panorama image formats (`.jpg`, `.jpeg`, `.png`, `.tif`, `.tiff`).
 - Existing `project.json` files remain openable from the OS with `Open With -> Panobella`; Panobella intentionally does not claim the generic `.json` extension.
 
@@ -19,7 +19,7 @@ Platform notes:
 
 - Dropping image files into the editor imports them immediately.
 - Dropping a project file opens it in a new Panobella window.
-- Dropping a batch queue file opens a queue inspector in the Setup workspace with per-job status and paths.
+- Dropping a batch queue file opens it in the Batch Stitcher with per-job status and paths.
 
 ## Multi-window and session restore
 
@@ -50,7 +50,7 @@ Use this as a reviewer-facing packaged-app smoke script for macOS, Windows, and 
 - [ ] In the standalone viewer, confirm drag-to-look, zoom, reset, and fullscreen still work.
 - [ ] Drag source images into an empty editor window and confirm they import immediately.
 - [ ] Drag a project file into the editor and confirm a new Panobella window opens for that project.
-- [ ] Drag a batch queue file into the editor and confirm the Setup workspace shows the queue inspector with per-job status/path rows.
+- [ ] Drag a batch queue file into the editor and confirm the Batch Stitcher shows the queue inspector with per-job status/path rows.
 - [ ] Open two different projects, modify one so it becomes dirty, close that window, and confirm the prompt names the dirty project path or `Untitled project`.
 - [ ] Leave at least two Panobella windows open, quit the app, relaunch it, and confirm the same set of windows restores in the same order.
 - [ ] After restore, confirm viewer windows still reopen in viewer mode and project windows still reopen in editor mode.

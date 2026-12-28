@@ -1,5 +1,7 @@
 # Patches (Non-destructive retouch)
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md). The new window has no retouch tools yet.
+
 App version: 0.1.0
 
 Patches are non-destructive overlays applied after blending.

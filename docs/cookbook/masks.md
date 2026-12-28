@@ -1,5 +1,7 @@
 # Masks
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md). There, masks are painted in Masks.
+
 App version: 0.1.0
 
 Masks are RGB masks applied per source image:

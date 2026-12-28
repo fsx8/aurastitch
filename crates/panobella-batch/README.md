@@ -7,7 +7,8 @@ This crate implements Panobella batch list state (`batch_state.json`) and the ba
 - Batch state is protected by a coarse lock file next to the state JSON: `batch_state.lock`.
   - Only one runner instance can operate on a given batch state file at a time.
   - If acquisition times out, the error message includes the lock owner info written in the lock.
-  - Stale locks can be cleaned up automatically based on `PANOBELLA_BATCH_LOCK_STALE_MS`.
+  - The lock is an operating-system file lock: it ends with its process, and an
+    old lock file is not removed to take it over.
 
 - Cache concurrency:
   - `shared_cache=true` enables shared-cache mode (concurrent-writer safe via per-entry locks in

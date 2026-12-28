@@ -70,7 +70,7 @@ is the one change that makes the rest usable.
 ## ADR-0002 — Use OpenCV for feature detection + matching, feeding Panobella's own Rust downstream pipeline
 
 - **Date:** 2026-08-06
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0034 (OpenCV removed)
 - **Tags:** core, alignment, architecture
 - **Supersedes:** the mock grid-based `FeatureExtractor` for real stitching
   (the mock is retained only for deterministic unit tests).
@@ -421,6 +421,8 @@ independent approximation:
 
 ## ADR-0008 — Desktop window strategy: single OS window with in-app emulation for the Panorama Editor and Detail Viewer
 
+- **Note:** since 2026-12-27 the default window is the Picture window
+  (`epics/MAIN_WINDOW.md`); the Panorama Editor belongs to the old panels.
 - **Date:** 2026-09-28
 - **Status:** Accepted; shipped
 - **Tags:** desktop, architecture, tauri
@@ -2397,6 +2399,8 @@ bringing the restore back would need the per-plate extrema fields that cost
 most of the old render time.
 
 ## ADR-0047 — DNG GainMap lens shading at decode; donor-first motion retry (2026-12-10)
+
+**Note.** Partly superseded by ADR-0049 (matching runs on unshaded decodes).
 
 **Context.** The per-set visual check against PTGui 12.27's references
 (2026-12-10) found two exposure defects on the Samsung SM-S911B DNG sets:

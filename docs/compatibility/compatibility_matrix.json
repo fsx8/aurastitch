@@ -69,8 +69,8 @@
       },
       "desktop_shell": {
         "ui": "Panobella desktop shell",
-        "window_model": "single OS window; PE/DV in-app emulated windows (ADR-0008)",
-        "extensions_home": "Tools > Panobella dialogs + panel extras sections",
+        "window_model": "single OS window; Picture window by default, old panels selectable; PE/DV in-app emulated windows (ADR-0008)",
+        "extensions_home": "Panobella menu dialogs + panel extras sections",
         "locales": ["en", "es", "fr"],
         "note": "The UI does not change the project schema, engine output or the IPC surface."
       }

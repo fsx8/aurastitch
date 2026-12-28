@@ -1,6 +1,3 @@
-<!-- APP WINDOW: a picture or a short clip of the app goes here, above the title,
-     once the new main window exists. The stitch graphic then stays further down. -->
-
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/panobella-wordmark-on-dark.svg">
@@ -11,6 +8,8 @@
 Panobella is a panorama stitcher with a desktop app and a command line tool,
 written in Rust. You give it overlapping photos. It lines them up, evens out the
 exposure and blends them into one picture.
+
+![The Panobella window with a panorama of a field with a tree, the four photos below it and the framing controls beside it](docs/images/app.webp)
 
 [![CI](https://github.com/fsx8/panobella/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fsx8/panobella/actions/workflows/ci.yml)
 [![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
@@ -33,7 +32,8 @@ Right: the same place in the panorama, at full size.
 | --- | --- |
 | ![Leaves in front of a field, doubled and blurred](docs/images/detail-leaves-overlaid.webp) | ![The same leaves, sharp](docs/images/detail-leaves-stitched.webp) |
 
-The pictures here were made with the optional `gradient` blend.
+The stitched pictures were made with the optional `gradient` blend; the window shows
+the default one.
 
 ## Status
 
@@ -99,8 +99,9 @@ To build an app that you can put in your Applications folder, follow
 
 ## Quick start
 
-In the app, add your photos, align them, check the result in the editor and create
-the panorama.
+In the app, drop the photos of one panorama on the window. They are lined up and
+joined right away. Check projection, horizon and crop, then export. The
+[main window page](docs/cookbook/main_window.md) says more.
 
 For the command line, the repository contains six small photos to try:
 

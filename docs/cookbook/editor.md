@@ -1,5 +1,7 @@
 # Refine Workspace
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md). There, this is done in Frame.
+
 App version: 0.1.0
 
 The Refine workspace is where you refine panorama projection, rotation, cropping, and output sizing.

@@ -1,5 +1,7 @@
 # Export Workspace
 
+This page is about the old panels. The new window is described in [main_window.md](main_window.md). There, use Export.
+
 App version: 0.1.0
 
 The Export workspace renders the final panorama using the current project settings.

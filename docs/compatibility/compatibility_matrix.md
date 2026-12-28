@@ -47,8 +47,9 @@ Metadata embedding:
   metadata-presence gate (TIFF/DNG tag 700, EXR header attribute, PNG iTXt,
   JP2 uuid-box splice) — byte-identical output when no metadata is requested.
 - Known deferred spots: JP2 XMP on desktop Batch (batch keeps per-format
-  defaults by design), engine 8-bit png/png16 XMP arms; no native EXIF APP1
-  writer (XMP carries GPS/heading fields).
+  defaults by design), engine 8-bit png/png16 XMP arms.
+- Outputs also carry the source camera's EXIF (not EXR), see
+  `docs/output_formats.md`.
 
 Profile tags:
 
@@ -102,14 +103,16 @@ Typical consumers covered by the matrix + validation harness:
 
 ### Desktop shell
 
-The desktop app uses a single OS window; the Panorama Editor and Detail
-Viewer are windows inside it (see `DECISIONS.md` ADR-0007/ADR-0008). Shell-level compatibility expectations:
+The desktop app uses a single OS window. It shows the Picture window by default;
+the older panels, with the Panorama Editor as a window inside the app
+(`DECISIONS.md` ADR-0007/ADR-0008), can be chosen in Preferences. The Detail
+Viewer is also a window inside the app. Shell-level compatibility expectations:
 
 - The UI does not change project files or engine output (ADR-0004).
-- The shell surfaces its tooling through the native menu (Tools ▸ Panobella ▸
+- The shell surfaces its tooling through the native menu (the Panobella menu:
   Job History / Diagnostics / External Tools / Hooks / Plugins & Adapters /
-  Cache / Fix Output Metadata), modal progress dialogs for
-  align/optimize/create, and a Simple/Advanced sidebar mode. Job cancel maps
+  Cache / Fix Output Metadata). The old panels have modal progress dialogs for
+  align/optimize/create and a Simple/Advanced sidebar mode. Job cancel maps
   to the same `job_cancel` command the CLI/engine paths use.
 - The browser-mock harness (`crates/panobella-tauri`, `?mode=browser-mock`)
   remains a frontend debugging aid only — not a supported runtime.

@@ -12,7 +12,7 @@ Targets:
 Enforcement:
 
 - `crates/panobella-tauri/src/a11y/contrast.test.ts` asserts contrast ratios for the critical color pairs.
-- The canonical UI colors are defined in `crates/panobella-tauri/src/styles.css` as CSS variables.
+- The canonical UI colors are CSS variables in `crates/panobella-tauri/src/workbench/theme.css`, mirrored in `src/workbench/tokens.ts`.
 
 ## Focus
 

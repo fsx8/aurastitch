@@ -428,8 +428,8 @@ the `ExternalTools` grant could name a program there (§4.1).
 **Files:** `crates/panobella-project/src/external_tools.rs:17-36` (schema;
 the shared invariant `validate_editor_launch_approval` at `:284`),
 `commands/integrations.rs:930-1090` (desktop approval/launch),
-`crates/panobella-cli/src/main.rs:7896` (CLI enforcement),
-`crates/panobella-cli/src/main.rs:14167` (handoff launch path).
+`validate_external_editor_approval` in `crates/panobella-cli/src/util.rs` (CLI
+enforcement), `crates/panobella-cli/src/tools_cmd.rs` (handoff launch path).
 
 **Mechanism.** An `ExternalEditorV1` carries `approved`, `approved_at`,
 `last_verified_version`, and `executable_sha256` (`external_tools.rs:28-35`).
@@ -440,12 +440,12 @@ probed version recorded (`refresh_external_editor_approval_metadata`,
 
 The **CLI** (used by the handoff/automation path) enforces the full
 invariant before every launch (`validate_external_editor_approval`,
-`cli/src/main.rs:7896`): approved, absolute existing executable, a
+`cli/src/util.rs`): approved, absolute existing executable, a
 stored fingerprint *must exist* ("revoke and re-approve so a SHA-256 is
 captured"), and the current file's SHA-256 must match. The desktop handoff
 job (`job_start_external_tools_handoff`, `integrations.rs:1117`) shells out
 to the bundled CLI (`resolve_cli_binary`, `:1018-1063`), so its editor
-launches go through this check (`cli/src/main.rs:14167`).
+launches go through this check (`cli/src/tools_cmd.rs`).
 
 Since the F1 closure (2026-10-15) the desktop "open path with editor" flow
 enforces the same invariant: `validate_external_editor_launch`
@@ -458,7 +458,7 @@ refuse a swapped binary with the same error.
 detected at launch and blocks with "fingerprint changed; revoke and
 re-approve" instead of executing the imposter (locked by
 `external_editor_approval_rejects_unapproved_and_changed_fingerprint`,
-`cli/src/main.rs:16401`, plus the desktop/project-side tests
+`cli/src/tests.rs`, plus the desktop/project-side tests
 `validate_external_editor_launch_refuses_swapped_binary`
 (`integrations.rs:1363`) and
 `editor_launch_approval_rejects_unapproved_missing_and_changed_fingerprint`

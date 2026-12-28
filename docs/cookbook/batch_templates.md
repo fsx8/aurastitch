@@ -39,4 +39,6 @@ panobella-cli sample smoke-pack-tiny --out-dir ./panobella-smoke-pack
 - Setup workspace: `Offline tutorial`
 - Setup workspace: `Recipes` (Apply / Export / Apply file)
 
+In the new main window, `Recipes…` is in the Panobella menu; the offline tutorial is in the old panels only.
+
 ![Setup workspace mock](assets/assistant_tab.svg)

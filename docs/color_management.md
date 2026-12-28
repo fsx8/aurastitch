@@ -70,6 +70,6 @@ View transforms (when enabled) run before this encoding step.
 
 ## Export color documentation
 
-For display exports written by the Tauri UI (Create -> PNG), Panobella writes an adjacent
+For display exports written by the desktop app, Panobella writes an adjacent
 `*.color.json` sidecar documenting the working space, output encoding, and selected
 display/view settings.

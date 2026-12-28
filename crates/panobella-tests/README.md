@@ -68,8 +68,8 @@ per-dataset READMEs under `datasets/<name>/` carry the gate details.
 | Patch retouch | `final-quality-patch-content` (+ `final-quality-patch-retouch`, `final-quality-tripod-patch` for SSIM regression) | FinalQualityRender | patch-free control byte-identical outside the patch regions, >= 90% of region pixels changed, region mean color within 40/channel of the marker — patched pixels == patch content (feather 0, opacity 1) |
 | Huge / out-of-core | `out-of-core-spill` | OutOfCoreRender | 1536x768 canvas through the disk-backed `MemmapTiledOutput` byte-identical vs the in-memory control; tile schedule >= 288 chunks, work-pixel-budget banding >= 1152; SCALING KNOB: `final_width`/`final_height` in `out_of_core.json` (for very large canvases + RSS/resume proofs use the stress harness above) |
 | Real photographs | `real-boat`, `real-boat-fullres` | RealPhotoStitch | reprojection <= 1.3 px (2.7 px fullres) + reviewed SSIM baselines (see Panorama Quality Lab below); `real-boat` also renders with other blends and with the stored camera solution |
-| Real photographs, downloaded | `real-library`, `real-lookout` | RealPhotoStitch | the settings of `stitch`; verified-pair floors, a field-of-view floor for the 265 degree sweep, reprojection <= 3.5 and 6 px + reviewed SSIM baselines. Photos come from `fetch-photos` (see below) |
-| Real-photo second opinion  | `real-boat-orb-perturbed` | RealPhotoStitch | the `real-boat` capture through a materially perturbed ORB `FeatureConfig` (`quality_lab.json` `feature_config` override): reprojection <= 4 px + loose gross-geometry SSIM vs the canonical `real-boat` baseline (1/8-downscale mean, floor 0.75) + own reviewed baseline |
+| Real photographs, downloaded | `real-library`, `real-lookout` | RealPhotoStitch | the settings of `stitch`; verified-pair floors, a field-of-view floor for the 265 degree sweep, reprojection <= 2 and 3.6 px + reviewed SSIM baselines. Photos come from `fetch-photos` (see below) |
+| Real-photo second opinion  | `real-boat-orb-perturbed` | RealPhotoStitch | the `real-boat` capture through a materially perturbed ORB `FeatureConfig` (`quality_lab.json` `feature_config` override): reprojection <= 2.2 px + loose gross-geometry SSIM vs the canonical `real-boat` baseline (1/8-downscale mean, floor 0.75) + own reviewed baseline |
 | Coarse seam coverage | `final-quality-coarse-seam-coverage` | FinalQualityRender | diagonal red/green mask must affect ownership; repaired coarse graph-cut must preserve every pixel covered by a seam-off reference; a block-origin reconstruction must expose holes; SSIM >= 0.995 |
 | Seam constraints | `seam-constraints-2` | SeamConstraints | render SSIM vs baseline (pixels change when a user constrains), pin respect through the solved seam map (every pin maps to its label through the render path), alignment metrics pinned (constraint edits never disturb the camera solution) |
 | Sequence drift | `sequence-timelapse-3f`, `sequence-video-3f` | SequencePack | per-frame drift metrics pinned vs baseline |
@@ -185,7 +185,7 @@ ORB solve missed (ADR-0009). This gate restores a *differential* signal: the
 same `real-boat` capture runs through a materially perturbed pure-Rust ORB
 `FeatureConfig` (deeper pyramid, denser scale ladder, much stricter corner
 threshold, different BRIEF seed — see the dataset README) and must still
-converge to the same geometry: reprojection <= 4 px, a loose gross-geometry
+converge to the same geometry: reprojection <= 2.2 px, a loose gross-geometry
 SSIM against the canonical `real-boat` baseline (1/8-downscale mean, floor
 0.75), and its own reviewed baseline at the standard floor.
 
