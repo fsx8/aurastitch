@@ -296,6 +296,7 @@ pub(crate) fn spawn_additional_instance_for_target(
 }
 /// The endings File > Open offers (`PROJECT_FILTER` in `lib/paths.ts`) and the
 /// bundle registers. `.aurastitch*` are the old name's (ADR-0066).
+#[cfg(any(target_os = "macos", test))]
 fn has_project_ending(path: &Path) -> bool {
     matches!(
         path_extension_lower(path).as_deref(),
@@ -304,7 +305,7 @@ fn has_project_ending(path: &Path) -> bool {
 }
 
 /// What Finder handed over (`RunEvent::Opened`), kept until the window asks
-/// for it.
+/// for it. Only macOS sends that event.
 #[derive(Default)]
 pub(crate) struct OpenedFiles {
     pending: std::sync::Mutex<Option<PathBuf>>,
@@ -312,6 +313,7 @@ pub(crate) struct OpenedFiles {
 }
 
 /// What [`OpenedFiles::receive`] leaves for the event loop to do.
+#[cfg(any(target_os = "macos", test))]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum OpenedAction {
     Ignore,
@@ -323,6 +325,7 @@ pub(crate) enum OpenedAction {
 impl OpenedFiles {
     /// Keep the first project among `paths`; the endings are those of File >
     /// Open.
+    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn receive(&self, paths: impl IntoIterator<Item = PathBuf>) -> OpenedAction {
         let Some(path) = paths.into_iter().find(|path| has_project_ending(path)) else {
             return OpenedAction::Ignore;
