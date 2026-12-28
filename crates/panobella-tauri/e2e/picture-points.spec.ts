@@ -85,9 +85,11 @@ test("a click sets a point in both photos, a drag moves it, Delete removes it", 
   await expect(rows(page)).toHaveCount(114);
   const chosen = column(page).locator('[aria-current="true"]');
   await expect(chosen).toContainText("114");
+  await expect(chosen).toBeInViewport();
+  // `innerText` is empty in WebKit while `content-visibility` skips the row.
   // The partner was found where the photos show the same detail.
   await expect
-    .poll(async () => parseFloat((await chosen.innerText()).split("\n")[1]))
+    .poll(async () => parseFloat((await chosen.locator("em").textContent())!))
     .toBeLessThan(6);
 
   await page.mouse.move(...(await spot(side(page, 0), 0.57, 0.8)));
@@ -95,7 +97,7 @@ test("a click sets a point in both photos, a drag moves it, Delete removes it", 
   await page.mouse.move(...(await spot(side(page, 0), 0.62, 0.86)), { steps: 6 });
   await page.mouse.up();
   await expect
-    .poll(async () => parseFloat((await chosen.innerText()).split("\n")[1]))
+    .poll(async () => parseFloat((await chosen.locator("em").textContent())!))
     .toBeGreaterThan(20);
   await expect(rows(page)).toHaveCount(114);
   // Moving is one step.
