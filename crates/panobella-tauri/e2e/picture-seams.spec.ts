@@ -28,10 +28,18 @@ test("a person is taken from another photo, and one undo takes that back", async
   await expect(now).toHaveCount(1);
   const other = chooser(page).locator(".pw-choices button:not([aria-current])").first();
   const name = (await other.innerText()).trim();
+  // The new photo shows at once, until the engine has drawn it. Noted in the
+  // page, because a slow machine looks too late.
+  const patched = await page.evaluateHandle(() => {
+    const seen = { most: 0 };
+    new MutationObserver(() => {
+      seen.most = Math.max(seen.most, document.querySelectorAll(".pw-patches canvas").length);
+    }).observe(document, { childList: true, subtree: true });
+    return seen;
+  });
   await other.click();
   await expect(chooser(page)).toHaveCount(0);
-  // The new photo shows at once, before the engine has drawn anything.
-  await expect(page.locator(".pw-patches canvas")).toHaveCount(1);
+  await expect.poll(() => patched.evaluate(({ most }) => most)).toBe(1);
   await expect(automatic(page)).toHaveCount(0);
   await expect(page.locator(".pw-patches canvas")).toHaveCount(0, { timeout: 15_000 });
 
