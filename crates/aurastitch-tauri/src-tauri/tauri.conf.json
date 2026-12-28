@@ -64,7 +64,9 @@
       "deb",
       "rpm"
     ],
-    "createUpdaterArtifacts": true
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    }
   },
   "app": {
     "windows": [
@@ -84,17 +86,6 @@
       },
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost blob: data:; media-src 'self' asset: http://asset.localhost blob: data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'",
       "devCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost blob: data:; media-src 'self' asset: http://asset.localhost blob: data:; font-src 'self' data:; connect-src 'self' ws://localhost:1420 ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"
-    }
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://releases.aurastitch.dev/latest.json"
-      ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYyNDhFQjQwRkExMzM4NkIKUldSck9CUDZRT3RJWW1lWlhYMU9zZ2l4c2laSUNWZGdzWE0wanYvaHVYaWZrM1pOUUp3VjQ1amwK",
-      "windows": {
-        "installMode": "passive"
-      }
     }
   }
 }

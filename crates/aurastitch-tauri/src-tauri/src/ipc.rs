@@ -647,12 +647,6 @@ pub const POLICIES: &[CommandPolicy] = &[
         requires_user_path: false,
     },
     CommandPolicy {
-        command: "updates_check_now",
-        capability: CommandCapability::ExportCreate,
-        risk: CommandRisk::ProjectMutation,
-        requires_user_path: false,
-    },
-    CommandPolicy {
         command: "job_start_snapshot",
         capability: CommandCapability::ExportCreate,
         risk: CommandRisk::ProjectMutation,

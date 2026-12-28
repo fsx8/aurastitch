@@ -114,7 +114,7 @@ quiet machine, with cold caches.
   death are only tested on macOS.
 - Windows has low priority: nobody develops on it. The last test run there
   (2026-12-26) had 176 failures; the fixes since then have not run on Windows.
-- Signing, notarization and the updater have not been used in production.
+- The app is signed ad hoc and not notarized (`docs/release/RELEASING.md`).
 - Batch: queue snapshots that lose their queue are kept forever; they need a
   way to be released.
 

@@ -31,7 +31,7 @@ aurastitch-roundtrip = { path = "../../aurastitch-roundtrip" }
 base64 = "0.22"
 directories-next = "2"
 image.workspace = true
-rfd = "0.14"
+rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
@@ -39,12 +39,6 @@ hex = "0.4"
 libc.workspace = true
 tracing.workspace = true
 tauri = { version = "2", features = ["protocol-asset"] }
-# Pinned to the tauri-2.9 generation (matches the workspace's locked tauri;
-# plugin 2.8+ requires tauri 2.10 and forces a runtime-wry bump).
-# `zip` (a default feature) only unpacks v1-compatible updater archives;
-# `createUpdaterArtifacts: true` ships v2 artifacts, so it stays off
-# (zip 2.x carries open RUSTSEC advisories).
-tauri-plugin-updater = { version = "=2.7.0", default-features = false, features = ["rustls-tls"] }
 tempfile = "3"
 time.workspace = true
 uuid = { version = "1", features = ["v4"] }

@@ -14,7 +14,6 @@ mod services;
 mod settings;
 mod sleep_inhibit;
 mod undo;
-mod updater;
 
 // NOTE: several of these bindings (OpenTargetKind, ArtifactCache, ...) are
 // resolved through the crate root by other modules (`use crate::X`), so this

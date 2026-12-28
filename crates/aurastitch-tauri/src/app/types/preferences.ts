@@ -35,10 +35,6 @@ export type PreferencesV1 = {
     allow_user_config: boolean;
     allow_project_config: boolean;
   };
-  updates: {
-    /** Master gate for the self-updater: default off. */
-    auto_check: boolean;
-  };
 };
 
 export type MonitorSummaryResponse = {

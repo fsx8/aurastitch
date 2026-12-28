@@ -7,6 +7,8 @@ a desktop app.
   alignment or the pipeline.
 - `improvement_backlog.md`: open work. `epics/`: briefs for larger unfinished
   work.
+- `docs/release/RELEASING.md`: how a release is built and reaches Homebrew;
+  the scripts and the tap's files are in `packaging/`.
 - `docs/dev.md`: development setup, including optional data that is not in the
   repository.
 - `local/` is gitignored: private notes and data that must not be committed.

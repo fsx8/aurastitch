@@ -14,8 +14,8 @@
 # Usage: plan.sh, or plan.sh classify < list-of-paths (to try the rules).
 set -euo pipefail
 
-rust=false desktop=false frontend=false container=false
-all_linux() { rust=true desktop=true frontend=true container=true; }
+rust=false desktop=false frontend=false container=false deps=false
+all_linux() { rust=true desktop=true frontend=true container=true deps=true; }
 
 # The first matching pattern wins; `*` also matches slashes here.
 classify() {
@@ -24,10 +24,11 @@ classify() {
     case "$file" in
       .github/workflows/ci.yml | .github/ci-tests.toml | .github/actions/* | .github/scripts/*)
         all_linux ;;
-      .github/*) ;;
+      .github/* | packaging/*) ;; # release.yml checks these
       docker/* | .dockerignore) container=true ;;
       Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | */Cargo.toml)
-        rust=true container=true ;;
+        rust=true container=true deps=true ;;
+      deny.toml) deps=true ;;
       # The version in here is part of the frontend build.
       crates/aurastitch-tauri/src-tauri/tauri.conf.json) desktop=true frontend=true ;;
       # The help panel embeds these documents and checks their links.
@@ -38,7 +39,7 @@ classify() {
         rust=true frontend=true ;;
       crates/aurastitch-tauri/*) frontend=true ;;
       crates/*) rust=true ;;
-      *.md | LICENSE | epics/* | corpus/* | deny.toml | setup_env.sh | .gitignore | *.svg) ;;
+      *.md | LICENSE | epics/* | corpus/* | setup_env.sh | .gitignore | *.svg) ;;
       *) all_linux ;;
     esac
   done
@@ -47,8 +48,8 @@ classify() {
 }
 
 show() {
-  printf 'rust=%s\ndesktop=%s\nfrontend=%s\ncontainer=%s\n' \
-    "$rust" "$desktop" "$frontend" "$container"
+  printf 'rust=%s\ndesktop=%s\nfrontend=%s\ncontainer=%s\ndeps=%s\n' \
+    "$rust" "$desktop" "$frontend" "$container" "$deps"
 }
 
 if [[ "${1:-}" == classify ]]; then

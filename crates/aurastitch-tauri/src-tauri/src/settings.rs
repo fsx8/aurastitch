@@ -75,9 +75,7 @@ fn json_object_keys(v: &serde_json::Value) -> std::collections::BTreeSet<String>
 /// - `hooks.acknowledged_risks` — the explicit "hooks execute external
 ///   commands" acknowledgement;
 /// - `hooks.allow_project_config` — running the hooks a project folder brings
-///   along, which is off until the user turns it on;
-/// - `updates.auto_check` — self-updater master gate: network update checks
-///   stay opt-in per user (local-first, T5).
+///   along, which is off until the user turns it on.
 ///
 /// Surveyed and deliberately *not* excluded (still mergeable from managed):
 /// - `hooks.allow_user_config` — the default is `true`; a managed writer can
@@ -92,7 +90,6 @@ pub const MANAGED_EXCLUDED_SECURITY_CLASS_KEYS: &[&str] = &[
     "hooks.enabled",
     "hooks.acknowledged_risks",
     "hooks.allow_project_config",
-    "updates.auto_check",
 ];
 
 /// Remove every security-class key from a managed preferences object before
@@ -324,42 +321,6 @@ pub struct PreferencesV1 {
     /// External automation hooks.
     #[serde(default)]
     pub hooks: HooksRuntimeSettingsV1,
-
-    /// Self-updater: checks are opt-in (default off) and only run
-    /// through the explicit "check now" affordance while enabled.
-    #[serde(default)]
-    pub updates: UpdatesRuntimeSettingsV1,
-}
-
-/// Runtime settings for the self-updater. Local-first: nothing
-/// phones home unless the user turns checks on.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UpdatesRuntimeSettingsV1 {
-    /// Schema version. Defaults for payloads written by the frontend, whose
-    /// preferences type omits this field — without the default every
-    /// `normalizePreferences`-shaped save was rejected as missing `version`.
-    #[serde(default = "default_updates_version")]
-    pub version: u32,
-    /// Master gate: the updater command refuses to run while false.
-    #[serde(default = "default_updates_auto_check")]
-    pub auto_check: bool,
-}
-
-fn default_updates_version() -> u32 {
-    1
-}
-
-impl Default for UpdatesRuntimeSettingsV1 {
-    fn default() -> Self {
-        Self {
-            version: 1,
-            auto_check: false,
-        }
-    }
-}
-
-fn default_updates_auto_check() -> bool {
-    false
 }
 
 fn default_cache_max_mb() -> u64 {
@@ -408,7 +369,6 @@ impl Default for PreferencesV1 {
             project_backup_keep_n: default_project_backup_keep_n(),
             monitor_color_preview: Default::default(),
             hooks: HooksRuntimeSettingsV1::default(),
-            updates: UpdatesRuntimeSettingsV1::default(),
         }
     }
 }
@@ -878,8 +838,8 @@ mod tests {
 
     /// Threat model F6: a machine-level `managed_defaults.json` cannot
     /// pre-set security-class preferences (`hooks.acknowledged_risks`,
-    /// `hooks.enabled`, `updates.auto_check`). Non-security managed defaults
-    /// still merge, and the user's own acknowledgement still works.
+    /// `hooks.enabled`). Non-security managed defaults still merge, and the
+    /// user's own acknowledgement still works.
     #[test]
     fn managed_defaults_cannot_pre_set_security_class_preferences() {
         let _guard = env_lock().lock().unwrap();
@@ -901,8 +861,7 @@ mod tests {
                         "enabled": true,
                         "acknowledged_risks": true,
                         "allow_project_config": true
-                    },
-                    "updates": { "version": 1, "auto_check": true }
+                    }
                 },
                 "template_dirs": []
             })
@@ -921,7 +880,6 @@ mod tests {
         );
         assert!(!loaded.preferences.hooks.enabled);
         assert!(!loaded.preferences.hooks.allow_project_config);
-        assert!(!loaded.preferences.updates.auto_check);
 
         // The user's own acknowledgement and enable (as
         // `settings_set_preferences` would persist them) still work.
@@ -952,8 +910,6 @@ mod tests {
         assert!(loaded.preferences.hooks.enabled);
         // Enabling hooks does not include those of project folders.
         assert!(!loaded.preferences.hooks.allow_project_config);
-        // The update gate stays off: no user override was written for it.
-        assert!(!loaded.preferences.updates.auto_check);
 
         std::env::remove_var("AURASTITCH_CONFIG_DIR");
         std::env::remove_var(aurastitch_project::ENV_GLOBAL_CONFIG_DIR);
@@ -966,7 +922,6 @@ mod tests {
         let mut managed = serde_json::json!({
             "language": "fr",
             "hooks": { "enabled": true, "acknowledged_risks": true, "allow_user_config": false },
-            "updates": { "version": 1, "auto_check": true },
             "monitor_color_preview": { "mode": "manual" }
         });
         strip_managed_security_class_keys(&mut managed);
@@ -974,7 +929,6 @@ mod tests {
         assert_eq!(managed["hooks"]["allow_user_config"], false);
         assert!(managed["hooks"].get("enabled").is_none());
         assert!(managed["hooks"].get("acknowledged_risks").is_none());
-        assert!(managed["updates"].get("auto_check").is_none());
 
         // A managed file carrying only security-class keys merges as a no-op.
         let mut only_security = serde_json::json!({ "hooks": { "acknowledged_risks": true } });

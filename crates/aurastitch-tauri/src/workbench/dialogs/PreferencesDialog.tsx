@@ -291,46 +291,6 @@ export function PreferencesDialog(props: { open: boolean; onClose: () => void })
   );
 }
 
-/** Self-updater controls: the opt-in gate plus an explicit
- * "check now" affordance. The command refuses to run while the gate is off. */
-function UpdaterPrefsRow(props: { draft: PreferencesV1; update: UpdatePreferences }) {
-  const tr = useTr();
-  const [updateStatus, setUpdateStatus] = React.useState<string | null>(null);
-  const [checking, setChecking] = React.useState(false);
-  const autoCheck = props.draft.updates.auto_check;
-  const checkNow = async () => {
-    setChecking(true);
-    try {
-      setUpdateStatus(await appInvoke<string>("updates_check_now"));
-    } catch (error) {
-      setUpdateStatus(String(error));
-    } finally {
-      setChecking(false);
-    }
-  };
-  return (
-    <>
-      <PtCheckbox
-        label={tr("Automatically check for software updates")}
-        checked={autoCheck}
-        onChange={(checked) => {
-          props.update((current) => ({ ...current, updates: { auto_check: checked } }));
-          setUpdateStatus(null);
-        }}
-        title={tr(
-          "Off by default — nothing contacts the update server unless you enable this and use “Check now”.",
-        )}
-      />
-      <div className="pt-prefs-row">
-        <PtButton disabled={!autoCheck || checking} onClick={() => void checkNow()}>
-          {checking ? tr("Checking…") : tr("Check for updates now")}
-        </PtButton>
-        {updateStatus ? <span className="pt-prefs-note">{updateStatus}</span> : null}
-      </div>
-    </>
-  );
-}
-
 function GeneralTab(props: {
   draft: PreferencesV1;
   update: UpdatePreferences;
@@ -392,7 +352,6 @@ function GeneralTab(props: {
           onChange={() => {}}
         />
       </div>
-      <UpdaterPrefsRow draft={props.draft} update={props.update} />
       <div className="pt-prefs-row">
         <span data-testid="reset-warnings">
           <PtButton

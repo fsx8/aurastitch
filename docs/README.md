@@ -41,6 +41,7 @@ run it.
   [translations](../crates/aurastitch-tauri/LOCALIZATION.md) and
   [how it uses the system](desktop_runtime_integration.md)
 - [Threat model](security/threat_model.md): what the app treats as untrusted.
+- [How a release is made](release/RELEASING.md)
 - [Release checklist](compatibility/validation_checklist.md)
 - `AGENTS.md` in the repository root holds dense notes for coding agents: commands,
   rules that must not break, and traps.

@@ -533,10 +533,6 @@ pub fn run() {
     );
 
     let app = tauri::Builder::default()
-        // The application's only Tauri plugin — registered here and
-        // nowhere else (see updater.rs for the isolation invariant). Checks
-        // are settings-gated (default off); registration itself is inert.
-        .plugin(crate::updater::plugin())
         .setup(move |app| {
             app.set_menu(build_app_menu(app)?)?;
 
@@ -763,7 +759,6 @@ crate::commands::jobs::jobs_list,
             crate::commands::jobs::job_cancel,
             crate::commands::jobs::job_start_align,
             crate::commands::jobs::job_start_create,
-            crate::updater::updates_check_now,
             crate::commands::crash::crash_reports_recent,
             crate::commands::crash::crash_report_read,
             crate::commands::jobs::job_start_snapshot,

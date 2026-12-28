@@ -1,10 +1,7 @@
-# Local publish — build and install (local-only distribution)
+# Local publish — build and install from source
 
-AuraStitch is distributed as local builds only: build the app and install it
-directly. Local macOS
-bundles can be sealed with an ad-hoc signature. Developer ID signing,
-notarization, and update delivery belong to the dormant tag-triggered release
-workflow; see `crates/aurastitch-tauri/docs/release/RELEASE_RUNBOOK.md`.
+How to build the desktop app yourself and install that build. Published releases
+and the Homebrew tap are described in `docs/release/RELEASING.md`.
 
 ## macOS
 
@@ -30,7 +27,7 @@ directly — it serves the embedded frontend assets.
 cd crates/aurastitch-tauri
 pnpm install
 pnpm run build
-pnpm tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+pnpm tauri build --bundles app
 
 cd ../..
 app=target/release/bundle/macos/AuraStitch.app
@@ -39,16 +36,7 @@ codesign --verify --deep --strict "$app"
 "$app/Contents/Resources/gen/resources/aurastitch-cli" --help
 ```
 
-The local bundle command disables updater artifacts. The ad-hoc signature
-seals the app's resources for local verification. Automatic update checks
-default to off. Updater signing uses the keypair and password in the
-git-ignored `.updater-key/` directory.
-
-Give the updater key a non-empty password: the Tauri CLI cannot read back a key
-generated with an empty one.
-
-If a signing pass fails, it can leave an `AuraStitch.app.tar.gz` without a `.sig`
-file. Delete it; it is not a valid updater artifact.
+The ad-hoc signature seals the app's resources for local verification.
 
 Artifacts:
 
@@ -58,17 +46,19 @@ Artifacts:
   optional convenience; the `bundle_dmg.sh` step (AppleScript-driven) can
   fail without an interactive GUI session. The `.app` is all local install
   needs.
-- Updater artifacts (ignore locally): `target/release/bundle/macos/AuraStitch.app.tar.gz*`
 
 Note: `pnpm tauri build` only bundles when `bundle.active` is `true` in
 `tauri.conf.json` (Tauri 2 defaults it off — without it the
 build stops at the bare binary in `target/release/aurastitch-tauri`).
 
-Install: copy `AuraStitch.app` to `/Applications`. Gatekeeper can block
-first launch of a *quarantined* local build (e.g. one
-that arrived via AirDrop/archive — a locally built copy run in place is not
-quarantined). If quarantined: right-click the app → **Open** → **Open** (once
-per app), or `xattr -dr com.apple.quarantine /Applications/AuraStitch.app`.
+Install: copy `AuraStitch.app` to `/Applications`. An app you built on the same
+Mac opens without a warning. A copy that arrived by download or AirDrop is
+quarantined, and macOS blocks it, because it is not notarized: open it, click
+**Done**, then click **Open Anyway** under System Settings ▸ Privacy & Security
+within an hour.
+
+`packaging/macos/build-release.sh <output-dir>` does all of this in one go and
+packs the files of a release.
 
 ### Where the app finds its config
 
@@ -91,7 +81,7 @@ the full set; see `crates/aurastitch-tauri/OS_INTEGRATION.md` and its distributi
 cd crates/aurastitch-tauri
 pnpm install
 pnpm run build
-pnpm tauri build --bundles deb,rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+pnpm tauri build --bundles deb,rpm
 ```
 
 - `target/release/bundle/deb/aurastitch_0.1.0_amd64.deb` → `sudo dpkg -i <deb>`
@@ -107,10 +97,9 @@ The binary lands as `aurastitch-tauri` on PATH via the package; config dir is
 ## Windows
 
 After `pnpm install` and `pnpm run build`, build the NSIS installer with
-`pnpm tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
+`pnpm tauri build --bundles nsis`.
 `target/release/bundle/nsis/AuraStitch_0.1.0_x64-setup.exe`. Unsigned local
-builds trigger a SmartScreen "more info → run anyway" step; that is the
-documented exception from the runbook appendix.
+builds trigger a SmartScreen "more info → run anyway" step.
 
 ## Version bumping (local releases)
 
@@ -122,6 +111,4 @@ releases are not part of the local flow.
 
 Run the `OS_INTEGRATION.md` release QA script subset: app opens, project
 created, images loaded, alignment runs, preview renders, export writes a
-file. Preferences ▸ Updates is off by default; leave it off (no endpoint
-serves `latest.json`, a manual check reports a network error — dormant by
-design).
+file.

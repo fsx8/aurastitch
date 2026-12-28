@@ -525,7 +525,6 @@ function createLargeProjectState(): ProjectStateResponse {
       autosave_interval_sec: 30,
       autosave_keep_n: 50,
       project_backup_keep_n: 25,
-      updates: { auto_check: false },
       monitor_color_preview: {
         mode: "off",
         manual_profile: null,

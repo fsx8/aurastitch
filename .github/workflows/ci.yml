@@ -55,6 +55,7 @@ jobs:
       desktop: ${{ steps.plan.outputs.desktop }}
       frontend: ${{ steps.plan.outputs.frontend }}
       container: ${{ steps.plan.outputs.container }}
+      deps: ${{ steps.plan.outputs.deps }}
       weekly: ${{ steps.plan.outputs.weekly }}
       linux: ${{ steps.plan.outputs.linux }}
       lint_os: ${{ steps.plan.outputs.lint_os }}
@@ -72,6 +73,23 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+
+  dependencies:
+    # Known faults, licences and sources of the Rust dependencies. New reports
+    # appear without a change here, so it also runs every week.
+    name: dependencies (cargo deny)
+    needs: plan
+    if: needs.plan.outputs.deps == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.22.3
+      - name: Check
+        # The runner's own cargo is enough; the pinned toolchain is a download.
+        run: RUSTUP_TOOLCHAIN=stable cargo deny --locked check
 
   frontend:
     name: frontend

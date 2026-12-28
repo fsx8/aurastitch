@@ -79,28 +79,6 @@ pub struct JobContext {
 }
 
 impl JobManager {
-    /// Keep job registration excluded for the entire update installation.
-    /// A separate list()/check would race a newly queued render.
-    pub(crate) fn with_idle<R>(
-        &self,
-        action: impl FnOnce() -> Result<R, String>,
-    ) -> Result<R, String> {
-        let guard = self
-            .inner
-            .jobs
-            .lock()
-            .map_err(|_| "jobs lock poisoned".to_string())?;
-        if guard
-            .values()
-            .any(|r| matches!(r.summary.status, JobStatus::Queued | JobStatus::Running))
-        {
-            return Err("Wait for active jobs to finish before installing an update.".to_string());
-        }
-        let result = action();
-        drop(guard);
-        result
-    }
-
     pub fn list(&self) -> Vec<JobSummary> {
         let Ok(guard) = self.inner.jobs.lock() else {
             return Vec::new();
@@ -416,51 +394,5 @@ impl JobContext {
             return;
         };
         self.manager.log(&self.app, uuid, "error", message);
-    }
-}
-
-#[cfg(test)]
-mod update_tests {
-    use super::*;
-
-    #[test]
-    fn update_install_excludes_active_jobs_and_holds_registration_lock() {
-        let manager = JobManager::default();
-        for status in [
-            JobStatus::Queued,
-            JobStatus::Running,
-            JobStatus::Succeeded,
-            JobStatus::Failed,
-            JobStatus::Canceled,
-        ] {
-            let active = matches!(status, JobStatus::Queued | JobStatus::Running);
-            let id = Uuid::new_v4();
-            manager.inner.jobs.lock().unwrap().insert(
-                id,
-                JobRecord {
-                    summary: JobSummary {
-                        id: id.to_string(),
-                        kind: "render".into(),
-                        status,
-                        progress: 0.0,
-                        started_at: None,
-                        finished_at: None,
-                        message: None,
-                    },
-                    logs: Vec::new(),
-                    result_json: None,
-                    cancel: Arc::new(AtomicBool::new(false)),
-                },
-            );
-            let mut called = false;
-            let result = manager.with_idle(|| {
-                called = true;
-                assert!(manager.inner.jobs.try_lock().is_err());
-                Ok(())
-            });
-            assert_eq!(result.is_err(), active);
-            assert_eq!(called, !active);
-            manager.inner.jobs.lock().unwrap().clear();
-        }
     }
 }

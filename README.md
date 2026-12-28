@@ -45,8 +45,23 @@ Known problems and plans are in the [list of open work](improvement_backlog.md).
 
 ## Install
 
-<!-- HOMEBREW: the install command goes here once the tap exists and has been
-     tested on a clean Mac. Until then, building from source is the only way. -->
+<!-- HOMEBREW: uncomment with the first release (docs/release/RELEASING.md).
+
+On a Mac with Apple silicon and macOS 13 or newer you can use
+[Homebrew](https://brew.sh). AuraStitch is not notarized: Apple has not checked it.
+The Homebrew package removes the download mark from the app, so macOS does not check
+it either and opens it without a warning. You have to trust this project instead.
+
+```bash
+brew install --cask fsx8/tap/aurastitch   # the desktop app
+brew install fsx8/tap/aurastitch-cli      # the command line tool
+```
+
+`brew upgrade` installs new versions. The
+[page of the package](https://github.com/fsx8/homebrew-tap#readme) says how to check
+a download, and how to install the app so that macOS asks you first.
+
+-->
 
 You have to build it from source. You need [Rust](https://rustup.rs) and a C
 compiler; the app also needs [Node](https://nodejs.org) 26 and

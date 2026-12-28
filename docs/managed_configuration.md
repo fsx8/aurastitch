@@ -59,11 +59,11 @@ Notes:
 - `template_dirs` entries may be absolute or relative. Relative paths are resolved against the
   global config directory.
 - **Security-class keys are excluded**: managed defaults cannot pre-set
-  `hooks.enabled`, `hooks.acknowledged_risks`, `hooks.allow_project_config`, or
-  `updates.auto_check` — these are stripped at the single load choke point, never persist as user-override
+  `hooks.enabled`, `hooks.acknowledged_risks` or
+  `hooks.allow_project_config` — these are stripped at the single load choke point, never persist as user-override
   ghosts, and the Preferences UI shows them as `default` (threat model F6;
   see `docs/security/threat_model.md`). A machine-level config writer cannot
-  pre-acknowledge hook risks or enable update checks fleet-wide.
+  pre-acknowledge hook risks fleet-wide.
 
 ## User preferences storage
 

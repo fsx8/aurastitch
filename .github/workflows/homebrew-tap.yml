@@ -1,0 +1,61 @@
+name: homebrew tap
+
+# Points the Homebrew tap at a release once it is published. Off until the
+# repository has
+#   - the variable HOMEBREW_TAP, the tap's repository (owner/homebrew-tap),
+#   - the secret HOMEBREW_TAP_DEPLOY_KEY, a deploy key with write access to
+#     that repository and to nothing else.
+# docs/release/RELEASING.md says how to set them up, and how to do this by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A published release, such as v1.2.3
+        required: true
+
+concurrency:
+  group: homebrew-tap
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  update:
+    if: vars.HOMEBREW_TAP != '' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the release and check where it was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          cd dist
+          sha256sum --check SHA256SUMS
+          for file in *.zip *.tar.gz; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$TAG"
+          done
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.HOMEBREW_TAP }}
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: tap
+      - name: Update the cask and the formula
+        run: |
+          source packaging/names.env
+          packaging/homebrew/update-tap.sh tap "${TAG#v}" dist/SHA256SUMS
+          cd tap
+          git add Casks Formula
+          if git diff --cached --quiet; then echo "Nothing to change."; exit; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$app ${TAG#v}"
+          git push

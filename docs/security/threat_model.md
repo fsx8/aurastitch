@@ -34,7 +34,7 @@ external-editor fingerprint check, §3.7) the difference is called out.
 | **Project confidentiality** | Projects embed absolute source paths, shooting locations (via images), lenses, and editing technique. Support bundles and crash reports can carry these off the machine. | Local-first defaults, bundle redaction (§5.1) — weakest link is "user shares a bundle" |
 | **Process integrity** | The app launches external processes (hooks, editors, adapter tools, `xdg-open`/`open`, the bundled CLI). Each launch is arbitrary code execution by design once triggered. | Hooks double-opt-in (§3.4), editor approval + fingerprint (§3.7), adapter pins (§3.6), URL scheme allowlist (§3.8) |
 | **External-tool supply chain** | Adapters and hooks run third-party binaries whose on-disk identity can change between runs. | Adapter version pins (§3.6), editor SHA-256 fingerprints (§3.7); hooks are *not* pinned (residual risk, §4) |
-| **Update supply chain** | The self-updater replaces the app binary. | Signature-pinned updater endpoint, opt-in checks (§3.9) |
+| **Update supply chain** | Homebrew or a manual download replaces the app. | Pinned checksums and build attestations; the app has no updater (§3.9) |
 
 ### 1.2 Trust boundaries
 
@@ -80,8 +80,8 @@ external-editor fingerprint check, §3.7) the difference is called out.
   `/Library/Application Support/AuraStitch`, or `$AURASTITCH_GLOBAL_CONFIG_DIR`)
   is trusted *administrative* input: whoever can write it sets default
   preferences for every user on the machine (§3.10).
-- **Network.** The app is local-first: the only network egress by default is
-  the self-updater, and it is disabled unless the user turns it on (§3.9).
+- **Network.** The app is local-first and contacts no server by itself. It has
+  no updater (§3.9).
   The webview serves local content under a configured CSP (Finding F3 —
   closed; see §4.1).
 - **Support bundles.** A user-initiated archive that aggregates diagnostics,
@@ -106,8 +106,8 @@ In scope:
   copy the user's other files into the project (export manifests).
 - **T4 Supply-chain swap** of an approved external editor or adapter tool
   between approval and use.
-- **T5 Silent network egress / forced update** — updater must not phone home
-  or install without explicit opt-in.
+- **T5 Silent network egress / forced update** — the app must not phone home
+  or replace itself.
 - **T6 Unintended disclosure** when the user shares diagnostics.
 - **T7 Malformed or hostile media files** that crash the app or exhaust its
   memory. Damage limitation: sizes are checked before memory is reserved, but
@@ -498,30 +498,16 @@ dialog-picked ones); with the baseline grant a compromised main renderer can
 open any file/folder with the OS default handler. `open_external` can still
 open any https URL (expected — that is its job).
 
-### 3.9 Self-updater
+### 3.9 Updates
 
-**Files:** `crates/aurastitch-tauri/src-tauri/src/updater.rs`,
-`crates/aurastitch-tauri/src-tauri/tauri.conf.json` (`plugins.updater`),
-`settings.rs:333-338` (`UpdatesRuntimeSettingsV1`).
+The app has no updater. The one it had (a Tauri plugin, off by default) was
+removed on 2026-12-27, before the first release: its address was on a domain
+that nobody had registered. Homebrew installs new versions, with a checksum
+pinned in the tap; release files carry a build attestation.
 
-**Mechanism.** The updater is the application's **only** Tauri plugin,
-registered in exactly one place (`updater.rs:86-89`; invariant noted in
-`app_runtime.rs:519-521`). Checks/download/install happen in Rust; the JS
-side stays plugin-free. `updates_check_now` (`updater.rs:34-84`) refuses
-unless `preferences.updates.auto_check` is on (default `false`,
-`settings.rs:333-338`); the endpoint is pinned in `tauri.conf.json` with a
-minisign public key, so installs are signature-verified by the Tauri
-updater. The command itself is IPC-classified (`ExportCreate`,
-`ipc.rs:588-593`).
-
-**Threat addressed.** T5: no phoning home by default, no silent update
-channel, signed artifacts only. The renderer cannot bypass the preference
-gate (it is checked server-side of IPC, `updater.rs:24-35`).
-
-**Limitations.** The capability is `ExportCreate` with `ProjectMutation`
-risk — not grant-gated. Enforcement rests on the settings flag. An attacker
-who can write `settings.json` can enable checks, but such an attacker is
-already inside the trusted boundary.
+**Limitations.** The Mac app is not notarized, and the cask removes the download
+mark, so macOS does not run its Gatekeeper check on it. Users trust the tap and
+the release (`docs/release/RELEASING.md`).
 
 ### 3.10 Global config search path (`AURASTITCH_GLOBAL_CONFIG_DIR`)
 
@@ -542,9 +528,8 @@ trust boundary it must be read the other way: **whoever can write the global
 config dir owns preference defaults for every local user.**
 
 **Limitations / Finding F6 (closed).** Managed defaults cannot set the
-*security-relevant* preferences: `hooks.enabled`, `hooks.acknowledged_risks`,
-`hooks.allow_project_config` and `updates.auto_check` are removed from the
-managed JSON before the merge, so only the user can turn them on. Every other
+*security-relevant* preferences: `hooks.enabled`, `hooks.acknowledged_risks`
+and `hooks.allow_project_config` are removed from the managed JSON before the merge, so only the user can turn them on. Every other
 preference can still be given a default by whoever can write the directory.
 
 Related config-scope notes: individual config files have their own env
@@ -868,7 +853,6 @@ string literals in that script.
 | Bundle project.json redaction (GPS/asset refs) | `crates/aurastitch-diagnostics/src/redact.rs` → `redacted_project_drops_gps_and_basenames_asset_refs` (:318) |
 | Seam-constraint sidecar in bundles | `crates/aurastitch-cli/src/main.rs` → `collect_seam_constraint_bundle_entries_includes_canonical_sidecar` (:4169; canonical only; constraint-free/unparsable projects contribute nothing) |
 | Managed defaults layering | `crates/aurastitch-project/src/managed_config.rs` → `missing_managed_defaults_is_not_an_error` (:192), `invalid_managed_defaults_are_ignored_with_warning` (:204); desktop merge: `crates/aurastitch-tauri/src-tauri/src/settings.rs` → `managed_defaults_apply_when_settings_file_is_missing` (:835), `user_overrides_win_over_managed_defaults` (:967), security-class exclusion: `managed_defaults_cannot_pre_set_security_class_preferences` (:872) |
-| Updater gate | Command-level behavior is covered by the settings default (`settings.rs:285-296` `auto_check=false`), the plugin-registration invariant noted in `app_runtime.rs:518-521`, and (since 2026-10-17, O4 closed) the gate itself: `crates/aurastitch-tauri/src-tauri/src/updater.rs` → `updates_check_gate_refuses_when_disabled` (asserts the shipped default is off AND the refusal fires) + `updates_check_gate_opens_when_enabled`; the gate is the extracted `updates_check_gate` used verbatim by the command, so test and command cannot drift |
 | Asset-protocol viewer grants (F4) | `crates/aurastitch-tauri/src-tauri/src/app_runtime.rs` → `viewer_asset_scope_grant_policy` (pins the per-target-shape grant set: dir → dir recursive, JSON → file + parent recursive, raster → file only); static scope is config, not code — `tauri.conf.json` `app.security.assetProtocol.scope` is the reviewed artifact (`$HOME` + `$TEMP` only) |
 
 Run the desktop shell suites with `cargo test -p aurastitch-tauri`; the
@@ -888,7 +872,7 @@ Known gaps, in order of severity.
 | **F3** | **Low-Medium — CLOSED 2026-10-15** | `app.security.csp` (+ devCsp for Vite HMR) is configured per Tauri v2 guidance; the production dist bundle verified to mount with zero `securitypolicyviolation` events under the exact CSP string in Chromium. NOT yet verified in the native WKWebView shell (nonce-injected IPC bootstrap, `asset:` loads) — one-time `npm run tauri dev` smoke check recommended. |
 | **F4** | **Low — CLOSED 2026-10-17 (narrowed + accepted)** | Asset-protocol scope was `$HOME/**` + seven redundant standard-dir variables, plus runtime widening to any viewer target's *parent* recursively. **Closed:** static scope narrowed to the behavior-preserving set (`$HOME/**` + `$TEMP/**` — every dropped variable is a `$HOME` subtree on all three platforms); widening made target-shape-derived and strictly tighter (dir targets: the dir itself; JSON manifests: file + parent recursive; raster: file only), pinned by `viewer_asset_scope_grant_policy`. Full verdict in §4.3: the static scope cannot shrink to nothing because in-window drag-drop/recent-file opens depend on it; the residual "renderer reads `$HOME` without IPC" exposure is an accepted product cost of the in-window viewer. |
 | **F5** | **Low — CLOSED** | Dependencies were not checked. `deny.toml` + `cargo deny check` now cover advisories, licences and sources, and `rust-toolchain.toml` pins the toolchain. |
-| **F6** | **Low-Medium — CLOSED 2026-10-15** | Security-class keys (`hooks.enabled`, `hooks.acknowledged_risks`, `updates.auto_check`, and since 2026-12-26 `hooks.allow_project_config`) are stripped from the managed JSON at the single load choke point — they can no longer be pre-set by a machine-level writer, never persist as user-override ghosts, and UI provenance shows `default`. Non-security managed defaults still merge; grants/approvals were never in the merge surface. Tests: `managed_defaults_cannot_pre_set_security_class_preferences`. |
+| **F6** | **Low-Medium — CLOSED 2026-10-15** | Security-class keys (`hooks.enabled`, `hooks.acknowledged_risks`, and since 2026-12-26 `hooks.allow_project_config`) are stripped from the managed JSON at the single load choke point — they can no longer be pre-set by a machine-level writer, never persist as user-override ghosts, and UI provenance shows `default`. Non-security managed defaults still merge; grants/approvals were never in the merge surface. Tests: `managed_defaults_cannot_pre_set_security_class_preferences`. |
 | **F7** | **High — CLOSED 2026-12-26** | A project's `adapters.json` replaced the user's: it could name the program that a render or the plugin inventory starts and allow unverified versions. It now only constrains (§3.6). |
 | **F8** | **Medium — CLOSED 2026-12-26** | Enabling hooks also ran those of every project opened. Project hooks now have their own switch, off by default (§3.4). |
 | **F9** | **Medium — CLOSED 2026-12-26** | `as_project_free` rebuilt a `Box` from the handle and wrote to it without synchronisation, which is undefined behavior next to a running operation (§3.12). |
@@ -902,5 +886,5 @@ Known gaps, in order of severity.
 | **O1** | Note | Grant elevation (`grants_grant`) is not itself protected by the grant store (`ProjectMutation` risk never consults it, `ipc.rs:142-147`); the per-window model is accident-resistance, not renderer-containment. Documented as such in §3.1.2; the fix direction (grant elevation requiring an interactive confirmation outside IPC reach) is future work per `grants.rs:42-43`. |
 | **O2** | Note | `requires_user_path` is enforced at runtime only for the commands that return file contents (F2). For the others it documents intent, and their own path checks apply (§3.1, §3.3). |
 | **O3** | Note | Adapter pins compare the version a program reports, not a hash (§3.6) — weaker than the editor fingerprint model; a hash pin option would close the gap. |
-| **O4** | Note — CLOSED 2026-10-17 | The updater's "refuse when disabled" branch had no dedicated test. Closed: the gate is extracted as `updates_check_gate` (`updater.rs`) and pinned by `updates_check_gate_refuses_when_disabled` (also asserts the shipped `auto_check` default is off) and `updates_check_gate_opens_when_enabled`; the module doc now carries the full updater-surface inventory (one command, one plugin registration, config-pinned endpoint/pubkey, no JS-side or background path). |
+| **O4** | Note — CLOSED | Was about the test of the updater's off switch. The updater itself is gone since 2026-12-27 (§3.9). |
 | **O5** | Note — CLOSED 2026-10-17 | Support-bundle redaction covered hook records only. Closed (layered): crash backtraces are path-redacted unconditionally in both bundle builders (token-wise, code locations kept, `crash_report_paths_are_token_redacted_in_bundle_entries`); `--redact-paths` project redaction now also basenames seam-constraint refs and drops `metadata.gps`; the failure-path minimal bundle keeps `project.json` verbatim by documented design (reproducibility) with the pre-share checklist as the compensating control (§5.1). Residual: captured CLI logs and render/report JSONs remain unredacted — checklist item (2). Post-close follow-through (2026-10-17): the redaction helper cluster was hoisted out of the CLI into the shared `crates/aurastitch-diagnostics/src/redact.rs` module (one implementation for hook/crash/project redaction; §5.1); remaining ad-hoc call sites (CLI args) are still open. |

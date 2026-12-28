@@ -796,13 +796,6 @@ export function installBrowserMockRuntime(searchParams: URLSearchParams) {
           return [];
         case "crash_report_read":
           throw new Error("no such crash report");
-        case "updates_check_now":
-          // Mirror the real gate: the command refuses while the preference is
-          // off; on it reports up-to-date (the mock has no release host).
-          if (!data.state.preferences.updates?.auto_check) {
-            throw new Error("Automatic updates are disabled — enable them in Preferences first.");
-          }
-          return "You are up to date (version 0.1.0).";
         case "grid_inspect":
           return {
             has_solution: !!data.state.project.camera_solution,
