@@ -4,12 +4,19 @@ class PanobellaCli < Formula
   version "0.0.0" # Homebrew would read 64 from "arm64"
   license "AGPL-3.0-or-later"
 
+  livecheck do
+    url "https://github.com/fsx8/panobella/releases/latest"
+    strategy :github_latest
+  end
+
   on_macos do
     depends_on arch: :arm64
     depends_on macos: :ventura
 
-    url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-macos-arm64.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    on_arm do
+      url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-macos-arm64.tar.gz"
+      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    end
   end
 
   on_linux do
@@ -21,11 +28,6 @@ class PanobellaCli < Formula
       url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-linux-x86_64.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
-  end
-
-  livecheck do
-    url "https://github.com/fsx8/panobella/releases/latest"
-    strategy :github_latest
   end
 
   def install

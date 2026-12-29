@@ -5,7 +5,7 @@ cask "panobella" do
   url "https://github.com/fsx8/panobella/releases/download/v#{version}/panobella-#{version}-macos-arm64.zip"
   name "Panobella"
   desc "Panorama stitcher"
-  homepage "https://panobella.com"
+  homepage "https://panobella.com/"
 
   livecheck do
     url :url
