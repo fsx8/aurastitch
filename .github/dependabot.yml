@@ -8,3 +8,19 @@ updates:
       github-actions:
         patterns:
           - "*"
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns:
+          - "*"
+  - package-ecosystem: npm
+    directory: /crates/panobella-tauri
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns:
+          - "*"
