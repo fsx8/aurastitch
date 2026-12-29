@@ -2,6 +2,17 @@
 
 This repository ships a minimal container build suitable for running headless stitching jobs.
 
+## Registry image
+
+`.github/workflows/container-image.yml` is prepared to publish multi-arch
+images (`linux/amd64` and `linux/arm64`) to
+`ghcr.io/<owner>/panobella-headless` on each published, non-prerelease GitHub
+release (tagged with `<version>`, `<major>.<minor>`, and `latest`). It has not
+been published yet.
+
+Started by hand without `push=true`, the workflow only builds and smoke-tests
+both architectures.
+
 ## Build
 
 ```bash

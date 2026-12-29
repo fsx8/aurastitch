@@ -121,10 +121,11 @@ them as defaults):
 - **Best-effort** (no gating): Ubuntu 22.04 (verify `libwebkit2gtk-4.1-0`
   availability — tracked by the jammy leg of the `webkitgtk-smoke` job),
   Debian stable (usually fine), older LTS point releases.
-- **Packaging shape**: deb + rpm only. **No AppImage** — bundling WebKitGTK
-  requires JIT writable-mapping and sandbox fragility that undermine both
-  security and distro integration, and the deb/rpm shape keeps the webview
-  supplied by the distro.
+- **Packaging shape**: `.deb`, `.rpm`, and `AppImage` (for both `x86_64` and
+  `arm64`, built on Ubuntu 22.04 runners). `.deb`/`.rpm` keep WebKitGTK supplied
+  by the distro; `AppImage` is also built for convenience on distributions
+  without matching packages, though bundling WebKitGTK carries higher JIT and
+  sandbox fragility.
 - **Install surface**: the deb/rpm declare `libwebkit2gtk-4.1-0` (plus the
   GTK3 stack) as dependencies; desktop-entry MIME registration covers the
   dedicated Panobella extensions per the file-associations section above.
