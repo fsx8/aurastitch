@@ -587,8 +587,7 @@ mod tests {
         use_published_tables_for_test();
         let t = tables();
         let mut max_err = 0.0f64;
-        for i in 0..EMOR_SAMPLES {
-            let x = t.response_grid[i];
+        for &x in t.response_grid.iter().take(EMOR_SAMPLES) {
             let err = (inverse_mean(response_mean(x)) - x).abs();
             max_err = max_err.max(err);
         }
@@ -608,8 +607,7 @@ mod tests {
         use_synthetic_tables_for_test();
         let t = tables();
         let coeffs = [0.5, -0.5, 0.25];
-        for i in 0..EMOR_SAMPLES {
-            let p = t.inverse_grid[i];
+        for &p in t.inverse_grid.iter().take(EMOR_SAMPLES) {
             let mut g = inverse_mean(p);
             for (j, &c) in coeffs.iter().enumerate() {
                 g += c * inverse_basis(p, j);

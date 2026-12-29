@@ -620,12 +620,8 @@ impl WatchScanner {
 
     fn should_skip_dir(&self, abs_dir: &Path) -> bool {
         // Avoid scanning inside the output directory if it lives under input_dir.
-        if self.cfg.output_dir.starts_with(&self.cfg.input_dir)
+        self.cfg.output_dir.starts_with(&self.cfg.input_dir)
             && abs_dir.starts_with(&self.cfg.output_dir)
-        {
-            return true;
-        }
-        false
     }
 
     fn consider_subdir_job(

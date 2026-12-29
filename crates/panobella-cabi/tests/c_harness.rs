@@ -10,8 +10,9 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// The C library of this very build: Cargo writes it next to the test binary
-/// because the tests depend on the crate, so no second build is needed.
+/// The C library of this very build: the tests depend on the crate, so Cargo
+/// has built it and no second build is needed. It lies in one of the crate's
+/// build directories, `panobella-cabi/<hash>/out`, beside the test's own.
 fn dylib_path() -> PathBuf {
     let name = if cfg!(target_os = "windows") {
         "panobella_cabi.dll"
@@ -20,7 +21,18 @@ fn dylib_path() -> PathBuf {
     } else {
         "libpanobella_cabi.so"
     };
-    std::env::current_exe().unwrap().with_file_name(name)
+    let exe = std::env::current_exe().unwrap();
+    let crate_dir = exe.ancestors().nth(3).unwrap();
+    // Several hashes can hold one after changes of features: take the newest.
+    std::fs::read_dir(crate_dir)
+        .unwrap()
+        .filter_map(|entry| {
+            let lib = entry.ok()?.path().join("out").join(name);
+            Some((lib.metadata().ok()?.modified().ok()?, lib))
+        })
+        .max()
+        .unwrap_or_else(|| panic!("missing {name} under {}", crate_dir.display()))
+        .1
 }
 
 /// A path as it can stand in a C string: Windows accepts forward slashes, and
@@ -34,7 +46,6 @@ fn c_harness_builds_and_runs() {
     let root = workspace_root();
 
     let lib = dylib_path();
-    assert!(lib.exists(), "missing dylib at {}", lib.display());
 
     let header = root.join("crates/panobella-cabi/include/panobella.h");
     assert!(header.exists());

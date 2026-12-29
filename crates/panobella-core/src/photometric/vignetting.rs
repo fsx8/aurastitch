@@ -568,11 +568,8 @@ fn estimate_vignetting_impl(
     };
 
     let mut images_by_group: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for i in 0..n {
-        images_by_group
-            .entry(ctx.image_lens_group_ids[i].clone())
-            .or_default()
-            .push(i);
+    for (i, group) in ctx.image_lens_group_ids.iter().enumerate().take(n) {
+        images_by_group.entry(group.clone()).or_default().push(i);
     }
 
     let mut by_lens_group: BTreeMap<String, VignettingParams> = BTreeMap::new();

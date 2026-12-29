@@ -1394,11 +1394,11 @@ mod tests {
         let res = CpuExposureCompensator.compute_gains(&ctx).unwrap();
         let want = [0.25f32, 1.0, 4.0];
         for (i, g) in res.gains.iter().enumerate() {
-            for c in 0..3 {
+            for (c, &gain) in g.gain_rgb.iter().enumerate() {
                 assert!(
-                    (g.gain_rgb[c] - want[i]).abs() < 1e-3,
+                    (gain - want[i]).abs() < 1e-3,
                     "image {i} ch {c}: {} vs {}",
-                    g.gain_rgb[c],
+                    gain,
                     want[i]
                 );
             }
@@ -1470,11 +1470,11 @@ mod tests {
         let res = CpuExposureCompensator.compute_gains(&ctx).unwrap();
         let want = [1.0f32, 2.0, 0.5];
         for (i, g) in res.gains.iter().enumerate() {
-            for c in 0..3 {
+            for (c, &gain) in g.gain_rgb.iter().enumerate() {
                 assert!(
-                    (g.gain_rgb[c] - want[i]).abs() < 1e-3,
+                    (gain - want[i]).abs() < 1e-3,
                     "image {i} ch {c}: {} vs {}",
-                    g.gain_rgb[c],
+                    gain,
                     want[i]
                 );
             }

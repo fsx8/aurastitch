@@ -573,9 +573,9 @@ mod tests {
         for y in 0..h {
             for x in 0..w {
                 let p = (y * w + x) as usize;
-                for i in 0..6 {
+                for (i, vis) in maps.vis.iter_mut().enumerate() {
                     if (i < 3 && x <= 36) || (i >= 3 && x >= 34) {
-                        maps.vis[i][p] = 100;
+                        vis[p] = 100;
                     }
                 }
                 if (16..27).contains(&y) {
@@ -712,9 +712,9 @@ mod tests {
         for y in 0..h {
             for x in 0..w {
                 let p = (y * w + x) as usize;
-                for i in 0..6 {
+                for (i, vis) in maps.vis.iter_mut().enumerate() {
                     if (i < 3 && x <= 36) || (i >= 3 && x >= 34) {
-                        maps.vis[i][p] = 100;
+                        vis[p] = 100;
                     }
                 }
                 // Unlike `retries_disjoint_motion_when_the_wide_margin_has_no_donor`,

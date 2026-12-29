@@ -1251,7 +1251,7 @@ fn recover_highlights_mosaic_with_clip(
                 }
             }
         }
-        (n > 0).then(|| sum / n as f32)
+        (n > 0).then_some(sum / n as f32)
     };
 
     for y in 0..h {
@@ -1454,7 +1454,7 @@ fn recover_highlights_rgb(data: &mut [f32], w: usize, h: usize, clip: &[f32; 3])
                 n += 1;
             }
         }
-        (n > 0).then(|| sum / n as f32)
+        (n > 0).then_some(sum / n as f32)
     };
 
     for y in 0..h {

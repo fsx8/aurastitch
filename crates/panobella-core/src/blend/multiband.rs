@@ -265,7 +265,7 @@ impl MultiBandBlender {
         let mut accs: Vec<LevelAcc> = Vec::new();
         let mut levels = usize::MAX;
         let mut any_active = false;
-        for i in 0..n {
+        for (i, tile_rgb) in ctx.image_tiles_rgb.iter().enumerate().take(n) {
             if (0..px_count).all(|p| weight_at(i, p) <= 0.0) {
                 continue;
             }
@@ -281,7 +281,7 @@ impl MultiBandBlender {
             for (l, (acc, ww)) in accs.iter_mut().zip(&ww).enumerate().take(coarse.len() + 1) {
                 debug_assert_eq!((ww.w, ww.h), (acc.w, acc.h));
                 let fine = match l {
-                    0 => &ctx.image_tiles_rgb[i],
+                    0 => tile_rgb,
                     _ => &coarse[l - 1].data,
                 };
                 let score = sp
