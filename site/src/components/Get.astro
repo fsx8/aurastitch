@@ -1,18 +1,45 @@
 ---
+const version = '0.1.0';
+const base = `https://github.com/fsx8/panobella/releases/download/v${version}`;
+const releaseUrl = `https://github.com/fsx8/panobella/releases/tag/v${version}`;
+
 const systems = [
-  ['macOS', 'Apple silicon', 'Developed and used here.', 3],
-  ['Linux', 'x64 and ARM', 'Built and tested automatically for every code change.', 2],
-  ['Windows', '', 'Compiles, but nobody tests it regularly. Expect problems.', 1],
+  ['macOS', 'Apple silicon', 'Developed and used here. Available via Homebrew or direct .zip.', 3],
+  ['Linux', 'x64 and ARM', 'AppImage, .deb, .rpm and CLI archives, tested in clean containers.', 2],
+  ['Windows', '', 'Compiles from source, but nobody tests it regularly. Expect problems.', 1],
 ] as const;
-const steps = {
-  app: { title: 'Desktop app', needs: 'Needs Rust, a C compiler, Node 26 and pnpm 12. On Linux also a few system packages.', code: 'git clone https://github.com/fsx8/panobella.git\ncd panobella/crates/panobella-tauri\npnpm install\npnpm tauri dev' },
-  cli: { title: 'Command line tool', needs: 'Needs Rust and a C compiler.', code: 'git clone https://github.com/fsx8/panobella.git\ncd panobella\ncargo build -p panobella-cli --release' },
-};
+
+const installs = [
+  {
+    title: 'macOS (Apple silicon)',
+    note: 'macOS 13 or newer. Not notarized: Homebrew removes the quarantine mark on install.',
+    code: 'brew install --cask fsx8/tap/panobella\nbrew install fsx8/tap/panobella-cli',
+    downloads: [
+      { label: 'Desktop .zip (ARM64)', href: `${base}/panobella-${version}-macos-arm64.zip` },
+      { label: 'CLI .tar.gz (ARM64)', href: `${base}/panobella-cli-${version}-macos-arm64.tar.gz` },
+    ],
+  },
+  {
+    title: 'Linux (x64 and ARM)',
+    note: 'Built on Ubuntu 22.04 for broad compatibility. CLI also available via Homebrew.',
+    code: 'brew install fsx8/tap/panobella-cli',
+    downloads: [
+      { label: 'AppImage (x64)', href: `${base}/panobella-${version}-linux-x86_64.AppImage` },
+      { label: '.deb (x64)', href: `${base}/panobella-${version}-linux-x86_64.deb` },
+      { label: '.rpm (x64)', href: `${base}/panobella-${version}-linux-x86_64.rpm` },
+      { label: 'CLI .tar.gz (x64)', href: `${base}/panobella-cli-${version}-linux-x86_64.tar.gz` },
+      { label: 'AppImage (ARM64)', href: `${base}/panobella-${version}-linux-arm64.AppImage` },
+      { label: '.deb (ARM64)', href: `${base}/panobella-${version}-linux-arm64.deb` },
+      { label: '.rpm (ARM64)', href: `${base}/panobella-${version}-linux-arm64.rpm` },
+      { label: 'CLI .tar.gz (ARM64)', href: `${base}/panobella-cli-${version}-linux-arm64.tar.gz` },
+    ],
+  },
+];
 ---
 
 <section class="get wrap" id="get">
   <h2 class="display">Get Panobella.</h2>
-  <p class="lede">There is no release to download yet. Version 0.1.0 can be built from source.</p>
+  <p class="lede">Version {version} is ready to download for macOS (Apple silicon) and Linux.</p>
   <ul class="systems">
     {systems.map(([name, kind, text, level]) => (
       <li>
@@ -24,23 +51,34 @@ const steps = {
     ))}
   </ul>
   <div class="build">
-    {Object.values(steps).map((s) => (
+    {installs.map((s) => (
       <div class="box">
         <h3>{s.title}</h3>
-        <p>{s.needs}</p>
+        <p>{s.note}</p>
+        <div class="dl-list">
+          {s.downloads.map((d) => (
+            <a class="dl" href={d.href}>{d.label}</a>
+          ))}
+        </div>
         <div class="code">
-          <pre tabindex="0" aria-label={`Commands for the ${s.title.toLowerCase()}`}><code>{s.code}</code></pre>
+          <pre tabindex="0" aria-label={`Install commands for ${s.title}`}><code>{s.code}</code></pre>
           <button type="button" data-copy>Copy</button>
         </div>
       </div>
     ))}
   </div>
-  <p class="small links"><a href="https://github.com/fsx8/panobella/blob/main/docs/dev.md">System packages and details</a></p>
+  <p class="small links">
+    <a href={releaseUrl}>Release notes &amp; all files</a>
+    <span aria-hidden="true"> · </span>
+    <a href={`${base}/SHA256SUMS`}>SHA256SUMS</a>
+    <span aria-hidden="true"> · </span>
+    <a href="https://github.com/fsx8/panobella/blob/main/docs/dev.md">Build from source</a>
+  </p>
 </section>
 
 <style>
   .get { padding-block: calc(var(--bow) + clamp(4.5rem, 8vw, 9rem)) calc(var(--bow) + clamp(4.5rem, 8vw, 8rem)); scroll-margin-top: 0; }
-  .lede { max-width: 26rem; margin-top: 1.6rem; color: var(--ink-2); }
+  .lede { max-width: 28rem; margin-top: 1.6rem; color: var(--ink-2); }
   .systems { margin-top: clamp(2.5rem, 5vw, 5rem); border-top: 2px solid var(--ink); }
   .systems li { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(7rem, 0.5fr) 10rem minmax(0, 1.2fr); align-items: center; gap: 0.3rem 2rem; padding: clamp(0.9rem, 1.6vw, 1.6rem) 0; border-bottom: 1px solid var(--line); }
   .systems h3 { font-size: clamp(2.2rem, 5vw, 5.4rem); font-weight: 680; line-height: 1; letter-spacing: -0.045em; }
@@ -54,12 +92,15 @@ const steps = {
   .box { display: flex; flex-direction: column; }
   .box h3 { font-size: clamp(1.4rem, 2vw, 2rem); font-weight: 660; letter-spacing: -0.035em; }
   .box > p { margin: 0.4rem 0 1.2rem; color: var(--ink-2); }
+  .dl-list { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 1.2rem; }
+  .dl { display: inline-flex; align-items: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.9375rem; font-weight: 560; text-decoration: none; color: var(--ink); transition: border-color 140ms, background-color 140ms; }
+  .dl:hover { border-color: var(--blue-500); background: color-mix(in srgb, var(--blue-500) 10%, transparent); }
   .code { position: relative; margin-top: auto; border-radius: 0.9rem; background: #262626; color: #f0f0f0; }
-  pre { min-height: 9.2rem; margin: 0; padding: 1.3rem 1.4rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.65; border-radius: inherit; scrollbar-width: thin; }
+  pre { min-height: 5.2rem; margin: 0; padding: 1.3rem 1.4rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.65; border-radius: inherit; scrollbar-width: thin; }
   .code button { display: none; position: absolute; right: 0.7rem; bottom: 0.7rem; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 0.55rem; background: var(--blue-500); color: #051e2f; font-weight: 650; }
   .code button:hover { background: var(--blue-300); }
   :global(.js) .code button { display: block; }
-  .links { margin-top: 1.4rem; }
+  .links { margin-top: 1.6rem; }
   @media (max-width: 60rem) {
     .systems li { grid-template-columns: 1fr auto; }
     .systems i { grid-column: 2; grid-row: 1; }

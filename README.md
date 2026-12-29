@@ -37,20 +37,20 @@ the default one.
 
 ## Status
 
-This is version 0.1.0, and there is no release to download yet. Settings and project
-files can still change.
+Current release: [v0.1.0](https://github.com/fsx8/panobella/releases/tag/v0.1.0).
+Settings and project files can still change.
 
 | System | State |
 | --- | --- |
-| macOS on Apple silicon | Developed and used here. |
-| Linux | Built and tested automatically for every code change. |
-| Windows | Compiles, but nobody tests it regularly. Expect problems. |
+| macOS on Apple silicon | Developed and used here. Available via Homebrew or `.zip`. |
+| Linux (x64 and ARM) | `.AppImage`, `.deb`, `.rpm` and CLI `.tar.gz` packages, tested automatically. |
+| Windows | Compiles from source, but nobody tests it regularly. Expect problems. |
 
 Known problems and plans are in the [roadmap](ROADMAP.md).
 
 ## Install
 
-<!-- HOMEBREW: uncomment with the first release (docs/release/RELEASING.md).
+### macOS (Apple silicon)
 
 On a Mac with Apple silicon and macOS 13 or newer you can use
 [Homebrew](https://brew.sh). Panobella is not notarized: Apple has not checked it.
@@ -62,16 +62,25 @@ brew install --cask fsx8/tap/panobella   # the desktop app
 brew install fsx8/tap/panobella-cli      # the command line tool
 ```
 
-`brew upgrade` installs new versions. The
-[page of the package](https://github.com/fsx8/homebrew-tap#readme) says how to check
-a download, and how to install the app so that macOS asks you first.
+`brew upgrade` installs new versions. Direct `.zip` and `.tar.gz` downloads with
+checksums are on the [releases page](https://github.com/fsx8/panobella/releases/latest).
 
--->
+### Linux (x64 and ARM)
 
-You have to build it from source. You need [Rust](https://rustup.rs) and a C
-compiler; the app also needs [Node](https://nodejs.org) 26 and
-[pnpm](https://pnpm.io) 12. On a Mac, `xcode-select --install` provides the
-compiler. For Linux packages see [developer setup](docs/dev.md#linux).
+Download the `.AppImage`, `.deb`, `.rpm` or CLI `.tar.gz` (with `SHA256SUMS`) from
+the [releases page](https://github.com/fsx8/panobella/releases/latest), or install
+the command line tool with Homebrew:
+
+```bash
+brew install fsx8/tap/panobella-cli
+```
+
+### Build from source
+
+You need [Rust](https://rustup.rs) and a C compiler; the app also needs
+[Node](https://nodejs.org) 26 and [pnpm](https://pnpm.io) 12. On a Mac,
+`xcode-select --install` provides the compiler. For Linux packages see
+[developer setup](docs/dev.md#linux).
 
 ```bash
 git clone https://github.com/fsx8/panobella.git
@@ -86,12 +95,12 @@ cargo build -p panobella-cli --release
 
 The program is then `target/release/panobella-cli`.
 
-For the desktop app:
+For the desktop app (isolated from any installed release):
 
 ```bash
 cd crates/panobella-tauri
 pnpm install
-pnpm tauri dev
+pnpm run tauri:dev
 ```
 
 To build an app that you can put in your Applications folder, follow
