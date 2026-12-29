@@ -3,17 +3,15 @@ name: container image
 # Builds the multi-arch headless container image (linux/amd64 and linux/arm64)
 # for GitHub Container Registry (ghcr.io/<owner>/panobella-headless).
 #
-# - On a published, non-prerelease GitHub release it pushes :<version>,
-#   :<major>.<minor>, and :latest.
-# - Started by hand it builds and smoke-tests both architectures without
-#   pushing anything unless push is explicitly set to true.
+# Only started by hand: publishing a release does not publish the image.
+# It builds and smoke-tests both architectures and pushes nothing unless push
+# is set to true. With push and a version tag it pushes :<version>,
+# :<major>.<minor>, and :latest.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Version label to build with (e.g. 0.1.0); ignored on release events
+        description: Version label to build with (e.g. 0.1.0); required with push
         required: false
         default: ""
       push:
@@ -33,7 +31,6 @@ env:
 jobs:
   build:
     name: build / ${{ matrix.platform }}
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
@@ -50,7 +47,7 @@ jobs:
             arch: arm64
             runner: ubuntu-24.04-arm
     env:
-      DO_PUSH: ${{ github.event_name == 'release' || inputs.push }}
+      DO_PUSH: ${{ inputs.push }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -58,7 +55,7 @@ jobs:
         id: ver
         env:
           OWNER: ${{ github.repository_owner }}
-          RAW_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RAW_TAG: ${{ inputs.tag }}
         run: |
           image=$(printf 'ghcr.io/%s/%s' "$OWNER" "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')
           echo "image=$image" >> "$GITHUB_OUTPUT"
@@ -76,10 +73,10 @@ jobs:
         with:
           images: ${{ steps.ver.outputs.image }}
           tags: |
-            type=semver,pattern={{version}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
-            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
-            type=raw,value=dry-run,enable=${{ github.event_name == 'workflow_dispatch' && !inputs.push }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }},enable=${{ (inputs.tag) != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }},enable=${{ (inputs.tag) != '' }}
+            type=raw,value=latest,enable=${{ inputs.push && inputs.tag != '' }}
+            type=raw,value=dry-run,enable=${{ !inputs.push }}
       - name: Build and push image by digest
         if: env.DO_PUSH == 'true'
         id: build
@@ -133,7 +130,7 @@ jobs:
   merge:
     name: create multi-arch manifest
     needs: build
-    if: github.event_name == 'release' || inputs.push
+    if: inputs.push
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -163,9 +160,9 @@ jobs:
         with:
           images: ${{ steps.ver.outputs.image }}
           tags: |
-            type=semver,pattern={{version}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
-            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }},enable=${{ (inputs.tag) != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }},enable=${{ (inputs.tag) != '' }}
+            type=raw,value=latest,enable=${{ inputs.push && inputs.tag != '' }}
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Assemble and inspect multi-arch manifest

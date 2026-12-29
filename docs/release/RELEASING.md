@@ -178,10 +178,10 @@ macOS Apple Silicon, Linux `arm64`, and Linux `x86_64`.
 
 The container workflow (`.github/workflows/container-image.yml`) builds a
 multi-arch headless image (`linux/amd64` and `linux/arm64`) for
-`ghcr.io/<owner>/panobella-headless` from `docker/headless/Dockerfile`. It only
-pushes on a published non-prerelease release (or when started by hand with
-`push=true`). Running `gh workflow run container-image.yml` performs a dry run
-that builds and smoke-tests both architectures without publishing.
+`ghcr.io/<owner>/panobella-headless` from `docker/headless/Dockerfile`. It is
+only started by hand; publishing a release does not publish the image.
+`gh workflow run container-image.yml` performs a dry run that builds and
+smoke-tests both architectures. To publish, add `-f push=true -f tag=0.1.0`.
 
 Flathub is not started: its rules forbid AI-written packaging files and
 submissions.
