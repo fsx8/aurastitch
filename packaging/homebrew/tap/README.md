@@ -1,8 +1,9 @@
 # Homebrew tap
 
 [Panobella](https://github.com/fsx8/panobella) stitches overlapping photos
-into panoramas. This tap installs it on Macs with Apple Silicon and macOS 13 or
-newer.
+into panoramas. This tap installs the desktop app on Macs with Apple Silicon
+and macOS 13 or newer, and the command-line tool on macOS (Apple Silicon) and
+Linux (x86_64 and arm64).
 
 ## Before you install
 

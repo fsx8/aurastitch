@@ -1,18 +1,32 @@
 class PanobellaCli < Formula
   desc "Panorama stitcher for the command-line"
   homepage "https://panobella.com"
-  url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-macos-arm64.tar.gz"
   version "0.0.0" # Homebrew would read 64 from "arm64"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "AGPL-3.0-or-later"
 
-  livecheck do
-    url :stable
-    strategy :github_latest
+  on_macos do
+    depends_on arch: :arm64
+    depends_on macos: :ventura
+
+    url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-macos-arm64.tar.gz"
+    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   end
 
-  depends_on arch: :arm64
-  depends_on macos: :ventura
+  on_linux do
+    on_arm do
+      url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-linux-arm64.tar.gz"
+      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    end
+    on_intel do
+      url "https://github.com/fsx8/panobella/releases/download/v0.0.0/panobella-cli-0.0.0-linux-x86_64.tar.gz"
+      sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    end
+  end
+
+  livecheck do
+    url "https://github.com/fsx8/panobella/releases/latest"
+    strategy :github_latest
+  end
 
   def install
     bin.install "panobella-cli"
@@ -21,5 +35,6 @@ class PanobellaCli < Formula
 
   test do
     assert_match "stitch", shell_output("#{bin}/panobella-cli --help")
+    assert_match version.to_s, shell_output("#{bin}/panobella-cli --version")
   end
 end

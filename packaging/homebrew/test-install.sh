@@ -42,7 +42,7 @@ downloads=()
 trap cleanup EXIT
 
 git init -q "$work/tap"
-"$here/update-tap.sh" "$work/tap" "$version" "$dist"/SHA256SUMS-macos-arm64 "file://$dist"
+"$here/update-tap.sh" --allow-missing "$work/tap" "$version" "$dist"/SHA256SUMS-macos-arm64 "file://$dist"
 git -C "$work/tap" add -A
 git -C "$work/tap" -c user.name=test -c user.email=test@localhost commit -qm test
 brew tap "$tap" "$work/tap"
