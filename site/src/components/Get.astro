@@ -1,0 +1,89 @@
+---
+const systems = [
+  ['macOS', 'Apple silicon', 'Developed and used here.', 3],
+  ['Linux', 'x64 and ARM', 'Built and tested automatically for every code change.', 2],
+  ['Windows', '', 'Compiles, but nobody tests it regularly. Expect problems.', 1],
+] as const;
+const steps = {
+  app: { title: 'Desktop app', needs: 'Needs Rust, a C compiler, Node 26 and pnpm 12. On Linux also a few system packages.', code: 'git clone https://github.com/fsx8/panobella.git\ncd panobella/crates/panobella-tauri\npnpm install\npnpm tauri dev' },
+  cli: { title: 'Command line tool', needs: 'Needs Rust and a C compiler.', code: 'git clone https://github.com/fsx8/panobella.git\ncd panobella\ncargo build -p panobella-cli --release' },
+};
+---
+
+<section class="get wrap" id="get">
+  <h2 class="display">Get Panobella.</h2>
+  <p class="lede">There is no release to download yet. Version 0.1.0 can be built from source.</p>
+  <ul class="systems">
+    {systems.map(([name, kind, text, level]) => (
+      <li>
+        <h3>{name}</h3>
+        {kind && <span class="kind">{kind}</span>}
+        <i aria-hidden="true">{[1, 2, 3].map((n) => <b class:list={{ on: n <= level }} />)}</i>
+        <p>{text}</p>
+      </li>
+    ))}
+  </ul>
+  <div class="build">
+    {Object.values(steps).map((s) => (
+      <div class="box">
+        <h3>{s.title}</h3>
+        <p>{s.needs}</p>
+        <div class="code">
+          <pre tabindex="0" aria-label={`Commands for the ${s.title.toLowerCase()}`}><code>{s.code}</code></pre>
+          <button type="button" data-copy>Copy</button>
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="small links"><a href="https://github.com/fsx8/panobella/blob/main/docs/dev.md">System packages and details</a></p>
+</section>
+
+<style>
+  .get { padding-block: calc(var(--bow) + clamp(4.5rem, 8vw, 9rem)) calc(var(--bow) + clamp(4.5rem, 8vw, 8rem)); scroll-margin-top: 0; }
+  .lede { max-width: 26rem; margin-top: 1.6rem; color: var(--ink-2); }
+  .systems { margin-top: clamp(2.5rem, 5vw, 5rem); border-top: 2px solid var(--ink); }
+  .systems li { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(7rem, 0.5fr) 10rem minmax(0, 1.2fr); align-items: center; gap: 0.3rem 2rem; padding: clamp(0.9rem, 1.6vw, 1.6rem) 0; border-bottom: 1px solid var(--line); }
+  .systems h3 { font-size: clamp(2.2rem, 5vw, 5.4rem); font-weight: 680; line-height: 1; letter-spacing: -0.045em; }
+  .kind { color: var(--ink-2); }
+  .systems i { display: flex; grid-column: 3; }
+  .systems i b { width: 3.4rem; height: 2.3rem; margin-right: -0.75rem; border-radius: 0.4rem; background: color-mix(in srgb, var(--ink) 11%, transparent); }
+  .systems i b:last-child { margin-right: 0; }
+  .systems i b.on { background: rgb(35 144 204 / 0.72); }
+  .systems p { grid-column: 4; }
+  .build { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .box { display: flex; flex-direction: column; }
+  .box h3 { font-size: clamp(1.4rem, 2vw, 2rem); font-weight: 660; letter-spacing: -0.035em; }
+  .box > p { margin: 0.4rem 0 1.2rem; color: var(--ink-2); }
+  .code { position: relative; margin-top: auto; border-radius: 0.9rem; background: #262626; color: #f0f0f0; }
+  pre { min-height: 9.2rem; margin: 0; padding: 1.3rem 1.4rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.65; border-radius: inherit; scrollbar-width: thin; }
+  .code button { display: none; position: absolute; right: 0.7rem; bottom: 0.7rem; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 0.55rem; background: var(--blue-500); color: #051e2f; font-weight: 650; }
+  .code button:hover { background: var(--blue-300); }
+  :global(.js) .code button { display: block; }
+  .links { margin-top: 1.4rem; }
+  @media (max-width: 60rem) {
+    .systems li { grid-template-columns: 1fr auto; }
+    .systems i { grid-column: 2; grid-row: 1; }
+    .systems i b { width: 2.4rem; height: 1.7rem; }
+    .systems p { grid-column: 1 / -1; }
+    .build { grid-template-columns: minmax(0, 1fr); }
+    pre { padding-bottom: 3.9rem; }
+  }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .code { background: #101010; } }
+  :global(:root[data-theme='dark']) .code { background: #101010; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) =>
+    button.addEventListener('click', async () => {
+      const code = button.parentElement!.querySelector('code')!;
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        button.textContent = 'Copied';
+      } catch {
+        getSelection()?.selectAllChildren(code);
+        button.textContent = 'Selected';
+      }
+      setTimeout(() => (button.textContent = 'Copy'), 1800);
+    }),
+  );
+</script>

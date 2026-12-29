@@ -1,0 +1,60 @@
+---
+const out = [
+  ['Images', '6'],
+  ['Pairs matched', '7'],
+  ['Control points', '665'],
+  ['Mean reprojection error', '1.71px'],
+  ['Graph connected', 'true'],
+  ['Optimization converged', 'true'],
+];
+const more = [
+  ['align', 'Solve the positions, write a project file'],
+  ['export', 'Render the project again with other settings'],
+  ['export-layers', 'One layer per photo, also as a Photoshop file'],
+  ['export-web', 'A folder with a viewer for your own website'],
+  ['headless --resume', 'Go on where an interrupted render stopped'],
+  ['batch scan', 'Turn a tree of folders into a queue'],
+];
+---
+
+<section class="term bowed" id="cli">
+  <div class="wrap">
+    <h2 class="display">Or in one&nbsp;line.</h2>
+    <pre class="line" tabindex="0" aria-label="Command"><code><i>$</i> <b>panobella-cli stitch</b> -i boat*.jpg <span>--out boat.png</span></code></pre>
+    <div class="cols">
+      <div>
+        <p class="lede">The command line tool does what the app does, without a window. This is its answer for the river, shortened.</p>
+        <dl class="out">
+          {out.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </div>
+      <dl class="more">
+        {more.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </div>
+    <p class="guide"><a href="https://github.com/fsx8/panobella/blob/main/docs/cli.md">Command line guide</a></p>
+  </div>
+</section>
+
+<style>
+  .term { --ground: #262626; --focus: #6ebbe2; color: #f0f0f0; padding-block: clamp(3rem, 6vw, 6rem) clamp(4rem, 7vw, 7rem); }
+  .line { margin: clamp(2rem, 4vw, 4rem) calc(-1 * var(--gutter)) 0; padding: 0.25em var(--gutter); overflow-x: auto; font-family: var(--font-mono); font-size: clamp(1.25rem, 3.05vw, 3.4rem); line-height: 1.5; letter-spacing: -0.045em; white-space: pre; scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
+  .line i { color: #8a8a8a; font-style: normal; }
+  .line b { color: var(--blue-300); font-weight: 600; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 6vw, 8rem); margin-top: clamp(2rem, 4vw, 4rem); }
+  .lede { max-width: 27rem; color: #c8c8c8; }
+  dl { font-family: var(--font-mono); font-size: 0.9875rem; line-height: 1.5; }
+  .out { margin-top: 1.8rem; max-width: 27rem; }
+  .out div { display: flex; justify-content: space-between; gap: 1rem; }
+  .out dt { color: #b0b0b0; }
+  .out dd { color: var(--blue-300); }
+  .more div { display: grid; grid-template-columns: 12.5rem 1fr; gap: 0 1.5rem; padding: 0.85rem 0; border-top: 1px solid #4a4a4a; }
+  .more div:last-child { border-bottom: 1px solid #4a4a4a; }
+  .more dt { font-weight: 600; }
+  .more dd { font-family: var(--font-sans); font-size: 1rem; color: #c8c8c8; }
+  .guide { margin-top: 2rem; font-weight: 600; }
+  .guide a { color: var(--blue-300); }
+  @media (max-width: 60rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 36rem) { .more div { grid-template-columns: 1fr; } }
+  @media (max-width: 48rem) { .line { white-space: pre-wrap; } .line span { white-space: nowrap; } }
+</style>

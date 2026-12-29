@@ -1,0 +1,62 @@
+---
+const reads = ['JPEG', 'PNG', 'TIFF', 'EXR', 'DNG'];
+const writes = ['JPEG', 'PNG', 'TIFF', 'EXR', 'DNG', 'JPEG 2000', 'PSD and PSB'];
+const H = 700;
+const curve = (i: number, n: number, side: number) => {
+  const y = ((i + 0.5) / n) * H;
+  const c = H / 2 + (i - (n - 1) / 2) * 9;
+  return side < 0 ? `M0 ${y}C230 ${y} 150 ${c} 400 ${c}` : `M600 ${c}C850 ${c} 770 ${y} 1000 ${y}`;
+};
+---
+
+<section class="formats bowed" id="formats">
+  <div class="wrap">
+  <h2 class="display">In and out.</h2>
+  <div class="flow">
+    <div class="side">
+      <h3>Reads</h3>
+      <ul style={`--n:${reads.length}`}>{reads.map((f) => <li>{f}</li>)}</ul>
+    </div>
+    <div class="middle" aria-hidden="true">
+      <svg viewBox={`0 0 1000 ${H}`} preserveAspectRatio="none">
+        {reads.map((_, i) => <path d={curve(i, reads.length, -1)} vector-effect="non-scaling-stroke" />)}
+        {writes.map((_, i) => <path d={curve(i, writes.length, 1)} vector-effect="non-scaling-stroke" />)}
+      </svg>
+      <img src="/mark.svg" alt="" width="200" height="200" loading="lazy" />
+    </div>
+    <div class="side out">
+      <h3>Writes</h3>
+      <ul style={`--n:${writes.length}`}>{writes.map((f) => <li>{f}</li>)}</ul>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>8 or 16 bits per colour, or HDR with floating point.</li>
+    <li>360 degree pictures with the data that viewers look for.</li>
+    <li>Bracketed exposures, merged to HDR or fused.</li>
+    <li>Aligned projects for PTGui 12, a small subset for Hugin.</li>
+  </ul>
+  </div>
+</section>
+
+<style>
+  .formats { --ground: var(--wash-2); padding-block: clamp(4.5rem, 8vw, 8rem); }
+  .flow { display: grid; grid-template-columns: auto minmax(8rem, 1fr) auto; gap: clamp(0.8rem, 2vw, 2rem); margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .side { display: grid; grid-template-rows: 2.5rem 1fr; }
+  h3 { font-size: 1.0625rem; font-weight: 600; color: var(--wash-ink); }
+  .side ul { display: grid; grid-template-rows: repeat(var(--n), 1fr); height: clamp(24rem, 41vw, 40rem); }
+  .side li { display: flex; align-items: center; font-size: clamp(1.6rem, 3.9vw, 4.3rem); font-weight: 680; letter-spacing: -0.04em; line-height: 1; }
+  .out li { font-size: clamp(1.4rem, 3.3vw, 3.6rem); }
+  .middle { position: relative; margin-top: 2.5rem; }
+  .middle svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .middle path { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .middle img { position: absolute; left: 50%; top: 50%; width: clamp(6rem, 13vw, 13rem); transform: translate(-50%, -49%); }
+  .notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4rem 2.5rem; margin-top: clamp(2.5rem, 5vw, 5rem); color: var(--wash-ink); }
+  @media (max-width: 48rem) {
+    .flow { grid-template-columns: auto minmax(3rem, 1fr) auto; gap: 0.5rem; }
+    .side ul { height: 21rem; }
+    .side li { font-size: clamp(1.1rem, 5.6vw, 2rem); }
+    .out li { font-size: clamp(1rem, 4.6vw, 1.7rem); }
+    .middle img { width: 4rem; }
+    .notes { grid-template-columns: 1fr; gap: 0.8rem; }
+  }
+</style>

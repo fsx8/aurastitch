@@ -1,0 +1,77 @@
+---
+import { Image } from 'astro:assets';
+import ring from '../assets/sweep/ring.webp';
+import { yaws, fov, sweep } from '../assets/sweep/sweep.json';
+// A photo seen from above: a wedge from the lens to the inner edge of the ring.
+const R = 700;
+const half = (fov / 2) * (Math.PI / 180);
+const x = (R * Math.sin(half)).toFixed(1);
+const y = (-R * Math.cos(half)).toFixed(1);
+const wedge = `M0 0L-${x} ${y}A${R} ${R} 0 0 1 ${x} ${y}Z`;
+---
+
+<section class="sweep bowed" id="photos">
+  <div class="wrap grid">
+    <div class="text">
+      <h2 class="display">Turn around the&nbsp;lens.</h2>
+      <p class="lede">Eleven photos from a lookout tower, seen from above. Each blue wedge is one photo, in the direction the program worked out.</p>
+      <ol>
+        <li><b>Overlap by a third.</b> The dark wedges are what two photos share. Matching needs that.</li>
+        <li><b>Keep exposure and focus fixed.</b> Then the sky fits from one photo to the next.</li>
+        <li><b>Turn, do not walk.</b> Close things shift against the background when the camera moves.</li>
+      </ol>
+    </div>
+    <figure data-sweep>
+      <div class="dial">
+        <Image class="ring" src={ring} widths={[800, 1600]} sizes="(max-width: 60rem) 100vw, 58vw" quality={82} alt="The finished panorama bent into a ring: fields, forest and a town around the tower" loading="lazy" />
+        <svg viewBox="-1000 -1000 2000 2000" aria-hidden="true">
+          {yaws.map((yaw, i) => <path d={wedge} style={`--yaw:${yaw}deg;--i:${i}`} />)}
+          <circle r="15" />
+        </svg>
+        <p><strong>{sweep}°</strong><span>11 photos</span></p>
+      </div>
+      <figcaption class="slot-note">Photos by Dezidor, “Rozhledna Klucanina, výhled”, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Stitched, cropped and bent into a ring by us.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .sweep { --ground: var(--wash); padding-block: clamp(4.5rem, 8vw, 9rem); }
+  .grid { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); }
+  h2 { font-size: clamp(2.6rem, 6vw, 6.8rem); }
+  .lede { margin-top: 1.7rem; max-width: 29rem; color: var(--wash-ink); }
+  ol { display: grid; gap: 1.1rem; margin-top: 2.2rem; max-width: 29rem; }
+  li { padding-left: 1.2rem; border-left: 4px solid var(--blue-500); color: var(--wash-ink); }
+  li b { display: block; color: var(--ink); font-weight: 640; }
+  figure { margin-right: calc(-0.35 * var(--gutter)); }
+  .dial { position: relative; aspect-ratio: 1 / 0.92; }
+  .ring { position: absolute; inset: 0 0 auto; width: 100%; aspect-ratio: 1; }
+  svg { position: absolute; inset: 0 0 auto; width: 100%; aspect-ratio: 1; }
+  path { fill: #2390cc; fill-opacity: 0.36; stroke: #2390cc; stroke-width: 2.5; transform: rotate(var(--yaw)); transition: transform 1.5s var(--ease); transition-delay: calc(var(--i) * 45ms); }
+  path:hover { fill-opacity: 0.75; }
+  circle { fill: var(--ink); }
+  .waiting path { transform: rotate(0deg); }
+  .dial p { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; line-height: 1; }
+  strong { display: block; padding-left: 0.3em; font-size: clamp(4rem, 9.2vw, 10.5rem); font-weight: 700; letter-spacing: -0.07em; line-height: 0.85; }
+  .dial span { display: block; margin-top: 0.9rem; font-weight: 600; color: var(--wash-ink); }
+  figcaption { margin-top: 1.6rem; text-align: center; color: var(--wash-ink); }
+  figcaption a { color: inherit; }
+  @media (max-width: 60rem) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    figure { margin-inline: calc(-0.6 * var(--gutter)); }
+    figcaption { padding-inline: calc(0.6 * var(--gutter)); }
+    strong { font-size: 19vw; }
+  }
+</style>
+
+<script>
+  const dial = document.querySelector<HTMLElement>('[data-sweep]')!;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    dial.classList.add('waiting');
+    new IntersectionObserver((entries, self) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      dial.classList.remove('waiting');
+      self.disconnect();
+    }, { threshold: 0.45 }).observe(dial);
+  }
+</script>

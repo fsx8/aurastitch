@@ -1,0 +1,58 @@
+---
+import { Image } from 'astro:assets';
+import cars from '../assets/detail/cars.webp';
+import sky from '../assets/detail/sky.webp';
+---
+
+<section class="limits" id="limits">
+  <div class="wrap">
+    <h2 class="display">What goes wrong.</h2>
+    <p class="lede">Two mistakes from our own test photos, stitched with the default settings.</p>
+  </div>
+  <div class="pair">
+    <figure class="sky">
+      <div class="pic">
+        <Image src={sky} widths={[700, 1060]} sizes="(max-width: 48rem) 100vw, 62vw" quality={85} alt="Clouds in a panorama that end in a pale vertical step, where the next photo has a white sky" loading="lazy" />
+        <svg viewBox="0 0 1060 400" preserveAspectRatio="none" aria-hidden="true"><path d="M133 30V265M850 30V262" pathLength="1" vector-effect="non-scaling-stroke" /></svg>
+      </div>
+      <figcaption><b>Steps in the sky.</b> The middle photo kept its clouds, its neighbours are plain white. The change shows.</figcaption>
+    </figure>
+    <figure class="cars">
+      <div class="pic">
+        <Image src={cars} widths={[500, 960]} sizes="(max-width: 48rem) 100vw, 38vw" quality={85} alt="A green car that turns into a silver car halfway, behind a traffic light" loading="lazy" />
+        <svg viewBox="0 0 960 596" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="470" cy="478" rx="330" ry="104" pathLength="1" vector-effect="non-scaling-stroke" /></svg>
+      </div>
+      <figcaption><b>Traffic.</b> A green car drove off, a silver one came. Now they are one car.</figcaption>
+    </figure>
+  </div>
+  <div class="wrap more">
+    <p><b>Moving water and crowds</b> can come out cut, for the same reason.</p>
+    <p><b>Things very close to the camera</b> shift from photo to photo and may not line up.</p>
+    <p><b>RAW files other than DNG</b> have to be converted first.</p>
+  </div>
+  <p class="wrap send">Yours went wrong too? <a href="https://github.com/fsx8/panobella/issues/new/choose">Send us the photos.</a></p>
+  <p class="wrap slot-note">Left photo: Dezidor, right photo: Brian McNeil, both <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, stitched and cropped by us.</p>
+</section>
+
+<style>
+  .limits { padding-block: clamp(4.5rem, 8vw, 9rem); background: var(--paper-2); }
+  .lede { margin-top: 1.4rem; max-width: 27rem; color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: 1.645fr 1fr; gap: clamp(0.5rem, 0.8vw, 1rem); margin-top: clamp(2.5rem, 4.5vw, 5rem); }
+  .pic { position: relative; overflow: hidden; }
+  .pic img { width: 100%; }
+  .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pic path, .pic ellipse { fill: none; stroke: #2390cc; stroke-width: 4; stroke-linecap: round; }
+  .sky path { stroke-dasharray: none; }
+  figcaption { max-width: 30rem; padding: 1rem var(--gutter) 0; color: var(--ink-2); }
+  .cars figcaption { padding-left: 0; }
+  b { color: var(--ink); font-weight: 640; }
+  .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem 3rem; margin-top: clamp(2.5rem, 4vw, 4.5rem); color: var(--ink-2); }
+  .send { margin-top: clamp(2.5rem, 4vw, 4rem); font-size: clamp(1.5rem, 2.8vw, 2.7rem); font-weight: 640; line-height: 1.15; letter-spacing: -0.04em; }
+  .slot-note { margin-top: 1.4rem; color: var(--ink-2); }
+  .slot-note a { color: inherit; }
+  @media (max-width: 48rem) {
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .cars figcaption { padding-left: var(--gutter); }
+    .more { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import field from '../assets/detail/field.webp';
+---
+
+{/* The areas are to scale: 12 and 42 megapixels, one unit is the side of one megapixel. */}
+<section class="area bowed" id="size">
+  <div class="wrap">
+    <h2 class="display">4 × 12 = 42.</h2>
+    <p class="lede">Four photos of 12 megapixels, drawn to scale. They overlap, so the panorama has 42 and not 48.</p>
+    <div class="plan">
+      <div class="four" role="img" aria-label="Four photos of 12 megapixels each">
+        {[1, 2, 3, 4].map((n) => <div class="twelve" style={`--n:${n}`}><span>12</span></div>)}
+      </div>
+      <div class="one">
+        <Image src={field} widths={[900, 1800]} sizes="(max-width: 48rem) 92vw, 62vw" alt="Panorama of a field with a large tree, a path and evening clouds, 42 megapixels" loading="lazy" />
+        <p><strong>42</strong><span>megapixels in about 5 seconds, on an Apple M1 with default settings</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .area { --ground: var(--blue-500); --focus: #051e2f; color: #051e2f; padding-block: clamp(3rem, 6vw, 6rem) clamp(4rem, 7vw, 7rem); }
+  h2 { color: #fff; font-size: clamp(3.4rem, 13vw, 15rem); font-variant-numeric: lining-nums; }
+  .lede { max-width: 27rem; margin-top: 1.6rem; font-weight: 520; }
+  .plan { --u: calc((min(100vw, 105rem) - 2 * var(--gutter)) / 17.1); margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .four { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.36); }
+  .twelve { display: grid; place-items: center; width: calc(var(--u) * 4); height: calc(var(--u) * 3); background: var(--blue-300); color: #051e2f; font-size: calc(var(--u) * 1.9); font-weight: 700; letter-spacing: -0.06em; line-height: 1; }
+  .twelve:nth-child(even) { background: var(--blue-200); }
+  .one { display: flex; align-items: flex-end; gap: calc(var(--u) * 0.36); margin-top: calc(var(--u) * 0.36); }
+  .one img { flex: none; width: calc(var(--u) * 11.92); height: calc(var(--u) * 3.523); object-fit: cover; }
+  .one strong { display: block; margin-left: -0.05em; color: #fff; font-size: calc(var(--u) * 3.05); font-weight: 720; line-height: 0.74; letter-spacing: -0.075em; }
+  .one span { display: block; margin-top: 1.1rem; font-size: clamp(0.95rem, 1.15vw, 1.25rem); font-weight: 560; line-height: 1.3; }
+  @media (max-width: 48rem) {
+    .plan { --u: calc((100vw - 2 * var(--gutter)) / 11.92); }
+    .twelve { width: calc(var(--u) * 4); }
+    .one { flex-direction: column; align-items: flex-start; }
+    .one strong { font-size: calc(var(--u) * 5.4); margin-top: 1.6rem; }
+    .one span { font-size: 1.0625rem; max-width: 18rem; }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .twelve { animation: fall linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; }
+      @keyframes fall { from { translate: calc((var(--n) - 2.5) * var(--u) * 0.9) calc(var(--u) * -0.4); rotate: calc((var(--n) - 2.5) * 5deg); } }
+    }
+  }
+</style>

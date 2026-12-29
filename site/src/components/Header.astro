@@ -1,0 +1,69 @@
+---
+const repo = 'https://github.com/fsx8/panobella';
+---
+
+<header class="header wrap">
+  <a class="brand" href="/" aria-label="Panobella, home">
+    <img class="on-light" src="/panobella-wordmark.svg" alt="" width="881" height="160" />
+    <img class="on-dark" src="/panobella-wordmark-on-dark.svg" alt="" width="881" height="160" />
+  </a>
+  <nav aria-label="Main">
+    <a class="wide-only" href={`${repo}/tree/main/docs#readme`}>Docs</a>
+    <a class="wide-only" href={repo}>GitHub</a>
+    <a class="get" href="#get">Get it</a>
+    <button type="button" class="theme" data-theme-button aria-label="Theme: system">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g data-icon="system"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor" /></g>
+        <g data-icon="light"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></g>
+        <g data-icon="dark"><path d="M20 14.3A8.4 8.4 0 0 1 9.7 4a8.4 8.4 0 1 0 10.3 10.3Z" /></g>
+      </svg>
+    </button>
+  </nav>
+</header>
+
+<style>
+  .header { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: clamp(0.9rem, 1.8vw, 1.6rem); }
+  .brand { margin-left: -0.35rem; }
+  .brand img { width: clamp(9.2rem, 15vw, 13.5rem); height: auto; }
+  .brand .on-dark { display: none; }
+  nav { display: flex; align-items: center; gap: clamp(0.5rem, 2vw, 2rem); font-weight: 550; }
+  nav a { padding: 0.55rem 0.2rem; color: var(--ink); text-decoration: none; }
+  nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+  .theme { display: none; width: 2.75rem; height: 2.75rem; place-items: center; border: 0; border-radius: 0.6rem; background: none; }
+  .theme:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  :global(.js) .theme { display: grid; }
+  .theme g { display: none; }
+  .theme:not([data-mode]) [data-icon='system'], .theme[data-mode='system'] [data-icon='system'],
+  .theme[data-mode='light'] [data-icon='light'], .theme[data-mode='dark'] [data-icon='dark'] { display: block; }
+  @media (max-width: 40rem) { .wide-only { display: none; } }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .on-dark { display: block; }
+    :global(:root:not([data-theme='light'])) .on-light { display: none; }
+  }
+  :global(:root[data-theme='dark']) .on-dark { display: block; }
+  :global(:root[data-theme='dark']) .on-light { display: none; }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-button]')!;
+  const root = document.documentElement;
+  // The first press always changes something: away from the system's own theme.
+  const modes = matchMedia('(prefers-color-scheme: dark)').matches ? ['system', 'light', 'dark'] : ['system', 'dark', 'light'];
+  const show = (mode: string) => {
+    button.dataset.mode = mode;
+    button.setAttribute('aria-label', `Theme: ${mode}`);
+    button.title = `Theme: ${mode}`;
+  };
+  show(root.dataset.theme ?? 'system');
+  button.addEventListener('click', () => {
+    const mode = modes[(modes.indexOf(button.dataset.mode!) + 1) % 3];
+    if (mode === 'system') delete root.dataset.theme;
+    else root.dataset.theme = mode;
+    try {
+      if (mode === 'system') localStorage.removeItem('panobella-site-theme');
+      else localStorage.setItem('panobella-site-theme', mode);
+    } catch {}
+    show(mode);
+    window.dispatchEvent(new Event('themechange'));
+  });
+</script>
