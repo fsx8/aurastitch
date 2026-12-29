@@ -103,6 +103,7 @@ run_gui_check_in_container() {
     -e "CLI_NAME=$cli" \
     -e "LABEL=$label" \
     "$image" bash -euo pipefail -c "
+      trap 'chmod -R a+rX /evidence 2>/dev/null || true' EXIT
       $setup_script
       echo \"launching: \$APP_CMD\"
       export HOME=\"\$(mktemp -d)\"
@@ -205,7 +206,9 @@ test_appimage() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y --no-install-recommends \
-      xvfb xauth xdotool imagemagick ca-certificates procps libglib2.0-0
+      xvfb xauth xdotool imagemagick ca-certificates procps \
+      libglib2.0-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+      libegl1 libgl1 libfontconfig1 libdbus-1-3
     cp "/dist/$PKG_FILE" /tmp/Panobella.AppImage
     chmod 0755 /tmp/Panobella.AppImage
     export APPIMAGE_EXTRACT_AND_RUN=1
@@ -235,6 +238,7 @@ test_cli() {
     -e "VERSION=$version" \
     -e "CLI_NAME=$cli" \
     "$cli_image" sh -eu -c '
+      trap "chmod -R a+rX /evidence 2>/dev/null || true" EXIT
       mkdir -p /tmp/tool
       tar -xzf "/dist/$PKG_FILE" -C /tmp/tool --strip-components 1
       test -f /tmp/tool/LICENSE
