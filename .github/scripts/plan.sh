@@ -120,11 +120,13 @@ if $rust; then
   if $linux; then
     add ubuntu-latest core-lib regression cli workspace desktop
   fi
-  if $macos; then add macos-latest crates desktop; fi
+  # Pin macos-15 (matches release.yml) and run crates+desktop on one runner to
+  # cut peak-hour GitHub macOS arm64 queue contention.
+  if $macos; then add macos-15 crates-desktop; fi
   if $windows; then add windows-latest crates desktop; fi
 elif $desktop; then
   add ubuntu-latest desktop
-  if $macos; then add macos-latest desktop; fi
+  if $macos; then add macos-15 desktop; fi
 fi
 list() { local IFS=,; echo "[$*]"; }
 

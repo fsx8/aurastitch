@@ -398,8 +398,8 @@ jobs:
     # so BUILD+LINT gate unconditionally and EXECUTION gates wherever an
     # adapter exists. Real-GPU parity execution remains the self-hosted
     # gpu-parity workflow. Weekly + manual like baseline-suites.
-    name: rust (feature gates — gpu + jxl-encode) / macos-latest
-    runs-on: macos-latest
+    name: rust (feature gates — gpu + jxl-encode) / macos-15
+    runs-on: macos-15
     needs: plan
     if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 45
@@ -481,8 +481,8 @@ jobs:
     # requirement; the preflight is the honest backstop). --max-minutes 30
     # bounds each of the three worker runs under the job timeout so the
     # harness's own report — not GitHub's kill — decides a slow runner.
-    name: rust (big-pano stress, PANOBELLA_STRESS) / macos-latest
-    runs-on: macos-latest
+    name: rust (big-pano stress, PANOBELLA_STRESS) / macos-15
+    runs-on: macos-15
     needs: plan
     if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 150

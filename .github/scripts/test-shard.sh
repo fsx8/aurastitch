@@ -53,6 +53,11 @@ for shard in "$@"; do
     desktop)
       # Little to compute, and by far the most dependencies: no optimisation.
       run cargo test -p panobella-tauri ;;
+    crates-desktop)
+      nextest --workspace --exclude panobella-tauri
+      runner
+      doctest --workspace --exclude panobella-tauri
+      run cargo test -p panobella-tauri ;;
     *)
       echo "unknown shard: $shard" >&2
       exit 2 ;;

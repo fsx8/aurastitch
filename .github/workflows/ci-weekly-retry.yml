@@ -36,8 +36,8 @@ jobs:
             echo "Not a weekly run; skipping retry."
             exit 0
           fi
-          cancelled_mac=$(jq '[.jobs[] | select(.conclusion == "cancelled" and ((.labels // []) | index("macos-latest")))] | length' <<< "$jobs")
-          cancelled_other=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (((.labels // []) | index("macos-latest")) | not))] | length' <<< "$jobs")
+          cancelled_mac=$(jq '[.jobs[] | select(.conclusion == "cancelled" and ((.labels // []) | any(startswith("macos-"))))] | length' <<< "$jobs")
+          cancelled_other=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (((.labels // []) | any(startswith("macos-"))) | not))] | length' <<< "$jobs")
           failed=$(jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")] | length' <<< "$jobs")
           if [[ "$cancelled_mac" -gt 0 && "$cancelled_other" -eq 0 && "$failed" -eq 0 ]]; then
             echo "Weekly run $RUN_ID had $cancelled_mac cancelled macOS job(s) and no other failures; retrying once."
