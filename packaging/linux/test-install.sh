@@ -207,8 +207,7 @@ test_appimage() {
     apt-get update
     apt-get install -y --no-install-recommends \
       xvfb xauth xdotool imagemagick ca-certificates procps \
-      libglib2.0-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
-      libegl1 libgl1 libfontconfig1 libdbus-1-3
+      libgtk-3-0 libegl1 libgl1 libgbm1 libdbus-1-3
     cp "/dist/$PKG_FILE" /tmp/Panobella.AppImage
     chmod 0755 /tmp/Panobella.AppImage
     export APPIMAGE_EXTRACT_AND_RUN=1
