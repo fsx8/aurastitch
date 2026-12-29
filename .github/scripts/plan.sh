@@ -24,7 +24,7 @@ classify() {
     case "$file" in
       .github/workflows/ci.yml | .github/ci-tests.toml | .github/actions/* | .github/scripts/*)
         all_linux ;;
-      .github/* | packaging/*) ;; # release.yml checks these
+      .github/* | packaging/* | site/*) ;; # release.yml / site.yml check these
       docker/* | .dockerignore) container=true ;;
       Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | */Cargo.toml)
         rust=true container=true deps=true ;;
