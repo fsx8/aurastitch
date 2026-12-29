@@ -12,6 +12,7 @@
     "lint": "vp lint src/ e2e/",
     "preview": "vp preview",
     "tauri": "tauri",
+    "tauri:dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
     "test": "vp test run",
     "test:watch": "vp test",
     "e2e": "playwright test",

@@ -1,0 +1,14 @@
+{
+  "productName": "Panobella Dev",
+  "identifier": "com.panobella.desktop.dev",
+  "app": {
+    "windows": [
+      {
+        "create": false,
+        "title": "Panobella Dev",
+        "width": 1000,
+        "height": 700
+      }
+    ]
+  }
+}

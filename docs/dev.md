@@ -52,13 +52,19 @@ packages is missing. Without the desktop app you only need `build-essential`.
 # Command line
 cargo run -p panobella-cli --release -- stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out boat.png
 
-# Desktop app
+# Desktop app (isolated from any installed Panobella release)
 cd crates/panobella-tauri
 pnpm install
-pnpm tauri dev
+pnpm run tauri:dev
 ```
 
-`pnpm tauri dev` starts the frontend server on its own.
+`pnpm run tauri:dev` starts the frontend server on its own and uses
+`src-tauri/tauri.dev.conf.json` (`Panobella Dev` / `com.panobella.desktop.dev`),
+while debug builds store settings and caches under `Panobella-Dev` instead of
+`Panobella`. That lets you keep the official release installed on the same
+machine without sharing WebKit storage, settings, sessions or file associations.
+The command line tool already stays separate: Homebrew installs into
+`/opt/homebrew/bin/panobella-cli`, while local builds run from `target/`.
 
 For work on the interface alone, `pnpm run browser:dev` opens it in a browser with
 a simulated backend. That is much quicker to start. See the

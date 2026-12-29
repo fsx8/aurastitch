@@ -36,8 +36,14 @@ pub use panobella_paths::{
     ProvenanceMarker, ProvenancePath, UserPicked, UserPickedPath,
 };
 
+const APP_DIR_NAME: &str = if cfg!(debug_assertions) {
+    "Panobella-Dev"
+} else {
+    "Panobella"
+};
+
 fn project_dirs() -> anyhow::Result<directories_next::ProjectDirs> {
-    directories_next::ProjectDirs::from("com", "panobella", "Panobella")
+    directories_next::ProjectDirs::from("com", "panobella", APP_DIR_NAME)
         .context("resolve user config directory")
 }
 
