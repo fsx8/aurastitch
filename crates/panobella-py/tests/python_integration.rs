@@ -9,8 +9,9 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// The extension module of this very build: Cargo writes it next to the test
-/// binary because the tests depend on the crate, so no second build is needed.
+/// The extension module of this very build: the tests depend on the crate, so
+/// Cargo has built it and no second build is needed. It lies in one of the
+/// crate's build directories, `panobella-py/<hash>/out`, beside the test's own.
 fn ext_path() -> PathBuf {
     let name = if cfg!(target_os = "windows") {
         "panobella_py.dll"
@@ -19,9 +20,22 @@ fn ext_path() -> PathBuf {
     } else {
         "libpanobella_py.so"
     };
-    let ext = std::env::current_exe().unwrap().with_file_name(name);
-    assert!(ext.exists(), "missing extension at {}", ext.display());
-    ext
+    let exe = std::env::current_exe().unwrap();
+    let beside = exe.with_file_name(name);
+    if beside.exists() {
+        return beside;
+    }
+    let crate_dir = exe.ancestors().nth(3).unwrap();
+    // Several hashes can hold one after changes of features: take the newest.
+    std::fs::read_dir(crate_dir)
+        .unwrap()
+        .filter_map(|entry| {
+            let lib = entry.ok()?.path().join("out").join(name);
+            Some((lib.metadata().ok()?.modified().ok()?, lib))
+        })
+        .max()
+        .unwrap_or_else(|| panic!("missing {name} under {}", crate_dir.display()))
+        .1
 }
 
 fn python_loader_prelude() -> &'static str {
