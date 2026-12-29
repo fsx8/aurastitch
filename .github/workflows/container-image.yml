@@ -1,0 +1,190 @@
+name: container image
+
+# Builds the multi-arch headless container image (linux/amd64 and linux/arm64)
+# for GitHub Container Registry (ghcr.io/<owner>/panobella-headless).
+#
+# - On a published, non-prerelease GitHub release it pushes :<version>,
+#   :<major>.<minor>, and :latest.
+# - Started by hand it builds and smoke-tests both architectures without
+#   pushing anything unless push is explicitly set to true.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version label to build with (e.g. 0.1.0); ignored on release events
+        required: false
+        default: ""
+      push:
+        description: Publish to ghcr.io (leave false for a dry run)
+        type: boolean
+        default: false
+
+concurrency:
+  group: container-image-${{ github.ref }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: panobella-headless
+
+jobs:
+  build:
+    name: build / ${{ matrix.platform }}
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      DO_PUSH: ${{ github.event_name == 'release' || inputs.push }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Determine lowercase image name and version
+        id: ver
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RAW_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          image=$(printf 'ghcr.io/%s/%s' "$OWNER" "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "version=${RAW_TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GitHub Container Registry
+        if: env.DO_PUSH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.ver.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+            type=raw,value=dry-run,enable=${{ github.event_name == 'workflow_dispatch' && !inputs.push }}
+      - name: Build and push image by digest
+        if: env.DO_PUSH == 'true'
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/headless/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            VERSION=${{ steps.ver.outputs.version || 'dev' }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=${{ steps.ver.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=container-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=container-${{ matrix.arch }}
+      - name: Export digest
+        if: env.DO_PUSH == 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: env.DO_PUSH == 'true'
+        with:
+          name: digests-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+      - name: Build image locally (dry run)
+        if: env.DO_PUSH != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/headless/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            VERSION=${{ steps.ver.outputs.version || 'dev' }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: panobella-headless:test
+          load: true
+          push: false
+      - name: Smoke-test image (dry run)
+        if: env.DO_PUSH != 'true'
+        run: |
+          docker run --rm panobella-headless:test --version
+          mkdir -p out
+          docker run --rm -v "$PWD":/work -w /work panobella-headless:test \
+            stitch -i crates/panobella-tests/datasets/real-boat/*.jpg --out out/container.png
+          test -s out/container.png
+
+  merge:
+    name: create multi-arch manifest
+    needs: build
+    if: github.event_name == 'release' || inputs.push
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: /tmp/digests
+          pattern: digests-*
+          merge-multiple: true
+      - name: Determine lowercase image name
+        id: ver
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          image=$(printf 'ghcr.io/%s/%s' "$OWNER" "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.ver.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name || inputs.tag }},enable=${{ (github.event.release.tag_name || inputs.tag) != '' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Assemble and inspect multi-arch manifest
+        env:
+          IMAGE: ${{ steps.ver.outputs.image }}
+          META_JSON: ${{ steps.meta.outputs.json }}
+        run: |
+          mapfile -t tags < <(jq -r '.tags[]' <<< "$META_JSON")
+          if ((${#tags[@]} == 0)); then
+            echo "::error::no tags produced by metadata-action; pass a semver tag when pushing by hand"
+            exit 1
+          fi
+          tag_args=()
+          for t in "${tags[@]}"; do
+            tag_args+=(-t "$t")
+          done
+          refs=()
+          for f in /tmp/digests/*; do
+            refs+=("$IMAGE@sha256:$(basename "$f")")
+          done
+          docker buildx imagetools create "${tag_args[@]}" "${refs[@]}"
+          docker buildx imagetools inspect "${tags[0]}"
