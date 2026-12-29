@@ -5,7 +5,7 @@ class PanobellaCli < Formula
   license "AGPL-3.0-or-later"
 
   livecheck do
-    url "https://github.com/fsx8/panobella/releases/latest"
+    url :stable
     strategy :github_latest
   end
 
