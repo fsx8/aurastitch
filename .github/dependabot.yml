@@ -12,6 +12,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # zune-jpeg >= 0.5.16 changed IDCT and YCbCr->RGB fixed-point precision,
+    # shifting decoded JPEG pixels and ORB keypoints on the real-photo baselines.
+    ignore:
+      - dependency-name: "zune-jpeg"
+        versions: [">= 0.5.16"]
     groups:
       cargo:
         patterns:

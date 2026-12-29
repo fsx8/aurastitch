@@ -28,5 +28,5 @@ panobella-project = { path = "../panobella-project" }
 
 [dev-dependencies]
 tempfile = "3"
-tiff = "0.10"
+tiff = "0.11"
 panobella-engine = { path = "../panobella-engine" }

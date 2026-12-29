@@ -190,8 +190,8 @@ impl FusedPixelEncode {
 
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("fused_pixel_pl"),
-            bind_group_layouts: &[&bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("fused_pixel_pipeline"),
@@ -382,13 +382,15 @@ impl FusedPixelEncode {
             let _ = tx.send(res);
         });
         self.device
-            .poll(wgpu::PollType::Wait)
+            .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| anyhow::anyhow!("wgpu poll failed: {e:?}"))?;
         let map_res = rx
             .recv()
             .map_err(|_| anyhow::anyhow!("wgpu map_async callback dropped"))?;
         map_res.map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
-        let data = slice.get_mapped_range();
+        let data = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
         let out: Vec<u32> = bytemuck::cast_slice(&data).to_vec();
         drop(data);
         readback.unmap();

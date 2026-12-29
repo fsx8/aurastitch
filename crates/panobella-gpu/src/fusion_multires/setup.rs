@@ -228,8 +228,8 @@ impl GpuFusionMultiResBlender {
             };
             let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("fusion_pl_layout"),
-                bind_group_layouts: &[bgl],
-                push_constant_ranges: &[],
+                bind_group_layouts: &[Some(bgl)],
+                immediate_size: 0,
             });
             let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some("fusion_pipeline"),
@@ -299,8 +299,7 @@ impl GpuFusionMultiResBlender {
             .max()
             .unwrap_or(4);
         anyhow::ensure!(
-            largest <= limits.max_buffer_size
-                && largest <= u64::from(limits.max_storage_buffer_binding_size),
+            largest <= limits.max_buffer_size && largest <= limits.max_storage_buffer_binding_size,
             "gpu fusion buffers exceed device limits: largest buffer/binding needs \
              {largest} bytes (max_buffer_size={}, max_storage_buffer_binding_size={}) \
              for tile {max_w}x{max_h} with {n} images (fixed 3 bands)",

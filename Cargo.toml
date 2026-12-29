@@ -57,7 +57,7 @@ anyhow = "1"
 bytemuck = { version = "1.16", features = ["derive"] }
 clap = { version = "4.5", features = ["derive"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "pnm", "tiff", "hdr", "exr"] }
-jpeg2k = "0.10.1"
+jpeg2k = "0.11"
 jpeg-encoder = "0.7.1"
 # JPEG 2000 encode support: the same OpenJPEG sys crate jpeg2k already builds
 # (same 1.0.12 version in Cargo.lock — no additional C sources).
@@ -66,9 +66,9 @@ openjpeg-sys = "1.0.12"
 # pkg-config (>= 0.12.0; `brew install jpeg-xl`). jpegxl-sys is required to
 # construct custom color encodings (DisplayP3/Rec.2020/ACES) — jpegxl-rs's
 # Custom variant wraps its types.
-jpegxl-rs = { version = "0.16.0", default-features = false }
-jpegxl-sys = { version = "0.13.0", default-features = false }
-kamadak-exif = "0.5"
+jpegxl-rs = { version = "0.17", default-features = false }
+jpegxl-sys = { version = "0.14", default-features = false }
+kamadak-exif = "0.6"
 memmap2 = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -76,10 +76,10 @@ thiserror = "2"
 time = { version = "0.3", features = ["formatting"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
-nalgebra = "0.33"
+nalgebra = "0.35"
 sha2 = "0.11"
 hex = "0.4"
-walkdir = "2"
+walkdir = "3"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 globset = "0.4"
 rawloader = "0.37"
@@ -91,7 +91,7 @@ pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312"] }
 cc = "1"
 
 # Optional heavy deps
-wgpu = "25"
+wgpu = "31"
 winit = "0.30"
 
 # Profile experiment 2026-12-05 (report: tried-and-reverted): thin LTO and

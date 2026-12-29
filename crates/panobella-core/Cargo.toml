@@ -16,7 +16,7 @@ jxl-encode = ["dep:jpegxl-rs", "dep:jpegxl-sys"]
 [dependencies]
 anyhow.workspace = true
 image.workspace = true
-moxcms = "0.7.11"
+moxcms = "0.9"
 jpeg2k.workspace = true
 jpeg-encoder.workspace = true
 openjpeg-sys.workspace = true
@@ -33,7 +33,7 @@ bytemuck.workspace = true
 rayon = "1"
 chrono = { version = "0.4", features = ["serde"] }
 memmap2 = "0.9"
-tiff = "0.10"
+tiff = "0.11"
 exr = "1.74"
 half = "2"
 rawloader.workspace = true
@@ -45,10 +45,10 @@ crc32fast = "1"
 
 panobella-gpu = { path = "../panobella-gpu", optional = true, default-features = false }
 panobella-storage = { path = "../panobella-storage" }
-pollster = { version = "0.3", optional = true }
+pollster = { version = "1", optional = true }
 jxl-oxide = "0.12"
 
 [dev-dependencies]
 tempfile = "3"
-approx = "0.5"
+approx = "0.7"
 proptest.workspace = true

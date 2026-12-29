@@ -187,8 +187,8 @@ impl WarpSampler {
 
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("warp_pl"),
-            bind_group_layouts: &[&bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("warp_pipeline"),
@@ -303,6 +303,7 @@ impl WarpSampler {
             format: src_format,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         let row_bytes = (src_w as usize) * 4;
@@ -340,7 +341,7 @@ impl WarpSampler {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             ..Default::default()
         });
 
@@ -357,6 +358,7 @@ impl WarpSampler {
             format: wgpu::TextureFormat::R8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         let mask_row_bytes = mask_w as usize;
@@ -585,13 +587,15 @@ impl WarpSampler {
             let _ = tx.send(res);
         });
         self.device
-            .poll(wgpu::PollType::Wait)
+            .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| anyhow::anyhow!("wgpu poll failed: {e:?}"))?;
         let map_res = rx
             .recv()
             .map_err(|_| anyhow::anyhow!("wgpu map_async callback dropped"))?;
         map_res.map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
-        let data = slice.get_mapped_range();
+        let data = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
         let floats: &[[f32; 4]] = bytemuck::cast_slice(&data);
         let mut out = Vec::with_capacity(out_len);
         out.extend_from_slice(floats);

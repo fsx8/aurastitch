@@ -44,6 +44,7 @@ pub mod wgpu_device {
         let instance = wgpu::Instance::default();
         let mut out = instance
             .enumerate_adapters(wgpu::Backends::all())
+            .await
             .into_iter()
             .map(|adapter| info_from_adapter(&adapter))
             .collect::<Vec<_>>();
@@ -60,6 +61,7 @@ pub mod wgpu_device {
             let preferred_device_id = normalize_device_id(preferred_device_id);
             instance
                 .enumerate_adapters(wgpu::Backends::all())
+                .await
                 .into_iter()
                 .find(|adapter| {
                     normalize_device_id(&info_from_adapter(adapter).id) == preferred_device_id
@@ -117,7 +119,7 @@ pub(crate) fn validate_storage_bytes(limits: &wgpu::Limits, bytes: u64) -> anyho
     anyhow::ensure!(
         bytes > 0
             && bytes <= limits.max_buffer_size
-            && bytes <= u64::from(limits.max_storage_buffer_binding_size),
+            && bytes <= limits.max_storage_buffer_binding_size,
         "GPU storage buffer ({bytes} bytes) exceeds device limits; use CPU fallback"
     );
     Ok(())

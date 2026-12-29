@@ -126,6 +126,7 @@ mod panobella_wgpu_preview {
                 compatible_surface: surface,
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 force_fallback_adapter: false,
+                apply_limit_buckets: false,
             })
             .await
             .map_err(|e| anyhow::anyhow!("no compatible GPU adapter found: {e}"))?;
@@ -138,6 +139,8 @@ mod panobella_wgpu_preview {
                     .using_resolution(adapter.limits()),
                 memory_hints: wgpu::MemoryHints::Performance,
                 trace: wgpu::Trace::Off,
+                default_queue: wgpu::QueueDescriptor::default(),
+                experimental_features: wgpu::ExperimentalFeatures::disabled(),
             })
             .await?;
 
@@ -184,6 +187,7 @@ mod panobella_wgpu_preview {
             format,
             usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         let unpadded_bpr = w
@@ -291,12 +295,14 @@ mod panobella_wgpu_preview {
             let _ = tx.send(res);
         });
         device
-            .poll(wgpu::PollType::Wait)
+            .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| anyhow::anyhow!("wgpu poll failed: {e:?}"))?;
         rx.recv()
             .map_err(|_| anyhow::anyhow!("wgpu map_async callback dropped"))?
             .map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
-        let data = slice.get_mapped_range();
+        let data = slice
+            .get_mapped_range()
+            .map_err(|e| anyhow::anyhow!("wgpu buffer map failed: {e:?}"))?;
         let mut out = vec![0u8; (unpadded_bpr as usize) * (height as usize)];
         for row in 0..height as usize {
             let src_off = row * (padded_bpr as usize);
@@ -371,6 +377,7 @@ mod panobella_wgpu_preview {
                 | wgpu::TextureUsages::COPY_SRC
                 | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -457,8 +464,8 @@ mod panobella_wgpu_preview {
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("blend pipeline layout"),
-            bind_group_layouts: &[&bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
         });
 
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -538,6 +545,7 @@ mod panobella_wgpu_preview {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
 
         let params = FisheyeParams {
@@ -628,8 +636,8 @@ mod panobella_wgpu_preview {
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("fisheye pipeline layout"),
-            bind_group_layouts: &[&bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
         });
 
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -1042,7 +1050,7 @@ mod panobella_wgpu_preview {
             .formats
             .iter()
             .copied()
-            .find(|f| f.is_srgb())
+            .find(|f| f.has_srgb_suffix())
             .unwrap_or(caps.formats[0]);
 
         let mut config = wgpu::SurfaceConfiguration {
@@ -1059,6 +1067,7 @@ mod panobella_wgpu_preview {
             alpha_mode: caps.alpha_modes[0],
             view_formats: vec![surface_format],
             desired_maximum_frame_latency: 2,
+            color_space: wgpu::SurfaceColorSpace::default(),
         };
         surface.configure(&device, &config);
 
@@ -1066,7 +1075,7 @@ mod panobella_wgpu_preview {
             label: Some("sampler"),
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
 
@@ -1263,7 +1272,8 @@ mod panobella_wgpu_preview {
                         }
                     }
                     WindowEvent::RedrawRequested => match surface.get_current_texture() {
-                        Ok(frame) => {
+                        wgpu::CurrentSurfaceTexture::Success(frame)
+                        | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
                             let frame_view = frame
                                 .texture
                                 .create_view(&wgpu::TextureViewDescriptor::default());
@@ -1280,6 +1290,7 @@ mod panobella_wgpu_preview {
                                             wgpu::RenderPassColorAttachment {
                                                 view: &frame_view,
                                                 resolve_target: None,
+                                                depth_slice: None,
                                                 ops: wgpu::Operations {
                                                     load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
                                                     store: wgpu::StoreOp::Store,
@@ -1289,6 +1300,7 @@ mod panobella_wgpu_preview {
                                         depth_stencil_attachment: None,
                                         timestamp_writes: None,
                                         occlusion_query_set: None,
+                                        multiview_mask: None,
                                     });
 
                                 match (&plugins, view_mode) {
@@ -1331,14 +1343,16 @@ mod panobella_wgpu_preview {
                             }
 
                             queue.submit(Some(encoder.finish()));
-                            frame.present();
+                            queue.present(frame);
                         }
-                        Err(wgpu::SurfaceError::Outdated) | Err(wgpu::SurfaceError::Lost) => {
+                        wgpu::CurrentSurfaceTexture::Outdated
+                        | wgpu::CurrentSurfaceTexture::Lost => {
                             surface.configure(&device, &config);
                         }
-                        Err(wgpu::SurfaceError::OutOfMemory) => elwt.exit(),
-                        Err(wgpu::SurfaceError::Timeout) => {}
-                        Err(wgpu::SurfaceError::Other) => {}
+                        // Skip this frame and try again.
+                        wgpu::CurrentSurfaceTexture::Timeout
+                        | wgpu::CurrentSurfaceTexture::Occluded
+                        | wgpu::CurrentSurfaceTexture::Validation => {}
                     },
                     _ => {}
                 },

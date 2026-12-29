@@ -16,8 +16,8 @@ bytemuck = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 
 [dev-dependencies]
-naga = { version = "0.20", features = ["wgsl-in"] }
-pollster = "0.3"
+naga = { version = "31", features = ["wgsl-in"] }
+pollster = "1"
 image.workspace = true
 # Test-only: the fusion constant sync gate imports the pinned core constants
 # (panobella_core::blend::fusion_multires) so the f32 mirrors here are
