@@ -2,22 +2,22 @@
 import { Image } from 'astro:assets';
 import still from '../assets/river/river-1800.webp';
 const kinds = [
-  ['flat', 'Flat', 'Straight lines stay straight. The sides stretch, so it suits narrow views.'],
-  ['cylinder', 'Cylinder', 'Upright lines stay upright, all the way round. This set got it automatically.'],
-  ['sphere', 'Sphere', 'Every degree is as wide as the next. Viewers for 360 degrees use it.'],
-  ['vedutismo', 'Vedutismo', 'The view of the old city painters: wide, but lines into the depth stay straight.'],
-  ['stereographic', 'Stereographic', 'Small shapes keep their form, even far from the middle.'],
-  ['planet', 'Little planet', 'Seen from above. A full circle closes into a globe; this set covers 134 degrees.'],
+  ['flat', 'Rectilinear', 'Keeps straight lines straight across the frame—best for architecture and narrower fields of view.'],
+  ['cylinder', 'Cylindrical', 'Keeps verticals straight across wide horizontal sweeps. Selected automatically for wide panoramas.'],
+  ['sphere', 'Equirectangular', 'Maps longitude and latitude evenly for 360° viewers and spherical panoramas.'],
+  ['vedutismo', 'Vedutismo', 'Handles wide scenes while keeping horizontal depth lines straight, inspired by architectural views.'],
+  ['stereographic', 'Stereographic', 'Preserves local shapes even far from the center, reducing edge stretching on ultra-wide shots.'],
+  ['planet', 'Little planet', 'Polar stereographic projection that wraps a full 360° scene into a globe.'],
 ];
 ---
 
 <section class="bend bowed" id="projections" data-bend>
   <div class="wrap top">
-    <h2 class="display">Bend it.</h2>
-    <p class="lede">A wide view does not fit on a flat screen without bending something. You choose what. Panobella has 13 projections, here are six.</p>
+    <h2 class="display">13 projections</h2>
+    <p class="lede">Switch projections interactively and see how the geometry responds before rendering. Here are six of the thirteen built in.</p>
   </div>
   <div class="sheet">
-    <Image src={still} alt="The river panorama in cylindrical projection" loading="lazy" />
+    <Image src={still} alt="Panorama preview in cylindrical projection" loading="lazy" />
     <canvas aria-hidden="true"></canvas>
   </div>
   <fieldset class="wrap">
@@ -32,25 +32,25 @@ const kinds = [
 </section>
 
 <style>
-  .bend { --ground: var(--blue-900); --focus: #fff; color: #fff; padding-block: clamp(3rem, 6vw, 6rem) clamp(3rem, 5vw, 5rem); }
+  .bend { --ground: var(--blue-900); --focus: #fff; color: #fff; padding-block: clamp(3.5rem, 6vw, 6rem) clamp(3rem, 5vw, 5rem); }
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.4rem 4rem; }
-  h2 { font-size: clamp(4.2rem, 14vw, 15rem); font-weight: 720; }
-  .lede { max-width: 27rem; padding-bottom: 0.6rem; color: var(--blue-100); }
+  h2 { font-size: clamp(2.4rem, 5.2vw, 5.5rem); font-weight: 700; }
+  .lede { max-width: 30rem; padding-bottom: 0.35rem; color: var(--blue-100); }
   .sheet { position: relative; margin-top: 2rem; }
   .sheet img { width: calc(100% - 2 * var(--gutter)); margin-inline: auto; }
-  canvas { display: none; width: 100%; height: clamp(17rem, 40vw, 46rem); }
+  canvas { display: none; width: 100%; height: clamp(17rem, 38vw, 42rem); }
   .live canvas { display: block; }
   .live .sheet img { display: none; }
   fieldset { min-width: 0; border: 0; margin: 0 auto; }
-  .kinds { display: none; flex-wrap: wrap; gap: 0.4rem clamp(1.1rem, 2.8vw, 3rem); }
+  .kinds { display: none; flex-wrap: wrap; gap: 0.4rem clamp(1.1rem, 2.8vw, 2.6rem); }
   .live .kinds { display: flex; }
   .kinds label { position: relative; cursor: pointer; }
   .kinds input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; width: 100%; height: 100%; }
-  .kinds span { display: block; padding: 0.35rem 0; font-size: clamp(1.25rem, 2.3vw, 2.3rem); font-weight: 620; letter-spacing: -0.035em; color: var(--blue-300); border-bottom: 4px solid transparent; }
+  .kinds span { display: block; padding: 0.35rem 0; font-size: clamp(1.15rem, 2vw, 1.85rem); font-weight: 620; letter-spacing: -0.03em; color: var(--blue-300); border-bottom: 3px solid transparent; }
   .kinds label:hover span { color: #fff; }
   .kinds input:checked + span { color: #fff; border-color: var(--blue-400); }
   .kinds input:focus-visible + span { outline: 3px solid #fff; outline-offset: 4px; }
-  .about { margin-top: 1rem; min-height: 3em; max-width: 34rem; font-size: 1.125rem; color: var(--blue-100); }
+  .about { margin-top: 1rem; min-height: 3em; max-width: 38rem; font-size: 1.0625rem; color: var(--blue-100); }
   @media (max-width: 48rem) { canvas { height: 62vw; } }
 </style>
 
@@ -59,7 +59,6 @@ const kinds = [
   const root = document.querySelector<HTMLElement>('[data-bend]')!;
   const about = root.querySelector<HTMLElement>('.about')!;
   const start = () => bend(root.querySelector('canvas')!, () => root.classList.add('live'));
-  // Loads the picture for the graphics card only when somebody gets near.
   let picture: ReturnType<typeof bend> | undefined;
   new IntersectionObserver((entries, self) => {
     if (!entries.some((e) => e.isIntersecting)) return;

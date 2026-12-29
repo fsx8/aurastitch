@@ -4,24 +4,24 @@ import before from '../assets/detail/leaves-overlaid.webp';
 import after from '../assets/detail/leaves-stitched.webp';
 ---
 
-<section class="leaves wrap">
+<section class="leaves wrap" id="seams">
   <div class="text">
-    <h2 class="display">Leaves that hold&nbsp;still.</h2>
-    <p class="lede">Taken by hand, near leaves and the far field never line up at once. Averaging the photos doubles everything. Panobella takes each place from one photo and hides the change.</p>
+    <h2 class="display">Clean seams, no ghosting</h2>
+    <p class="lede">Handheld shots rarely line up identically between foreground and background. Instead of averaging overlapping frames into a blurry double exposure, Panobella routes each seam around parallax and movement, then blends exposure smoothly across the cut.</p>
   </div>
   <figure class="compare" data-compare>
-    <Image class="after" src={after} widths={[640, 960]} sizes="(max-width: 60rem) 100vw, 60vw" quality={88} alt="The same leaves in the finished panorama, sharp" loading="lazy" />
-    <div class="over"><Image src={before} widths={[640, 960]} sizes="(max-width: 60rem) 100vw, 60vw" quality={88} alt="Leaves in front of a field, averaged from the photos: doubled and blurred" loading="lazy" /></div>
+    <Image class="after" src={after} widths={[640, 960]} sizes="(max-width: 60rem) 100vw, 60vw" quality={88} alt="Leaves stitched with seam routing, sharp and free of ghosting" loading="lazy" />
+    <div class="over"><Image src={before} widths={[640, 960]} sizes="(max-width: 60rem) 100vw, 60vw" quality={88} alt="Leaves averaged across overlapping photos, doubled and blurred" loading="lazy" /></div>
     <i class="line" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><circle cx="24" cy="24" r="24" fill="#2390cc" /><path d="M19 15l-8 9 8 9M29 15l8 9-8 9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" /></svg></i>
-    <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Averaged photos on the left, panorama on the right" />
-    <figcaption><span>Averaged</span><span>Stitched</span></figcaption>
+    <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Naive average on the left, Panobella stitch on the right" />
+    <figcaption><span>Naive average</span><span>Panobella</span></figcaption>
   </figure>
 </section>
 
 <style>
-  .leaves { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); padding-block: calc(var(--bow) + clamp(5rem, 9vw, 10rem)) clamp(5rem, 9vw, 10rem); max-width: none; padding-right: 0; }
-  h2 { font-size: clamp(2.6rem, 5.6vw, 6.4rem); }
-  .lede { max-width: 28rem; margin-top: 1.7rem; color: var(--ink-2); }
+  .leaves { display: grid; grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 6rem); padding-block: calc(var(--bow) + clamp(4.5rem, 8vw, 8.5rem)) clamp(4.5rem, 8vw, 8.5rem); max-width: none; padding-right: 0; }
+  h2 { font-size: clamp(2.4rem, 4.8vw, 5.2rem); }
+  .lede { max-width: 30rem; margin-top: 1.5rem; color: var(--ink-2); }
   .compare { --at: 50%; position: relative; }
   .compare img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
   .over { position: absolute; left: 0; right: 0; top: 0; clip-path: inset(0 calc(100% - var(--at)) 0 0); }
@@ -30,7 +30,6 @@ import after from '../assets/detail/leaves-stitched.webp';
   input { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 2.6rem); margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
   .compare:has(input:focus-visible) .line { outline: 3px solid var(--focus); outline-offset: 3px; }
   figcaption { display: flex; justify-content: space-between; height: 2.6rem; padding: 0.8rem var(--gutter) 0 0; font-weight: 600; line-height: 1.4; }
-  html:not(.js) .line, html:not(.js) input { display: none; }
   :global(html:not(.js)) .line, :global(html:not(.js)) input { display: none; }
   @media (max-width: 60rem) {
     .leaves { grid-template-columns: minmax(0, 1fr); padding-right: 0; }

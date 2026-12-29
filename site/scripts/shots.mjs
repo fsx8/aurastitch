@@ -13,10 +13,8 @@ const page = await browser.newPage({ viewport: { width, height }, deviceScaleFac
 page.on('pageerror', (e) => console.log('ERROR', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('CONSOLE', m.text()));
 await page.goto(process.env.URL ?? 'http://127.0.0.1:4321/', { waitUntil: 'load' });
-// A full-page picture enlarges the window, so sizes in vh must not follow it.
-await page.addStyleTag({ content: `.stitch.live { height: ${4.6 * height}px !important } .stitch.live .pin { height: ${height}px !important } .look .view { height: ${Math.round(Math.min(832, height * (width < 700 ? 0.62 : 0.74)))}px !important }` });
 await page.waitForTimeout(1900);
-const names = ['hero', 'stitch', 'look', 'area', 'leaves', 'bend', 'sweep', 'closer', 'term', 'formats', 'limits', 'local', 'get', 'foot'];
+const names = ['hero', 'bend', 'leaves', 'term', 'formats', 'get', 'foot'];
 let n = 0;
 for (const name of names) {
   n += 1;
@@ -29,11 +27,9 @@ for (const name of names) {
     await page.screenshot({ path: `${out}/${String(n).padStart(2, '0')}-${name}${tag}.png` });
   };
   if (name === 'hero') await shot(0);
-  else if (name === 'stitch') for (const p of [0.02, 0.18, 0.3, 0.38, 0.46, 0.62, 0.72, 0.98]) await shot(box.top + p * (box.height - height), `-${String(Math.round(p * 100)).padStart(2, '0')}`, 250);
   else {
-    // Load what lies in the section, then take the whole of it.
     for (let y = box.top - height / 2; y < box.top + box.height; y += height * 0.6) { await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y); await page.waitForTimeout(220); }
-    await page.waitForTimeout(name === 'sweep' || name === 'bend' ? 2100 : 350);
+    await page.waitForTimeout(name === 'bend' ? 2100 : 350);
     box = await measure();
     await page.screenshot({ path: `${out}/${String(n).padStart(2, '0')}-${name}.png`, fullPage: true, clip: { x: 0, y: Math.max(0, box.top - 50), width, height: box.height + 100 } });
   }

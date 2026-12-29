@@ -1,62 +1,50 @@
 ---
-const reads = ['JPEG', 'PNG', 'TIFF', 'EXR', 'DNG'];
-const writes = ['JPEG', 'PNG', 'TIFF', 'EXR', 'DNG', 'JPEG 2000', 'PSD and PSB'];
-const H = 700;
-const curve = (i: number, n: number, side: number) => {
-  const y = ((i + 0.5) / n) * H;
-  const c = H / 2 + (i - (n - 1) / 2) * 9;
-  return side < 0 ? `M0 ${y}C230 ${y} 150 ${c} 400 ${c}` : `M600 ${c}C850 ${c} 770 ${y} 1000 ${y}`;
-};
+const specs = [
+  {
+    title: 'Inputs',
+    items: 'JPEG, PNG, TIFF, EXR, and DNG',
+    note: 'Supports 8-bit, 16-bit integer, and 32-bit floating-point inputs, including bracketed exposures.',
+  },
+  {
+    title: 'Outputs',
+    items: 'JPEG, PNG, TIFF, EXR, DNG, JPEG 2000, PSD & PSB',
+    note: 'Export flat panoramas, multi-layer Photoshop files, or self-contained web viewers.',
+  },
+  {
+    title: 'HDR & 360°',
+    items: 'Exposure fusion, HDR merge, spherical metadata',
+    note: 'Merge bracketed sets into HDR or exposure-fused output, with GPano metadata for 360° viewers.',
+  },
+  {
+    title: 'Interop & privacy',
+    items: 'PTGui export, Hugin subset, 100% offline',
+    note: 'Export aligned projects to PTGui or Hugin. No accounts, no cloud uploads, and no telemetry.',
+  },
+];
 ---
 
-<section class="formats bowed" id="formats">
+<section class="formats" id="formats">
   <div class="wrap">
-  <h2 class="display">In and out.</h2>
-  <div class="flow">
-    <div class="side">
-      <h3>Reads</h3>
-      <ul style={`--n:${reads.length}`}>{reads.map((f) => <li>{f}</li>)}</ul>
-    </div>
-    <div class="middle" aria-hidden="true">
-      <svg viewBox={`0 0 1000 ${H}`} preserveAspectRatio="none">
-        {reads.map((_, i) => <path d={curve(i, reads.length, -1)} vector-effect="non-scaling-stroke" />)}
-        {writes.map((_, i) => <path d={curve(i, writes.length, 1)} vector-effect="non-scaling-stroke" />)}
-      </svg>
-      <img src="/mark.svg" alt="" width="200" height="200" loading="lazy" />
-    </div>
-    <div class="side out">
-      <h3>Writes</h3>
-      <ul style={`--n:${writes.length}`}>{writes.map((f) => <li>{f}</li>)}</ul>
-    </div>
-  </div>
-  <ul class="notes">
-    <li>8 or 16 bits per colour, or HDR with floating point.</li>
-    <li>360 degree pictures with the data that viewers look for.</li>
-    <li>Bracketed exposures, merged to HDR or fused.</li>
-    <li>Aligned projects for PTGui 12, a small subset for Hugin.</li>
-  </ul>
+    <h2 class="display">Formats and capabilities</h2>
+    <dl class="grid">
+      {specs.map((s) => (
+        <div class="card">
+          <dt>{s.title}</dt>
+          <dd class="items">{s.items}</dd>
+          <dd class="note">{s.note}</dd>
+        </div>
+      ))}
+    </dl>
   </div>
 </section>
 
 <style>
-  .formats { --ground: var(--wash-2); padding-block: clamp(4.5rem, 8vw, 8rem); }
-  .flow { display: grid; grid-template-columns: auto minmax(8rem, 1fr) auto; gap: clamp(0.8rem, 2vw, 2rem); margin-top: clamp(2.5rem, 5vw, 5rem); }
-  .side { display: grid; grid-template-rows: 2.5rem 1fr; }
-  h3 { font-size: 1.0625rem; font-weight: 600; color: var(--wash-ink); }
-  .side ul { display: grid; grid-template-rows: repeat(var(--n), 1fr); height: clamp(24rem, 41vw, 40rem); }
-  .side li { display: flex; align-items: center; font-size: clamp(1.6rem, 3.9vw, 4.3rem); font-weight: 680; letter-spacing: -0.04em; line-height: 1; }
-  .out li { font-size: clamp(1.4rem, 3.3vw, 3.6rem); }
-  .middle { position: relative; margin-top: 2.5rem; }
-  .middle svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .middle path { fill: none; stroke: var(--ink); stroke-width: 2.5; }
-  .middle img { position: absolute; left: 50%; top: 50%; width: clamp(6rem, 13vw, 13rem); transform: translate(-50%, -49%); }
-  .notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4rem 2.5rem; margin-top: clamp(2.5rem, 5vw, 5rem); color: var(--wash-ink); }
-  @media (max-width: 48rem) {
-    .flow { grid-template-columns: auto minmax(3rem, 1fr) auto; gap: 0.5rem; }
-    .side ul { height: 21rem; }
-    .side li { font-size: clamp(1.1rem, 5.6vw, 2rem); }
-    .out li { font-size: clamp(1rem, 4.6vw, 1.7rem); }
-    .middle img { width: 4rem; }
-    .notes { grid-template-columns: 1fr; gap: 0.8rem; }
-  }
+  .formats { background: var(--paper-2); padding-block: calc(var(--bow) + clamp(4rem, 7vw, 7rem)) clamp(4rem, 7vw, 7rem); }
+  h2 { font-size: clamp(2.4rem, 5vw, 5.2rem); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
+  .card { padding: clamp(1.4rem, 2.5vw, 2rem); border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); }
+  dt { font-size: 0.875rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--link); }
+  .items { margin-top: 0.6rem; font-size: clamp(1.2rem, 1.7vw, 1.55rem); font-weight: 660; letter-spacing: -0.025em; line-height: 1.25; }
+  .note { margin-top: 0.7rem; color: var(--ink-2); font-size: 1rem; line-height: 1.5; }
+  @media (max-width: 48rem) { .grid { grid-template-columns: 1fr; } }
 </style>

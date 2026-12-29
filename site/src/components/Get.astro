@@ -3,16 +3,10 @@ const version = '0.1.0';
 const base = `https://github.com/fsx8/panobella/releases/download/v${version}`;
 const releaseUrl = `https://github.com/fsx8/panobella/releases/tag/v${version}`;
 
-const systems = [
-  ['macOS', 'Apple silicon', 'Developed and used here. Available via Homebrew or direct .zip.', 3],
-  ['Linux', 'x64 and ARM', 'AppImage, .deb, .rpm and CLI archives, tested in clean containers.', 2],
-  ['Windows', '', 'Compiles from source, but nobody tests it regularly. Expect problems.', 1],
-] as const;
-
 const installs = [
   {
     title: 'macOS (Apple silicon)',
-    note: 'macOS 13 or newer. Not notarized: Homebrew removes the quarantine mark on install.',
+    note: 'macOS 13 or newer. Not notarized yet; Homebrew clears the quarantine attribute automatically.',
     code: 'brew install --cask fsx8/tap/panobella\nbrew install fsx8/tap/panobella-cli',
     downloads: [
       { label: 'Desktop .zip (ARM64)', href: `${base}/panobella-${version}-macos-arm64.zip` },
@@ -20,8 +14,8 @@ const installs = [
     ],
   },
   {
-    title: 'Linux (x64 and ARM)',
-    note: 'Built on Ubuntu 22.04 for broad compatibility. CLI also available via Homebrew.',
+    title: 'Linux (x64 & ARM64)',
+    note: 'Built on Ubuntu 22.04 for broad distro compatibility. The CLI is also available via Homebrew.',
     code: 'brew install fsx8/tap/panobella-cli',
     downloads: [
       { label: 'AppImage (x64)', href: `${base}/panobella-${version}-linux-x86_64.AppImage` },
@@ -38,18 +32,8 @@ const installs = [
 ---
 
 <section class="get wrap" id="get">
-  <h2 class="display">Get Panobella.</h2>
-  <p class="lede">Version {version} is ready to download for macOS (Apple silicon) and Linux.</p>
-  <ul class="systems">
-    {systems.map(([name, kind, text, level]) => (
-      <li>
-        <h3>{name}</h3>
-        {kind && <span class="kind">{kind}</span>}
-        <i aria-hidden="true">{[1, 2, 3].map((n) => <b class:list={{ on: n <= level }} />)}</i>
-        <p>{text}</p>
-      </li>
-    ))}
-  </ul>
+  <h2 class="display">Download Panobella</h2>
+  <p class="lede">Version {version} for macOS (Apple silicon) and Linux. Free, open source, and runs entirely offline.</p>
   <div class="build">
     {installs.map((s) => (
       <div class="box">
@@ -73,24 +57,18 @@ const installs = [
     <a href={`${base}/SHA256SUMS`}>SHA256SUMS</a>
     <span aria-hidden="true"> · </span>
     <a href="https://github.com/fsx8/panobella/blob/main/docs/dev.md">Build from source</a>
+    <span aria-hidden="true"> · </span>
+    <span>Windows: source builds only (experimental)</span>
   </p>
 </section>
 
 <style>
-  .get { padding-block: calc(var(--bow) + clamp(4.5rem, 8vw, 9rem)) calc(var(--bow) + clamp(4.5rem, 8vw, 8rem)); scroll-margin-top: 0; }
-  .lede { max-width: 28rem; margin-top: 1.6rem; color: var(--ink-2); }
-  .systems { margin-top: clamp(2.5rem, 5vw, 5rem); border-top: 2px solid var(--ink); }
-  .systems li { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(7rem, 0.5fr) 10rem minmax(0, 1.2fr); align-items: center; gap: 0.3rem 2rem; padding: clamp(0.9rem, 1.6vw, 1.6rem) 0; border-bottom: 1px solid var(--line); }
-  .systems h3 { font-size: clamp(2.2rem, 5vw, 5.4rem); font-weight: 680; line-height: 1; letter-spacing: -0.045em; }
-  .kind { color: var(--ink-2); }
-  .systems i { display: flex; grid-column: 3; }
-  .systems i b { width: 3.4rem; height: 2.3rem; margin-right: -0.75rem; border-radius: 0.4rem; background: color-mix(in srgb, var(--ink) 11%, transparent); }
-  .systems i b:last-child { margin-right: 0; }
-  .systems i b.on { background: rgb(35 144 204 / 0.72); }
-  .systems p { grid-column: 4; }
-  .build { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .get { padding-block: clamp(4.5rem, 8vw, 8rem); scroll-margin-top: 0; }
+  h2 { font-size: clamp(2.4rem, 5vw, 5.2rem); }
+  .lede { max-width: 34rem; margin-top: 1.4rem; color: var(--ink-2); }
+  .build { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); margin-top: clamp(2.5rem, 4.5vw, 4rem); }
   .box { display: flex; flex-direction: column; }
-  .box h3 { font-size: clamp(1.4rem, 2vw, 2rem); font-weight: 660; letter-spacing: -0.035em; }
+  .box h3 { font-size: clamp(1.4rem, 2vw, 1.9rem); font-weight: 660; letter-spacing: -0.03em; }
   .box > p { margin: 0.4rem 0 1.2rem; color: var(--ink-2); }
   .dl-list { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 1.2rem; }
   .dl { display: inline-flex; align-items: center; min-height: 2.4rem; padding: 0.35rem 0.9rem; border: 1px solid var(--line); border-radius: 0.6rem; font-size: 0.9375rem; font-weight: 560; text-decoration: none; color: var(--ink); transition: border-color 140ms, background-color 140ms; }
@@ -100,12 +78,8 @@ const installs = [
   .code button { display: none; position: absolute; right: 0.7rem; bottom: 0.7rem; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 0.55rem; background: var(--blue-500); color: #051e2f; font-weight: 650; }
   .code button:hover { background: var(--blue-300); }
   :global(.js) .code button { display: block; }
-  .links { margin-top: 1.6rem; }
+  .links { margin-top: 1.8rem; color: var(--ink-2); }
   @media (max-width: 60rem) {
-    .systems li { grid-template-columns: 1fr auto; }
-    .systems i { grid-column: 2; grid-row: 1; }
-    .systems i b { width: 2.4rem; height: 1.7rem; }
-    .systems p { grid-column: 1 / -1; }
     .build { grid-template-columns: minmax(0, 1fr); }
     pre { padding-bottom: 3.9rem; }
   }
