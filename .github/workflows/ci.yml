@@ -73,6 +73,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          LINUX_RUNNER: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
 
   dependencies:
     # Known faults, licences and sources of the Rust dependencies. New reports
@@ -80,7 +81,7 @@ jobs:
     name: dependencies (cargo deny)
     needs: plan
     if: needs.plan.outputs.deps == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -95,7 +96,7 @@ jobs:
     name: frontend
     needs: plan
     if: needs.plan.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     defaults:
       run:
@@ -111,12 +112,12 @@ jobs:
         run: pnpm run build
 
   e2e:
-    # One runner per Playwright project, three for the slowest; together they
-    # are `pnpm run e2e`.
+    # One runner per Playwright project, sharded for the slowest (`picture` and
+    # `webkit`); together they are `pnpm run e2e`.
     name: e2e / ${{ matrix.project }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
     needs: plan
     if: needs.plan.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.fast && (vars.LINUX_FAST_RUNNER || vars.LINUX_RUNNER || 'ubuntu-latest') || (vars.LINUX_RUNNER || 'ubuntu-latest') }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -124,29 +125,52 @@ jobs:
         include:
           - project: chromium
             browser: chromium
+            save_cache: "true"
+            fast: false
           - project: picture
             browser: chromium
-            shard: 1/3
+            shard: 1/4
+            workers: "1"
+            fast: true
           - project: picture
             browser: chromium
-            shard: 2/3
+            shard: 2/4
+            workers: "1"
+            fast: true
           - project: picture
             browser: chromium
-            shard: 3/3
+            shard: 3/4
+            workers: "1"
+            fast: true
+          - project: picture
+            browser: chromium
+            shard: 4/4
+            workers: "1"
+            fast: true
           - project: webkit
             browser: webkit
+            shard: 1/2
+            save_cache: "true"
+            fast: true
+          - project: webkit
+            browser: webkit
+            shard: 2/2
+            fast: true
           - project: shots
             browser: chromium
+            fast: false
     defaults:
       run:
         working-directory: crates/panobella-tauri
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/setup-frontend
-      - name: Install the browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - uses: ./.github/actions/setup-playwright
+        with:
+          browser: ${{ matrix.browser }}
+          save-cache: ${{ matrix.save_cache || 'false' }}
       - name: Run golden-flow e2e
-        run: pnpm run e2e --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0} --workers=1', matrix.shard) || '' }}
+        run: pnpm run e2e --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }} ${{ matrix.workers && format('--workers={0}', matrix.workers) || '' }}
 
   gl-parity:
     # The GL-parity frame fixtures under software GL.
@@ -156,7 +180,7 @@ jobs:
     name: GL parity fixtures (SwiftShader)
     needs: plan
     if: needs.plan.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -164,12 +188,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/setup-frontend
-      - name: Install Playwright chromium (system GL deps included)
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Install xvfb
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb
+      - uses: ./.github/actions/setup-playwright
+        with:
+          browser: chromium
+          with-xvfb: "true"
       - name: Run the GL-parity gate (39 cases, SwiftShader under xvfb)
         run: xvfb-run -a pnpm run test:gl-parity
       - name: Upload parity evidence (on failure)
@@ -227,7 +249,7 @@ jobs:
         run: .github/scripts/test-shard.sh ${{ matrix.shards }}
 
       - name: Compatibility validation harness
-        if: matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
+        if: runner.os == 'Linux' && matrix.shards == 'cli'
         run: |
           cli=target/debug/panobella-cli
           mkdir -p out/validate
@@ -254,7 +276,7 @@ jobs:
             --input out/validate/equirect.tiff \
             --out out/validate/tiff_report.json
       - name: Upload validation reports
-        if: matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
+        if: runner.os == 'Linux' && matrix.shards == 'cli'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
@@ -266,13 +288,13 @@ jobs:
 
       # container-headless compares its output with this one.
       - name: Native smoke stitch
-        if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
+        if: needs.plan.outputs.container == 'true' && runner.os == 'Linux' && matrix.shards == 'cli'
         run: |
           target/debug/panobella-cli \
             stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/native.png
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: needs.plan.outputs.container == 'true' && matrix.os == 'ubuntu-latest' && matrix.shards == 'cli'
+        if: needs.plan.outputs.container == 'true' && runner.os == 'Linux' && matrix.shards == 'cli'
         with:
           path: out/native.png
           key: smoke-native-${{ github.run_id }}-${{ github.run_attempt }}
@@ -281,11 +303,13 @@ jobs:
     name: container (headless)
     needs: plan
     if: needs.plan.outputs.container == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_FAST_RUNNER || vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Build headless container
+        env:
+          DOCKER_BUILDKIT: "1"
         run: docker build -f docker/headless/Dockerfile -t panobella-headless .
       - name: Container smoke stitch
         run: |
@@ -311,7 +335,10 @@ jobs:
       - name: Compare native and container output
         # Nearly equal, not byte-equal: the image has another libm.
         run: |
-          sudo apt-get update
+          sudo apt-get update \
+            -o Acquire::Languages=none \
+            -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=false \
+            -o Acquire::IndexTargets::deb::CNF::DefaultEnabled=false
           sudo apt-get install -y --no-install-recommends imagemagick
           compare -metric RMSE out/native.png out/container.png null: 2> out/rmse.txt || true
           cat out/rmse.txt
@@ -335,7 +362,7 @@ jobs:
     name: rust (datasets)
     needs: plan
     if: needs.plan.outputs.rust == 'true' && needs.plan.outputs.linux == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_FAST_RUNNER || vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -344,11 +371,13 @@ jobs:
           cache-key: release
       # Two sets use photos from Wikimedia Commons that are not in the
       # repository; the cache keeps CI from downloading them every time.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - id: photos_cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: crates/panobella-tests/datasets/real-l*/*.jpg
           key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
       - name: Fetch test photos
+        if: steps.photos_cache.outputs.cache-hit != 'true'
         run: cargo run -p panobella-tests --release --bin fetch-photos
       # Runs all of them, then fails if one did.
       - name: Regression datasets
@@ -370,7 +399,7 @@ jobs:
     name: rust (gpu compile)
     needs: plan
     if: needs.plan.outputs.rust == 'true' && needs.plan.outputs.linux == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -433,8 +462,8 @@ jobs:
   baseline-suites:
     # The same datasets as `cargo test` runs them, with the stricter SSIM
     # floors of its suites, and the slow tests that no push runs.
-    name: baseline suites / ubuntu-latest
-    runs-on: ubuntu-latest
+    name: baseline suites / linux
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     needs: plan
     if: needs.plan.outputs.weekly == 'true'
     steps:
@@ -442,11 +471,13 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - id: photos_cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: crates/panobella-tests/datasets/real-l*/*.jpg
           key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
       - name: Fetch test photos
+        if: steps.photos_cache.outputs.cache-hit != 'true'
         run: cargo run -p panobella-tests --release --bin fetch-photos
       - name: Gated dataset suites, real photos included
         env:

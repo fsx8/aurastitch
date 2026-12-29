@@ -15,4 +15,4 @@ runs:
     - name: Install frontend dependencies
       shell: bash
       working-directory: crates/panobella-tauri
-      run: pnpm install --frozen-lockfile
+      run: pnpm install --frozen-lockfile --prefer-offline

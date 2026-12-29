@@ -15,10 +15,19 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates pkg-config \
   && rm -rf /var/lib/apt/lists/*
 
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY rust-toolchain.toml ./
+RUN version=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) \
+  && rustup toolchain install "$version" --profile minimal --no-self-update
+
+COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 
-RUN cargo build --release --locked -p panobella-cli -p panobella-engine
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/work/target \
+    cargo build --release --locked -p panobella-cli -p panobella-engine \
+  && mkdir -p /out \
+  && cp /work/target/release/panobella-cli /work/target/release/panobella-engine /out/
 
 FROM debian:bookworm-slim AS runtime
 WORKDIR /work
@@ -34,8 +43,8 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /work/target/release/panobella-cli /usr/local/bin/panobella-cli
-COPY --from=builder /work/target/release/panobella-engine /usr/local/bin/panobella-engine
+COPY --from=builder /out/panobella-cli /usr/local/bin/panobella-cli
+COPY --from=builder /out/panobella-engine /usr/local/bin/panobella-engine
 COPY LICENSE /usr/share/doc/panobella/LICENSE
 
 ENTRYPOINT ["panobella-cli"]

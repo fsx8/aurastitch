@@ -18,6 +18,30 @@ inputs:
 runs:
   using: composite
   steps:
+    # Start installing Linux desktop libraries in the background so apt overlaps
+    # with rustup, Swatinem/rust-cache restore, and nextest installation.
+    - name: Start installing desktop system libraries
+      if: inputs.desktop-libs == 'true' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        printf '%s\n' \
+          'Acquire::http::Timeout "10";' \
+          'Acquire::https::Timeout "10";' \
+          'Acquire::Retries "3";' \
+          | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
+        (
+          set +e
+          update() {
+            sudo apt-get update \
+              -o Acquire::Languages=none \
+              -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=false \
+              -o Acquire::IndexTargets::deb::CNF::DefaultEnabled=false
+          }
+          { update || { sleep 5 && update; } || { sleep 10 && update; }; } &&
+            sudo apt-get install -y --no-install-recommends \
+              libglib2.0-dev libgtk-3-dev libwebkit2gtk-4.1-dev
+          echo "$?" > "$RUNNER_TEMP/desktop-libs-apt-status"
+        ) > "$RUNNER_TEMP/desktop-libs-apt.log" 2>&1 < /dev/null &
     # Install before the first cargo call: rustup would otherwise fetch the
     # default profile of rust-toolchain.toml, documentation included.
     - name: Install the pinned toolchain
@@ -30,13 +54,6 @@ runs:
         for component in $COMPONENTS; do args+=(--component "$component"); done
         rustup toolchain install "$version" --profile minimal --no-self-update "${args[@]}"
         rustc --version
-    - name: Install the desktop system libraries
-      if: inputs.desktop-libs == 'true' && runner.os == 'Linux'
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends \
-          libglib2.0-dev libgtk-3-dev libwebkit2gtk-4.1-dev
     # Compiled dependencies are worth keeping when a check failed, too. Only
     # main saves, or by hand: branches read its caches and do not push them
     # out of the 10 GB a repository gets.
@@ -47,3 +64,21 @@ runs:
         save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
     - uses: taiki-e/install-action@edd1279e3248d9222de8fec207326dd445618e0b # nextest
       if: inputs.nextest == 'true'
+    - name: Finish installing desktop system libraries
+      if: inputs.desktop-libs == 'true' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        for _ in $(seq 280); do
+          test -s "$RUNNER_TEMP/desktop-libs-apt-status" && break
+          sleep 1
+        done
+        if ! test -s "$RUNNER_TEMP/desktop-libs-apt-status"; then
+          cat "$RUNNER_TEMP/desktop-libs-apt.log"
+          echo "::error::apt-get for desktop system libraries did not finish in 280s"
+          exit 1
+        fi
+        status=$(cat "$RUNNER_TEMP/desktop-libs-apt-status")
+        if [ "$status" -ne 0 ]; then
+          cat "$RUNNER_TEMP/desktop-libs-apt.log"
+          exit "$status"
+        fi

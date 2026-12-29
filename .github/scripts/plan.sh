@@ -109,6 +109,7 @@ esac
 
 # Each entry is one runner; test-shard.sh says what the names cover. Linux
 # runners have the fewest cores for the work, so there it is split further.
+linux_runner=${LINUX_RUNNER:-ubuntu-latest}
 lint=() shards=()
 add() {
   local os=$1 shard
@@ -118,14 +119,14 @@ add() {
 }
 if $rust; then
   if $linux; then
-    add ubuntu-latest core-lib regression cli workspace desktop
+    add "$linux_runner" core-lib regression cli workspace desktop
   fi
   # Pin macos-15 (matches release.yml) and run crates+desktop on one runner to
   # cut peak-hour GitHub macOS arm64 queue contention.
   if $macos; then add macos-15 crates-desktop; fi
   if $windows; then add windows-latest crates desktop; fi
 elif $desktop; then
-  add ubuntu-latest desktop
+  add "$linux_runner" desktop
   if $macos; then add macos-15 desktop; fi
 fi
 list() { local IFS=,; echo "[$*]"; }
