@@ -495,6 +495,25 @@ fn diagnose_calibration_error(
     info
 }
 
+fn is_non_dng_raw(path: &std::path::Path) -> bool {
+    panobella_core::raw::RawProcessor::is_raw(path)
+        && !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("dng"))
+}
+
+fn apply_non_dng_raw_guidance(info: &mut DiagnosticInfo) {
+    info.likely_causes = vec![
+        "The camera model or proprietary RAW compression mode (such as Canon C-RAW or Nikon High Efficiency NEF) is not yet supported.".to_string(),
+        "The RAW file is corrupted or incomplete.".to_string(),
+    ];
+    info.next_steps = vec![
+        "Convert the RAW file to DNG first (for example with Adobe DNG Converter) and retry."
+            .to_string(),
+        "Alternatively, export as 16-bit TIFF from your RAW developer and retry.".to_string(),
+    ];
+}
+
 fn diagnose_core_error(e: &panobella_core::Error, stage_hint: Option<&str>) -> DiagnosticInfo {
     let mut info = match e {
         panobella_core::Error::NotEnoughInputs => {
@@ -505,11 +524,17 @@ fn diagnose_core_error(e: &panobella_core::Error, stage_hint: Option<&str>) -> D
             format!("failed to read file: {}", path.display()),
         )
         .with_identifier("path", path.display().to_string()),
-        panobella_core::Error::DecodeImage { path, .. } => DiagnosticInfo::new(
-            ErrorCode::ImageDecode,
-            format!("failed to decode image: {}", path.display()),
-        )
-        .with_identifier("path", path.display().to_string()),
+        panobella_core::Error::DecodeImage { path, .. } => {
+            let mut d = DiagnosticInfo::new(
+                ErrorCode::ImageDecode,
+                format!("failed to decode image: {}", path.display()),
+            )
+            .with_identifier("path", path.display().to_string());
+            if is_non_dng_raw(path) {
+                apply_non_dng_raw_guidance(&mut d);
+            }
+            d
+        }
         panobella_core::Error::WriteFile { path, .. } => DiagnosticInfo::new(
             ErrorCode::IoWrite,
             format!("failed to write file: {}", path.display()),
@@ -533,11 +558,17 @@ fn diagnose_core_error(e: &panobella_core::Error, stage_hint: Option<&str>) -> D
             }
             d
         }
-        panobella_core::Error::InvalidRawData { path, message } => DiagnosticInfo::new(
-            ErrorCode::ImageDecode,
-            format!("invalid RAW data in {}: {message}", path.display()),
-        )
-        .with_identifier("path", path.display().to_string()),
+        panobella_core::Error::InvalidRawData { path, message } => {
+            let mut d = DiagnosticInfo::new(
+                ErrorCode::ImageDecode,
+                format!("invalid RAW data in {}: {message}", path.display()),
+            )
+            .with_identifier("path", path.display().to_string());
+            if is_non_dng_raw(path) {
+                apply_non_dng_raw_guidance(&mut d);
+            }
+            d
+        }
         panobella_core::Error::InvalidHdrBracket { message }
         | panobella_core::Error::InvalidLensConfig { message } => {
             DiagnosticInfo::new(ErrorCode::ProjectInvalid, message.clone())
@@ -708,5 +739,23 @@ mod tests {
         let d = DiagnosticInfo::new(ErrorCode::Internal, "oops");
         let s = serde_json::to_string(&d).unwrap();
         assert!(s.contains("AS-INTERNAL"));
+    }
+
+    #[test]
+    fn diagnose_non_dng_raw_decode_guides_dng_conversion() {
+        let e = panobella_core::Error::InvalidRawData {
+            path: "photo.cr3".into(),
+            message: "unsupported compression".into(),
+        };
+        let d = diagnose_anyhow(&anyhow::Error::new(e), Some("load_images"));
+        assert_eq!(d.code, ErrorCode::ImageDecode.as_str());
+        assert!(
+            d.next_steps
+                .iter()
+                .any(|s| s.contains("Convert the RAW file to DNG first")
+                    && s.contains("Adobe DNG Converter")),
+            "unexpected next_steps: {:?}",
+            d.next_steps
+        );
     }
 }

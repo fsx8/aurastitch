@@ -122,10 +122,12 @@ pub struct DngWarpPlane {
 pub struct RawProcessor;
 
 const RAW_EXTENSIONS: &[&str] = &[
-    "3fr", "ari", "arw", "bay", "cap", "cr2", "cr3", "crw", "dcr", "dng", "erf", "fff", "iiq",
-    "k25", "kdc", "mdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "ptx", "pxn", "raf",
-    "raw", "rdc", "rw2", "rwl", "sr2", "srf", "srw", "x3f",
+    "3fr", "ari", "arw", "bay", "cap", "cr2", "cr3", "crm", "crw", "dcr", "dcs", "dng", "erf",
+    "fff", "iiq", "k25", "kdc", "mdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "ori", "pef",
+    "ptx", "pxn", "qtk", "raf", "raw", "rdc", "rw2", "rwl", "sr2", "srf", "srw", "x3f",
 ];
+
+const NON_DNG_RAW_CONVERT_GUIDANCE: &str = "If this camera model or RAW compression mode (such as Canon C-RAW or Nikon High Efficiency NEF) is not yet supported, convert the file to DNG first (for example with Adobe DNG Converter) and retry.";
 
 // `SensorImage` uses RGBE slots; the unused E slot of three-color cameras
 // is normally NaN. Camera multipliers can also be unnormalized integers.
@@ -335,12 +337,22 @@ impl RawProcessor {
         lens_shading: bool,
     ) -> Result<(RawDeveloped, Option<image::GrayImage>), Error> {
         use rayon::prelude::*;
-        let raw = dng_restart_jpeg::decode(path).map_err(|e| Error::DecodeImage {
-            path: path.to_path_buf(),
-            source: image::ImageError::Decoding(image::error::DecodingError::new(
-                image::error::ImageFormatHint::Unknown,
-                format!("RAW decode error: {e}"),
-            )),
+        let raw = dng_restart_jpeg::decode(path).map_err(|e| {
+            let is_dng = path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("dng"));
+            let detail = if is_dng {
+                format!("RAW decode error: {e}")
+            } else {
+                format!("RAW decode error: {e}. {NON_DNG_RAW_CONVERT_GUIDANCE}")
+            };
+            Error::DecodeImage {
+                path: path.to_path_buf(),
+                source: image::ImageError::Decoding(image::error::DecodingError::new(
+                    image::error::ImageFormatHint::Unknown,
+                    detail,
+                )),
+            }
         })?;
 
         let width = raw.width;
@@ -2240,26 +2252,41 @@ mod tests {
         assert_eq!(mask.get_pixel(3, 16).0[0], 0);
     }
 
-    /// RAW extension routing: rawloader dispatches on the TIFF Make tag (not
-    /// the extension), so every TIFF-based RAW extension must route through
-    /// the RAW path. Leaf (.MOS), Epson (.ERF), Mamiya (.MEF) and Kodak
-    /// (.KDC) files all have rawloader decoders keyed on their Make strings.
+    /// RAW extension routing: `rawler` dispatches on the container/TIFF Make
+    /// tag (not the extension), so every TIFF-based RAW extension must route
+    /// through the RAW path. Leaf (.MOS), Epson (.ERF), Mamiya (.MEF), Kodak
+    /// (.KDC) and Canon (.CR3) files all have `rawler` decoders.
     #[test]
-    fn raw_extension_list_keeps_rawloader_dispatch_formats() {
-        for ext in ["mos", "erf", "mef", "kdc"] {
+    fn raw_extension_list_keeps_rawler_dispatch_formats() {
+        for ext in [
+            "cr3", "nef", "arw", "raf", "mos", "erf", "mef", "kdc", "fff",
+        ] {
             assert!(
                 RawProcessor::is_raw_extension(ext),
                 "{ext} must stay in RAW_EXTENSIONS"
             );
         }
-        // .fff (Hasselblad Imacon FlexColor) is listed for RAW routing, but
-        // rawloader 0.37.1 has no Imacon decoder: decode fails with the
-        // actionable "re-export as TIFF" guidance. .sti (Sinar) has no
-        // rawloader decoder either and is therefore NOT in the list — it
-        // routes through the raster path and reports as an unsupported
-        // format instead.
-        assert!(RawProcessor::is_raw_extension("fff"));
+        // .sti (Sinar) has no `rawler` decoder and is therefore NOT in the
+        // list — it routes through the raster path and reports as an
+        // unsupported format instead.
         assert!(!RawProcessor::is_raw_extension("sti"));
+    }
+
+    #[test]
+    fn unsupported_non_dng_raw_error_guides_dng_conversion() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("unsupported.cr3");
+        std::fs::write(&path, b"not a valid cr3 payload").unwrap();
+
+        let err =
+            RawProcessor::process_to_f32(&path, &RawPreprocessParams::default(), None).unwrap_err();
+        let detail = match err {
+            Error::DecodeImage { source, .. } => source.to_string(),
+            other => other.to_string(),
+        };
+        assert!(detail.contains("RAW decode error:"), "{detail}");
+        assert!(detail.contains("convert the file to DNG first"), "{detail}");
+        assert!(detail.contains("Adobe DNG Converter"), "{detail}");
     }
 
     /// Serialized projects from before the RAW preprocessing upgrade must

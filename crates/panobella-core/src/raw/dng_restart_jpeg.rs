@@ -18,7 +18,7 @@ const EOI: u8 = 0xd9;
 pub(super) fn decode(path: &Path) -> io::Result<super::sensor::SensorImage> {
     let bytes = crate::input_guard::read_regular_file(path)?;
     if !super::dng::is_dng(&bytes) {
-        return super::legacy::decode_file(path).map_err(io::Error::other);
+        return super::legacy::decode_bytes(path, bytes).map_err(io::Error::other);
     }
     let mut cursor = io::Cursor::new(&bytes[..]);
     if let Some((offset, length)) = primary_linear_strip(&mut cursor)? {
@@ -907,24 +907,21 @@ mod tests {
         assert!(decode_restart_scan(&jpeg).is_err());
     }
 
-    /// The decode before the in-house DNG decoder: rawloader, with the
-    /// restart-interval LinearRaw strips through this module's decoder.
-    fn rawloader_decode(path: &Path) -> Result<super::super::sensor::SensorImage, String> {
+    /// Reference decode through `rawler`, with restart-interval LinearRaw strips
+    /// routed through this module's decoder.
+    fn rawler_decode(path: &Path) -> Result<super::super::sensor::SensorImage, String> {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         if let Some((offset, length)) =
             primary_linear_strip(&mut Cursor::new(&bytes[..])).map_err(|e| e.to_string())?
         {
             let jpeg = &bytes[offset as usize..(offset + length) as usize];
             if let Some(samples) = decode_restart_scan(jpeg).map_err(|e| e.to_string())? {
-                let mut image = rawloader::decode_dummy(&mut Cursor::new(&bytes[..]))
-                    .map_err(|e| e.to_string())?;
-                image.data = rawloader::RawImageData::Integer(samples.pixels);
-                return Ok(super::super::legacy::convert(image));
+                let mut image = super::super::legacy::decode_metadata(bytes)?;
+                image.data = super::super::sensor::SensorData::Integer(samples.pixels);
+                return Ok(image);
             }
         }
-        rawloader::decode_file(path)
-            .map(super::super::legacy::convert)
-            .map_err(|e| e.to_string())
+        super::super::legacy::decode_bytes(path, bytes)
     }
 
     fn differences(
@@ -1027,12 +1024,12 @@ mod tests {
         d
     }
 
-    /// Parity of the in-house DNG decoder with the rawloader decode on the
+    /// Parity of the in-house DNG decoder with the `rawler` decode on the
     /// files listed (one path per line) in `PANOBELLA_RAW_PARITY_LIST`.
     /// Prints one line per file with both decode times.
     #[test]
     #[ignore = "needs local RAW files; set PANOBELLA_RAW_PARITY_LIST"]
-    fn dng_decoder_matches_rawloader_on_listed_files() {
+    fn dng_decoder_matches_rawler_on_listed_files() {
         let list = std::env::var("PANOBELLA_RAW_PARITY_LIST")
             .expect("PANOBELLA_RAW_PARITY_LIST is not set");
         let paths: Vec<String> = std::fs::read_to_string(list)
@@ -1045,14 +1042,12 @@ mod tests {
         for p in &paths {
             let path = Path::new(p);
             let t = std::time::Instant::now();
-            let old = rawloader_decode(path);
+            let old = rawler_decode(path);
             let old_s = t.elapsed().as_secs_f64();
             let t = std::time::Instant::now();
             let new = decode(path).map_err(|e| e.to_string());
             let new_s = t.elapsed().as_secs_f64();
-            let old_meta = rawloader::decode_dummy(&mut Cursor::new(std::fs::read(path).unwrap()))
-                .map(super::super::legacy::convert)
-                .map_err(|e| e.to_string());
+            let old_meta = super::super::legacy::decode_metadata(std::fs::read(path).unwrap());
             let new_meta = super::super::decode_raw_metadata(path);
             // The general lossless decoder against the interval decoder on
             // real restart-interval strips.

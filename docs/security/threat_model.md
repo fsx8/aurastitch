@@ -219,7 +219,7 @@ and project crates.
 - Other raster formats keep the `image` crate's 512 MiB limit.
 - File offsets and lengths use checked arithmetic (`slice_at`).
 
-**Limitations:** non-DNG RAW formats are sized by `rawloader` (dimensions
+**Limitations:** non-DNG RAW formats are sized by `rawler` (dimensions
 checked, not against file length). Compressed JPEG XL metadata boxes are
 expanded without an explicit limit of ours. Decoding runs in-process without
 a sandbox.

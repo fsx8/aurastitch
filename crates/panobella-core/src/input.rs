@@ -178,18 +178,28 @@ pub fn load_image_dimensions(path: &Path) -> Result<(u32, u32), Error> {
                 u32::try_from(w)
                     .ok()
                     .zip(u32::try_from(h).ok())
-                    .ok_or_else(|| decode_error_with_message(
-                        path,
-                        format!("RAW dimensions {w}x{h} exceed the 32-bit image limits"),
-                    ))
+                    .ok_or_else(|| {
+                        decode_error_with_message(
+                            path,
+                            format!("RAW dimensions {w}x{h} exceed the 32-bit image limits"),
+                        )
+                    })
             }
-            Err(e) => Err(decode_error_with_message(
-                path,
-                format!(
-                    "RAW metadata is unreadable ({}); re-export the file as 16-bit TIFF from your RAW developer if the camera is unsupported",
-                    e
-                ),
-            )),
+            Err(e) => {
+                let is_dng = path
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("dng"));
+                let message = if is_dng {
+                    format!(
+                        "RAW metadata is unreadable ({e}); re-export the file as 16-bit TIFF from your RAW developer if the camera is unsupported"
+                    )
+                } else {
+                    format!(
+                        "RAW metadata is unreadable ({e}); if this camera model or RAW compression mode is not yet supported, convert the file to DNG first (for example with Adobe DNG Converter) or re-export as 16-bit TIFF"
+                    )
+                };
+                Err(decode_error_with_message(path, message))
+            }
         };
     }
     let extension = path

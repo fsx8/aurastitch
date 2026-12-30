@@ -82,7 +82,7 @@ hex = "0.4"
 walkdir = "3"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 globset = "0.4"
-rawloader = "0.37"
+rawler = "0.8"
 libc = "0.2"
 proptest = "1"
 

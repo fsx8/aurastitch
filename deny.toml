@@ -40,7 +40,7 @@ exceptions = [
     { allow = ["IJG"], crate = "jpeg-encoder" },
     # Non-DNG RAW decoder (DNG uses our own decoder). See
     # docs/reference/third_party_notices.md.
-    { allow = ["LGPL-2.1"], crate = "rawloader" },
+    { allow = ["LGPL-2.1"], crate = "rawler" },
 ]
 
 [licenses.private]
