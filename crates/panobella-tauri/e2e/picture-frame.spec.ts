@@ -117,6 +117,9 @@ test("back to automatic takes every change of the framing back at once", async (
 
 test("a photo that is left out moves the clean crop in the same step", async ({ page }) => {
   await bootPicture(page);
+  const all = await cropSize(page);
+  await page.getByRole("radio", { name: "Clean edges" }).click();
+  await expect.poll(() => cropSize(page)).not.toEqual(all);
   const size = await cropSize(page);
   await page.getByRole("option", { name: /Photo 5/ }).focus();
   await page.keyboard.press("Enter");

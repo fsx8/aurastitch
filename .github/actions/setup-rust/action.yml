@@ -68,13 +68,13 @@ runs:
       if: inputs.desktop-libs == 'true' && runner.os == 'Linux'
       shell: bash
       run: |
-        for _ in $(seq 280); do
+        for _ in $(seq 600); do
           test -s "$RUNNER_TEMP/desktop-libs-apt-status" && break
           sleep 1
         done
         if ! test -s "$RUNNER_TEMP/desktop-libs-apt-status"; then
           cat "$RUNNER_TEMP/desktop-libs-apt.log"
-          echo "::error::apt-get for desktop system libraries did not finish in 280s"
+          echo "::error::apt-get for desktop system libraries did not finish in 600s"
           exit 1
         fi
         status=$(cat "$RUNNER_TEMP/desktop-libs-apt-status")
