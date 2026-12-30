@@ -90,18 +90,6 @@ export function MasksColumn(props: {
   return (
     <>
       <section className="pw-sec">
-        {props.current ? (
-          <Segmented
-            label={tr("What the stage shows")}
-            className="pw-wide"
-            choices={[
-              { value: "photo", label: tr("Photo {number}", { number }) },
-              { value: "result", label: tr("Panorama") },
-            ]}
-            value={state.result ? "result" : "photo"}
-            onChange={(next) => set({ result: next === "result" })}
-          />
-        ) : null}
         <h2>{tr("Mask in photo {number}", { number })}</h2>
         <p>
           {tr(

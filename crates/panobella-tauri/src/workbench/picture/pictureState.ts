@@ -6,13 +6,16 @@ import { create } from "zustand";
 import type { CropRect } from "../renderer/PeEngine";
 import { IDLE_RUN, type RunState } from "./align/alignRun";
 
-export type PictureMode = "frame" | "photos" | "points" | "seams" | "masks";
+export type PictureMode = "frame" | "photos" | "points" | "seams";
+export type SeamScope = "panorama" | "photo";
 export type PictureGroup = "colour" | "blending" | "alignment" | "lens" | "export" | "batch";
 
 export type CropFit = "clean" | "all" | "free";
 
 export type PictureState = {
   mode: PictureMode;
+  /** Inside Seams & Masks: edit panorama seams/spots or paint one photo's mask. */
+  seamScope: SeamScope;
   /** The deeper group that stands in the column, over the mode. */
   group: PictureGroup | null;
   /** Which old panel shows where a mode or group still has several. */
@@ -28,6 +31,7 @@ export type PictureState = {
   /** Photos: the table of all photos lies over the stage. */
   allPhotos: boolean;
   setMode: (mode: PictureMode) => void;
+  setSeamScope: (scope: SeamScope) => void;
   openGroup: (group: PictureGroup, legacyTab?: string) => void;
   closeGroup: () => void;
   setLegacyTab: (tab: string) => void;
@@ -39,6 +43,7 @@ export type PictureState = {
 
 export const usePictureState = create<PictureState>((set) => ({
   mode: "frame",
+  seamScope: "panorama",
   group: null,
   legacyTab: null,
   run: IDLE_RUN,
@@ -48,6 +53,7 @@ export const usePictureState = create<PictureState>((set) => ({
   allPhotos: false,
   setMode: (mode) =>
     set({ mode, group: null, legacyTab: null, allPhotos: false, editingCrop: false }),
+  setSeamScope: (seamScope) => set({ seamScope }),
   setAllPhotos: (allPhotos) => set({ allPhotos }),
   openGroup: (group, legacyTab) => set({ group, legacyTab: legacyTab ?? null, editingCrop: false }),
   closeGroup: () => set({ group: null, legacyTab: null }),

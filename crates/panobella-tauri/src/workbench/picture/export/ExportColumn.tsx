@@ -333,7 +333,7 @@ export function ExportColumn(props: {
         </section>
 
         <section className="pw-sec">
-          <More label={tr("File details")}>
+          <More label={tr("More options")} open={kind === null}>
             <Tick
               label={tr("Use orientation data of source images")}
               checked={metadata?.use_source_orientation !== false}
@@ -357,11 +357,6 @@ export function ExportColumn(props: {
               />
               <span>ppi</span>
             </label>
-          </More>
-        </section>
-
-        <section className="pw-sec">
-          <More open={kind === null}>
             <Choice
               stacked
               label={tr("Other format")}

@@ -283,16 +283,29 @@ export function builtinCommands(): Command[] {
     ["frame", "Go: Frame"],
     ["photos", "Go: Photos"],
     ["points", "Go: Points"],
-    ["seams", "Go: Seams"],
-    ["masks", "Go: Masks"],
+    ["seams", "Go: Seams & Masks"],
   ] as const) {
     cmds.push({
       id: `view.mode_${mode}`,
       title,
       category: "View",
-      run: () => usePictureState.getState().setMode(mode),
+      run: () => {
+        const state = usePictureState.getState();
+        state.setMode(mode);
+        if (mode === "seams") state.setSeamScope("panorama");
+      },
     });
   }
+  cmds.push({
+    id: "view.mode_masks",
+    title: "Go: Masks",
+    category: "View",
+    run: () => {
+      const state = usePictureState.getState();
+      state.setMode("seams");
+      state.setSeamScope("photo");
+    },
+  });
   cmds.push({
     id: "view.photo_borders",
     title: "Borders of the photos",

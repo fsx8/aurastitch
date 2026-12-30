@@ -63,8 +63,10 @@ export function usePictureKeys(args: {
       else if (chord && event.key === "-") zoom(0.8);
       else if (chord && event.key === "0") latest.current.view?.resetView();
       else if (chord || event.altKey) handled = false;
-      else if (/^[1-5]$/.test(event.key)) {
-        if (!busy) picture.setMode(MODES[Number(event.key) - 1].id);
+      else if (/^[1-9]$/.test(event.key)) {
+        const entry = MODES[Number(event.key) - 1];
+        if (entry && !busy) picture.setMode(entry.id);
+        else handled = false;
       } else if (event.key === "Delete" || event.key === "Backspace") {
         // The strip removes the photo that has the focus.
         const inStrip = target?.closest(".pw-strip");

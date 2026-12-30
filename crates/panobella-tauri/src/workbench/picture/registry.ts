@@ -7,7 +7,6 @@ import type { UiModeTabId } from "../../uiMode";
 import {
   FrameIcon,
   LensIcon,
-  MasksIcon,
   PhotosIcon,
   PointsIcon,
   SeamsIcon,
@@ -46,8 +45,7 @@ export const MODES: readonly ModeEntry[] = [
     replaces: ["source_images", "image_parameters"],
   },
   { id: "points", title: k("Points"), icon: PointsIcon, panels: [] },
-  { id: "seams", title: k("Seams"), icon: SeamsIcon, panels: [] },
-  { id: "masks", title: k("Masks"), icon: MasksIcon, panels: [] },
+  { id: "seams", title: k("Seams & Masks"), icon: SeamsIcon, panels: [] },
 ];
 
 export const GROUPS: Record<PictureGroup, GroupEntry> = {
@@ -83,7 +81,7 @@ export type Place = { kind: "mode"; id: PictureMode } | { kind: "group"; id: Pic
 
 /** Old panels whose content has moved for good. */
 const MOVED: Partial<Record<UiModeTabId, Place>> = {
-  mask: { kind: "mode", id: "masks" },
+  mask: { kind: "mode", id: "seams" },
   control_points: { kind: "mode", id: "points" },
   exposure: { kind: "group", id: "colour" },
   optimizer: { kind: "group", id: "alignment" },

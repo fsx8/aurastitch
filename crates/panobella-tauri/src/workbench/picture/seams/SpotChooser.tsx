@@ -2,6 +2,7 @@
 
 import React from "react";
 import { createPortal } from "react-dom";
+import { useAppStoreApi } from "../../../app/store";
 import type { ProjectImageV1 } from "../../../app/types";
 import { useTr } from "../../../i18n";
 import { appPreviewImages, revokePreviewUrl } from "../../../runtime";
@@ -9,6 +10,7 @@ import type { PeEngine } from "../../renderer/PeEngine";
 import { LiveSlider } from "../controls/LiveSlider";
 import { moveChoice } from "../controls/Segmented";
 import { CloseIcon } from "../icons";
+import { usePictureState } from "../pictureState";
 import type { StageIdle } from "../stage/StageIdle";
 import { useSeamState } from "./seamState";
 import { pictureOf, type Spot } from "./spot";
@@ -43,6 +45,7 @@ export function SpotChooser(props: {
   onPlaced: () => void;
 }) {
   const tr = useTr();
+  const store = useAppStoreApi();
   const { engine, idle, spot, diameter, now, rootRef, onPlaced } = props;
   const blocked = props.blocked !== null;
   // Photos in the order of the strip are easier to find again.
@@ -296,11 +299,27 @@ export function SpotChooser(props: {
             </div>
           ) : null}
           {others === 0 ? (
-            <p>
-              {ids.length === 0
-                ? tr("No photo shows enough of this spot. Try a smaller one.")
-                : tr("No other photo shows this spot.")}
-            </p>
+            <>
+              <p>
+                {ids.length === 0
+                  ? tr("No photo shows enough of this spot. Try a smaller one.")
+                  : tr("No other photo shows this spot.")}
+              </p>
+              {ids.length === 1 ? (
+                <button
+                  type="button"
+                  className="pw-link"
+                  onClick={() => {
+                    clearHover();
+                    store.getState().setSelectedImageIds(new Set([ids[0]]));
+                    usePictureState.getState().setSeamScope("photo");
+                    props.onClose();
+                  }}
+                >
+                  {tr("Mask in Photo {number}", { number: (order.get(ids[0]) ?? 0) + 1 })}
+                </button>
+              ) : null}
+            </>
           ) : null}
           <LiveSlider
             label={tr("Size of the spot")}

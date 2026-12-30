@@ -13,6 +13,7 @@ import { appInvoke } from "../../runtime";
 import { useEditorCommits } from "../panoramaEditor/useEditorCommits";
 import type { PeEngine, StageFraming } from "../renderer/PeEngine";
 import { WindowLayer, type WindowLayerState } from "../shell/WindowLayer";
+import { Segmented } from "./controls/Segmented";
 import { ExportColumn } from "./export/ExportColumn";
 import { FrameColumn } from "./frame/FrameColumn";
 import { PickLayer } from "./groups/colour/PickLayer";
@@ -23,7 +24,6 @@ import { BackIcon, ChevronIcon, FolderIcon, WarnIcon } from "./icons";
 import { LegacyColumn } from "./LegacyColumn";
 import { MasksColumn } from "./masks/MasksColumn";
 import { MaskStage } from "./masks/MaskStage";
-import { useMaskState } from "./masks/maskState";
 import { useMaskedPhoto } from "./masks/useMaskedPhoto";
 import { NotesLayer } from "./notes/NotesLayer";
 import { AllPhotos } from "./photos/AllPhotos";
@@ -97,6 +97,8 @@ export function PictureWindow(props: {
   const selected = useAppStore((state) => state.selectedImageIds);
   const dropActive = useAppStore((state) => state.dropActive);
   const mode = usePictureState((state) => state.mode);
+  const seamScope = usePictureState((state) => state.seamScope);
+  const setSeamScope = usePictureState((state) => state.setSeamScope);
   const group = usePictureState((state) => state.group);
   const legacyTab = usePictureState((state) => state.legacyTab);
   const run = usePictureState((state) => state.run);
@@ -192,9 +194,10 @@ export function PictureWindow(props: {
     else open("export");
   };
 
-  const masks = mode === "masks" && group === null;
+  const seamsTab = mode === "seams" && group === null;
+  const masks = seamsTab && seamScope === "photo";
   const masked = useMaskedPhoto(photos, masks);
-  const maskResult = useMaskState((state) => state.result) && status.current;
+  const maskResult = false;
   const [photoView, setPhotoView] = React.useState<StageView | null>(null);
   // And to the row that opened the table.
   const tableSeen = React.useRef(allPhotos);
@@ -236,7 +239,7 @@ export function PictureWindow(props: {
       setMode("points");
       return;
     }
-    const hidden = group !== null || allPhotos || mode === "seams" || mode === "masks";
+    const hidden = group !== null || allPhotos || mode === "seams";
     if (hidden || usePointsState.getState().pair || usePointsState.getState().table) {
       setMode("photos");
     }
@@ -306,7 +309,7 @@ export function PictureWindow(props: {
     }
   }, [loadingSample, props, setError, store]);
   const { panels, open: panel } = openPanel(mode, group, legacyTab);
-  const seams = mode === "seams" && group === null;
+  const seams = seamsTab && seamScope === "panorama";
   const frame = mode === "frame" && group === null;
   const table = photosMode && allPhotos && !busy;
   const beside = placed && !busy && status.unplaced.length > 0 && (frame || photosMode);
@@ -418,20 +421,41 @@ export function PictureWindow(props: {
                 onAlign={props.align}
                 onAlignFresh={props.alignFresh}
               />
-            ) : seams ? (
-              <SeamsColumn
-                projectState={projectState}
-                commits={commits}
-                disabled={!status.current}
-              />
-            ) : masks && masked ? (
-              <MasksColumn
-                projectState={projectState}
-                photo={masked}
-                number={photos.indexOf(masked) + 1}
-                current={status.current}
-                commits={commits}
-              />
+            ) : seamsTab ? (
+              <>
+                {masked ? (
+                  <section className="pw-sec">
+                    <Segmented
+                      label={tr("What to edit")}
+                      className="pw-wide"
+                      choices={[
+                        { value: "panorama", label: tr("Panorama") },
+                        {
+                          value: "photo",
+                          label: tr("Photo {number}", { number: photos.indexOf(masked) + 1 }),
+                        },
+                      ]}
+                      value={seamScope}
+                      onChange={setSeamScope}
+                    />
+                  </section>
+                ) : null}
+                {seams ? (
+                  <SeamsColumn
+                    projectState={projectState}
+                    commits={commits}
+                    disabled={!status.current}
+                  />
+                ) : masked ? (
+                  <MasksColumn
+                    projectState={projectState}
+                    photo={masked}
+                    number={photos.indexOf(masked) + 1}
+                    current={status.current}
+                    commits={commits}
+                  />
+                ) : null}
+              </>
             ) : points && match.list ? (
               <>
                 {match.pair ? null : problem}

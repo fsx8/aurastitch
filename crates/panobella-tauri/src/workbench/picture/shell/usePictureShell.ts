@@ -136,7 +136,10 @@ export function usePictureShell(args: {
       const place = placeForTab(tab);
       const picture = usePictureState.getState();
       if (place.kind === "group") picture.openGroup(place.id, tab);
-      else picture.setMode(place.id);
+      else {
+        picture.setMode(place.id);
+        if (tab === "mask") picture.setSeamScope("photo");
+      }
       if (place.kind === "mode") picture.setLegacyTab(tab);
     },
     [on, setTab],
