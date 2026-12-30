@@ -806,6 +806,7 @@ pub fn run() {
             crate::commands::project_lifecycle::project_export_ptgui,
             crate::commands::project_lifecycle::project_reset_alignment,
             crate::commands::project_lifecycle::project_reload_images,
+            crate::commands::project_lifecycle::project_fetch_sample_photos,
             crate::commands::project_lifecycle::project_add_images,
             crate::commands::project_lifecycle::project_append_project,
             crate::commands::project_lifecycle::project_align_to_reference,

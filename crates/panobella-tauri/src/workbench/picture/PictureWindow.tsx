@@ -285,6 +285,26 @@ export function PictureWindow(props: {
     store.getState().setSelectedImageIds(next);
   };
   const addPhotos = () => void commandActions.images_add_dialog();
+  const [loadingSample, setLoadingSample] = React.useState(false);
+  const trySample = React.useCallback(async () => {
+    if (loadingSample) return;
+    setLoadingSample(true);
+    setError(null);
+    try {
+      const paths = await appInvoke<string[]>("project_fetch_sample_photos");
+      const next = await appInvoke<ProjectStateResponse>("project_add_images", {
+        paths,
+        keep_existing_alignment: false,
+      });
+      store.getState().setProjectState(next);
+      store.getState().setSelectedImageIds(new Set());
+      props.alignFresh();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setLoadingSample(false);
+    }
+  }, [loadingSample, props, setError, store]);
   const { panels, open: panel } = openPanel(mode, group, legacyTab);
   const seams = mode === "seams" && group === null;
   const frame = mode === "frame" && group === null;
@@ -522,6 +542,8 @@ export function PictureWindow(props: {
               recent={projectState?.recent_projects ?? []}
               onChoose={addPhotos}
               onOpen={(recent) => void props.openProject(recent)}
+              onTrySample={() => void trySample()}
+              loadingSample={loadingSample}
             />
           ) : projectState ? (
             <div className="pw-stagebox">

@@ -283,6 +283,12 @@ pub const POLICIES: &[CommandPolicy] = &[
         requires_user_path: false,
     },
     CommandPolicy {
+        command: "project_fetch_sample_photos",
+        capability: CommandCapability::ProjectEdit,
+        risk: CommandRisk::FilesystemMutation,
+        requires_user_path: false,
+    },
+    CommandPolicy {
         command: "project_add_images",
         capability: CommandCapability::ProjectEdit,
         risk: CommandRisk::ProjectMutation,

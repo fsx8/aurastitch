@@ -271,6 +271,114 @@ fn apply_prepared_images_to_project(
     Ok(())
 }
 
+const SAMPLE_REAL_BOAT_BASE_URL: &str =
+    "https://raw.githubusercontent.com/fsx8/panobella/main/crates/panobella-tests/datasets/real-boat";
+
+const SAMPLE_REAL_BOAT_FILES: &[(&str, &str)] = &[
+    (
+        "boat1.jpg",
+        "5bafd1a8aa9dfc44d56fea55f4d186c781ae2c47df41260fbd3e3b272e6fa57f",
+    ),
+    (
+        "boat2.jpg",
+        "8315f0ae9bd97e0fa3414596c5dac716bd04cbae864abfad7c4f47e4533a8185",
+    ),
+    (
+        "boat3.jpg",
+        "5416ef9fc5c768733914779f0536c0bb328ad3939eddfabc9d84c6ffdabc88a6",
+    ),
+    (
+        "boat4.jpg",
+        "565b9e5e6bcfa6a2764f31739d074c658ec54f012fc7d129e03e99a53a9f9672",
+    ),
+    (
+        "boat5.jpg",
+        "1afb2f3fcffb7725c2cfd5f41ef090266023be3e28c25d7a626266a358d994a7",
+    ),
+    (
+        "boat6.jpg",
+        "430a3fcc36900b8ff3522ddc1341da0b23e719675880661b2a125545805553ad",
+    ),
+];
+
+fn fetch_sample_photos_blocking() -> Result<Vec<String>, String> {
+    let dir = paths::default_cache_dir()
+        .map_err(|e| format!("could not resolve cache directory: {e}"))?
+        .join("samples")
+        .join("real-boat");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("could not create sample directory {}: {e}", dir.display()))?;
+
+    let mut out = Vec::with_capacity(SAMPLE_REAL_BOAT_FILES.len());
+    for &(name, expected_sha) in SAMPLE_REAL_BOAT_FILES {
+        let dest = dir.join(name);
+        if let Ok(bytes) = std::fs::read(&dest) {
+            if crate::services::fs::compute_sha256_hex(&bytes) == expected_sha {
+                out.push(dest.to_string_lossy().into_owned());
+                continue;
+            }
+        }
+
+        let url = format!("{SAMPLE_REAL_BOAT_BASE_URL}/{name}");
+        let tmp = dir.join(format!(".{name}.part.{}", std::process::id()));
+        let status = std::process::Command::new("curl")
+            .args([
+                "--fail",
+                "--silent",
+                "--show-error",
+                "--location",
+                "--proto",
+                "=https",
+                "--max-time",
+                "30",
+                "--output",
+            ])
+            .arg(&tmp)
+            .arg(&url)
+            .output()
+            .map_err(|e| format!("could not run curl to download sample photos: {e}"))?;
+        if !status.status.success() {
+            let _ = std::fs::remove_file(&tmp);
+            let detail = String::from_utf8_lossy(&status.stderr).trim().to_string();
+            return Err(format!(
+                "Could not download sample photo {name} (check your internet connection): {detail}"
+            ));
+        }
+
+        let bytes = std::fs::read(&tmp).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("could not read downloaded sample photo {name}: {e}")
+        })?;
+        let actual_sha = crate::services::fs::compute_sha256_hex(&bytes);
+        if actual_sha != expected_sha {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!(
+                "Sample photo {name} failed checksum verification (expected {expected_sha}, got {actual_sha})"
+            ));
+        }
+        std::fs::rename(&tmp, &dest).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("could not save sample photo {name}: {e}")
+        })?;
+        out.push(dest.to_string_lossy().into_owned());
+    }
+    Ok(out)
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub(crate) async fn project_fetch_sample_photos(
+    window: tauri::Window,
+) -> Result<Vec<String>, String> {
+    ipc::authorize_in_window(
+        "project_fetch_sample_photos",
+        ipc::CommandCapability::ProjectEdit,
+        window.label(),
+    )?;
+    tauri::async_runtime::spawn_blocking(fetch_sample_photos_blocking)
+        .await
+        .map_err(|e| format!("sample photo download task failed: {e}"))?
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub(crate) async fn project_add_images(
     state: tauri::State<'_, AppState>,

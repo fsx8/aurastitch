@@ -9,6 +9,8 @@ export function StartScreen(props: {
   recent: string[];
   onChoose: () => void;
   onOpen: (path: string) => void;
+  onTrySample?: () => void;
+  loadingSample?: boolean;
 }) {
   const tr = useTr();
   const over = useAppStore((store) => store.dropActive);
@@ -28,6 +30,21 @@ export function StartScreen(props: {
         <span className="pw-btn pw-primary pw-large">{tr("Choose photos…")}</span>
         <small>{tr("RAW, TIFF, JPEG, PNG or EXR")}</small>
       </button>
+      {props.onTrySample ? (
+        <div className="pw-sample">
+          <button
+            type="button"
+            className="pw-btn"
+            disabled={props.loadingSample}
+            onClick={props.onTrySample}
+          >
+            {props.loadingSample
+              ? tr("Downloading sample photos…")
+              : tr("Try it with sample photos")}
+          </button>
+          <small>{tr("Downloads 6 small river photos once (~500 KB)")}</small>
+        </div>
+      ) : null}
       {props.recent.length > 0 ? (
         <section className="pw-recent">
           <h2>{tr("Recent")}</h2>
