@@ -200,6 +200,37 @@
   font-weight: 600;
 }
 
+.pw-spot-loupe {
+  position: fixed;
+  z-index: 90;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--pt-bg-panel);
+  box-shadow:
+    0 0 0 1px var(--pw-ring),
+    0 20px 60px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: pw-appear 110ms ease;
+}
+.pw-spot-loupe > canvas {
+  display: block;
+  width: min(80vh, 80vw, 1000px);
+  height: min(80vh, 80vw, 1000px);
+  border-radius: 9px;
+  background: var(--pt-canvas-bg);
+}
+.pw-spot-loupe > span {
+  text-align: center;
+  color: var(--pt-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .pw-updating {
   position: absolute;
   bottom: 12px;

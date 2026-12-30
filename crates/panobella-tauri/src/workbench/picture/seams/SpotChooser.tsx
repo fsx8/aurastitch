@@ -1,6 +1,7 @@
 /** The photos that show a spot, as small pictures beside it. */
 
 import React from "react";
+import { createPortal } from "react-dom";
 import type { ProjectImageV1 } from "../../../app/types";
 import { useTr } from "../../../i18n";
 import { appPreviewImages, revokePreviewUrl } from "../../../runtime";
@@ -17,6 +18,8 @@ import { drawPhotos, isCoarse } from "./spotPicture";
  * the second is the same in the backend. */
 const PICTURE_PX = 208;
 const MARGIN = 1.25;
+const HOVER_PREVIEW_MS = 1000;
+const LOUPE_MAX_PX = 1000;
 
 export function SpotChooser(props: {
   rootRef: React.RefObject<HTMLDivElement | null>;
@@ -47,7 +50,29 @@ export function SpotChooser(props: {
   const ids = [...props.ids].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
   const key = ids.join();
   const tiles = React.useRef(new Map<number, HTMLCanvasElement>());
+  const sharpImages = React.useRef(new Map<number, HTMLImageElement>());
+  const loupeCanvas = React.useRef<HTMLCanvasElement | null>(null);
+  const hoverTimer = React.useRef<number | null>(null);
+  const [previewId, setPreviewId] = React.useState<number | null>(null);
   const [loading, setLoading] = React.useState(!engine.renderer);
+
+  const clearHover = React.useCallback(() => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = null;
+    }
+    setPreviewId(null);
+  }, []);
+
+  React.useEffect(() => () => clearHover(), [clearHover]);
+
+  const startHover = (id: number) => {
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => {
+      hoverTimer.current = null;
+      setPreviewId(id);
+    }, HOVER_PREVIEW_MS);
+  };
 
   const draw = React.useCallback(
     (size: number) => {
@@ -101,10 +126,13 @@ export function SpotChooser(props: {
           );
           if (!active) return;
           sharp = true;
+          sharpImages.current.clear();
           for (const [index, id] of image_ids.entries()) {
             const context = tiles.current.get(id)?.getContext("2d");
             const picture = pictures[index];
-            if (!context || !picture?.naturalWidth) continue;
+            if (!picture?.naturalWidth) continue;
+            sharpImages.current.set(id, picture);
+            if (!context) continue;
             context.clearRect(0, 0, PICTURE_PX, PICTURE_PX);
             context.drawImage(picture, 0, 0, PICTURE_PX, PICTURE_PX);
           }
@@ -157,6 +185,39 @@ export function SpotChooser(props: {
     frame.current = requestAnimationFrame(() => draw(size));
   };
 
+  // Draw the enlarged hover preview at up to 80% of the viewport (capped at 1000 px).
+  const loupePx = Math.max(
+    PICTURE_PX,
+    Math.min(
+      LOUPE_MAX_PX,
+      Math.round(Math.min(window.innerHeight || 900, window.innerWidth || 1200) * 0.8),
+    ),
+  );
+  React.useLayoutEffect(() => {
+    const canvas = loupeCanvas.current;
+    if (previewId === null || !canvas) return;
+    canvas.width = loupePx;
+    canvas.height = loupePx;
+    if (engine.renderer) {
+      const { x, y, radius } = pictureOf(spot, diameter / 2);
+      const reach = radius * MARGIN;
+      drawPhotos(engine, [
+        {
+          target: canvas,
+          id: previewId,
+          shown: { x: x + 0.5 - reach, y: y + 0.5 - reach, width: 2 * reach, height: 2 * reach },
+        },
+      ]);
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    const source = sharpImages.current.get(previewId) ?? tiles.current.get(previewId);
+    if (ctx && source) {
+      ctx.clearRect(0, 0, loupePx, loupePx);
+      ctx.drawImage(source, 0, 0, loupePx, loupePx);
+    }
+  }, [diameter, engine, loupePx, previewId, spot]);
+
   const others = ids.filter((id) => id !== now).length;
   return (
     <div
@@ -201,7 +262,12 @@ export function SpotChooser(props: {
                     tabIndex={id === stop ? 0 : -1}
                     aria-current={current ? "true" : undefined}
                     onFocus={() => setFocused(id)}
-                    onClick={() => props.onUse(id)}
+                    onMouseEnter={() => startHover(id)}
+                    onMouseLeave={clearHover}
+                    onClick={() => {
+                      clearHover();
+                      props.onUse(id);
+                    }}
                     onKeyDown={(event) => {
                       const next = moveChoice(event, ids.length, ids.indexOf(id));
                       if (next !== null) listRef.current?.querySelectorAll("button")[next]?.focus();
@@ -253,6 +319,19 @@ export function SpotChooser(props: {
           ) : null}
         </>
       )}
+      {previewId !== null && typeof document !== "undefined"
+        ? createPortal(
+            <div className="pw-spot-loupe" role="presentation" aria-hidden="true">
+              <canvas ref={loupeCanvas} />
+              <span>
+                {previewId === now
+                  ? tr("Photo {number}, now", { number: (order.get(previewId) ?? 0) + 1 })
+                  : tr("Photo {number}", { number: (order.get(previewId) ?? 0) + 1 })}
+              </span>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
