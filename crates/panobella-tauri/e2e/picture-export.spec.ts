@@ -12,7 +12,7 @@ test("export starts with JPEG, and half size goes back to full", async ({ page }
   await expect(size).not.toHaveText(full!);
   await page.getByRole("radio", { name: "Full" }).click();
   // The canvas has a largest size, so a pixel can be lost to rounding.
-  await expect(size).toHaveText(/^12,96\d × 4,89\d$/);
+  await expect(size).toHaveText(/^15,41\d × 9,39\d$/);
   await page.getByRole("button", { name: "Export JPEG" }).click();
   await expect(page.getByTestId("job-progress-dialog")).toBeVisible();
 });

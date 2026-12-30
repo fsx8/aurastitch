@@ -59,7 +59,7 @@ export async function bootPicture(page: Page, query = ""): Promise<void> {
   }
   // The settings of the crop are only there in Frame.
   if (/view=(?!frame)/.test(query)) return;
-  await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked({
+  await expect(page.getByRole("radio", { name: "Everything" })).toBeChecked({
     timeout: BOOT_TIMEOUT_MS,
   });
 }

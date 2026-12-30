@@ -22,7 +22,7 @@ test("a closer search brings a loose photo in, and one undo takes that back", as
   await expect(page.getByRole("radio", { name: "Photos", exact: true })).toBeEnabled();
   await expect(status(page)).toContainText("All 6 photos connected");
   await expect(card(page)).toHaveCount(0);
-  await expect(page.getByRole("radio", { name: "Clean edges" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Everything" })).toBeChecked();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(card(page)).toContainText("Photo 4 does not connect");
 });

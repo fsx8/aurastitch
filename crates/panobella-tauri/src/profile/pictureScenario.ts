@@ -370,7 +370,13 @@ export function createPictureScenario(params: URLSearchParams, data: MutableProf
       const view = params.get("view") ?? "frame";
       const picture = usePictureState.getState();
       const mode = MODES.find((entry) => entry.id === view);
-      if (mode) picture.setMode(mode.id);
+      if (view === "masks") {
+        picture.setMode("seams");
+        picture.setSeamScope("photo");
+      } else if (mode) {
+        picture.setMode(mode.id);
+        if (mode.id === "seams") picture.setSeamScope("panorama");
+      }
       const group = Object.values(GROUPS).find((entry) => entry.id === view);
       if (group) picture.openGroup(group.id);
       (data.state.recent_projects ?? []).forEach((path, index) => {
@@ -407,7 +413,7 @@ function frameOf(project: ProjectStateResponse["project"]): typeof project.edito
     output_width: plan.size.width,
     output_height: plan.size.height,
     rectilinear_hfov_deg: plan.hfovDeg ?? 90,
-    crop_rect: cleanCrop(plan.scene) ?? plan.crop,
+    crop_rect: plan.crop,
   } as typeof project.editor;
 }
 

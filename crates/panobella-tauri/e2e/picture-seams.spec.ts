@@ -55,7 +55,7 @@ test("a person is taken from another photo, and one undo takes that back", async
 
 test("the same with the keyboard alone", async ({ page }) => {
   await open(page);
-  await page.getByRole("radio", { name: "Seams", exact: true }).focus();
+  await page.getByRole("radio", { name: "Seams & Masks", exact: true }).focus();
   const ring = page.getByRole("button", { name: "Spot in the panorama" });
   for (let i = 0; i < 12; i += 1) {
     if (await ring.evaluate((element) => element === document.activeElement)) break;
