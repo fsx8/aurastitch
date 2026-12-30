@@ -48,6 +48,26 @@ jobs:
         working-directory: site
         run: pnpm run build
 
+      - name: Check internal links and assets
+        working-directory: site
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const dist = "dist";
+            const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+            const refs = [...html.matchAll(/(?:href|src)="(\/[^"#?]+)"/g)].map(m => m[1]);
+            const missing = [...new Set(refs)].filter(p => !fs.existsSync(path.join(dist, p)));
+            for (const req of ["og.jpg", "robots.txt", "sitemap.xml"]) {
+              if (!fs.existsSync(path.join(dist, req))) missing.push("/" + req);
+            }
+            if (missing.length) {
+              console.error("Missing built site assets:", missing);
+              process.exit(1);
+            }
+            console.log(`Checked ${new Set(refs).size} internal references: all present.`);
+          '
+
       - name: Upload preview artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

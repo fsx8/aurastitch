@@ -7,7 +7,8 @@
 
 Panobella is a panorama stitcher with a desktop app and a command line tool,
 written in Rust. You give it overlapping photos. It lines them up, evens out the
-exposure and blends them into one picture.
+exposure and blends them into one picture. Website and downloads:
+[panobella.com](https://panobella.com).
 
 ![The Panobella window with a panorama of a field with a tree, the four photos below it and the framing controls beside it](docs/images/app.webp)
 

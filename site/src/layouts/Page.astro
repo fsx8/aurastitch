@@ -8,6 +8,22 @@ interface Props {
   description: string;
 }
 const { title, description } = Astro.props;
+const siteUrl = 'https://panobella.com';
+const canonical = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = `${siteUrl}/og.jpg`;
+const ldJson = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Panobella',
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'macOS, Linux',
+  softwareVersion: '0.1.0',
+  url: siteUrl,
+  downloadUrl: 'https://github.com/fsx8/panobella/releases/latest',
+  license: 'https://www.gnu.org/licenses/agpl-3.0.en.html',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description,
+});
 ---
 
 <!doctype html>
@@ -17,11 +33,21 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="preload" href={interFile} as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" set:html={ldJson} />
     <script is:inline>
       document.documentElement.classList.add('js');
       try {
