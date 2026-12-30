@@ -153,6 +153,17 @@ function CropSection(props: {
     return kept && (kept.fit !== "free" || sameCrop(kept.crop, crop)) ? kept.fit : "free";
   });
   const shape = usePictureState((state) => state.cropShape);
+  const editingCrop = usePictureState((state) => state.editingCrop);
+  const setEditingCrop = usePictureState((state) => state.setEditingCrop);
+
+  React.useEffect(() => {
+    if (!editingCrop) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEditingCrop(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editingCrop, setEditingCrop]);
 
   const sizeRef = React.useRef<HTMLElement | null>(null);
   const size = React.useCallback(
@@ -197,6 +208,14 @@ function CropSection(props: {
         disabled={disabled}
         className="pw-wide"
       />
+      <button
+        type="button"
+        className="pw-link"
+        disabled={disabled || !engine}
+        onClick={() => setEditingCrop(!editingCrop)}
+      >
+        {editingCrop ? tr("Done adjusting crop") : tr("Adjust crop on picture")}
+      </button>
       <label className="pw-field">
         <span>{tr("Shape")}</span>
         <select

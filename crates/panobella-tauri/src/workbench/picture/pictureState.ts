@@ -23,6 +23,8 @@ export type PictureState = {
   cropFit: { fit: CropFit; crop: CropRect } | null;
   /** Width / height the crop keeps; null for any. */
   cropShape: number | null;
+  /** Frame: pointer drags edit the crop frame instead of turning the panorama. */
+  editingCrop: boolean;
   /** Photos: the table of all photos lies over the stage. */
   allPhotos: boolean;
   setMode: (mode: PictureMode) => void;
@@ -31,6 +33,7 @@ export type PictureState = {
   setLegacyTab: (tab: string) => void;
   setCropFit: (value: PictureState["cropFit"]) => void;
   setCropShape: (shape: number | null) => void;
+  setEditingCrop: (editing: boolean) => void;
   setAllPhotos: (open: boolean) => void;
 };
 
@@ -41,12 +44,15 @@ export const usePictureState = create<PictureState>((set) => ({
   run: IDLE_RUN,
   cropFit: null,
   cropShape: null,
+  editingCrop: false,
   allPhotos: false,
-  setMode: (mode) => set({ mode, group: null, legacyTab: null, allPhotos: false }),
+  setMode: (mode) =>
+    set({ mode, group: null, legacyTab: null, allPhotos: false, editingCrop: false }),
   setAllPhotos: (allPhotos) => set({ allPhotos }),
-  openGroup: (group, legacyTab) => set({ group, legacyTab: legacyTab ?? null }),
+  openGroup: (group, legacyTab) => set({ group, legacyTab: legacyTab ?? null, editingCrop: false }),
   closeGroup: () => set({ group: null, legacyTab: null }),
   setLegacyTab: (legacyTab) => set({ legacyTab }),
   setCropFit: (cropFit) => set({ cropFit }),
   setCropShape: (cropShape) => set({ cropShape }),
+  setEditingCrop: (editingCrop) => set({ editingCrop }),
 }));

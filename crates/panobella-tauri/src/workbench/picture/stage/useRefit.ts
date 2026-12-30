@@ -49,7 +49,7 @@ export function useRefit(args: {
     (canvas = false, wanted?: CropFit) => {
       const before = store.getState().projectState?.undo;
       const first = !now.current.placed;
-      const fit = wanted ?? (first ? "clean" : currentFit(now.current.engine));
+      const fit = wanted ?? (first ? "all" : currentFit(now.current.engine));
       pending.current =
         before && fit !== "free"
           ? {
@@ -100,7 +100,8 @@ export function useRefit(args: {
       const crop = now.current.engine?.cropOrCanvas;
       if (what === "all") {
         usePictureState.getState().setCropShape(null);
-        expect(false, "clean");
+        usePictureState.getState().setEditingCrop(false);
+        expect(false, "all");
       } else if (crop && currentFit(now.current.engine) === "free") {
         // A crop drawn by hand stays where it is, as with the sliders.
         const { x, y, width, height } = crop;

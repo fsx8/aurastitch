@@ -716,7 +716,12 @@ export function PeCanvas(props: PeCanvasProps) {
       if (tool === "photos" && !engine.busy) {
         engine.hoverPhoto(engine.photoAt(local.x, local.y)?.id ?? null);
       }
-      event.currentTarget.dataset.cursor = engine.cursorAt(local.x, local.y, tool);
+      event.currentTarget.dataset.cursor = engine.cursorAt(
+        local.x,
+        local.y,
+        tool,
+        propsRef.current.cropEditable,
+      );
     }
   };
   const onPointerUp = () => {

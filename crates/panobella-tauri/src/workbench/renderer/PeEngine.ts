@@ -112,6 +112,7 @@ type Gesture =
   | { kind: "centerTriangle"; grabWorld: Vec3 }
   | { kind: "rollTool"; lastX: number }
   | { kind: "turn"; grabWorld: Vec3 }
+  | { kind: "frameRoll"; startAngle: number; startRoll: number }
   /** Photos: pressed, not moved yet. */
   | { kind: "press"; at: [number, number]; photo: number | null; held: number | null; add: boolean }
   | { kind: "photos"; grabbed: number; grab: Vec3; start: Map<number, PhotoAngles> }
@@ -892,7 +893,15 @@ export class PeEngine {
     this.pointerEvents += 1;
     const world = this.canvasPxToWorld(event.x, event.y);
     if (event.tool === "frame" || event.tool === "look" || event.tool === "photos") {
-      this.onStagePointerDown(event.button, event.x, event.y, event.tool, world, event.shift);
+      this.onStagePointerDown(
+        event.button,
+        event.x,
+        event.y,
+        event.tool,
+        world,
+        event.shift,
+        Boolean(event.cropEditable),
+      );
       return;
     }
 
@@ -1021,6 +1030,7 @@ export class PeEngine {
     tool: "frame" | "look" | "photos",
     world: Vec3 | null,
     add: boolean,
+    cropEditable = false,
   ): void {
     if (tool === "photos" && button === 0 && !this.panHeld) {
       const photo = this.photoAt(x, y)?.id ?? null;
@@ -1028,8 +1038,16 @@ export class PeEngine {
       this.gesture = { kind: "press", at: [x, y], photo, held, add };
       return;
     }
+    if (tool === "frame" && !this.panHeld && (button === 2 || (button === 0 && add))) {
+      const canvas = this.canvas;
+      if (!canvas) return;
+      const startAngle = Math.atan2(y - canvas.clientHeight / 2, x - canvas.clientWidth / 2);
+      this.gesture = { kind: "frameRoll", startAngle, startRoll: this.currentView().rotation[2] };
+      this.callbacks.onSettledChange(this.settled());
+      return;
+    }
     const pan = this.panHeld || button !== 0 || tool === "look";
-    const handle = pan ? null : this.cropHandleAt(x, y);
+    const handle = pan || !cropEditable ? null : this.cropHandleAt(x, y);
     if (handle) {
       // Without a crop the frame around the whole canvas is the crop.
       this.scene.cropRect = { ...this.cropOrCanvas };
@@ -1085,18 +1103,18 @@ export class PeEngine {
 
   /** What the pointer should look like here: a crop handle, "turn", "pan" or
    * "panning". */
-  cursorAt(x: number, y: number, tool: PeTool): string {
+  cursorAt(x: number, y: number, tool: PeTool, cropEditable = false): string {
     const gesture = this.gesture;
     if (gesture?.kind === "photos") return "move";
     if (gesture?.kind === "crop") return gesture.handle;
-    if (gesture?.kind === "turn") return "turning";
+    if (gesture?.kind === "turn" || gesture?.kind === "frameRoll") return "turning";
     if (gesture?.kind === "pan") return "panning";
     if (tool === "photos" && !this.panHeld) {
       if (this.photoAt(x, y, this.selectedPhotos)) return "move";
       return this.hovered === null ? "pan" : "pick";
     }
     if (this.panHeld || tool !== "frame") return "pan";
-    return this.cropHandleAt(x, y) ?? "turn";
+    return (cropEditable ? this.cropHandleAt(x, y) : null) ?? "turn";
   }
 
   /** Moves a crop edge by shares of the visible picture (keyboard). */
@@ -1142,6 +1160,20 @@ export class PeEngine {
         const [, pitch, roll] = this.currentView().rotation;
         const [yaw, newPitch] = turnTo(gesture.grabWorld, ray, roll, pitch);
         this.setLive({ rotation: [yaw, newPitch, roll] });
+        break;
+      }
+      case "frameRoll": {
+        const canvas = this.canvas;
+        if (!canvas) return;
+        const angle = Math.atan2(y - canvas.clientHeight / 2, x - canvas.clientWidth / 2);
+        let delta = ((angle - gesture.startAngle) * 180) / Math.PI;
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+        const [yaw, pitch] = this.currentView().rotation;
+        let nextRoll = gesture.startRoll + delta;
+        if (nextRoll > 180) nextRoll -= 360;
+        if (nextRoll < -180) nextRoll += 360;
+        this.setLive({ rotation: [yaw, pitch, nextRoll] });
         break;
       }
       case "press": {
@@ -1270,7 +1302,7 @@ export class PeEngine {
       else void this.flushCropCommit();
     }
     if (wasGesture === "photos") this.commitPhotos();
-    if (wasGesture === "turn" && this.live?.rotation) {
+    if ((wasGesture === "turn" || wasGesture === "frameRoll") && this.live?.rotation) {
       const rotation = this.live.rotation;
       void this.commitLive(() => this.callbacks.onGlobalRotationCommit(...rotation));
     }

@@ -9,6 +9,7 @@ import type { EditorCommits } from "../../panoramaEditor/useEditorCommits";
 import { useRenderExtras } from "../../panoramaEditor/useRenderExtras";
 import type { PeEngine, StageFraming } from "../../renderer/PeEngine";
 import { outlineOf, PhotoMarks, type PhotoMarksHandle } from "../photos/PhotoMarks";
+import { usePictureState } from "../pictureState";
 import { loadPhotoThumb } from "../strip/usePhotoThumb";
 import { CropFrame, type CropFrameHandle } from "./CropFrame";
 import type { LiveTone } from "./liveTone";
@@ -58,6 +59,8 @@ export function PictureStage(props: {
   const extras = useRenderExtras(props.projectState);
   const { project: shown } = props.projectState;
   const hiddenPaths = useViewState((state) => state.hidden);
+  const editingCrop = usePictureState((state) => state.editingCrop);
+  const cropEditable = props.editable && editingCrop;
   const hidden = React.useMemo(() => {
     if (props.cropOnly || hiddenPaths.size === 0) return null;
     const ids = shown.images.flatMap(({ id, image }) => (hiddenPaths.has(image.path) ? [id] : []));
@@ -146,7 +149,7 @@ export function PictureStage(props: {
         hiddenImageIds={hidden}
         tool={props.editable ? "frame" : photosTool ? "photos" : "look"}
         overlay={overlay}
-        cropEditable={false}
+        cropEditable={cropEditable}
         framing={props.framing}
         engineFrames={props.placed && !hidden}
         connectDraft={props.tone.connect}
@@ -163,7 +166,7 @@ export function PictureStage(props: {
       </PeCanvas>
       <CropFrame
         engine={props.engine}
-        editable={props.editable}
+        editable={cropEditable}
         dimmed={props.dimmed}
         onCommit={framingActions.crop}
         handleRef={cropRef}

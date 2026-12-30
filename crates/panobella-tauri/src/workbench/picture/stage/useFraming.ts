@@ -194,6 +194,7 @@ export function useFraming(engine: PeEngine | null, commits: EditorCommits): Fra
         await commits.crop(rect);
       },
       setFit: (fit) => {
+        usePictureState.getState().setEditingCrop(fit === "free");
         if (fit !== "free") apply(fit, usePictureState.getState().cropShape);
         else if (engine) remember("free", engine.cropOrCanvas);
       },
@@ -211,7 +212,7 @@ export function useFraming(engine: PeEngine | null, commits: EditorCommits): Fra
       setProjection: (projection) => {
         if (!engine || engine.scene.view.projection === projection) return;
         // A crop drawn by hand belongs to the old projection.
-        const fit = currentFit(engine) === "all" ? "all" : "clean";
+        const fit = currentFit(engine) === "clean" ? "clean" : "all";
         void commits.batch([
           ["editor_set_projection", { projection: projectionWireValue(projection) }],
           ...canvasFor(engine, projection, fit),
