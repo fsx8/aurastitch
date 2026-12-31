@@ -61,7 +61,7 @@ jobs:
       lint_os: ${{ steps.plan.outputs.lint_os }}
       test_shards: ${{ steps.plan.outputs.test_shards }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github
       - id: plan
@@ -84,7 +84,7 @@ jobs:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-deny@0.22.3
@@ -102,7 +102,7 @@ jobs:
       run:
         working-directory: crates/panobella-tauri
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-frontend
       - name: Static checks (format, lint, types)
         run: pnpm run check
@@ -163,7 +163,7 @@ jobs:
       run:
         working-directory: crates/panobella-tauri
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-frontend
       - uses: ./.github/actions/setup-playwright
         with:
@@ -186,7 +186,7 @@ jobs:
       run:
         working-directory: crates/panobella-tauri
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-frontend
       - uses: ./.github/actions/setup-playwright
         with:
@@ -196,7 +196,7 @@ jobs:
         run: xvfb-run -a pnpm run test:gl-parity
       - name: Upload parity evidence (on failure)
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
@@ -216,7 +216,7 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.plan.outputs.lint_os) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: lint
@@ -238,7 +238,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.test_shards) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: test-${{ matrix.shards }}
@@ -277,7 +277,7 @@ jobs:
             --out out/validate/tiff_report.json
       - name: Upload validation reports
         if: runner.os == 'Linux' && matrix.shards == 'cli'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
@@ -293,7 +293,7 @@ jobs:
           target/debug/panobella-cli \
             stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/native.png
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: needs.plan.outputs.container == 'true' && runner.os == 'Linux' && matrix.shards == 'cli'
         with:
           path: out/native.png
@@ -306,7 +306,7 @@ jobs:
     runs-on: ${{ vars.LINUX_FAST_RUNNER || vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build headless container
         env:
           DOCKER_BUILDKIT: "1"
@@ -321,7 +321,7 @@ jobs:
             stitch -i crates/panobella-tests/datasets/real-boat/*.jpg \
             --out out/container.png
       # The rust-test job of the command line tool draws this one meanwhile.
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: native
         with:
           path: out/native.png
@@ -346,7 +346,7 @@ jobs:
 
       - name: Upload container smoke outputs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
@@ -365,14 +365,14 @@ jobs:
     runs-on: ${{ vars.LINUX_FAST_RUNNER || vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release
       # Two sets use photos from Wikimedia Commons that are not in the
       # repository; the cache keeps CI from downloading them every time.
       - id: photos_cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: crates/panobella-tests/datasets/real-l*/*.jpg
           key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
@@ -384,7 +384,7 @@ jobs:
         run: cargo run -p panobella-tests --release -- --artifacts-dir target/quality-lab-ci
       - name: Upload quality-lab review artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
@@ -402,7 +402,7 @@ jobs:
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: gpu-compile
@@ -433,7 +433,7 @@ jobs:
     if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: feature-gates
@@ -467,12 +467,12 @@ jobs:
     needs: plan
     if: needs.plan.outputs.weekly == 'true'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release
       - id: photos_cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: crates/panobella-tests/datasets/real-l*/*.jpg
           key: test-photos-${{ hashFiles('crates/panobella-tests/datasets/*/photos.json') }}
@@ -489,7 +489,7 @@ jobs:
         run: cargo test -p panobella-cli --release --test stitch_fullres_cli_tests -- --ignored
       - name: Upload baseline diff artifacts (if any)
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
@@ -518,7 +518,7 @@ jobs:
     if: needs.plan.outputs.weekly == 'true'
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-rust
         with:
           cache-key: release
@@ -528,7 +528,7 @@ jobs:
             -- --out-dir target/big-pano-stress --max-minutes 30
       - name: Upload stress report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Only for review: a full artifact store must not fail the checks.
         continue-on-error: true
         with:
